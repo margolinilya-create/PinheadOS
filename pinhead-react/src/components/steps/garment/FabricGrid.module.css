@@ -95,3 +95,29 @@
 @media (pointer: coarse) {
   .option { min-height: var(--control-h-md); }
 }
+
+/* Ступени плотности (08.12): фильтр списка тканей, выбранная — рамкой акцента */
+.tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.tier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--control-h-lg);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.tier:hover { background: var(--surface); }
+.tier:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tier[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-light); box-shadow: inset 0 0 0 1px var(--accent); }
+.tierName { font-size: var(--type-body); font-weight: 700; }
+.tierRange { font-size: var(--type-label); color: var(--text-dim); }

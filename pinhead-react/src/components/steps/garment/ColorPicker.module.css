@@ -170,3 +170,9 @@
 @media (pointer: coarse) {
   .swatch { min-width: var(--control-h-md); min-height: var(--control-h-md); }
 }
+
+/* Цвета нет в плотности ткани (08.12): кружок бледный и пунктиром, подпись — приглушённая */
+.missing { cursor: not-allowed; }
+.missing .circle { opacity: .3; border-style: dashed; }
+.missing .code,
+.missing .label { color: var(--text-dim); }

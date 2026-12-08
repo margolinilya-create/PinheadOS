@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test';
+import { installSupabaseMock } from './support/mockSupabase';
+import { SUPPLIERS_SEED } from '../src/orderstudio/catalog/seeds';
+
+/**
+ * Конструктор изделия, ткань по плотности (08.12): ступени «Стандарт / Плотнее»
+ * фильтруют ткани модели, цены за метр в выборе нет, цвет палитры с плотностями
+ * в чужой плотности бледный и не выбирается — причина в имени образца.
+ */
+
+const BLACK = '40-01';
+
+/** Справочник поставщиков сида, у чёрного Медаса — только 320 г/м² */
+const suppliers = SUPPLIERS_SEED.map((s) => ({
+  ...s,
+  palette: {
+    ...s.palette,
+    colors: s.palette.colors.map((c) => (c.code === BLACK ? { ...c, densities: [320] } : c)),
+  },
+}));
+
+test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'Панели изделия — десктоп; телефон смотрим глазами');
+
+test('ткань по ступеням плотности, цвет гаснет в чужой плотности', async ({ page }) => {
+  await installSupabaseMock(page, { catalogs: { catalog_config: { suppliers } } });
+  await page.goto('/sales?studio=1');
+  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
+  await page.getByRole('button', { name: 'Добавить изделие' }).click();
+  await page.getByRole('button', { name: /^Худи Free Fit/ }).first().click();
+  await page.getByRole('button', { name: /^Выбрать/ }).first().click();
+
+  const tiers = page.getByRole('group', { name: 'Плотность ткани' });
+  await expect(tiers.getByRole('button')).toHaveText(['Стандарт320–350 г/м²', 'Плотнее380–500 г/м²']);
+  await expect(tiers.getByRole('button', { name: /^Стандарт/ })).toHaveAttribute('aria-pressed', 'true');
+  // Цены ткани за метр в выборе нет — это себестоимость
+  await expect(page.locator('section[aria-labelledby="garment-fabric-title"]')).not.toContainText('₽/м');
+
+  await page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб \/ 35% ПЭ · 320/ }).click();
+  await expect(page.getByRole('button', { name: `Чёрный (${BLACK})`, exact: true })).not.toHaveAttribute('aria-disabled', 'true');
+
+  await tiers.getByRole('button', { name: /^Плотнее/ }).click();
+  await expect(page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб \/ 35% ПЭ · 320/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /· 400 г\/м² · Медас$/ }).first().click();
+
+  const black = page.getByRole('button', { name: `Чёрный (${BLACK}) — нет в 400 г/м², есть в 320 г/м²` });
+  await expect(black).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText(/^1 из \d+ цветов нет в 400 г\/м²/)).toBeVisible();
+});

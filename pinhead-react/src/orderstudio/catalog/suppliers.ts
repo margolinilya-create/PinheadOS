@@ -209,6 +209,9 @@ export function validateSuppliers(list: readonly Supplier[], fabricNames: readon
       if (!code) errors.push(`Палитра «${s.name}»: у цвета нет кода`);
       else seen.set(code, (seen.get(code) ?? 0) + 1);
       if (!isValidHex(c.hex)) errors.push(`Цвет ${code || '?'}: hex — в виде #RRGGBB`);
+      if (c.densities && !c.densities.every((d) => Number.isInteger(d) && d > 0)) {
+        errors.push(`Цвет ${code || '?'}: плотности — целые числа г/м²`);
+      }
     }
   }
   const duplicateCodes = [...seen].filter(([, n]) => n > 1).map(([code]) => code);

@@ -30,6 +30,8 @@ export interface PaletteColor {
   group: string;
   /** false — снят с продажи: в заказ не предлагается, в старых заказах остаётся */
   active: boolean;
+  /** Плотности ткани (г/м²), в которых цвет есть; нет или пусто — во всех (08.12) */
+  densities?: number[];
 }
 
 export interface Palette {
