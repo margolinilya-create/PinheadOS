@@ -312,3 +312,16 @@ button.photoMain { cursor: zoom-in; }
   .clear { width: var(--control-h-md); height: var(--control-h-md); }
   .row { min-height: var(--control-h-lg); }
 }
+
+/* Выбранная модель одной строкой (08.12): каталог свёрнут, «Сменить модель» — справа */
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.chosen .meta { white-space: normal; }

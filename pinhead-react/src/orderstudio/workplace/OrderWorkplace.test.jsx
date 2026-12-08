@@ -452,6 +452,8 @@ describe('OrderWorkplace — сохранение и только чтение',
 
   it('рабочее место не пишет в app_config (перетаскивание моделей выключено)', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
+    // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
+    fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
     const rows = [...document.querySelectorAll('[role="button"][aria-expanded]')];
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.every((r) => r.getAttribute('draggable') !== 'true')).toBe(true);

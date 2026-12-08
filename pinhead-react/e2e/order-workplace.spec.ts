@@ -421,15 +421,16 @@ test.describe('панели изделия на 375 px с тачем', () => {
     }));
     expect(scroll).toEqual({ overflowY: 'visible', maxHeight: 'none', clipped: false });
 
-    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, фильтры, обработки
+    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, обработки; модель выбрана —
+    // каталог свёрнут в строку с «Сменить модель», у ткани — ступени плотности (08.12)
     const targets = [
       palette.getByRole('button').first(),
       panel.getByRole('button', { name: /^Увеличить/ }).first(),
       panel.getByRole('button', { name: /^Уменьшить/ }).first(),
       panel.getByRole('spinbutton').first(),
       panel.getByLabel('Поиск цвета'),
-      panel.getByLabel('Поиск модели'),
-      panel.getByRole('group', { name: 'Категория' }).getByRole('button').first(),
+      panel.getByRole('button', { name: 'Сменить модель' }),
+      panel.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
       panel.getByRole('button', { name: /Доп\. обработки/ }),
     ];
     for (const t of targets) {

@@ -1,4 +1,4 @@
-import { useState, useDeferredValue } from 'react';
+import { useEffect, useRef, useState, useDeferredValue } from 'react';
 import { skuDescription } from '../../../utils/skuDescription';
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -201,6 +201,25 @@ function Filters({ cats, skuFilter, setSkuFilter, fitFilter, setFitFilter, skuSe
 }
 
 /**
+ * Выбранная модель одной строкой (08.12): после выбора каталог сворачивается,
+ * чтобы ткань и цвет были сразу под моделью; «Сменить модель» открывает его снова.
+ */
+function ChosenSku({ s, desc, readOnly, onChange }) {
+  return (
+    <div className={styles.chosen} data-testid="sku-chosen">
+      <div className={styles.photo}><SkuPhoto s={s} /></div>
+      <div className={styles.info}>
+        <div className={styles.name}>{s.name}</div>
+        <div className={styles.meta}>{desc}</div>
+      </div>
+      {!readOnly && (
+        <button type="button" className="btn" onClick={onChange}>Сменить модель</button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Список моделей. `readOnly` — выбор закрыт (заказ не черновик): строки
  * раскрываются для просмотра, но модель не меняется. Порядок каталога
  * правит админка, а не менеджер: перетаскивание строк с записью каталога
@@ -216,6 +235,16 @@ export default function SkuList({ readOnly = false }) {
   const [fitFilter, setFitFilter] = useState('all');
   const [skuSearch, setSkuSearch] = useState('');
   const [expandedCode, setExpandedCode] = useState(null);
+  const [picking, setPicking] = useState(false);
+  // После выбора каталог сворачивается, и прокрутка осталась бы внизу длинного списка —
+  // экран возвращается к выбранной модели, под ней ткань
+  const scrollToChosen = useRef(false);
+  const chosenRef = useRef(null);
+  useEffect(() => {
+    if (!scrollToChosen.current || !chosenRef.current) return;
+    scrollToChosen.current = false;
+    chosenRef.current.scrollIntoView({ block: 'start' });
+  });
   const deferredSearch = useDeferredValue(skuSearch);
   const usedCats = [...new Set(skuCatalog.map(s => s.category))];
   const cats = SKU_CATEGORIES.filter(c => usedCats.includes(c.id));
@@ -246,7 +275,18 @@ export default function SkuList({ readOnly = false }) {
     if (readOnly) return;
     selectSku(s);
     setExpandedCode(null);
+    setPicking(false);
+    scrollToChosen.current = true;
   };
+
+  if (sku && !picking) {
+    return (
+      <section ref={chosenRef} className={panel.section} aria-labelledby="garment-sku-title">
+        <div className={panel.sectionLabel} id="garment-sku-title">Изделие</div>
+        <ChosenSku s={sku} desc={skuDescription(sku, fabric, fabricsCatalog)} readOnly={readOnly} onChange={() => { setSkuFilter(sku.category); setPicking(true); }} />
+      </section>
+    );
+  }
 
   return (
     <section className={panel.section} aria-labelledby="garment-sku-title">
