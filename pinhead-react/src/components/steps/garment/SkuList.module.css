@@ -50,51 +50,81 @@
   color: var(--text-mid);
 }
 
-.list {
+.pick {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-xl);
   margin-bottom: var(--space-xl);
-  border: 1px solid var(--border-light);
+}
+.groups { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: 2px; align-self: start; }
+.groups button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: var(--control-h-md);
+  padding: var(--space-xs) var(--space-md);
+  border: none;
   border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--card);
-}
-
-.sep {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  min-height: 28px;
-  padding: 0 var(--space-lg);
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
-  background: var(--surface);
-}
-.list > div:first-child > .sep { border-top: none; }
-.sepText {
+  background: none;
+  color: var(--text-mid);
   font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 600;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-.sepLine { flex: 1; height: 1px; background: var(--border-light); }
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  min-height: 64px;
-  padding: var(--space-sm) var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
+  font-size: var(--type-body-sm);
+  text-align: left;
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out);
 }
-.row:hover { background: var(--surface); }
-.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
-.expanded { background: var(--accent-light); box-shadow: inset 3px 0 0 var(--accent); }
-.selected,
-.selected:hover { background: var(--btn-primary-bg); color: var(--btn-primary-fg); }
+.groups button:hover { background: var(--surface); color: var(--text); }
+.groups button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.groups small { font-size: var(--type-label); color: var(--text-dim); }
+
+.catalog { min-width: 0; }
+.group { scroll-margin-top: var(--space-lg); }
+.groupTitle {
+  margin: var(--space-xl) 0 var(--space-md);
+  font-family: var(--font-body);
+  font-size: var(--type-title);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.group:first-child .groupTitle { margin-top: 0; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-md);
+}
+.empty { margin: var(--space-xl) 0; color: var(--text-dim); text-wrap: pretty; }
+
+.tileWrap { position: relative; display: flex; }
+.tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-md) var(--space-sm);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.tile:hover { border-color: var(--ink); }
+.tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tile[aria-pressed='true'] { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: -2px; background: var(--accent-light); }
+.tile[aria-disabled='true'] { cursor: default; }
+.tilePhoto { display: flex; align-items: center; justify-content: center; width: 100%; height: 96px; color: var(--text-dim); }
+.tilePhoto img { width: 100%; height: 100%; object-fit: contain; opacity: 1; }
+.tileName { font-size: var(--type-body-sm); font-weight: 600; text-wrap: balance; }
+.tileMeta { font-size: var(--type-label); color: var(--text-dim); overflow-wrap: anywhere; }
+.tileInfo { position: absolute; top: var(--space-xs); right: var(--space-xs); display: flex; align-items: center; justify-content: center; width: var(--control-h-sm); height: var(--control-h-sm); border: none; border-radius: var(--radius-sm); background: none; color: var(--text-dim); cursor: pointer; }
+.tileInfo:hover { background: var(--surface); color: var(--text); }
+.tileInfo:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.info { flex: 1; min-width: 0; }
 
 .photo {
   display: flex;
@@ -113,7 +143,6 @@
 .mockup { width: 100%; height: 100%; object-fit: contain; opacity: .35; }
 .placeholder { opacity: .4; }
 
-.info { flex: 1; min-width: 0; }
 .name {
   overflow: hidden;
   font-family: var(--font-display);
@@ -131,22 +160,25 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.selected .meta,
-.selected .price { color: inherit; }
-.price {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: var(--type-body);
-  font-weight: 700;
-  color: var(--accent);
-  white-space: nowrap;
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Подробности модели — диалог */
+.dialogOverlay { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: var(--space-lg); background: var(--overlay); }
+.dialog {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-raise);
 }
-.chevron { flex-shrink: 0; color: var(--text-dim); transition: transform var(--dur-base) var(--ease-out); }
-.selected .chevron { color: inherit; }
-.expanded .chevron { transform: rotate(180deg); }
+.dialogClose { position: absolute; top: var(--space-sm); right: var(--space-sm); display: flex; align-items: center; justify-content: center; width: var(--control-h-md); height: var(--control-h-md); border: none; border-radius: var(--radius-sm); background: none; color: var(--text); cursor: pointer; }
+.dialogClose:hover { background: var(--surface); }
+.dialogClose:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Раскрытая карточка модели */
-.expand { border-bottom: 1px solid var(--border-light); background: var(--card); }
 .expandInner {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -223,7 +255,6 @@ button.photoMain { cursor: zoom-in; }
   color: var(--text-mid);
 }
 .buy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
-.bigPrice { font-family: var(--font-display); font-size: var(--type-h4); font-weight: 700; color: var(--accent); }
 .select {
   min-height: var(--control-h-md);
   padding: 0 var(--space-xl);
@@ -288,17 +319,10 @@ button.photoMain { cursor: zoom-in; }
 
 @media (max-width: 760px) {
   .expandInner { grid-template-columns: 1fr; gap: var(--space-lg); padding: var(--space-md); }
-  .row { min-height: 52px; padding: var(--space-xs) var(--space-md); gap: var(--space-sm); }
-  .photo { width: 36px; height: 36px; }
-  .name { font-size: var(--type-body-sm); }
-  .meta {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-  }
-  .price { font-size: var(--type-body-sm); }
+  .pick { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .groups { position: static; flex-direction: row; gap: var(--space-xs); overflow-x: auto; padding-bottom: var(--space-xs); }
+  .groups button { flex-shrink: 0; gap: var(--space-sm); white-space: nowrap; }
   .select { width: 100%; }
   .lbPrev { left: var(--space-sm); }
   .lbNext { right: var(--space-sm); }
@@ -309,8 +333,8 @@ button.photoMain { cursor: zoom-in; }
   .pill,
   .fit,
   .clear { min-height: var(--control-h-md); }
-  .clear { width: var(--control-h-md); height: var(--control-h-md); }
-  .row { min-height: var(--control-h-lg); }
+  .clear,
+  .tileInfo { width: var(--control-h-md); height: var(--control-h-md); }
 }
 
 /* Выбранная модель одной строкой (08.12): каталог свёрнут, «Сменить модель» — справа */
@@ -325,3 +349,11 @@ button.photoMain { cursor: zoom-in; }
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .chosen .meta { white-space: normal; }
+.change { flex-shrink: 0; }
+
+/* Телефон: описанию — вся ширина, «Сменить модель» — строкой ниже */
+@media (max-width: 760px) {
+  .chosen { flex-wrap: wrap; padding: var(--space-sm) var(--space-md); }
+  .chosen .info { flex-basis: calc(100% - 44px - var(--space-md)); }
+  .change { width: 100%; }
+}

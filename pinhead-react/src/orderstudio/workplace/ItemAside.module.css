@@ -1,0 +1,150 @@
+/* Итог позиции справа: силуэт, готовность, цена */
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.preview {
+  margin: 0;
+  padding: var(--space-md);
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.mockup {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.noMockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  color: var(--text-dim);
+  background: var(--bg1);
+  border-radius: var(--radius-md);
+}
+
+.caption { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.name { font-size: var(--type-title); font-weight: 600; text-wrap: balance; }
+.color { font-size: var(--type-body-sm); color: var(--text-mid); }
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+}
+
+.blockTitle {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-size: var(--type-body-lg);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.count { font-size: var(--type-body-sm); font-weight: 500; color: var(--text-mid); }
+
+.bar {
+  width: 100%;
+  height: var(--space-sm);
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--bg3);
+  overflow: hidden;
+}
+
+.bar::-webkit-progress-bar { background: var(--bg3); border-radius: var(--radius-pill); }
+.bar::-webkit-progress-value { background: var(--color-success); border-radius: var(--radius-pill); }
+.bar::-moz-progress-bar { background: var(--color-success); border-radius: var(--radius-pill); }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-xs); }
+
+.stepDone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--control-h-sm);
+  font-size: var(--type-body);
+  color: var(--color-success-ink);
+}
+
+.stepTodo {
+  min-height: var(--control-h-sm);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.stepTodo:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+
+.prices {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-md);
+  font-size: var(--type-body);
+}
+
+.prices dt { color: var(--text-mid); }
+.prices dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.prices .total {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-light);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.manual { min-width: 0; margin: 0; padding: 0; border: none; }
+
+.actions { display: flex; flex-direction: column; gap: var(--space-sm); }
+
+@media (pointer: coarse) {
+  .stepDone, .stepTodo { min-height: 44px; }
+}
+
+/* Над разделами (до 1440 px): итог полосой — силуэт, готовность, цена и кнопки */
+@media (max-width: 1439px) {
+  .aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    align-items: stretch;
+  }
+  .preview { flex-direction: row; justify-content: flex-start; }
+  .mockup, .noMockup { max-width: 96px; }
+  .caption { align-items: flex-start; text-align: left; }
+  .actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+}
+
+@media (max-width: 760px) {
+  .actions { flex-direction: column; }
+}

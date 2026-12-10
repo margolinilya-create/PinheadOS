@@ -118,6 +118,6 @@
 }
 .tier:hover { background: var(--surface); }
 .tier:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.tier[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-light); box-shadow: inset 0 0 0 1px var(--accent); }
+.tier[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-light); outline: 1px solid var(--accent); outline-offset: -2px; }
 .tierName { font-size: var(--type-body); font-weight: 700; }
 .tierRange { font-size: var(--type-label); color: var(--text-dim); }

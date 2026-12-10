@@ -217,7 +217,8 @@ describe('OrderWorkplace — вкладка «Изделие»', () => {
   it('ткань клиента: флажок пишет позицию и прячет выбор ткани', () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     expect(document.getElementById('garment-fabric-title')).not.toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Ткань клиента (в цену не входит)' }));
+    // Заполненная позиция открывается свёрнутой: флажок — в разделе «Ткань и цвет»
+    fireEvent.click(screen.getByLabelText(/^Ткань клиента/));
     expect(current().items[0].client_fabric).toBe(true);
     expect(document.getElementById('garment-fabric-title')).toBeNull();
   });
@@ -454,7 +455,8 @@ describe('OrderWorkplace — сохранение и только чтение',
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
     fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
-    const rows = [...document.querySelectorAll('[role="button"][aria-expanded]')];
+    // Плитки сетки моделей (10.12): кнопки с aria-pressed, ни одна не перетаскивается
+    const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => el.textContent.includes(' · '));
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.every((r) => r.getAttribute('draggable') !== 'true')).toBe(true);
     fireEvent.drop(rows[1], { dataTransfer: { dropEffect: 'move' } });

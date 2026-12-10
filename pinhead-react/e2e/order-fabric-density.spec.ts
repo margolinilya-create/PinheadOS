@@ -27,7 +27,6 @@ test('ткань по ступеням плотности, цвет гаснет
   await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
   await page.getByRole('button', { name: 'Добавить изделие' }).click();
   await page.getByRole('button', { name: /^Худи Free Fit/ }).first().click();
-  await page.getByRole('button', { name: /^Выбрать/ }).first().click();
   // Каталог свёрнут в строку выбранной модели — ткань сразу под ней
   await expect(page.getByTestId('sku-chosen')).toContainText('Худи Free Fit');
   await expect(page.getByRole('button', { name: /^Худи Regular/ })).toHaveCount(0);

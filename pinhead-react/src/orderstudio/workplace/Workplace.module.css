@@ -291,7 +291,57 @@
 
 .itemMain { min-width: 0; display: flex; flex-direction: column; gap: var(--space-md); }
 
-.itemTab { display: flex; flex-direction: column; gap: var(--space-md); }
+/* Конструктор изделия (10.12): разделы слева, итог позиции справа */
+.itemTab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.itemTab > aside { position: sticky; top: var(--space-lg); }
+
+.itemCol { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+
+.modeRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+
+.mode {
+  display: inline-flex;
+  padding: var(--space-xs);
+  gap: var(--space-xs);
+  background: var(--bg1);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+}
+
+.modeBtn {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-lg);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-mid);
+  font: inherit;
+  font-size: var(--type-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modeBtn[aria-checked='true'] { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
+.modeBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.modeHint, .hint { margin: 0; font-size: var(--type-body-sm); color: var(--text-mid); text-wrap: pretty; }
+
+/* Рядом со списком изделий три колонки тесны: итог — полосой над разделами */
+@media (max-width: 1439px) {
+  .itemTab { grid-template-columns: minmax(0, 1fr); }
+  .itemTab > aside { position: static; order: -1; }
+}
+
+/* Телефон: сначала выбор изделия, итог — под разделами */
+@media (max-width: 760px) {
+  .itemTab > aside { order: 0; }
+}
 
 .garment { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
 
