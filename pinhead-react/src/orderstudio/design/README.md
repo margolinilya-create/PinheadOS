@@ -69,7 +69,7 @@
 | `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), сетка, зоны, оси, размеры, привязки |
 | `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
 | `ui/canvas/canvasMath.ts`, `canvasChange.ts`, `canvasText.ts` | чистая математика, правки `dragend`/`transformend` → поля нанесения, тексты для читалки |
-| `ui/DesignIcon.jsx`, `ui/designIcons.ts` | свой набор иконок Order (20 форм по Lucide, ISC) |
+| `ui/DesignIcon.jsx`, `ui/designIcons.ts` | свой набор иконок Order (20 форм в стиле ERP `icons.js`, сторож `styles/iconSets.test.ts`) |
 
 ## PDF макета (задача 7, 17.10)
 
