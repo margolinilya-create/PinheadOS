@@ -56,8 +56,14 @@ export function loadFlatMarkup(view: ViewRef): Promise<ResolvedFlat | null> {
       }
       // Только для показа: resolveFlat читает и редактор флэтов, его разметка уходит в бакет.
       // Модуль — отдельным чанком: потолок чанка кэшей картинок (bundle:budget) его не вмещает
-      const { clipRibHatching } = await import('../export/clipRibs');
-      return { ...resolved, markup: clipRibHatching(resolved.markup) };
+      try {
+        const { clipRibHatching } = await import('../export/clipRibs');
+        return { ...resolved, markup: clipRibHatching(resolved.markup) };
+      } catch {
+        // Чанк не загрузился (сеть, новая сборка): флэт без обрезки, следующий запрос попробует снова
+        if (markups.get(key) === hit) markups.delete(key);
+        return resolved;
+      }
     })();
     markups.set(key, hit);
   }

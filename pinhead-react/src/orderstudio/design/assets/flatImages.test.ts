@@ -7,6 +7,16 @@ const api = vi.hoisted(() => ({ downloadFlatSvg: vi.fn() }));
 vi.mock('../../api/garmentFlatsRead', async (orig) => ({ ...(await orig<typeof import('../../api/garmentFlatsRead')>()), ...api }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn() }));
 vi.mock('../../../store/useToastStore', () => ({ toast }));
+const clip = vi.hoisted(() => ({ fail: false }));
+vi.mock('../export/clipRibs', async (orig) => {
+  const real = await orig<typeof import('../export/clipRibs')>();
+  return {
+    clipRibHatching: (markup: string) => {
+      if (clip.fail) throw new Error('chunk failed');
+      return real.clipRibHatching(markup);
+    },
+  };
+});
 
 class FakeImage {
   onload: (() => void) | null = null;
@@ -22,6 +32,7 @@ const revoked = vi.fn();
 
 beforeEach(() => {
   releaseFlatImages();
+  clip.fail = false;
   blobs = [];
   revoked.mockClear();
   api.downloadFlatSvg.mockReset();
@@ -56,6 +67,19 @@ describe('loadFlatImage', () => {
     const flat = await loadFlatMarkup(VIEW);
     expect(flat?.markup).toMatch(/<clipPath id="rib[a-z0-9]+-0"><path d="M0 0H600V700H0Z"\/><\/clipPath>/);
     expect(flat?.markup).toMatch(/d="M10 650L20 720"[^>]*clip-path="url\(#rib[a-z0-9]+-0\)"/);
+  });
+
+  it('обрезка не загрузилась — флэт показан без неё, следующий запрос пробует снова', async () => {
+    const ribbed = SVG.replace('</g>', '<path d="M10 650L20 720" fill="none" stroke="#868686"/></g>');
+    api.downloadFlatSvg.mockResolvedValue(ribbed);
+    clip.fail = true;
+    const first = await loadFlatMarkup(VIEW);
+    expect(first?.markup).toContain('d="M10 650L20 720"');
+    expect(first?.markup).not.toContain('clip-path');
+    clip.fail = false;
+    const second = await loadFlatMarkup(VIEW);
+    expect(api.downloadFlatSvg).toHaveBeenCalledTimes(2);
+    expect(second?.markup).toMatch(/d="M10 650L20 720"[^>]*clip-path="url\(#rib[a-z0-9]+-0\)"/);
   });
 
   it('hex не по форме — нейтральный цвет (строка из справочника в атрибут не попадает)', async () => {
