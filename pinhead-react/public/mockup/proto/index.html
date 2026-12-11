@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pinhead — оформление заказа, прототип</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=192">
+<link rel="stylesheet" href="style.css?v=259">
 </head>
 <body>
 <div class="shell">
   <nav class="side" id="side" aria-label="Разделы">
     <div class="sidehead">
-      <a class="brand" href="#/orders" aria-label="Pinhead Order"><i>P</i><span class="lbl">Pinhead Order</span></a>
+      <a class="brand" href="#/orders" aria-label="Pinhead Order"><i aria-hidden="true"></i><span class="lbl lgw" aria-hidden="true"></span></a>
       <button type="button" class="fold" data-act="fold" aria-expanded="true" aria-label="Свернуть меню" title="Свернуть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
     </div>
     <div class="nav">
@@ -40,6 +41,6 @@
 <!-- crypto.randomUUID есть только в безопасном контексте; по адресу Tailscale (http) его нет, а factory.ts ждёт его -->
 <script>if (!crypto.randomUUID) crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));</script>
 <script src="real.js?v=1"></script>
-<script src="app.js?v=199"></script>
+<script src="app.js?v=270"></script>
 </body>
 </html>

@@ -250,6 +250,15 @@ const ZONE_OF_CAT = { pants: { front: ['pants-front', 'Штанина перед
 const ZONE = (id) => [...ZONES.front, ...ZONES.back].find((z) => z.id === id);
 const viewOf = (zoneId) => (ZONES.front.some((z) => z.id === zoneId) ? 'front' : 'back');
 const zonesFor = (flat, view) => ZONES[view].filter((z) => (z.type !== 'sleeve' || geo(flat, view).arm) && (z.id !== 'lchest' || !['pants', 'shopper'].includes(kindOf(flat))));
+/* Нанесения на местах, которых у модели нет (рукав у штанов, левая грудь у шоппера), снимаются: их не на чем рисовать.
+   Возвращает снятые */
+function dropForeignPrints(it) {
+  if (!it.flat) return [];
+  const ok = new Set(['front', 'back'].flatMap((v) => zonesFor(it.flat, v).map((z) => z.id)));
+  const gone = it.prints.filter((p) => !ok.has(p.zone));
+  it.prints = it.prints.filter((p) => ok.has(p.zone));
+  return gone;
+}
 function zoneOf(it, zoneId) {
   const z = ZONE(zoneId);
   const alt = ZONE_OF_CAT[catOf(it)]?.[viewOf(zoneId)];
@@ -259,7 +268,23 @@ const zoneName = (it, zoneId) => zoneOf(it, zoneId).name;
 const lowerFirst = (t) => t[0].toLowerCase() + t.slice(1);
 
 /* Пределы техник — профили printMethods.ts: меньшая сторона от minMm, рамка maxW × maxH (черновые, «подтверждает технолог») */
-const arOf = (l) => (!l ? 2 : l.kind === 'img' ? l.ar || 1 : Math.min(5, Math.max(1.4, [...l.text].length * 0.62)));
+/* Текстовый макет обрезан по краскам букв: рамка — ровно контур надписи, без полей сверху, снизу и по бокам.
+   Меряем буквы тем же шрифтом, что рисует холст (Inter 800), на 100 px */
+const INK_FONT = '800 100px Inter, system-ui, sans-serif';
+const inkCache = new Map();
+let inkCtx = null;
+function textInk(text) {
+  if (inkCache.has(text)) return inkCache.get(text);
+  inkCtx ??= document.createElement('canvas').getContext('2d');
+  inkCtx.font = INK_FONT;
+  const m = inkCtx.measureText(text || ' ');
+  const ink = { left: m.actualBoundingBoxLeft, w: Math.max(1, m.actualBoundingBoxLeft + m.actualBoundingBoxRight), asc: m.actualBoundingBoxAscent, h: Math.max(1, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent), adv: m.width };
+  if (document.fonts.check(INK_FONT)) inkCache.set(text, ink);
+  return ink;
+}
+/* Шрифт подгрузился позже первого замера — перемерить и перерисовать */
+document.fonts.load(INK_FONT).then(() => { inkCache.clear(); if (typeof routeKeep === 'function' && document.querySelector('.lgt')) routeKeep(); });
+const arOf = (l) => (!l ? 2 : l.kind === 'img' ? l.ar || 1 : (({ w, h }) => Math.min(20, Math.max(0.3, w / h)))(textInk(l.text)));
 const hOf = (p) => Math.round(p.w / arOf(p.logo));
 function zoneMax(G, z) {
   if (z.type === 'big') return [Math.min(2 * (G.half - 25), 400), Math.min(G.bottomMm - Math.max(30, G.minTopMm) - 10, 460)];
@@ -281,6 +306,16 @@ function sizeLimit(it, p) {
 function printIssues(it, p) {
   const size = R.methodSizeIssue(p.tech, p.w, hOf(p));
   return size ? [`${size.text[0].toUpperCase()}${size.text.slice(1)}`] : [];
+}
+/* Мельче минимума техники: какая сторона мала и до какой ширины дорастить, чтобы меньшая сторона стала minMm.
+   Минимум — PRINT_METHOD_PROFILES[техника].size.minMm (printMethods.ts, черновые цифры, подтверждает технолог) */
+function minFix(p, tech) {
+  const size = R.PRINT_METHOD_PROFILES[tech]?.size;
+  const h = hOf(p);
+  if (!size || Math.min(p.w, h) >= size.minMm) return null;
+  const side = h <= p.w ? 'высота' : 'ширина';
+  const w = h <= p.w ? Math.ceil(size.minMm * arOf(p.logo)) : size.minMm;
+  return { side, now: Math.min(p.w, h), min: size.minMm, w };
 }
 /* Тексты пометок цены — как в screens/labels.ts (модуль тянет React, поэтому не в real.js) */
 const ISSUE_LABELS = {
@@ -348,7 +383,7 @@ const txt = (t, color) => ({ kind: 'text', text: t, color });
    Статусы, оплата и сроки — примеры прототипа: в фикстурах их нет. Контактов клиентов в фикстурах нет — поля пустые. */
 function seed() {
   const today = new Date();
-  const day = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const day = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return isoDay(d); };
   const o = (num, mgr, status, company, due, pay, items, extra = {}) => ({
     id: String(num), num: `PH-${num}`, mgr, status, pay, items,
     client: { company, inn: '', contact: '', phone: '', email: '' },
@@ -395,10 +430,125 @@ const SEED_MGR = { 6710: 'k' };
 /* Ход производства на карточке: цеха ERP (erp/data/departments.ts) по порядку потока; номер текущего — пример */
 const SHOPS = ['supply', 'cutting', 'silkscreen', 'sewing', 'vto', 'qc', 'warehouse_fg'].map((c) => R.DEPT_SHORT_NAMES[c] ?? R.DEPARTMENTS.find((d) => d.code === c).name);
 const SEED_SHOP = { 6710: 2 };
-const norm = (s) => { s.orders.forEach((o) => { if (!USERS[o.mgr]) o.mgr = SEED_MGR[o.id] || 'a'; if (o.status === 'production' && !SHOPS[o.shop]) o.shop = SEED_SHOP[o.id] || 0; }); return s; };
+/* Сохранение из ранней версии прототипа может не знать новых полей: без них падает первый же рендер, и перезагрузка
+   не спасает — недостающее дополняется пустым */
+const norm = (s) => {
+  s.orders.forEach((o) => {
+    if (!USERS[o.mgr]) o.mgr = SEED_MGR[o.id] || 'a';
+    if (o.status === 'production' && !SHOPS[o.shop]) o.shop = SEED_SHOP[o.id] || 0;
+    o.items ??= [];
+    o.client = { company: '', inn: '', contact: '', phone: '', email: '', ...o.client };
+    o.delivery = { method: 'pickup', address: '', due: '', ...o.delivery };
+    o.items.forEach((it) => { it.sizes ??= {}; it.prints ??= []; it.extras ??= []; it.labels ??= []; });
+  });
+  return s;
+};
 let S;
-try { S = norm(JSON.parse(localStorage.getItem(KEY)) || seed()); } catch { S = norm(seed()); }
-const role = () => (ROLES[S.role] ? S.role : 'seller');
+/* Картинки макетов — в IndexedDB (как в конструкторе Pinhead Studio): в localStorage (≈5 млн символов на сайт)
+   крупные картинки не помещаются. В заказе — ссылка img:<ключ>; одна картинка хранится один раз, дубли слоёв и
+   копии на другие места ссылаются на неё. Заказ читается из localStorage сразу, картинки подставляются до первой
+   отрисовки (hydrateImages). Храним строку data:URL — её принимают все браузеры, в отличие от Blob в части Safari */
+const IMG_KEY = 'pinhead-proto-img';
+const imgId = (src) => { let h = 0; for (let n = 0; n < src.length; n += 7) h = (h * 31 + src.charCodeAt(n)) | 0; return `${src.length.toString(36)}${(h >>> 0).toString(36)}`; };
+const isImgLogo = (v) => v && typeof v === 'object' && v.kind === 'img' && typeof v.src === 'string';
+const idbReq = (r) => new Promise((ok, bad) => { r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+let idbOpen = null;
+const idb = () => idbOpen ??= new Promise((ok, bad) => {
+  const r = indexedDB.open('pinhead-proto', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('img');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => bad(r.error);
+});
+async function idbTx(mode, run) {
+  const tx = (await idb()).transaction('img', mode);
+  const out = run(tx.objectStore('img'));
+  await new Promise((ok, bad) => { tx.oncomplete = ok; tx.onerror = () => bad(tx.error); tx.onabort = () => bad(tx.error); });
+  return out;
+}
+/* Ключи картинок, которые уже лежат в IndexedDB: сохранение дописывает только новые */
+const imgStored = new Set();
+const allPrints = () => S.orders.flatMap((o) => (o.items || []).flatMap((it) => it.prints || []));
+async function hydrateImages() {
+  try {
+    const old = JSON.parse(localStorage.getItem(IMG_KEY) || 'null');
+    if (old) {
+      await idbTx('readwrite', (st) => Object.entries(old).forEach(([k, v]) => st.put(v, k)));
+      localStorage.removeItem(IMG_KEY);
+    }
+    const [ks, vs] = await idbTx('readonly', (st) => Promise.all([idbReq(st.getAllKeys()), idbReq(st.getAll())]));
+    const imgs = Object.fromEntries(ks.map((k, n) => [k, vs[n]]));
+    Object.keys(imgs).forEach((k) => imgStored.add(k));
+    /* Картинки нет в хранилище — ключ остаётся в pending: сохранение не затрёт ссылку, а чек-лист покажет макет
+       незагруженным (hasArt) */
+    allPrints().forEach((p) => { const src = imgPending.has(p.logo) && imgs[imgPending.get(p.logo)]; if (src) { p.logo.src = src; imgPending.delete(p.logo); } });
+  } catch { toast('Картинки макетов не загрузились: браузер не дал хранилище'); }
+}
+/* До подстановки картинок src пуст, ключ — в pending: ранняя отрисовка (например, после загрузки шрифтов)
+   не должна просить у браузера адрес img:… */
+const imgPending = new WeakMap();
+/* Макет есть, только если у картинки есть содержимое: пропавшая из хранилища — всё равно что не загружена */
+const hasArt = (p) => !!p.logo && !(isImgLogo(p.logo) && !p.logo.src);
+function readState() {
+  const raw = JSON.parse(localStorage.getItem(KEY));
+  raw?.orders.forEach((o) => o.items?.forEach((it) => it.prints?.forEach((p) => {
+    if (isImgLogo(p.logo) && p.logo.src.startsWith('img:')) { imgPending.set(p.logo, p.logo.src.slice(4)); p.logo.src = ''; }
+  })));
+  return raw;
+}
+try { S = norm(readState() || seed()); } catch { S = norm(seed()); }
+/* Тримминг картинки: обрезаем пустые поля по краю — прозрачные пиксели, а у картинки без прозрачности — фон,
+   если все четыре угла одного цвета. Сам файл не меняется: храним рамку обрезки долями (crop) и пропорцию
+   обрезанного (ar); холст показывает только эту рамку. Векторный SVG остаётся вектором */
+const TRIM_SIDE = 800;
+function trimImage(img) {
+  const nw = img.naturalWidth || 300;
+  const nh = img.naturalHeight || 300;
+  const full = { ar: nw / nh, crop: null };
+  const k = Math.min(1, TRIM_SIDE / Math.max(nw, nh));
+  const w = Math.max(1, Math.round(nw * k));
+  const h = Math.max(1, Math.round(nh * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  let d;
+  try { d = ctx.getImageData(0, 0, w, h).data; } catch { return full; }
+  const px = (x, y) => d.subarray((y * w + x) * 4, (y * w + x) * 4 + 4);
+  const corners = [px(0, 0), px(w - 1, 0), px(0, h - 1), px(w - 1, h - 1)];
+  const near = (a, b2) => Math.abs(a[0] - b2[0]) + Math.abs(a[1] - b2[1]) + Math.abs(a[2] - b2[2]) < 30;
+  const clear = corners.some((q) => q[3] < 250);
+  const bg = !clear && corners.every((q) => near(q, corners[0])) ? [...corners[0]] : null;
+  if (!clear && !bg) return full;
+  const empty = (q) => (clear ? q[3] < 10 : near(q, bg));
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (empty(px(x, y))) continue;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return full;
+  const crop = [x0 / w, y0 / h, (x1 + 1 - x0) / w, (y1 + 1 - y0) / h];
+  if (crop[2] > 0.995 && crop[3] > 0.995) return full;
+  return { ar: (crop[2] * nw) / (crop[3] * nh), crop };
+}
+/* Картинка с обрезкой: внутренний svg смотрит только на рамку crop; картинка растянута на единичный квадрат,
+   внешний масштаб возвращает ей родные пропорции */
+const imgCropped = (l, b) => (l.crop
+  ? `<svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="${l.crop.join(' ')}" preserveAspectRatio="none"><image href="${l.src}" width="1" height="1" preserveAspectRatio="none"/></svg>`
+  : `<image href="${l.src}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="xMidYMid meet"/>`);
+/* Уже загруженные раньше картинки — обрезать один раз при открытии прототипа */
+function trimStored() {
+  const all = S.orders.flatMap((o) => (o.items || []).flatMap((it) => (it.prints || []).map((p) => ({ o, it, p }))));
+  const todo = all.filter(({ p }) => p.logo?.kind === 'img' && !('crop' in p.logo));
+  if (!todo.length) return;
+  Promise.all(todo.map(({ it, p }) => new Promise((done) => {
+    const img = new Image();
+    img.onload = () => { Object.assign(p.logo, trimImage(img)); clampPrint(it, p); done(); };
+    img.onerror = () => { p.logo.crop = null; done(); };
+    img.src = p.logo.src;
+  }))).then(() => { save(); if (typeof routeKeep === 'function') routeKeep(); });
+}
+/* По умолчанию — роль Ильи (директор): прототип показывают ему; другую роль выбирают в меню */
+const role = () => (ROLES[S.role] ? S.role : 'director');
 const me = () => ROLES[role()].me;
 const isLead = () => role() === 'rop' || role() === 'director';
 const canLaunch = () => role() === 'ms' || role() === 'director';
@@ -407,7 +557,22 @@ const canEdit = (o) => o.status === 'draft' && (isLead() || (role() === 'seller'
 const av = (u, cls = '') => `<i class="av ${cls}" data-u="${u}" aria-hidden="true">${USERS[u][0]}</i>`;
 uid = Math.max(uid, ...S.orders.flatMap((o) => o.items.map((i) => Number(i.key.slice(1)) + 1)));
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Не хватило места в браузере — уберите тяжёлые логотипы'); }
+  const imgs = {};
+  const json = JSON.stringify(S, (k, v) => {
+    if (!isImgLogo(v)) return v;
+    if (!v.src) { const id = imgPending.get(v); if (id) imgs[id] = null; return id ? { ...v, src: `img:${id}` } : v; }
+    const id = imgId(v.src);
+    imgs[id] = v.src;
+    return { ...v, src: `img:${id}` };
+  });
+  try { localStorage.setItem(KEY, json); } catch { toast('Не хватило места в браузере'); return; }
+  /* Ничьи картинки не удаляем: заказ в localStorage могут вернуть из копии (откат, тесты), и ссылка оживёт.
+     Дубли одной картинки и так хранятся одним экземпляром, а IndexedDB рассчитан на сотни мегабайт */
+  const add = Object.keys(imgs).filter((k) => imgs[k] && !imgStored.has(k));
+  if (!add.length) return;
+  add.forEach((k) => imgStored.add(k));
+  idbTx('readwrite', (st) => { add.forEach((k) => st.put(imgs[k], k)); })
+    .catch(() => { add.forEach((k) => imgStored.delete(k)); toast('Картинка не сохранилась в браузере — после перезагрузки её не будет'); });
 }
 
 /* ── Расчёты ───────────────────────────────────────────────────────── */
@@ -448,24 +613,28 @@ const itemReady = (it) => steps(it).every((s) => s.ok);
 function checklist(o) {
   const c = o.client;
   const list = o.items.map((it, n) => ({ ok: itemReady(it), text: `Изделие ${n + 1}${it.sku ? ` — ${modelName(it)}` : ''} заполнено`, go: `#/o/${o.id}/item?item=${it.key}` }));
-  const noLogo = o.items.find((it) => it.prints.some((p) => !p.logo));
-  list.push({ ok: !noLogo, text: 'Макеты загружены для всех нанесений', go: noLogo ? `#/o/${o.id}/item?item=${noLogo.key}&p=${noLogo.prints.findIndex((p) => !p.logo)}` : `#/o/${o.id}/item` });
+  const noLogo = o.items.find((it) => it.prints.some((p) => !hasArt(p)));
+  list.push({ ok: !noLogo, text: 'Макеты загружены для всех нанесений', go: noLogo ? `#/o/${o.id}/item?item=${noLogo.key}&p=${noLogo.prints.findIndex((p) => !hasArt(p))}` : `#/o/${o.id}/item` });
   const bad = o.items.flatMap((it) => it.prints.map((p, i) => ({ it, i, issues: printIssues(it, p) }))).filter((x) => x.issues.length);
-  list.push({ ok: !bad.length, text: bad.length ? `Размер и тираж нанесений: ${bad.length} ${plural(bad.length, 'нарушение', 'нарушения', 'нарушений')}` : 'Нанесения в пределах техники', detail: bad[0]?.issues[0], go: bad.length ? `#/o/${o.id}/item?item=${bad[0].it.key}&p=${bad[0].i}` : `#/o/${o.id}/item` });
+  list.push({ ok: !bad.length, text: bad.length ? `Размер и тираж нанесений: ${bad.length}&nbsp;${plural(bad.length, 'нарушение', 'нарушения', 'нарушений')}` : 'Нанесения в пределах техники', detail: bad[0]?.issues[0], go: bad.length ? `#/o/${o.id}/item?item=${bad[0].it.key}&p=${bad[0].i}` : `#/o/${o.id}/item` });
   list.push({ ok: !!(c.company && c.contact && phoneFull(c.phone)), text: 'Клиент: компания, контакт и телефон', go: `#/o/${o.id}/client` });
   list.push({ ok: !!o.delivery.due && (o.delivery.method === 'pickup' || !!o.delivery.address), text: 'Срок сдачи и адрес доставки', go: `#/o/${o.id}/client` });
   list.push({ ok: o.pay !== 'none', text: 'Оплата отмечена', go: '#pay' });
   return list;
 }
 const rub = (n) => `${Math.round(n).toLocaleString('ru-RU')} ₽`;
-const dateRu = (s) => (s ? new Date(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—');
+/* Дата срока — день без времени: «2026-12-25» как полночь по UTC западнее Гринвича показала бы 24-е, а toISOString
+   после полуночи по Москве дал бы вчерашний день. Считаем и пишем в местном времени */
+function isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+const parseDay = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const dateRu = (s) => (s ? parseDay(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = (s) => (s || 'Логотип').replace(/[«»"]/g, '').split(/\s+/).filter((w) => w.length > 2).slice(-1)[0]?.toUpperCase().slice(0, 10) || 'LOGO';
 
 /* ── Иконки ─────────────────────────────────────────────────────────── */
 const I = {
-  tick: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  tick: '<svg class="ic-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  search: '<svg class="ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
   board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="15.5" y="4" width="5" height="13" rx="1.5"/></svg>',
   dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>',
@@ -473,9 +642,10 @@ const I = {
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
+  chev: '<svg class="ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg>',
   swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg>',
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
@@ -484,11 +654,19 @@ const I = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
+/* «Точные размеры» помнят, открыты ли, через перерисовки; раскрытие — мягкое появление */
+document.addEventListener('toggle', (e) => {
+  if (!e.target.classList?.contains('pexact')) return;
+  ui.exactOpen = e.target.open;
+  if (e.target.open && !calm()) M.animate(e.target.querySelectorAll('.psteps, .hint'), { opacity: [0, 1], y: [-6, 0] }, SPRING_GLIDE);
+}, true);
 /* ── Маршруты ──────────────────────────────────────────────────────── */
 const app = document.getElementById('app');
 const ui = { open: {}, secDone: {}, statW: {}, chips: {}, qtyW: {}, secItem: null, group: null, q: '', zoneView: 'front', sel: null, tried: false, marks: true };
 function route() {
   rememberSwatches();
+  /* Фокус на плитке ленты переживает перерисовку (например, после догрузки силуэта) */
+  ui.focusTile ??= document.activeElement?.closest?.('.items .iw')?.dataset.key;
   const [path, query = ''] = location.hash.slice(1).split('?');
   const qs = new URLSearchParams(query);
   const parts = path.split('/').filter(Boolean);
@@ -512,12 +690,14 @@ function route() {
   document.getElementById('u-av').textContent = USERS[r.me][0];
   document.getElementById('u-name').textContent = USERS[r.me];
   document.getElementById('u-role').textContent = r.short || r.name;
+  /* Имя кнопки начинается с видимого текста — голосовое управление находит её по имени человека */
+  document.querySelector('.side .user').setAttribute('aria-label', `${USERS[r.me]}, ${r.short || r.name}. Сменить роль`);
   document.querySelectorAll('.side [data-act="new-order"]').forEach((b) => { b.hidden = role() === 'ms'; });
   typograph(app);
   afterRender();
 }
 window.addEventListener('hashchange', () => { ui.sel = null; ui.tried = false; route(); window.scrollTo({ top: 0 }); });
-const mtop = () => `<div class="mtop"><button type="button" class="iconbtn" aria-label="Меню" data-act="menu">${I.menu}</button><b>Pinhead Order</b></div>`;
+const mtop = () => `<div class="mtop"><button type="button" class="iconbtn" aria-label="Меню" data-act="menu">${I.menu}</button><span class="mlogo" role="img" aria-label="Pinhead Order"></span></div>`;
 
 /* ── Список заказов ────────────────────────────────────────────────── */
 const COL_DOT = { draft: 'var(--dim)', ready: 'var(--violet)', production: 'var(--accent)', done: 'var(--ok)' };
@@ -559,10 +739,10 @@ function renderList(qs) {
     </div>
     ${board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q, cols.length > 1 && href('done', mgr))).join('')}</div>`
     : list.length ? `
-      <div class="card"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm">Менеджер</th>'}<th>Этап</th><th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm">Изделий</th><th class="r">Сумма</th></tr></thead><tbody>
-      ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b>${esc(o.client.company || 'Без клиента')}</b><small>${o.num}</small></div></div></td>${seller ? '' : `<td class="hm"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
+      <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th>Этап</th><th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="r">Сумма</th></tr></thead><tbody>
+      ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}">${esc(o.client.company || 'Без клиента')}</b><small>${o.num}</small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
         <td><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></td><td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
-        <td class="hm">${dateRu(o.delivery.due)}</td><td class="r hm">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
+        <td class="hm nw">${dateRu(o.delivery.due)}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
       </tbody></table></div>`
     : `<div class="card empty"><b>Ничего не нашлось</b>Проверьте номер или название клиента.</div>`}`;
   ui.landed = null;
@@ -570,8 +750,10 @@ function renderList(qs) {
 const DONE_MAX = 5;
 function boardCol(k, v, all, q, doneHref) {
   const sum = all.reduce((a, o) => a + totalOrder(o), 0);
-  const due = (o) => new Date(o.delivery.due).getTime();
-  const sorted = [...all].sort((a, b) => (k === 'done' ? due(b) - due(a) : due(a) - due(b)));
+  /* Заказ без срока — в конце колонки */
+  const due = (o) => (o.delivery.due ? parseDay(o.delivery.due).getTime() : Infinity);
+  const cmp = (x, y) => (x === y ? 0 : x - y);
+  const sorted = [...all].sort((a, b) => (k === 'done' ? cmp(due(b), due(a)) : cmp(due(a), due(b))));
   const l = k === 'done' && doneHref ? sorted.slice(0, DONE_MAX) : sorted;
   return `<section class="kcol" data-col="${k}" aria-labelledby="kc-${k}">
     <header class="khead"><span class="kdot" style="background:${COL_DOT[k]}"></span><h2 id="kc-${k}">${v.group}</h2><span class="kcount">${all.length}</span><span class="ksum">${sum ? rub(sum) : ''}</span></header>
@@ -584,13 +766,13 @@ function boardCol(k, v, all, q, doneHref) {
 function boardCard(o) {
   const pics = o.items.filter((it) => it.flat);
   const shown = pics.slice(0, pics.length > 3 ? 2 : 3);
-  const left = Math.ceil((new Date(o.delivery.due) - Date.now()) / 864e5);
-  const late = o.status !== 'done' && left <= 3;
+  const left = o.delivery.due ? Math.ceil((parseDay(o.delivery.due) - Date.now()) / 864e5) : null;
+  const late = o.status !== 'done' && left != null && left <= 3;
   const to = MOVES[o.status];
   return `<div class="kitem">
     <a class="kcard ${ui.landed === o.id ? 'landed' : ''}" href="#/o/${o.id}/item" data-order="${o.id}" draggable="false">
       <span class="ktop"><b>${esc(o.client.company || 'Без клиента')}</b></span>
-      <span class="kmeta"><span class="num">${o.num}</span><span class="kdue ${late ? 'late' : ''}">${o.status === 'done' ? 'сдан' : `до ${new Date(o.delivery.due).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')}`}</span></span>
+      <span class="kmeta"><span class="num">${o.num}</span><span class="kdue ${late ? 'late' : ''}">${o.status === 'done' ? 'сдан' : !o.delivery.due ? 'без срока' : `до ${parseDay(o.delivery.due).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')}`}</span></span>
       <span class="kbody">${shown.length ? `<span class="kpics">${shown.map((it) => `<span>${mini(it)}</span>`).join('')}${pics.length > 3 ? `<span class="more">+${pics.length - 2}</span>` : ''}</span>` : ''}<span class="kqty"><b>${qtyOrder(o)}&nbsp;шт</b><small>${o.items.length} ${plural(o.items.length, 'изделие', 'изделия', 'изделий')}</small></span></span>
       ${o.status === 'production' ? `<span class="kprog"><span><b>${SHOPS[o.shop]}</b><small>этап ${o.shop + 1} из&nbsp;${SHOPS.length}</small></span><span class="kbar" role="img" aria-label="Этап ${o.shop + 1} из ${SHOPS.length}: ${SHOPS[o.shop]}">${SHOPS.map((_, i) => `<i class="${i < o.shop ? 'done' : i === o.shop ? 'now' : ''}"></i>`).join('')}</span></span>` : ''}
       <span class="kfoot"><span class="kmoney"><b class="sum">${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b><small class="kpay ${PAY[o.pay].cls}">${PAY[o.pay].name}</small></span>${role() === 'seller' ? '' : `<span class="kmgr" title="${USERS[o.mgr]}"><span>${USERS[o.mgr]}</span>${av(o.mgr, 'sm')}</span>`}</span>
@@ -651,15 +833,15 @@ function renderOrder(o, tab, qs) {
       <div class="phead">
         <div class="ptitle">
           <a class="back" href="#/orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>${ROLES[role()].title}</a>
-          <div class="otitle"><h1>${esc(o.client.company || 'Новый клиент')}</h1><span class="onum" title="Номер заказа">${o.num}</span></div>
-          <div class="ostate"><span class="ostat ${STATUS[o.status].cls}"><span class="dot"></span>${STATUS[o.status].name}</span>${role() === 'seller' ? '' : `<span class="kmgr" title="Менеджер заказа">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span>`}${locked ? '' : '<span class="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранено</span>'}</div>
+          <h1 class="otitle">${esc(o.client.company || 'Новый клиент')} <span class="onum" title="Номер заказа">${o.num}</span></h1>
+          <div class="ostate"><span class="ostat ${STATUS[o.status].cls}"><span class="dot"></span>${STATUS[o.status].name}</span><span class="ofact">${o.items.length}&nbsp;${plural(o.items.length, 'изделие', 'изделия', 'изделий')}${qtyOrder(o) ? `, ${qtyOrder(o)}&nbsp;шт` : ''}</span>${role() === 'seller' ? '' : `<span class="kmgr" title="Менеджер заказа">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span>`}${locked ? '' : '<span class="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранено</span>'}</div>
         </div>
         <button type="button" class="btn ghost" data-act="kp">Скачать КП</button>
         ${locked ? `${canLaunch() && o.status === 'ready' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="production">Запустить в производство</button>` : canLaunch() && o.status === 'production' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="done">Отметить: заказ сдан</button>` : ''}` : `<button type="button" class="btn primary" data-act="to-send" ${todo ? `aria-disabled="true" title="Осталось ${todo} ${plural(todo, 'пункт', 'пункта', 'пунктов')}: нажмите, чтобы увидеть какие"` : ''}>Отправить в работу${todo ? ` <span class="count" aria-label="осталось ${todo}">${todo}</span>` : ''}</button>`}
       </div>
       ${orderDetails(o, locked)}
     </div>
-    ${locked ? `<div class="card note ok" style="margin:0">Заказ отправлен в работу ${o.sentAt ? dateRu(new Date(o.sentAt).toISOString()) : ''}. Правки закрыты — вернуть в черновик может МС.</div>` : ''}`;
+    ${locked ? `<div class="card note ok" style="margin:0">Заказ отправлен в работу ${o.sentAt ? dateRu(isoDay(new Date(o.sentAt))) : ''}. Правки закрыты — вернуть в черновик может МС.</div>` : ''}`;
   if (ui.drawerItem !== item.key) ui.drawer = false;
   const dScroll = ui.drawerSwap || ui.drawerIn ? 0 : app.querySelector('.dbody')?.scrollTop ?? 0;
   app.innerHTML = head + itemTab(o, item, locked);
@@ -673,12 +855,12 @@ function renderOrder(o, tab, qs) {
 function itemsList(o, cur) {
   return `<div class="card items">
     <h2>Изделия заказа</h2>
-    ${o.items.map((it) => `<a class="item" href="#/o/${o.id}/item?item=${it.key}" ${it === cur ? 'aria-current="true"' : ''}>
+    ${o.items.map((it) => `<div class="iw" data-key="${it.key}"><a class="item" href="#/o/${o.id}/item?item=${it.key}" ${it === cur ? 'aria-current="true"' : ''}>
       <span class="th">${mini(it)}</span>
-      <span><b>${it.sku ? modelName(it) : 'Новое изделие'}</b><small title="${esc([colorName(it), qtyOf(it) && `${qtyOf(it)} шт`].filter(Boolean).join(', '))}">${[qtyOf(it) && `${qtyOf(it)}&nbsp;шт`, unitOf(it) && rub(totalOf(it))].filter(Boolean).join(', ') || colorName(it) || 'не заполнено'}</small></span>
-      ${itemReady(it) ? '' : '<span class="st" role="img" aria-label="Не заполнены модель, ткань или тираж" title="Не заполнены модель, ткань или тираж"></span>'}
-    </a>`).join('')}
-    ${o.status === 'draft' ? `<button type="button" class="add" data-act="add-item" aria-label="Добавить изделие" title="Добавить изделие">+<span class="addl"> Изделие</span></button>` : ''}
+      <span><b title="${esc(it.sku ? modelName(it) : 'Новое изделие')}">${it.sku ? modelName(it) : 'Новое изделие'}</b><small title="${esc([colorName(it), qtyOf(it) && `${qtyOf(it)} шт`].filter(Boolean).join(', '))}">${[qtyOf(it) && `${qtyOf(it)}&nbsp;шт`, unitOf(it) && rub(totalOf(it))].filter(Boolean).join(', ') || colorName(it) || 'не заполнено'}</small></span>
+      ${itemReady(it) || !(qtyOf(it) || unitOf(it) || colorName(it)) ? '' : '<span class="st" role="img" aria-label="Не заполнены модель, ткань или тираж" title="Не заполнены модель, ткань или тираж"></span>'}
+    </a>${o.status === 'draft' && o.items.length > 1 ? `<button type="button" class="idel" data-act="del-item" data-key="${it.key}" aria-label="Удалить ${esc(it.sku ? modelName(it) : 'новое изделие')}${colorName(it) ? `, ${esc(colorName(it))}` : ''}" title="Удалить изделие">${I.trash}</button>` : ''}</div>`).join('')}
+    ${o.status === 'draft' ? `<button type="button" class="add${ui.addPacked ? ' packed' : ''}" id="add-item" data-act="add-item" aria-label="Добавить изделие" title="Добавить изделие"><span class="addp" aria-hidden="true">+</span><span class="addl">Добавить изделие</span></button>` : ''}
   </div>`;
 }
 
@@ -712,11 +894,15 @@ function techChips(it, p, i) {
   const chip = (x) => {
     const alt = techPrice(it, p, x.id);
     const fit = R.methodSizeIssue(x.id, p.w, hOf(p));
-    const off = fit ? (fit.kind === 'min' ? 'мельче минимума' : 'больше предела') : alt.notes.includes('print_too_big') ? 'больше предела' : '';
+    const small = fit?.kind === 'min' && minFix(p, x.id);
+    const off = small ? `${small.side} ${small.now}&nbsp;мм, нужно от&nbsp;${small.min}` : fit || alt.notes.includes('print_too_big') ? `больше ${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм` : '';
     const low = alt.notes.some((n) => n.endsWith('_low_qty'));
-    const sub = off ? `<span class="errt">${off}</span>` : alt.unit ? `+${rub(alt.unit)}${low ? '<span class="warnt">, мал тираж</span>' : ''}` : '—';
-    const say = `${x.name}: ${off ? `макет ${off} техники` : alt.unit ? `плюс ${rub(alt.unit)} за штуку${low ? ', тираж меньше порога' : ''}` : 'нет цены'}`;
-    return `<button type="button" class="group tch" id="pt-${i}-${x.id}" aria-pressed="${x.id === p.tech}" aria-label="${say}" data-act="ptech" data-i="${i}" data-id="${x.id}"><span class="rdot" aria-hidden="true"></span><b>${x.name}</b><small>${sub}</small></button>`;
+    const sub = off ? '' : alt.unit ? `+${rub(alt.unit)}${low ? '<span class="warnt">, мал тираж</span>' : ''}` : '—';
+    /* Условия техники — внутри выбранной строки, второй строкой под названием */
+    const on = x.id === p.tech;
+    const conds = on ? [x.hint, `размер от&nbsp;${x.size.minMm} до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
+    const say = `${x.name}: ${off ? `не подходит по размеру, ${off.replace(/&nbsp;/g, ' ')}` : alt.unit ? `плюс ${rub(alt.unit)} за штуку${low ? ', тираж меньше порога' : ''}` : 'нет цены'}${on ? `. Условия: ${conds.join(', ').replace(/&nbsp;/g, ' ')}` : ''}`;
+    return `<button type="button" class="group tch" id="pt-${i}-${x.id}" aria-pressed="${on}" aria-label="${say}" data-act="ptech" data-i="${i}" data-id="${x.id}"><span class="rdot" aria-hidden="true"></span><span class="tname"><b>${x.name}</b>${off ? `<span class="tcond errt">${off}</span>` : ''}${conds.map((c) => `<span class="tcond">${c}</span>`).join('')}</span><small>${sub}</small></button>`;
   };
   return `<div class="groups techs" role="group" aria-label="Техника: ${z.name}" data-pill="tech${i}"><span class="gpill" aria-hidden="true"></span>${TECHS.map(chip).join('')}</div>`;
 }
@@ -725,11 +911,19 @@ function printNotes(it, p, i) {
   const lim = sizeLimit(it, p);
   const cur = techPrice(it, p, p.tech);
   return [
-    ...printIssues(it, p).map((x) => `<p class="perr" role="alert">${x}${p.w > lim.maxW ? ` <button type="button" class="btn ghost sm" data-act="pfit" data-i="${i}">Уменьшить до&nbsp;${lim.maxW}&nbsp;мм</button>` : ''}</p>`),
+    ...printIssues(it, p).map((x) => {
+      const grow = minFix(p, p.tech);
+      const name = techName(p.tech);
+      const fix = p.w > lim.maxW ? `<button type="button" class="pfix" data-act="pfit" data-i="${i}">Уменьшить до&nbsp;${lim.maxW}&nbsp;мм</button>`
+        : grow ? `<button type="button" class="pfix" data-act="pgrow" data-i="${i}">Увеличить ${grow.side === 'высота' ? 'высоту' : 'ширину'} до&nbsp;${grow.min}&nbsp;мм</button>` : '';
+      const head = grow ? `Мелко для ${name}` : `Крупно для ${name}`;
+      const body = x.replace(/^Техника «[^»]+»: /, '');
+      return `<div class="perr" role="alert"><span class="pico" aria-hidden="true">!</span><span class="ptxt"><b>${head}</b><span>${body[0].toUpperCase()}${body.slice(1)}</span></span>${fix}</div>`;
+    }),
     ...cur.notes.filter((n) => ISSUE_LABELS[n] && n !== 'print_too_big').map((n) => `<p class="pwarn">${ISSUE_LABELS[n]}</p>`),
   ].join('');
 }
-const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:9px` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
+const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:var(--fs-thumb)` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
 /* Строка нанесения в разделе: что, где, сколько стоит и что не так. Нажатие открывает панель правки справа */
 function printLine(it, p, i, locked) {
   const z = zoneOf(it, p.zone);
@@ -773,7 +967,7 @@ function artBlock(it, p) {
     <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>`;
   const name = p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет');
   return `<div class="mfile" data-drop="1">${logoThumb(it, p)}<b class="mname" title="${esc(name)}">${esc(name)}</b>
-    <span class="macts"><label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет" accept="${ART_ACCEPT}" data-act="upload"></label><button type="button" class="iconbtn mdel" id="pm-del" data-act="logo-del" aria-label="Убрать макет" title="Убрать макет">${I.trash}</button></span></div>`;
+    <span class="macts"><label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет" accept="${ART_ACCEPT}" data-act="upload"></label><button type="button" class="iconbtn" id="pm-dup" data-act="ldup" data-i="${it.prints.indexOf(p)}" aria-label="Дублировать макет на это место" title="Дублировать">${I.copy}</button><button type="button" class="iconbtn mdel" id="pm-del" data-act="logo-del" aria-label="Убрать макет" title="Убрать макет">${I.trash}</button></span></div>`;
 }
 /* Плавный переход окна лупы: viewBox от прежнего к новому за 280 мс; при reduced motion — сразу */
 function animateZoom() {
@@ -811,6 +1005,110 @@ function copyMenu(it) {
 }
 /* Панель правки нанесения справа (на телефоне — лист снизу): холст вида с этим нанесением, макет, техника,
    расположение и цена. Вкладки «Дизайн» нет — вся правка нанесения здесь: перетаскивание, ручка размера, стрелки */
+/* Слои места: несколько макетов на одном месте — список сверху вниз, как в редакторах: верхний в списке лежит
+   на изделии поверх остальных (рисуется последним). Строка выбирает слой, стрелки меняют порядок */
+function layersBlock(it, p) {
+  const ks = it.prints.flatMap((x, k) => (x.zone === p.zone ? [k] : []));
+  const rows = [...ks].reverse().map((k, n) => {
+    const x = it.prints[k];
+    const name = x.logo ? x.logo.name || (x.logo.kind === 'text' ? `Текст «${x.logo.text}»` : 'Макет') : 'Нет макета';
+    const on = k === ui.sel;
+    const acts = on ? `<span class="macts">${x.logo ? `<label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет: ${esc(name)}" accept="${ART_ACCEPT}" data-act="upload"></label>` : ''}${x.logo ? `<button type="button" class="iconbtn" id="ldup-${k}" data-act="ldup" data-i="${k}" aria-label="Дублировать слой: ${esc(name)}" title="Дублировать слой">${I.copy}</button>` : ''}<button type="button" class="iconbtn mdel" id="ldel-${k}" data-act="ldel" data-i="${k}" aria-label="Удалить слой: ${esc(name)}" title="Удалить слой">${I.trash}</button></span>` : '';
+    return `<li class="lrow${on ? ' on' : ''}" data-k="${k}">
+      <button type="button" class="lgrip" id="lg-${k}" data-k="${k}" aria-label="Порядок слоя «${esc(name)}», ${n + 1} из ${ks.length}. Тащите или стрелками вверх и вниз" title="Тащите, чтобы поменять порядок"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg></button>
+      <button type="button" class="lpick" id="ly-${k}" data-act="popen" data-i="${k}" aria-current="${on}">${logoThumb(it, x)}<span class="lname"><b title="${esc(name)}">${esc(name)}</b><small>${techName(x.tech)}, ${x.w}&nbsp;мм</small></span></button>${acts}
+    </li>`;
+  }).join('');
+  const done = ks.every((k) => it.prints[k].logo);
+  return `<div class="dblock layers">${stepLabel(1, 'Макет', done).replace(/<\/span>$/, `<small class="lcnt">${ks.length} ${plural(ks.length, 'слой', 'слоя', 'слоёв')}</small></span>`)}
+    <ol class="lrows" aria-label="Слои, верхний — первым">${rows}</ol>
+    ${p.logo ? '' : `<div class="lart">${artBlock(it, p)}</div>`}
+    <button type="button" class="pmore" id="pm-more" data-act="pmore">${I.plus}Добавить слой</button></div>`;
+}
+/* Порядок слоёв: верх списка — верхний слой. Новый порядок строк (сверху вниз) раскладываем по тем же
+   позициям массива, что занимало это место: последний в массиве рисуется поверх */
+function setLayerOrder(it, topDown) {
+  const slots = [...topDown].sort((a, b) => a - b);
+  const keep = it.prints[ui.sel];
+  const moved = [...topDown].reverse().map((k) => it.prints[k]);
+  slots.forEach((slot, n) => { it.prints[slot] = moved[n]; });
+  ui.sel = it.prints.indexOf(keep);
+}
+/* Тащим слой за точки (Motion): строка приподнимается и едет за курсором, соседи на пружине расступаются,
+   открывая место; отпустили — строка пружиной садится в это место, и только потом новый порядок пишется в заказ */
+function layerCommit(row, order) {
+  const { o, it } = cur();
+  const keep = it.prints[Number(row.dataset.k)];
+  setLayerOrder(it, order);
+  ui.focusAfter = `lg-${it.prints.indexOf(keep)}`;
+  commit(o);
+}
+document.addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest?.('.lgrip');
+  if (!grip || e.button > 0) return;
+  e.preventDefault();
+  grip.focus({ preventScroll: true });
+  const list = grip.closest('.lrows');
+  const rows = [...list.children];
+  const row = grip.closest('.lrow');
+  const from = rows.indexOf(row);
+  const step = row.offsetHeight;
+  const y0 = e.clientY;
+  const still = calm();
+  const shifts = new Map();
+  let to = from;
+  let dy = 0;
+  grip.setPointerCapture(e.pointerId);
+  list.classList.add('dragging');
+  row.classList.add('lift');
+  if (!still) M.animate(row, { scale: 1.02 }, SPRING_FAST);
+  const move = (ev) => {
+    dy = Math.max(-from * step, Math.min((rows.length - 1 - from) * step, ev.clientY - y0));
+    to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+    M.animate(row, { y: dy }, { duration: 0 });
+    rows.forEach((r, n) => {
+      if (r === row) return;
+      const shift = from < to && n > from && n <= to ? -step : from > to && n < from && n >= to ? step : 0;
+      if (shifts.get(r) === shift) return;
+      shifts.set(r, shift);
+      M.animate(r, { y: shift }, still ? { duration: 0 } : SPRING);
+    });
+  };
+  const up = () => {
+    grip.removeEventListener('pointermove', move);
+    grip.removeEventListener('pointerup', up);
+    grip.removeEventListener('pointercancel', up);
+    const order = rows.map((r) => Number(r.dataset.k));
+    order.splice(to, 0, ...order.splice(from, 1));
+    const land = M.animate(row, { y: (to - from) * step, scale: 1 }, still ? { duration: 0 } : SPRING);
+    land.then(() => {
+      list.classList.remove('dragging');
+      row.classList.remove('lift');
+      if (to !== from) layerCommit(row, order);
+    });
+  };
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+  grip.addEventListener('pointercancel', up);
+});
+/* Стрелки на точках: строка и сосед меняются местами на пружине, потом — новый порядок */
+document.addEventListener('keydown', (e) => {
+  const grip = e.target.closest?.('.lgrip');
+  if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || grip.dataset.busy) return;
+  e.preventDefault();
+  const rows = [...grip.closest('.lrows').children];
+  const row = grip.closest('.lrow');
+  const from = rows.indexOf(row);
+  const to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (to < 0 || to >= rows.length) return;
+  const order = rows.map((r) => Number(r.dataset.k));
+  order.splice(to, 0, ...order.splice(from, 1));
+  if (calm()) { layerCommit(row, order); return; }
+  grip.dataset.busy = '1';
+  const step = row.offsetHeight * (to - from);
+  M.animate(rows[to], { y: -step }, SPRING);
+  M.animate(row, { y: step }, SPRING).then(() => layerCommit(row, order));
+});
 function printDrawer(o, it) {
   const i = ui.sel;
   /* Без выбранного нанесения (i = -1) панель открыта на виде: холст с «+», настройки — после «+» */
@@ -822,16 +1120,17 @@ function printDrawer(o, it) {
   const pr = priceOf(it);
   /* Строка мест изделия: отмеченные открывают своё нанесение, пунктирные «+» добавляют место */
   const places = ['front', 'back'].flatMap((v) => zonesFor(it.flat, v)).map((zz) => {
-    const k = it.prints.findIndex((x) => x.zone === zz.id);
-    return k >= 0
-      ? `<button type="button" class="group" id="dp-${k}" aria-pressed="${k === i}" data-act="popen" data-i="${k}">${zoneName(it, zz.id)}</button>`
+    const ks = it.prints.flatMap((x, k) => (x.zone === zz.id ? [k] : []));
+    const k0 = ks.includes(i) ? i : ks[ks.length - 1];
+    return ks.length
+      ? `<button type="button" class="group" id="dp-${k0}" aria-pressed="${ks.includes(i)}" data-act="popen" data-i="${k0}"${ks.length > 1 ? ` aria-label="${zoneName(it, zz.id)}: ${ks.length} ${plural(ks.length, 'слой', 'слоя', 'слоёв')}"` : ''}>${zoneName(it, zz.id)}${ks.length > 1 ? `<span class="lcount" aria-hidden="true">${ks.length}</span>` : ''}</button>`
       : `<button type="button" class="group zadd" data-act="zone" data-z="${zz.id}" aria-label="Добавить нанесение: ${zoneName(it, zz.id)}">+ ${zoneName(it, zz.id)}</button>`;
   }).join('');
   const others = `<div class="groups dprints" role="group" aria-label="Места нанесения" data-pill="dprint"><span class="gpill" aria-hidden="true"></span>${places}</div>`;
   return `<div class="dscrim" data-act="pclose"></div>
   <section class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-t">
     <header class="dhead">
-      <h2 id="dr-t">${p ? z.name : 'Нанесения'}</h2>
+      <h2 id="dr-t">Нанесения</h2>
       <button type="button" class="iconbtn" id="dr-x" data-act="pclose" aria-label="Закрыть панель">${I.close}</button>
     </header>
     ${others}
@@ -845,14 +1144,12 @@ function printDrawer(o, it) {
             <button type="button" id="dz-0" data-act="zoom" data-d="0" aria-label="Масштаб ${ZOOMS[ui.zoom || 0] * 100}%, показать изделие целиком"${ui.zoom ? '' : ' aria-disabled="true"'}>${ZOOMS[ui.zoom || 0] * 100}%</button>
             <button type="button" id="dz-p" data-act="zoom" data-d="1" aria-label="Приблизить${p ? ' к макету' : ''}"${ui.zoom === ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button></div>
           <button type="button" class="dlook" id="dr-look" data-act="marks" title="${ui.marks ? 'Убрать размеры и места, чтобы увидеть изделие как в жизни' : 'Вернуть размеры и места нанесения'}">${ui.marks ? `${I.eyeoff} Скрыть разметку` : `${I.eye} Показать разметку`}</button></div>
-        <p class="canvasNote">${!p ? 'Нажмите «+» на&nbsp;изделии там, где нужно нанесение.' : ui.zoneView === viewOf(p.zone) ? 'Тащите макет или двигайте стрелками, размер&nbsp;— ручкой в&nbsp;углу или клавишами + и&nbsp;−.' : `${z.name}&nbsp;— на&nbsp;другом виде.`}${p ? ' «+» на изделии ставит ещё одно нанесение.' : ''}</p></div>
+</div>
       <div class="dside">
       ${!p ? `<div class="dblock"><span class="label">Нанесение не выбрано</span><p class="hint">Отметьте место в&nbsp;строке сверху или нажмите «+» на&nbsp;изделии&nbsp;— появятся макет, техника и&nbsp;расположение. Мест можно выбрать сколько угодно.</p></div>` : `
-      <div class="dblock">${stepLabel(1, 'Макет', !!p.logo)}${artBlock(it, p)}</div>
+      ${it.prints.filter((x) => x.zone === p.zone).length > 1 ? layersBlock(it, p) : `<div class="dblock">${stepLabel(1, 'Макет', !!p.logo)}${artBlock(it, p)}${p.logo ? `<button type="button" class="pmore" id="pm-more" data-act="pmore">${I.plus}Ещё макет на&nbsp;это место</button>` : ''}</div>`}
       <div class="dblock">${stepLabel(2, 'Техника', !printIssues(it, p).length && !cur.notes.includes('print_too_big'))}
-        ${techChips(it, p, i)}
-        <ul class="tconds" aria-label="Условия: ${t.name}">${[...t.hint.split(', '), `сторона от&nbsp;${t.size.minMm}&nbsp;мм`, `рамка до&nbsp;${t.size.maxW}&nbsp;×&nbsp;${t.size.maxH}&nbsp;мм`].map((x) => `<li>${x}</li>`).join('')}</ul></div>
-      ${notes ? `<div class="pnotes">${notes}</div>` : ''}
+        ${techChips(it, p, i)}${notes ? `<div class="pnotes">${notes}</div>` : ''}</div>
       <div class="dblock">${stepLabel(3, 'Расположение', !printIssues(it, p).length)}<div id="place">${placeBlock(it, p)}</div></div>`}
       </div>
     </div>
@@ -951,6 +1248,7 @@ function itemTab(o, it, locked) {
     <div class="col">
       ${itemsList(o, it)}
       ${itemPreview(o, it, locked)}
+      <div class="card secs">
       ${sec('model', 1, 'Модель', it.sku ? [modelName(it), it.sku] : [], model, { done: st[0].ok, open: def('model') || !it.sku, empty: 'Выберите модель' })}
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
       ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${s} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
@@ -959,6 +1257,7 @@ function itemTab(o, it, locked) {
       ${sec('labels', 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
       ${sec('tz', 7, 'Крой и пошив для ТЗ', it.notes ? ['Есть особенности'] : [], tz, { done: !!it.notes, empty: 'Как в модели' })}
       ${sec('pack', 8, 'Упаковка позиции', [packName(it.pack)], packs, { done: false })}
+      </div>
     </div>
     ${orderSide(o, it, locked)}
   </div>
@@ -1014,8 +1313,11 @@ function logoSvg(p, b) {
     return `<g transform="translate(${b.cx} ${b.cy}) scale(${sx} ${sy}) translate(${-b.cx} ${-b.cy})">${logoSvg({ ...p, flip: null }, b)}</g>`;
   }
   if (!p.logo) return `${rectAt(b, 'nolg')}<text class="nolgt" x="${b.cx}" y="${b.cy}" font-size="${Math.min(b.h * 0.4, b.w * 0.16)}" text-anchor="middle" dominant-baseline="central">нет макета</text>`;
-  if (p.logo.kind === 'img') return `<image href="${p.logo.src}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="xMidYMid meet"/>`;
-  return `<text class="lgt" x="${b.cx}" y="${b.cy}" font-size="${b.h * 0.82}" textLength="${b.w * 0.96}" lengthAdjust="spacingAndGlyphs" text-anchor="middle" dominant-baseline="central" style="fill:${p.logo.color}">${esc(p.logo.text)}</text>`;
+  if (p.logo.kind === 'img') return imgCropped(p.logo, b);
+  const ink = textInk(p.logo.text);
+  const k = b.h / ink.h;
+  const sx = b.w / ink.w;
+  return `<text class="lgt" x="${b.x + ink.left * sx}" y="${b.y + ink.asc * k}" font-size="${100 * k}" textLength="${ink.adv * sx}" lengthAdjust="spacingAndGlyphs" style="fill:${p.logo.color}">${esc(p.logo.text)}</text>`;
 }
 function pill(x, y, text, fs, anchor = 'middle') {
   const w = [...text].length * fs * 0.58 + fs * 0.9;
@@ -1093,7 +1395,7 @@ function handleSvg(p, b, upx) {
   return `<line class="pstem" x1="${tx}" y1="${ty}" x2="${rx}" y2="${ry}"/>
     ${btn('prot', rx, ry, 'rotate', 'Повернуть', '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>')}
     ${btn('ptrash', dx, dy, 'pcut', 'Удалить нанесение', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}
-    ${p.logo ? btn('pcopy', cx, cy, 'pcopymenu', 'Копия на другое место', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>') : ''}
+    ${p.logo ? btn('pcopy', cx, cy, 'pcopymenu', 'Копия на другое место', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/>') : ''}
     ${p.logo ? btn(`pflip${p.flip ? ' on' : ''}`, fx, fy, 'pflip', flipName, '<path d="M12 3v18"/><path d="M8 7 3 12l5 5V7Z"/><path d="M16 7l5 5-5 5V7Z"/>') : ''}
     ${btn('rsz', hx, hy, 'resize', 'Изменить размер', '<path d="M5 5 19 19M5 5h5M5 5v5M14 19h5M19 19v-5"/>')}${label}`;
 }
@@ -1204,7 +1506,7 @@ function garmentSvg(it, view = 'front', mode = 'plain', opt = {}) {
 const garmentStage = (it, view = 'front') => `<div class="stage">${garmentSvg(it, view, 'plain')}</div>`;
 const mini = (it) => { const f = it?.flat || 'tshirt-regular'; const hex = it ? colorHex(it) : '#FFFFFF'; return `<span class="mini" style="--flat:url(${FLAT(f)});--garment:${hex};${it?.flat ? '' : 'opacity:.3'}"><span class="fill"></span><img src="${FLAT(f)}" alt=""></span>`; };
 const logoStyle = (l, z) => (l?.kind === 'text' ? `color:${l.color};font-size:${z && z.w < 15 ? 7 : 12}px` : '');
-const logoInner = (l) => (!l ? '' : l.kind === 'img' ? `<img src="${l.src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">` : esc(l.text));
+const logoInner = (l) => (!l ? '' : l.kind === 'img' ? (l.crop ? `<svg viewBox="0 0 ${l.ar} 1" style="max-width:100%;max-height:100%" aria-hidden="true">${imgCropped(l, { x: 0, y: 0, w: l.ar, h: 1 })}</svg>` : `<img src="${l.src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">`) : esc(l.text));
 
 /* Цена позиции — из чего складывается цена за штуку и как получается итог. Карточка «Изделия» */
 function priceCard(it, bare = false) {
@@ -1230,12 +1532,45 @@ function priceCard(it, bare = false) {
   ${bare ? '' : '</div>'}`;
 }
 
+/* Пиктограмма шаблона: силуэт изделия и место макета на нём (перед — глубокая горловина, спина — мелкая) */
+const TEE = (neck) => `M11 5 6 7 2 12l3.5 3L8 13v15h16V13l2.5 2 3.5-3-4-5-5-2c-1 ${neck}-9 ${neck}-10 0Z`;
+function tplPic(kind) {
+  const back = kind === 'back' || kind === 'centerBack';
+  const mark = {
+    chest: '<rect x="11" y="11" width="10" height="6" rx="1"/>',
+    heart: '<rect x="18.5" y="10" width="4" height="3.5" rx=".8"/>',
+    back: '<rect x="10" y="10" width="12" height="9" rx="1"/>',
+    sleeveL: '<rect x="24.6" y="8.6" width="3.2" height="3" rx=".7" transform="rotate(38 26.2 10.1)"/>',
+    sleeveR: '<rect x="4.2" y="8.6" width="3.2" height="3" rx=".7" transform="rotate(-38 5.8 10.1)"/>',
+    center: '<path class="tax" d="M16 8v19"/><rect x="13" y="13" width="6" height="5" rx="1"/>',
+    centerBack: '<path class="tax" d="M16 8v19"/><rect x="13" y="13" width="6" height="5" rx="1"/>',
+  }[kind];
+  return `<svg class="tplpic" viewBox="0 0 32 32" aria-hidden="true"><path class="tee" d="${TEE(back ? 1.2 : 3.4)}"/>${mark}</svg>`;
+}
+/* Шаблоны места — «Стандарты Pinhead» прода (presetOps.ts: PRESET_WIDTH_MM, STANDARD_PLACEMENT, подписи panelOps.presetsFor).
+   Шаблон ставит место и ширину; «По центру» только сдвигает на ось, размер прежний */
+function placeTemplates(it, p) {
+  const z = ZONE(p.zone);
+  const garment = !ZONE_OF_CAT[catOf(it)];
+  const std = (name, pic, d, more) => ({ name, pic, x: d.x, y: d.y, w: d.w, note: `${d.w}&nbsp;мм`, full: `${d.w} мм, ${more}` });
+  const fromNeck = (d) => `${d.y} мм от горловины`;
+  const heart = ZONE('lchest').def;
+  const list = [
+    ...(garment && z.id === 'chest' ? [std('Центр груди', 'chest', z.def, fromNeck(z.def)), std('На сердце', 'heart', heart, fromNeck(heart))] : []),
+    ...(garment && z.id === 'back' ? [std('Центр спины', 'back', z.def, fromNeck(z.def))] : []),
+    ...(z.id === 'lchest' ? [std('На сердце', 'heart', heart, fromNeck(heart))] : []),
+    ...(z.type === 'sleeve' ? [std('Лого на рукаве', z.side > 0 ? 'sleeveL' : 'sleeveR', z.def, 'по центру рукава')] : []),
+    ...(z.type === 'big' || z.id === 'neck' ? [{ name: 'По центру', pic: viewOf(p.zone) === 'back' ? 'centerBack' : 'center', x: 0, note: 'размер прежний', full: 'сдвиг на ось изделия, размер прежний' }] : []),
+  ];
+  const hit = (t) => Math.round(p.x) === t.x && (t.y === undefined || (Math.round(p.y) === t.y && p.w === t.w));
+  const exact = list.some((t) => t.y !== undefined && hit(t));
+  return list.map((t) => ({ ...t, on: hit(t) && (t.y !== undefined || !exact) }));
+}
 /* Расположение: цифры правятся «−» и «+» (отступ и сдвиг — шаг 5 мм, ширина — 10 мм), тащить на холсте — по-прежнему */
 function placeBlock(it, p) {
   const z = ZONE(p.zone);
   const G = geo(it.flat, viewOf(p.zone));
   const v = vertText(G, z, p);
-  const centerable = z.type === 'big' || z.id === 'neck';
   const lim = sizeLimit(it, p);
   const row = (k, label, val, less, more) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
     <span class="stepper" role="group" aria-labelledby="pk-${k}">
@@ -1243,35 +1578,41 @@ function placeBlock(it, p) {
       <output aria-live="polite">${val}</output>
       <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">+</button></span></div>`;
   const hx = z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм` : Math.round(p.x) === 0 ? 'центр' : `${Math.abs(Math.round(p.x))}&nbsp;мм ${p.x > 0 ? 'вправо' : 'влево'}`;
-  return `<div class="psteps">
+  const tpls = placeTemplates(it, p);
+  return `${tpls.length ? `<div class="tpls" role="group" aria-label="Шаблон места">${tpls.map((t, n) => `<button type="button" class="tpl" id="tpl-${n}" data-act="ptpl" data-n="${n}" aria-pressed="${t.on}" aria-label="${t.name}: ${t.full}" title="${t.full}">${tplPic(t.pic)}<span class="tplt"><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>` : ''}
+  <details class="pexact" id="pexact"${ui.exactOpen || String(ui.focusAfter).startsWith('ps-') ? ' open' : ''}>
+    <summary><span class="pxh"><b>Точные размеры</b><small>${[`${v.mm}&nbsp;мм ${v.name}`, z.type === 'sleeve' ? '' : z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм от&nbsp;центра` : hx, `ширина ${p.w}&nbsp;мм`, Math.round(p.rot || 0) ? `поворот ${Math.round(p.rot)}°` : ''].filter(Boolean).join(', ')}</small></span>${I.chev}</summary>
+  <div class="psteps">
     ${row('y', `Отступ ${v.name}`, `${v.mm}&nbsp;мм`, 'Выше на 5 мм', 'Ниже на 5 мм')}
     ${z.type === 'sleeve' ? '' : row('x', z.id === 'lchest' ? 'Край от центра' : 'Сдвиг от центра', hx, 'Левее на 5 мм', 'Правее на 5 мм')}
     ${row('w', 'Ширина', `${p.w}&nbsp;мм`, 'Уже на 10 мм', 'Шире на 10 мм')}
     ${row('r', 'Поворот', `${Math.round(p.rot || 0)}°`, 'Против часовой на 5°', 'По часовой на 5°')}
     </div>
-    ${centerable && Math.round(p.x) !== 0 ? '<button type="button" class="btn ghost sm" data-act="center">Поставить по центру</button>' : ''}
-    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}</p>`;
+    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}</p>
+  </details>`;
 }
 /* ── Заказ одним экраном ─────────────────────────────────────────── */
-/* Клиент и сроки — второй строкой шапки заказа: заказ целиком наверху, ниже лента изделий,
-   под ней превью и разделы выбранного изделия. Правка — панелью «Заказ и клиент» */
+/* Клиент и сроки — второй строкой шапки заказа: четыре плитки «Клиент», «Срок сдачи», «Доставка», «Комментарий для цехов».
+   В черновике плитка — кнопка: открывает панель «Заказ и клиент», панель растёт из неё. Не хватает обязательного — подпись оранжевым */
 function orderDetails(o, locked) {
   const c = o.client;
   const d = o.delivery;
-  const need = (v, what = 'не указан') => (v ? esc(v) : `<span class="tmiss">${what}</span>`);
-  const opt = (v) => (v ? esc(v) : '—');
+  const miss = (what) => `<span class="tmiss">${what}</span>`;
   const deliv = { pickup: 'Самовывоз', courier: 'Курьер', tk: 'Транспортная компания' }[d.method];
-  const row = (dt, dd, cls = '') => `<div${cls ? ` class="${cls}"` : ''}><dt>${dt}</dt><dd>${dd}</dd></div>`;
+  const days = d.due ? Math.round((parseDay(d.due) - new Date().setHours(0, 0, 0, 0)) / 864e5) : null;
+  const left = days == null ? '' : days < 0 ? `<span class="tmiss">просрочен на&nbsp;${-days}&nbsp;${plural(-days, 'день', 'дня', 'дней')}</span>` : days === 0 ? 'сегодня' : days === 1 ? 'завтра' : `через ${days}&nbsp;${plural(days, 'день', 'дня', 'дней')}`;
+  const extra = [c.email && esc(c.email), c.inn && `ИНН&nbsp;${esc(c.inn)}`].filter(Boolean);
+  const tile = (cls, label, value, sub) => {
+    const body = `<span class="otl">${label}</span><span class="otv">${value}</span>${sub ? `<span class="ots">${sub}</span>` : ''}`;
+    return locked ? `<div class="otile ${cls}">${body}</div>` : `<button type="button" class="otile ${cls}" data-act="client-open">${body}</button>`;
+  };
   return `<section class="oclient" aria-label="Клиент и сроки">
-    <dl class="odl">
-      ${row('Контакт', need(c.contact))}
-      ${row('Телефон', need(c.phone && phoneMask(c.phone)))}
-      ${row('Почта', opt(c.email))}
-      ${row('ИНН', opt(c.inn))}
-      ${row('Срок сдачи', d.due ? dateRu(d.due) : '<span class="tmiss">не указан</span>')}
-      ${row('Доставка', `${deliv}${d.method !== 'pickup' ? `<small>${need(d.address, 'адрес не указан')}</small>` : ''}`)}
-      ${row('Комментарий для цехов', opt(o.notes), 'wide')}
-    </dl>
+    <div class="otiles">
+      ${tile('ot-who', 'Клиент', c.contact ? esc(c.contact) : miss('Контакт не&nbsp;указан'), [c.phone ? esc(phoneMask(c.phone)) : miss('телефон не&nbsp;указан'), ...extra].join('<br>'))}
+      ${tile('ot-due', 'Срок сдачи', d.due ? dateRu(d.due) : miss('Не&nbsp;указан'), left)}
+      ${tile('ot-dlv', 'Доставка', deliv, d.method !== 'pickup' ? (d.address ? esc(d.address) : miss('адрес не&nbsp;указан')) : '')}
+      ${tile('ot-note', 'Комментарий', o.notes ? `<span class="otclamp">${esc(o.notes)}</span>` : '<span class="otnone">Нет</span>')}
+    </div>
     ${locked ? '' : `<button type="button" class="btn ghost sm" id="ot-client" data-act="client-open">${I.edit} Изменить</button>`}
   </section>`;
 }
@@ -1310,9 +1651,9 @@ function orderSide(o, it, locked) {
   /* Сверху — готовность к отправке: полоса и только незакрытые пункты; закрытые не показываем */
   const all = checklist(o);
   const ready = `<div class="tready">
-      <div class="trhead"><span class="label" id="tr-h">${todo.length ? 'Готово к&nbsp;отправке' : 'Всё готово'}</span><span class="trnum">${all.length - todo.length}&nbsp;из&nbsp;${all.length}</span></div>
+      <div class="trhead"><span class="label" id="tr-h">${todo.length ? 'Готово к&nbsp;отправке' : 'Всё готово'}</span><span class="trnum"><span class="trn"><span class="trv">${all.length - todo.length}</span></span>&nbsp;из&nbsp;${all.length}</span></div>
       <div class="trbar" role="progressbar" aria-labelledby="tr-h" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${all.length - todo.length}"><i style="width:${(((all.length - todo.length) / all.length) * 100).toFixed(1)}%"></i></div>
-      ${todo.length ? `<ul class="tlist">${todo.map((c) => `<li><button type="button" class="lnk" data-act="go" data-href="${c.go}"><span class="c" aria-hidden="true"></span>${c.text}</button>${c.detail ? `<small>${c.detail}</small>` : ''}</li>`).join('')}</ul>`
+      ${todo.length ? `<ul class="tlist">${all.map((c, i) => [c, i]).filter(([c]) => !c.ok).map(([c, i]) => `<li data-i="${i}"><button type="button" class="trow${c.detail ? ' bad' : ''}" data-act="go" data-href="${c.go}"><span class="c" aria-hidden="true">${c.detail ? '!' : ''}</span><span class="tt">${c.text}${c.detail ? `<small>${c.detail.replace(/ (×|—|мм)/g, '&nbsp;$1').replace(/× /g, '×&nbsp;')}</small>` : ''}</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join('')}</ul>`
         : '<p class="note ok">ТЗ соберётся в&nbsp;PDF при&nbsp;отправке.</p>'}
     </div>`;
   return `<aside class="aside" aria-label="Итог заказа">
@@ -1383,27 +1724,72 @@ function clientDrawer(o) {
 /* ── Документы: ТЗ и КП ────────────────────────────────────────────── */
 /* Кнопка, открывшая окно: при закрытии фокус возвращается на неё */
 let modalOpener = null;
+/* Кнопка, которой открыли окно: мышью кнопка не всегда получает фокус (Safari), поэтому запоминаем нажатие */
+let modalSource = null;
+/* Где нажали: панели открываются перерисовкой, и сама кнопка к началу анимации уже заменена — храним её место */
+let press = null;
+document.addEventListener('click', (e) => {
+  modalSource = e.target.closest?.('button, a, [data-act]') ?? null;
+  press = modalSource ? { rect: modalSource.getBoundingClientRect(), at: performance.now() } : null;
+}, true);
+const freshPress = () => (press && performance.now() - press.at < 1000 ? press.rect : null);
+/* Окна и панели вырастают из кнопки, которой их открыли, и при закрытии сжимаются обратно в неё.
+   Масштаб общий по двум осям — текст не сплющивается; кнопки нет на экране — обычное появление */
+const SPRING_GROW = { type: 'spring', stiffness: 380, damping: 34 };
+/* Закрытие — чуть спокойнее открытия */
+const SPRING_SHRINK = { type: 'spring', stiffness: 300, damping: 32 };
+function growFrom(box, b) {
+  if (!b?.width || b.bottom < 0 || b.top > innerHeight) return null;
+  const d = box.getBoundingClientRect();
+  return { x: b.left + b.width / 2 - (d.left + d.width / 2), y: b.top + b.height / 2 - (d.top + d.height / 2), scale: Math.max(b.width / d.width, b.height / d.height) };
+}
+const fromButton = (box, btn) => (btn?.isConnected ? growFrom(box, btn.getBoundingClientRect()) : null);
+/* Возвращает место кнопки (с прокруткой на тот момент) — чтобы закрыть обратно в него, даже если кнопку перерисовали */
+function growIn(box) {
+  const rect = freshPress();
+  const from = growFrom(box, rect);
+  press = null;
+  if (!from) return null;
+  M.animate(box, { x: [from.x, 0], y: [from.y, 0], scale: [from.scale, 1] }, SPRING_GROW);
+  M.animate(box, { opacity: [0, 1] }, { duration: 0.12 });
+  return { rect, sy: scrollY };
+}
+/* Куда сжаться: кнопка на экране или место, откуда выросли (сдвинутое на прокрутку с тех пор) */
+function shrinkTo(box, btn, origin) {
+  const shifted = origin && new DOMRect(origin.rect.x, origin.rect.y + origin.sy - scrollY, origin.rect.width, origin.rect.height);
+  const to = fromButton(box, btn) ?? (shifted ? growFrom(box, shifted) : null);
+  if (!to) return null;
+  M.animate(box, { x: to.x, y: to.y, scale: to.scale }, SPRING_SHRINK);
+  /* Конец — когда погасло: пружина ещё доводит последние пиксели, а невидимое окно держало бы фокус */
+  return M.animate(box, { opacity: 0 }, { duration: 0.22, delay: 0.12 });
+}
 function modal(html, cls = '') {
   const layer = document.getElementById('layer');
-  if (!layer.querySelector('.modal')) modalOpener = document.activeElement;
+  const fresh = !layer.querySelector('.modal');
+  if (fresh) modalOpener = modalSource?.isConnected ? modalSource : document.activeElement;
   layer.innerHTML = `<div class="modal" data-act="modal-bg"><div class="dialog${cls ? ` ${cls}` : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-t">${html}</div></div>`;
   typograph(layer);
   layer.querySelector('input, button')?.focus();
-  if (calm()) return;
-  M.animate(layer.querySelector('.modal'), { opacity: [0, 1] }, { duration: 0.18 });
-  M.animate(layer.querySelector('.dialog'), { opacity: [0, 1], y: [12, 0], scale: [0.97, 1] }, SPRING);
+  if (calm() || !fresh) return;
+  const dialog = layer.querySelector('.dialog');
+  M.animate(layer.querySelector('.modal'), { opacity: [0, 1] }, { duration: 0.2 });
+  if (!growIn(dialog)) M.animate(dialog, { opacity: [0, 1], y: [12, 0], scale: [0.97, 1] }, SPRING);
 }
 function closeModal() {
   const layer = document.getElementById('layer');
   const m = layer.querySelector('.modal');
   if (!m || m.dataset.closing) return;
-  if (modalOpener?.isConnected) modalOpener.focus();
+  const btn = modalOpener;
+  if (btn?.isConnected) btn.focus({ preventScroll: true });
   modalOpener = null;
   const gone = () => { if (layer.firstElementChild === m) layer.innerHTML = ''; };
   if (calm()) { gone(); return; }
   m.dataset.closing = '1';
   m.style.pointerEvents = 'none';
-  M.animate(m.querySelector('.dialog'), { opacity: 0, y: 8, scale: 0.97 }, SPRING_FAST);
+  const dialog = m.querySelector('.dialog');
+  const shrunk = shrinkTo(dialog, btn);
+  if (shrunk) { M.animate(m, { opacity: 0 }, { duration: 0.3 }); shrunk.then(gone); return; }
+  M.animate(dialog, { opacity: 0, y: 8, scale: 0.97 }, SPRING_FAST);
   M.animate(m, { opacity: 0 }, { duration: 0.16 }).then(gone);
 }
 /* Превью ТЗ по разделам настоящего PDF: шапка, изделие и полотно, лист размещения, лист на каждое нанесение, бирки и прочее */
@@ -1426,8 +1812,8 @@ function tzDoc(o, it) {
         ${row('Модель', it.sku ? `${modelName(it)}, ${it.sku}` : '—')}
         ${row('Ткань', fabricName(it) || '—', fabricSpec(it))}
         ${row('Цвет', it.color != null ? `<span class="tzsw" style="background:${colorHex(it)}"></span>${colorName(it)}, ${it.color}` : '—')}
+        <dt>Размеры</dt><dd>${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${s}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}</dd>
       </dl>
-      ${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${s}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}
     </section>
     <section class="tzsec" aria-labelledby="tz-pl"><h3 id="tz-pl">Лист размещения</h3>
       ${it.flat ? `<div class="tzpics">${views.map((v) => `<figure class="stage"><figcaption>${v === 'front' ? 'Перед' : 'Спина'}</figcaption>${garmentSvg(it, v, 'sheet')}</figure>`).join('')}</div>` : '<p class="tzempty">Модель не&nbsp;выбрана, размещение не&nbsp;построено</p>'}
@@ -1481,7 +1867,7 @@ function roleDialog() {
 function newOrderDialog() {
   modal(`<h2 id="dlg-t">Новый заказ</h2>
     <div class="field"><label for="nc">Клиент *</label><input class="input" id="nc" placeholder="Компания или имя" autocomplete="off"><span class="ferr" id="nc-e" hidden>Укажите клиента</span></div>
-    <div class="field"><label for="np">Контакт</label><input class="input" id="np" placeholder="Имя и телефон — можно позже"></div>
+    <div class="field"><label for="np">Контактное лицо</label><input class="input" id="np" placeholder="Имя, можно позже"></div>
     <div class="foot"><button type="button" class="btn ghost" data-act="close">Отмена</button><button type="button" class="btn primary" data-act="create">Создать и выбрать изделие</button></div>`);
 }
 
@@ -1495,6 +1881,7 @@ function cur() {
   return { o, it: o.items.find((i) => i.key === key) || o.items[0] };
 }
 function commit(o, keepScroll = true) {
+  ui.dirty = false;
   o.updated = Date.now();
   save();
   const y = window.scrollY;
@@ -1578,14 +1965,15 @@ document.addEventListener('click', (e) => {
       if (!name) { document.getElementById('nc').setAttribute('aria-invalid', 'true'); document.getElementById('nc-e').hidden = false; document.getElementById('nc').focus(); return; }
       const num = Math.max(...S.orders.map((x) => Number(x.id))) + 1;
       const due = new Date(); due.setDate(due.getDate() + 14);
-      const fresh = { id: String(num), num: `PH-${num}`, status: 'draft', mgr: me(), pay: 'none', items: [mkItem()], client: { company: name, inn: '', contact: document.getElementById('np').value.trim(), phone: '', email: '' }, delivery: { method: 'courier', address: '', due: due.toISOString().slice(0, 10) }, notes: '', updated: Date.now() };
+      const fresh = { id: String(num), num: `PH-${num}`, status: 'draft', mgr: me(), pay: 'none', items: [mkItem()], client: { company: name, inn: '', contact: document.getElementById('np').value.trim(), phone: '', email: '' }, delivery: { method: 'courier', address: '', due: isoDay(due) }, notes: '', updated: Date.now() };
       S.orders.unshift(fresh); save(); closeModal(); ui.open = {}; ui.group = null;
       location.hash = `#/o/${fresh.id}/item?item=${fresh.items[0].key}`;
       toast(`Заказ ${fresh.num} создан — выберите модель`);
       return;
     }
     case 'close': closeModal(); return;
-    case 'modal-bg': if (e.target === t) closeModal(); return;
+    /* Только щелчок, начатый на затемнении: выделение текста в поле, отпущенное за окном, окно не закрывает */
+    case 'modal-bg': if (e.target === t && downOn === t) closeModal(); return;
     case 'print': window.print(); return;
     case 'kp': kpDoc(o); return;
     case 'to-send': {
@@ -1614,8 +2002,12 @@ document.addEventListener('click', (e) => {
   }
   if (!o || !draft) return;
   switch (a) {
-    case 'add-item': { const n = mkItem(); o.items.push(n); ui.open = {}; ui.group = null; save(); location.hash = `#/o/${o.id}/item?item=${n.key}`; return; }
-    case 'del-item': if (confirm('Удалить это изделие из заказа?')) { o.items = o.items.filter((x) => x !== it); save(); location.hash = `#/o/${o.id}/item`; } return;
+    case 'add-item': { ui.itemFlip = itemRects(); const n = mkItem(); o.items.push(n); ui.itemAdded = n.key; ui.open = {}; ui.group = 'tshirts'; save(); location.hash = `#/o/${o.id}/item?item=${n.key}`; return; }
+    case 'del-item': {
+      const gone = t.dataset.key ? o.items.find((x) => x.key === t.dataset.key) : it;
+      if (gone) removeItem(o, gone, gone === it);
+      return;
+    }
     case 'group': {
       const k = t.dataset.k || null;
       if (k === ui.group) return;
@@ -1630,7 +2022,11 @@ document.addEventListener('click', (e) => {
       if (catOf(it) !== s.category) { it.fabric = null; it.tier = null; }
       it.sku = s.code; it.flat = flatOfSku(s); ui.groupItem = it.key;
       it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
-      if (!first) { commit(o); toast(`Модель: ${modelName(it)}`); return; }
+      const gone = dropForeignPrints(it);
+      it.prints.forEach((p) => clampPrint(it, p));
+      if (gone.length) ui.sel = null;
+      const goneNote = gone.length ? `. Сняты нанесения: ${gone.map((p) => ZONE(p.zone).name.toLowerCase()).join(', ')}` : '';
+      if (!first) { commit(o); toast(`Модель: ${modelName(it)}${goneNote}`); return; }
       ui.open = { model: false, fabric: true }; commit(o, false); openSection('fabric'); return;
     }
     case 'tier': {
@@ -1668,6 +2064,14 @@ document.addEventListener('click', (e) => {
     }
     case 'label-mat': it.labels = it.labels.map((l) => (l.type === t.dataset.type ? { ...l, material: t.dataset.m } : l)); break;
     case 'pack': it.pack = t.dataset.id; break;
+    /* Ещё макет на то же место: под текущим, той же техникой, ширина по стандарту места */
+    case 'pmore': {
+      const cur = it.prints[ui.sel];
+      const p = { zone: cur.zone, tech: cur.tech, rot: 0, x: cur.x, y: Math.round(cur.y + hOf(cur) + 10), w: Math.min(ZONE(cur.zone).def.w, cur.w), logo: null };
+      it.prints.splice(ui.sel + 1, 0, clampPrint(it, p));
+      ui.sel += 1; ui.newPrint = ui.sel; ui.focusChip = ui.sel; ui.focusAfter = 'pm-drop';
+      break;
+    }
     case 'zone': {
       const i = it.prints.findIndex((p) => p.zone === t.dataset.z);
       if (i >= 0) { ui.sel = i; route(); return; }
@@ -1701,6 +2105,7 @@ document.addEventListener('click', (e) => {
       const p = it.prints[Number(t.dataset.i)];
       if (p.tech === t.dataset.id) return;
       ui.groupFrom = pillFrom(t); ui.techPop = Number(t.dataset.i);
+      ui.techFlip = { i: t.dataset.i, was: p.tech, h: Object.fromEntries([...t.parentElement.querySelectorAll('.tch')].map((r) => [r.dataset.id, r.offsetHeight])) };
       p.tech = t.dataset.id;
       break;
     }
@@ -1716,7 +2121,14 @@ document.addEventListener('click', (e) => {
       }
       break;
     }
-    case 'center': { const p = it.prints[ui.sel]; p.x = 0; clampPrint(it, p); ui.focusAfter = 'ps-x-p'; break; }
+    case 'ptpl': {
+      /* Макет переезжает — окно увеличения считается заново вокруг нового места */
+      ui.zoomAt = null;
+      const p = it.prints[ui.sel];
+      const tp = placeTemplates(it, p)[Number(t.dataset.n)];
+      Object.assign(p, { x: tp.x }, tp.y === undefined ? {} : { y: tp.y, w: tp.w, rot: 0 });
+      clampPrint(it, p); ui.focusAfter = `tpl-${t.dataset.n}`; break;
+    }
     case 'text-logo': {
       const p = it.prints[ui.sel];
       const name = (o.client.company || '').replace(/^(ООО|АО|ПАО|ИП|ЗАО)\s+/i, '').replace(/[«»"]/g, '').trim().toUpperCase().slice(0, 12);
@@ -1724,6 +2136,7 @@ document.addEventListener('click', (e) => {
       clampPrint(it, p); ui.focusAfter = 'pm-del'; break;
     }
     case 'logo-del': { it.prints[ui.sel].logo = null; ui.focusAfter = 'pm-drop'; break; }
+    case 'pgrow': { const p = it.prints[Number(t.dataset.i)]; const g = minFix(p, p.tech); if (g) { p.w = g.w; clampPrint(it, p); } break; }
     case 'pfit': { const p = it.prints[Number(t.dataset.i)]; p.w = sizeLimit(it, p).maxW; clampPrint(it, p); break; }
     case 'zoom': {
       ui.zoomFrom = app.querySelector('.canvas svg')?.getAttribute('viewBox');
@@ -1748,6 +2161,8 @@ document.addEventListener('click', (e) => {
     }
     case 'pflip': { const p = it.prints[ui.sel]; p.flip = { h: 'v', v: null }[p.flip] ?? 'h'; ui.focusAfter = `pr-${ui.sel}`; break; }
     case 'pcut': {
+      /* Выбор переходит на соседнее нанесение с тем же номером — окно увеличения считается заново */
+      ui.zoomAt = null;
       const i = ui.sel;
       if (!it.prints[i]) return;
       const name = zoneName(it, it.prints[i].zone);
@@ -1759,18 +2174,42 @@ document.addEventListener('click', (e) => {
       toast(`Нанесение «${name}» удалено`);
       return;
     }
+    /* Удалить слой, не закрывая панель: выбор переходит на соседний слой того же места */
+    /* Дубль слоя: тот же макет, техника и размер — над исходным, сдвинут вниз на высоту + 10 мм */
+    case 'ldup': {
+      const k = Number(t.dataset.i);
+      const src = it.prints[k];
+      const p = clampPrint(it, { ...src, logo: { ...src.logo }, y: Math.round(src.y + hOf(src) + 10) });
+      it.prints.splice(k + 1, 0, p);
+      ui.sel = k + 1; ui.newPrint = ui.sel; ui.focusAfter = `ldup-${ui.sel}`;
+      break;
+    }
+    case 'ldel': {
+      ui.zoomAt = null;
+      const k = Number(t.dataset.i);
+      const zone = it.prints[k].zone;
+      it.prints.splice(k, 1);
+      const rest = it.prints.flatMap((x, j) => (x.zone === zone ? [j] : []));
+      ui.sel = rest.filter((j) => j < k).pop() ?? rest[0];
+      ui.focusAfter = rest.length > 1 ? `ly-${ui.sel}` : 'pm-more';
+      break;
+    }
     case 'pdel': {
       const i = Number(t.dataset.i);
-      const zone = it.prints[i].zone;
-      closeDrawer(() => collapseRow(i, () => { it.prints.splice(i, 1); ui.sel = null; ui.focusZone = zone; commit(o); }));
+      const gone = it.prints[i];
+      /* Номер ищется заново после анимации: за это время список могли изменить, удалить нужно именно это нанесение */
+      closeDrawer(() => collapseRow(i, () => { const at = it.prints.indexOf(gone); if (at >= 0) it.prints.splice(at, 1); ui.sel = null; ui.focusZone = gone.zone; commit(o); }));
       return;
     }
     case 'pay': o.pay = t.dataset.v; break;
     case 'method': o.delivery.method = t.dataset.v; break;
     case 'send': {
       if (checklist(o).some((c) => !c.ok)) { ui.tried = true; route(); toast('Сначала закройте пункты списка'); document.getElementById('send')?.scrollIntoView({ block: 'center' }); return; }
+      /* Второе нажатие, пока собирается ТЗ, — не вторая отправка */
+      if (t.dataset.busy) return;
+      t.dataset.busy = '1';
       t.setAttribute('aria-disabled', 'true'); t.textContent = 'Собираем ТЗ…';
-      setTimeout(() => { o.status = 'ready'; o.sentAt = Date.now(); commit(o, false); toast(`${o.num} отправлен в работу`); }, 900);
+      setTimeout(() => { if (o.status !== 'draft') return; o.status = 'ready'; o.sentAt = Date.now(); commit(o, false); toast(`${o.num} отправлен в работу`); }, 900);
       return;
     }
     default: return;
@@ -1827,8 +2266,16 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   const { o } = cur();
-  if (t.dataset.act === 'client' && o) commit(o);
-  if (t.dataset.act === 'width' && o) commit(o);
+  if ((t.dataset.act === 'client' || t.dataset.act === 'width') && o) {
+    /* Поле покинули нажатием на кнопку: перерисовка до отпускания подменила бы кнопку под курсором, и нажатие
+       потерялось бы («Готово» со второго раза). Данные сохраняются сразу, экран — после отпускания */
+    if (!pressing) { commit(o); return; }
+    o.updated = Date.now(); save(); ui.dirty = true;
+    document.addEventListener('pointerup', () => setTimeout(() => {
+      if (!ui.dirty || app.querySelector('.drawer[data-closing]')) return;
+      ui.dirty = false; commit(o);
+    }), { once: true });
+  }
   if (t.dataset.act === 'upload' && o && t.files[0]) loadArt(o, t.files[0]);
 });
 /* Макет из выбора файла или перетаскивания: имя файла сохраняется для строки «Макет» */
@@ -1843,12 +2290,12 @@ function loadArt(o, file) {
     toast('Файл принят. Превью PDF и AI в прототипе — подписью, в рабочей версии будет картинка');
     return;
   }
-  if (file.size > 1.5e6) { ui.focusAfter = null; toast('Для прототипа — файл до 1,5 МБ'); return; }
+  if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
   const r = new FileReader();
   r.onload = () => {
     const img = new Image();
     img.onload = () => {
-      p.logo = { kind: 'img', src: r.result, name: file.name, ar: img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1 };
+      p.logo = { kind: 'img', src: r.result, name: file.name, ...trimImage(img) };
       clampPrint(it, p); commit(o); toast('Макет загружен');
     };
     img.onerror = () => { ui.focusAfter = null; toast('Не получилось прочитать файл — нужен PDF, AI, SVG или PNG'); };
@@ -1858,16 +2305,19 @@ function loadArt(o, file) {
 }
 /* Перетаскивание файла на зону макета: подсветка, пока файл над зоной */
 document.addEventListener('dragover', (e) => {
-  const z = e.target.closest?.('[data-drop]');
-  if (!z || !e.dataTransfer?.types.includes('Files')) return;
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  /* Файл мимо зоны не принимается, но и не уходит браузеру: иначе тот откроет его вместо прототипа */
   e.preventDefault();
+  const z = e.target.closest?.('[data-drop]');
+  if (!z) { e.dataTransfer.dropEffect = 'none'; return; }
   z.classList.add('over');
 });
 document.addEventListener('dragleave', (e) => { const z = e.target.closest?.('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
 document.addEventListener('drop', (e) => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault();
   const z = e.target.closest?.('[data-drop]');
   if (!z) return;
-  e.preventDefault();
   z.classList.remove('over');
   const { o } = cur();
   const f = e.dataTransfer.files[0];
@@ -1884,6 +2334,12 @@ function paintCanvas() {
   if (pl && it.prints[ui.sel]) { pl.innerHTML = placeBlock(it, it.prints[ui.sel]); typograph(pl); }
 }
 let drag = null;
+/* Нажата ли кнопка мыши или палец на экране — для отложенной перерисовки после правки поля */
+let pressing = false;
+/* Где началось нажатие — щелчок по затемнению окна считается, только если и начался на нём */
+let downOn = null;
+document.addEventListener('pointerdown', (e) => { pressing = true; downOn = e.target; }, true);
+['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => { pressing = false; }, true));
 /* Ручка и подписи холста считаются в пикселях экрана — после поворота телефона перерисовать */
 let resizeT;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(paintCanvas, 150); });
@@ -1904,13 +2360,16 @@ document.addEventListener('pointerdown', (e) => {
   const b = printBox(geo(it.flat, viewOf(p.zone)), ZONE(p.zone), p);
   const mode = e.target.closest('.rsz') ? 'size' : e.target.closest('.prot') ? 'rot' : 'move';
   const from = svgPoint(canvas.querySelector('svg'), e);
-  drag = { i, mode, from, x: p.x, y: p.y, w: p.w, rot: p.rot || 0, a0: Math.atan2(from.y - b.cy, from.x - b.cx), d0: Math.max(1, Math.hypot(from.x - b.cx, from.y - b.cy)), b, moved: false };
+  drag = { i, mode, from, x: p.x, y: p.y, w: p.w, rot: p.rot || 0, a0: Math.atan2(from.y - b.cy, from.x - b.cx), d0: Math.max(1, Math.hypot(from.x - b.cx, from.y - b.cy)), b, moved: false, sx: e.clientX, sy: e.clientY };
   document.getElementById(`pr-${i}`)?.focus({ preventScroll: true });
 });
 document.addEventListener('pointermove', (e) => {
   if (!drag) return;
+  /* Щелчок с дрожью руки — выбор, а не перетаскивание: иначе макет прилипал бы к центру от простого выбора */
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) return;
   const { it } = cur();
-  const p = it.prints[drag.i];
+  const p = it?.prints[drag.i];
+  if (!p) return;
   const z = ZONE(p.zone);
   const G = geo(it.flat, viewOf(p.zone));
   const pt = svgPoint(app.querySelector('.canvas svg'), e);
@@ -1943,10 +2402,10 @@ document.addEventListener('pointermove', (e) => {
 function endDrag() {
   if (!drag) return;
   const { o, it } = cur();
-  const p = it.prints[drag.i];
+  const p = it?.prints[drag.i];
   const { i, moved } = drag;
   drag = null;
-  if (!moved) return;
+  if (!moved || !p) return;
   p.x = Math.round(p.x); p.y = Math.round(p.y);
   commit(o);
   document.getElementById(`pr-${i}`)?.focus({ preventScroll: true });
@@ -1969,11 +2428,13 @@ function nudge(i, key) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ui.copyMenu) { ui.copyMenu = false; app.querySelector('.cmenu')?.remove(); document.getElementById(`pr-${ui.sel}`)?.focus(); return; }
   if (e.key === 'Escape') { closeModal(); closeMenu(); if ((ui.drawer || ui.cdrawer) && !document.querySelector('#layer .modal')) closeDrawer(); }
-  const dr = ui.drawer && e.key === 'Tab' ? app.querySelector('.drawer') : null;
+  /* Tab не уходит из окна под ним: сначала диалог поверх всего, иначе боковая панель (нанесения или клиента) */
+  const dr = e.key !== 'Tab' ? null : document.querySelector('#layer .modal:not([data-closing]) .dialog') ?? ((ui.drawer || ui.cdrawer) ? app.querySelector('.drawer:not([data-closing])') : null);
   if (dr) {
-    const f = [...dr.querySelectorAll('button,a[href],input,[tabindex="0"]')].filter((x) => !x.disabled && x.getClientRects().length);
+    const f = [...dr.querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex="0"]')].filter((x) => !x.disabled && x.getClientRects().length);
     const [first, last] = [f[0], f[f.length - 1]];
-    if (!dr.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    if (!first) e.preventDefault();
+    else if (!dr.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
   if (e.key === 'Enter' && e.target.id === 'nc') document.querySelector('[data-act=create]').click();
   const g = e.target instanceof SVGElement ? e.target : null;
@@ -2001,6 +2462,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ── Тост и типограф ───────────────────────────────────────────────── */
 let toastT;
+let toastRaf;
 /* Доска заказов: перетаскивание карточки между этапами. Мышь — после сдвига на 6 px, палец — после удержания 350 мс,
    чтобы обычный свайп листал доску. Клавиатура и запасной путь — меню «Перенести» на карточке */
 let kd = null;
@@ -2046,6 +2508,8 @@ const calm = () => !M || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING = { type: 'spring', stiffness: 520, damping: 38 };
 const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
+/* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
+const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
 
 /* Переключатель оплаты: ползунок тянется мышью или пальцем и встаёт на ближайший вариант.
    Клик, Enter/пробел и стрелки — тоже. Сначала доезжает ползунок, потом заказ сохраняется и экран перерисовывается */
@@ -2131,16 +2595,24 @@ function closeDrawer(then) {
   const wasClient = ui.cdrawer;
   ui.drawer = false; ui.cdrawer = false;
   const scrim = app.querySelector('.dscrim');
+  const back = wasClient ? document.getElementById('ot-client') : ui.sel === -1 ? document.getElementById(`tv-${ui.zoneView}`) : document.getElementById(`pc-${ui.sel}`) ?? document.getElementById('sec-prints');
   const gone = () => {
     d.remove(); scrim?.remove();
+    if (then) { if (!ui.drawer && !ui.cdrawer) document.documentElement.classList.remove('dopen'); then(); return; }
+    /* Пока панель уезжала, открыли другую: её режим страницы и фокус не трогаем */
+    if (ui.drawer || ui.cdrawer) return;
     document.documentElement.classList.remove('dopen');
-    if (then) { then(); return; }
-    (wasClient ? document.getElementById('ot-client') : ui.sel === -1 ? document.getElementById(`tv-${ui.zoneView}`) : document.getElementById(`pc-${ui.sel}`) ?? document.getElementById('sec-prints'))?.focus({ preventScroll: true });
+    /* Правка поля ждала отпускания кнопки, а нажатие закрыло панель — экран обновляется здесь */
+    if (ui.dirty) { ui.dirty = false; routeKeep(); }
+    (back?.id ? document.getElementById(back.id) : back)?.focus({ preventScroll: true });
   };
   if (calm()) { gone(); return; }
   scrim.style.pointerEvents = 'none';
-  M.animate(scrim, { opacity: 0 }, { duration: 0.18 });
-  M.animate(d, phone() ? { y: '100%' } : { x: '104%' }, { ...SPRING_FAST, restDelta: 1, restSpeed: 40 }).then(gone);
+  const origin = ui.drawerFrom;
+  M.animate(scrim, { opacity: 0 }, { duration: origin && !phone() ? 0.3 : 0.18 });
+  ui.drawerFrom = null;
+  const shrink = !phone() && !then && shrinkTo(d, origin ? null : back, origin);
+  (shrink || M.animate(d, phone() ? { y: '100%' } : { x: '104%' }, { ...SPRING_FAST, restDelta: 1, restSpeed: 40 })).then(gone);
 }
 /* Строка удалённого нанесения тает и схлопывается, потом данные */
 function collapseRow(i, done) {
@@ -2241,7 +2713,7 @@ function showSizeChange(root) {
 }
 /* Ширина окна сменилась — плашки рядов и кольцо цвета встают на свои кнопки заново */
 let refit = 0;
-addEventListener('resize', () => { cancelAnimationFrame(refit); refit = requestAnimationFrame(() => { showPickedGroup(app); showPickedColor(app); }); });
+addEventListener('resize', () => { cancelAnimationFrame(refit); refit = requestAnimationFrame(() => { showPickedGroup(app); showPickedColor(app); syncAddPack(false); }); });
 /* Кружки палитры до перерисовки: где стоял каждый цвет и был ли бледным */
 function rememberSwatches() {
   const sw = app.querySelector('#sec-fabric .sw');
@@ -2287,6 +2759,158 @@ function showPickedColor(root) {
     M.animate(ring, { x: [from.x, to.x], y: [from.y, to.y] }, SPRING);
   });
 }
+/* Удаление изделия — сразу, без вопроса: плитка гаснет, соседи доезжают на её место (FLIP, как при добавлении),
+   внизу плашка с «Вернуть». «Вернуть» после удаления открытого открывает его снова */
+function removeItem(o, gone, wasOpen) {
+  const at = o.items.indexOf(gone);
+  const done = () => {
+    ui.itemFlip = itemRects();
+    o.items = o.items.filter((x) => x !== gone);
+    save();
+    toast(`Изделие «${gone.sku ? modelName(gone) : 'Новое изделие'}» удалено`, { label: 'Вернуть', run: () => restoreItem(o, gone, at, wasOpen) });
+    /* Фокус — на соседа удалённого (следующее, у последнего — предыдущее); удалили открытое — открывается этот сосед */
+    const next = o.items[Math.min(at, o.items.length - 1)];
+    ui.focusTile = next.key;
+    if (wasOpen) { location.hash = `#/o/${o.id}/item?item=${next.key}`; return; }
+    routeKeep();
+  };
+  const tile = app.querySelector(`.items .iw[data-key="${gone.key}"]`);
+  if (calm() || !tile) { done(); return; }
+  M.animate(tile, { opacity: 0, scale: 0.92 }, { duration: 0.16 }).then(done);
+}
+function restoreItem(o, gone, at, wasOpen) {
+  if (o.status !== 'draft' || o.items.includes(gone)) return;
+  const onOrder = cur().o === o;
+  ui.itemFlip = onOrder ? itemRects() : null;
+  ui.itemBack = gone.key;
+  o.items.splice(Math.min(at, o.items.length), 0, gone);
+  save();
+  if (wasOpen || !onOrder) { location.hash = `#/o/${o.id}/item?item=${gone.key}`; return; }
+  routeKeep();
+}
+/* Смена техники: прежняя строка сворачивается, новая разворачивается по высоте, условия проявляются,
+   подсветка перетекает со старой строки на новую, точка выбора «вдавливается» */
+function showTechSwitch({ i, was, h }) {
+  const soft = getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();
+  app.querySelectorAll(`[id^="pt-${i}-"]`).forEach((row) => {
+    const from = h[row.dataset.id];
+    const to = row.offsetHeight;
+    if (from && from !== to) {
+      row.style.overflow = 'hidden';
+      M.animate(row, { height: [`${from}px`, `${to}px`] }, SPRING_GLIDE).then(() => { row.style.height = ''; row.style.overflow = ''; });
+    }
+    if (row.dataset.id === was) M.animate(row, { backgroundColor: [soft, 'rgba(0,0,0,0)'] }, { duration: 0.25 }).then(() => { row.style.backgroundColor = ''; });
+    if (row.getAttribute('aria-pressed') !== 'true') return;
+    M.animate(row, { backgroundColor: ['rgba(0,0,0,0)', soft] }, { duration: 0.25 }).then(() => { row.style.backgroundColor = ''; });
+    M.animate(row.querySelector('.rdot'), { scale: [0.6, 1] }, { type: 'spring', stiffness: 520, damping: 18 });
+    row.querySelectorAll('.tcond').forEach((c, n) => M.animate(c, { opacity: [0, 1], y: [-4, 0] }, { ...SPRING_GLIDE, delay: 0.06 + n * 0.04 }));
+  });
+}
+/* Новое изделие в ленте: прежние плитки доезжают со старых мест (FLIP), новая выезжает из «+» влево.
+   Ширину не тянем масштабом — текст плиток не сплющивается, сдвиг только по x */
+function itemRects() {
+  const rects = {};
+  app.querySelectorAll('.items .iw, .items .add').forEach((el) => { rects[el.dataset.key ?? 'add'] = el.getBoundingClientRect(); });
+  return rects;
+}
+function showItemAdded(before, key) {
+  const plus = app.querySelector('.items .add');
+  const edge = plus?.getBoundingClientRect().left;
+  app.querySelectorAll('.items .iw, .items .add').forEach((el) => {
+    const was = before[el.dataset.key ?? 'add'];
+    const now = el.getBoundingClientRect();
+    if (el.dataset.key === key && edge != null) {
+      /* Выезжает из-под «+» влево: сдвиг от левого края «+» до своего места, часть правее «+» срезана */
+      const from = edge - now.left;
+      const at = (v) => {
+        const dx = from * v;
+        el.style.transform = `translateX(${dx}px)`;
+        el.style.clipPath = `inset(-2px ${Math.max(0, now.right + dx - edge)}px -2px -2px round var(--r-md))`;
+      };
+      at(1);
+      M.animate(1, 0, { ...SPRING_GLIDE, onUpdate: at }).then(() => { el.style.transform = el.style.clipPath = ''; });
+      return;
+    }
+    if (was && Math.abs(was.left - now.left) > 0.5) M.animate(el, { x: [was.left - now.left, 0] }, SPRING_GLIDE);
+  });
+  const body = app.querySelector('.oprev');
+  if (body) M.animate(body, { opacity: [0, 1], y: [8, 0] }, SPRING_GLIDE);
+}
+/* «+ Изделие» в ленте раскрыта, пока раскрытой ей хватает места рядом с плитками ширины --iw; иначе — квадрат «+».
+   Место считаем по раскрытой ширине в обоих состояниях: свёрнутая кнопка освобождает место и иначе раскрывалась бы обратно.
+   Плавно — только когда в этом же заказе изменилось число изделий; первый показ и смена ширины окна — сразу */
+function syncAddPack(motion) {
+  const add = app.querySelector('.col>.items .add');
+  if (!add) return;
+  const strip = add.parentElement;
+  const n = strip.querySelectorAll('.iw').length;
+  const key = `${strip.querySelector('.item')?.getAttribute('href')?.split('/item')[0]}:${n}`;
+  const changed = ui.addKey != null && ui.addKey !== key && ui.addKey.split(':')[0] === key.split(':')[0];
+  ui.addKey = key;
+  const was = add.classList.contains('packed');
+  const fromW = add.offsetWidth;
+  add.classList.remove('packed');
+  const cs = getComputedStyle(strip);
+  const gap = parseFloat(cs.columnGap) || 0;
+  const room = strip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const packed = n * (parseFloat(cs.getPropertyValue('--iw')) + gap) + add.offsetWidth > room;
+  add.classList.toggle('packed', packed);
+  ui.addPacked = packed;
+  if (packed === was || !motion || !changed) return;
+  const label = add.querySelector('.addl');
+  const toW = add.offsetWidth;
+  if (packed) label.style.display = 'inline';
+  M.animate(label, { opacity: packed ? [1, 0] : [0, 1] }, packed ? SPRING_FAST : { ...SPRING_SOFT, delay: 0.06 });
+  M.animate(add, { width: [`${fromW}px`, `${toW}px`] }, SPRING_GLIDE).then(() => { add.style.width = label.style.display = label.style.opacity = ''; });
+}
+/* Пункт «Готово к отправке» закрылся (и полоса готовности доезжает) — его строка на миг остаётся: кружок зеленеет с галочкой, потом строка схлопывается.
+   Новый незакрытый пункт проявляется. Снимок списка — после каждой отрисовки, сравниваем только в пределах одного заказа */
+let tPrev = null;
+function showChecklistChange() {
+  const list = app.querySelector('.tlist');
+  const order = location.hash.split('/item')[0];
+  const rows = [...(list?.children ?? [])];
+  const prev = tPrev?.order === order ? tPrev.rows : null;
+  const bar = app.querySelector('.trbar i');
+  const barW = bar ? parseFloat(bar.style.width) : null;
+  const barWas = tPrev?.order === order ? tPrev.barW : null;
+  const nWas = tPrev?.order === order ? tPrev.n : null;
+  const nNow = app.querySelector('.trv')?.textContent ?? null;
+  tPrev = { order, barW, n: nNow, rows: rows.map((li) => [li.dataset.i, li.outerHTML]) };
+  if (calm()) return;
+  /* Полоса готовности доезжает до новой доли — та же пружина, что у шкалы тиража */
+  if (bar && barWas != null && barWas !== barW) {
+    M.animate(bar, { width: [`${barWas}%`, `${barW}%`] }, SPRING_SOFT);
+    /* Число готовых пунктов прокручивается: прежнее уходит, новое приезжает — вверх при росте, вниз при убыли */
+    const n = app.querySelector('.trn');
+    if (n && nWas != null) {
+      const up = barW > barWas ? 1 : -1;
+      const old = document.createElement('span');
+      old.className = 'trv old';
+      old.setAttribute('aria-hidden', 'true');
+      old.textContent = nWas;
+      n.append(old);
+      M.animate(old, { opacity: [1, 0], y: [0, -8 * up] }, SPRING_FAST).then(() => old.remove());
+      M.animate(n.firstElementChild, { opacity: [0, 1], y: [8 * up, 0] }, SPRING_SOFT);
+    }
+  }
+  if (!list || !prev) return;
+  const now = new Set(rows.map((li) => li.dataset.i));
+  const was = new Set(prev.map(([i]) => i));
+  rows.filter((li) => !was.has(li.dataset.i)).forEach((li) => M.animate(li, { opacity: [0, 1], y: [-6, 0] }, SPRING_SOFT));
+  prev.filter(([i]) => !now.has(i)).forEach(([i, html]) => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const li = tpl.content.firstElementChild;
+    li.classList.add('tgone');
+    li.inert = true;
+    list.insertBefore(li, rows.find((r) => Number(r.dataset.i) > Number(i)) ?? null);
+    const c = li.querySelector('.c');
+    c.innerHTML = I.tick;
+    M.animate(c, { scale: [0.6, 1] }, SPRING);
+    M.animate(li, { opacity: 0, height: [li.offsetHeight, 0], marginBottom: [0, -2] }, { ...SPRING_FAST, delay: 0.45, restDelta: 0.5, restSpeed: 10 }).then(() => li.remove());
+  });
+}
 function afterRender() {
   /* Кнопки холста считаются в пикселях экрана: при первом рендере холста панели ещё нет в DOM — перерисовать по его размеру */
   if (app.querySelector('.drawer .canvas')) paintCanvas();
@@ -2307,15 +2931,40 @@ function afterRender() {
   /* Место добавлено из строки мест — фокус остаётся в строке, на новом месте */
   if (ui.focusChip != null) document.getElementById(`dp-${ui.focusChip}`)?.focus({ preventScroll: true });
   ui.focusChip = null;
+  if (ui.focusTile) app.querySelector(`.items .iw[data-key="${ui.focusTile}"] .item`)?.focus({ preventScroll: true });
+  ui.focusTile = null;
   if (ui.focusAfter) document.getElementById(ui.focusAfter)?.focus({ preventScroll: true });
   ui.focusAfter = null;
   const drawer = app.querySelector('.drawer');
   if (dIn && drawer) document.getElementById('dr-x').focus({ preventScroll: true });
   if (added != null && !drawer) showPrintCard(added, true);
-  if (calm()) return;
+  const itemFlip = ui.itemFlip;
+  const itemAdded = ui.itemAdded;
+  const techFlip = ui.techFlip;
+  ui.techFlip = null;
+  const itemBack = ui.itemBack;
+  ui.itemFlip = ui.itemAdded = ui.itemBack = null;
+  /* Новое изделие — последнее в ленте: прокрутить её до конца, чтобы были видны и оно, и «+» */
+  const strip = itemAdded && app.querySelector('.col>.items');
+  if (strip) strip.scrollLeft = strip.scrollWidth;
+  syncAddPack(!calm());
+  showChecklistChange();
+  if (calm()) {
+    /* Без движения анимации размеров не будет, а возврат фокуса на «+»/«−» живёт в ней — делаем его здесь */
+    if (ui.focusStep) { const [s, d] = ui.focusStep.split(':'); app.querySelector(`[data-act=size-step][data-s="${s}"][data-d="${d}"]`)?.focus({ preventScroll: true }); }
+    ui.focusStep = ui.bump = null;
+    return;
+  }
+  if (itemFlip) showItemAdded(itemFlip, itemAdded);
+  if (techFlip) showTechSwitch(techFlip);
+  /* Вернули удалённое — плитка проявляется на прежнем месте */
+  const back = itemBack && app.querySelector(`.items .iw[data-key="${itemBack}"]`);
+  if (back) M.animate(back, { opacity: [0, 1], scale: [0.92, 1] }, SPRING_GLIDE);
   if (drawer && dIn) {
     M.animate(app.querySelector('.dscrim'), { opacity: [0, 1] }, { duration: 0.2 });
-    M.animate(drawer, phone() ? { y: ['100%', 0] } : { x: ['104%', 0] }, SPRING);
+    /* Компьютер — панель вырастает из нажатой кнопки; телефон — лист снизу, как принято */
+    ui.drawerFrom = phone() ? null : growIn(drawer);
+    if (!ui.drawerFrom) M.animate(drawer, phone() ? { y: ['100%', 0] } : { x: ['104%', 0] }, SPRING);
   }
   if (drawer && ui.viewSwap) M.animate(drawer.querySelector('.canvas'), { opacity: [0.5, 1], scale: [0.99, 1] }, SPRING_SOFT);
   ui.viewSwap = false;
@@ -2441,27 +3090,70 @@ function kEnd() {
   kd = null;
 }
 
-function toast(msg) {
-  document.querySelector('.toast')?.remove();
-  const el = Object.assign(document.createElement('div'), { className: 'toast', role: 'status', textContent: msg });
-  document.body.append(el);
-  if (!calm()) M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.96, 1] }, SPRING);
+/* Плашка внизу. С действием («Вернуть») — 5 с с обратным отсчётом: кольцо убывает, рядом секунды.
+   Пока на плашке мышь или фокус, отсчёт стоит */
+const UNDO_MS = 5000;
+function toast(msg, action) {
+  /* Простой тост не вытесняет тост с «Вернуть»: встаёт над ним, отмена остаётся доступной до конца отсчёта */
+  const undo = !action && document.querySelector('.toast.undo');
+  document.querySelectorAll('.toast').forEach((t) => { if (t !== undo) t.remove(); });
   clearTimeout(toastT);
-  toastT = setTimeout(() => (calm() ? el.remove() : M.animate(el, { opacity: 0, y: 6, scale: 0.97 }, SPRING_FAST).then(() => el.remove())), 3200);
+  if (!undo) cancelAnimationFrame(toastRaf);
+  const el = Object.assign(document.createElement('div'), { className: action ? 'toast undo' : 'toast', role: 'status' });
+  const hide = () => (calm() ? el.remove() : M.animate(el, { opacity: 0, y: 12, scale: 0.97 }, SPRING_FAST).then(() => el.remove()));
+  if (!action) {
+    el.textContent = msg;
+    typograph(el);
+    if (undo) el.style.bottom = `${innerHeight - undo.getBoundingClientRect().top + 8}px`;
+    document.body.append(el);
+    if (!calm()) M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.96, 1] }, SPRING);
+    toastT = setTimeout(hide, 3200);
+    return;
+  }
+  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button>`;
+  el.querySelector('.tmsg').textContent = msg;
+  typograph(el.querySelector('.tmsg'));
+  el.querySelector('.tact').textContent = action.label;
+  const ring = el.querySelector('.tleft');
+  const secs = el.querySelector('.tring b');
+  let left = UNDO_MS;
+  let last = performance.now();
+  let paused = false;
+  const tick = (now) => {
+    if (!paused) left -= now - last;
+    last = now;
+    ring.style.strokeDashoffset = String(100 - Math.max(0, left) / UNDO_MS * 100);
+    secs.textContent = String(Math.max(1, Math.ceil(left / 1000)));
+    if (left <= 0) { hide(); return; }
+    toastRaf = requestAnimationFrame(tick);
+  };
+  const hold = (v) => () => { paused = v; };
+  el.addEventListener('pointerenter', hold(true));
+  el.addEventListener('pointerleave', hold(false));
+  el.addEventListener('focusin', hold(true));
+  el.addEventListener('focusout', hold(false));
+  el.querySelector('.tact').addEventListener('click', () => { cancelAnimationFrame(toastRaf); el.remove(); action.run(); });
+  document.body.append(el);
+  if (!calm()) M.animate(el, { opacity: [0, 1], y: [24, 0], scale: [0.96, 1] }, SPRING);
+  toastRaf = requestAnimationFrame(tick);
 }
 const SHORT = /(^|[\s(«])(в|во|и|а|с|со|к|ко|о|об|у|на|не|по|за|из|от|до|для|без|при|ни|но|или|же)\s/giu;
 function typograph(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (n.parentElement.closest('script,style,textarea')) continue;
-    const v = n.nodeValue.replace(SHORT, '$1$2 ').replace(SHORT, '$1$2 ').replace(/\s—/g, ' —').replace(/(\d)\s(?=(шт|мм|см|раб|дн|₽|г\/м²)(?![\p{L}]))/gu, '$1 ').replace(/раб\.\s+дн\./g, 'раб. дн.');
+    const v = n.nodeValue.replace(SHORT, '$1$2 ').replace(SHORT, '$1$2 ').replace(/\s—/g, ' —').replace(/(\d)\s(?=(шт|мм|см|раб|дн|₽|г\/м²|МБ|КБ|dpi)(?![\p{L}]))/gu, '$1 ').replace(/раб\.\s+дн\./g, 'раб. дн.');
     if (v !== n.nodeValue) n.nodeValue = v;
   }
 }
 
-S.orders.forEach((o) => o.items.forEach((it) => it.flat && it.prints.forEach((p) => {
-  if (p.y == null) Object.assign(p, { x: ZONE(p.zone).def.x, y: ZONE(p.zone).def.y });
-  clampPrint(it, p);
-})));
+/* Сохранения со сменой модели до правки 11.12 держат нанесения на чужих местах — без снятия экран заказа падает */
+S.orders.forEach((o) => o.items.forEach((it) => {
+  dropForeignPrints(it);
+  if (it.flat) it.prints.forEach((p) => {
+    if (p.y == null) Object.assign(p, { x: ZONE(p.zone).def.x, y: ZONE(p.zone).def.y });
+    clampPrint(it, p);
+  });
+}));
 if (!location.hash) location.hash = '#/orders';
-route();
+hydrateImages().finally(() => { route(); trimStored(); });
