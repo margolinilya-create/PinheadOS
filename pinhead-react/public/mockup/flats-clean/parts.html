@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Детали флэта</title>
+<style>body{margin:8px;font:12px sans-serif}svg{width:100%;height:92vh;background:#fff}</style>
+<script type="module">
+const q=new URLSearchParams(location.search);const n=q.get('f')||'sweatshirt-classic-front';const vb=q.get('vb');
+const t=await (await fetch('../flats/'+n+'.svg')).text();
+const ps=[...t.matchAll(/<path ([^>]*?)\/>/g)].map(m=>m[1]);
+const cols=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#469990','#9A6324'];let k=0;
+const body=ps.map((a,i)=>{const d=a.match(/\bd="([^"]*)"/)[1];if(/stroke="#868686"/.test(a))return `<path d="${d}" fill="none" stroke="#999" stroke-width=".5"/>`;
+const c=cols[k++%cols.length];return `<path d="${d}" fill="${/fill="none"/.test(a)?'none':c}" fill-opacity=".25" stroke="${c}" stroke-width="1.5"><title>#${i}</title></path><text x="0" y="0" font-size="10" fill="${c}">${''}</text>`}).join('');
+document.body.innerHTML=`<svg viewBox="${vb||t.match(/viewBox="([^"]*)"/)[1]}" fill-rule="evenodd">${body}</svg>`;
+</script>
