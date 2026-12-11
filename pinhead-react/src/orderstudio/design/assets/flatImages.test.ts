@@ -50,6 +50,14 @@ describe('loadFlatImage', () => {
     expect(text).toMatch(/id="garment"[^>]*fill="#112233"/);
   });
 
+  it('штрих рибаны обрезан по своей детали: холст, превью и PDF получают разметку уже с обрезкой', async () => {
+    const ribbed = SVG.replace('</g>', '<path d="M10 650L20 720" fill="none" stroke="#868686"/></g>');
+    api.downloadFlatSvg.mockResolvedValue(ribbed);
+    const flat = await loadFlatMarkup(VIEW);
+    expect(flat?.markup).toMatch(/<clipPath id="rib[a-z0-9]+-0"><path d="M0 0H600V700H0Z"\/><\/clipPath>/);
+    expect(flat?.markup).toMatch(/d="M10 650L20 720"[^>]*clip-path="url\(#rib[a-z0-9]+-0\)"/);
+  });
+
   it('hex не по форме — нейтральный цвет (строка из справочника в атрибут не попадает)', async () => {
     api.downloadFlatSvg.mockResolvedValue(SVG);
     await loadFlatImage(VIEW, '#fff" onload="alert(1)');

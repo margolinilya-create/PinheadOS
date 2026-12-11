@@ -3,7 +3,8 @@
  *
  * `downloadFlatSvg` (приватный бакет флэтов `FLATS_BUCKET`, путь — только
  * прошедший `isFlatPath`) → `resolveFlat` (повторный `sanitizeSvg` перед
- * показом — защита в глубину, габарит в мм) → `recolorGarment` (силуэт в цвет
+ * показом — защита в глубину, габарит в мм) → `clipRibHatching` (штрихи рибаны
+ * по своей детали, только для показа) → `recolorGarment` (силуэт в цвет
  * ткани, только проверенный hex) → Blob `image/svg+xml` → object URL →
  * `HTMLImageElement`.
  *
@@ -49,8 +50,14 @@ export function loadFlatMarkup(view: ViewRef): Promise<ResolvedFlat | null> {
       const text = await downloadFlatSvg(view.svg_path);
       if (text === null) return null;
       const resolved = resolveFlat(text, view);
-      if (!resolved) toast.error('Силуэт не показан: файл флэта повреждён — сообщите администратору');
-      return resolved;
+      if (!resolved) {
+        toast.error('Силуэт не показан: файл флэта повреждён — сообщите администратору');
+        return null;
+      }
+      // Только для показа: resolveFlat читает и редактор флэтов, его разметка уходит в бакет.
+      // Модуль — отдельным чанком: потолок чанка кэшей картинок (bundle:budget) его не вмещает
+      const { clipRibHatching } = await import('../export/clipRibs');
+      return { ...resolved, markup: clipRibHatching(resolved.markup) };
     })();
     markups.set(key, hit);
   }
