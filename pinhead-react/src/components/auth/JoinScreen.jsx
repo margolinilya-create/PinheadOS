@@ -7,6 +7,8 @@ import { validatePassword } from '../../utils/validate';
 import { networkFailureMessage } from '../../utils/i18n';
 import { Skeleton } from '../shared/Skeleton';
 import { EMPLOYEE_ROLE_LABELS } from '../../erp/types';
+import { Icon } from '../../erp/components/Icon';
+import { PasswordToggle } from './PasswordToggle';
 
 /**
  * Приглашение по ссылке — основной путь появления сотрудника.
@@ -101,7 +103,7 @@ export default function JoinScreen() {
   if (loadError && loadError !== 'invalid') {
     return shell(
       <div className="auth-pending">
-        <div className="auth-pending-icon">⚠</div>
+        <div className="auth-pending-icon"><Icon name="alert" size={36} /></div>
         <h3>Не удалось проверить приглашение</h3>
         <p>{loadError}</p>
         <div className="auth-pending-actions">
@@ -131,7 +133,7 @@ export default function JoinScreen() {
   if (loadError === 'invalid' || !invite) {
     return shell(
       <div className="auth-pending">
-        <div className="auth-pending-icon">🔗</div>
+        <div className="auth-pending-icon"><Icon name="link" size={36} /></div>
         <h3>Ссылка не действует</h3>
         <p>
           Приглашение истекло, уже использовано или отозвано.
@@ -209,9 +211,7 @@ export default function JoinScreen() {
               onChange={(e) => setPassword(e.target.value)} placeholder="мин. 6 символов"
               autoComplete="new-password" maxLength={128}
             />
-            <button type="button" className="auth-pass-toggle" onClick={() => setShowPass(!showPass)}>
-              {showPass ? '👁' : '👁‍🗨'}
-            </button>
+            <PasswordToggle shown={showPass} onToggle={() => setShowPass(!showPass)} />
           </div>
           {passError && <span className="auth-error">{passError}</span>}
         </div>

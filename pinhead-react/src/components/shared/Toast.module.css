@@ -14,7 +14,7 @@
 .toast-success { background: var(--color-success-ink); color: #fff; }
 .toast-error   { background: var(--color-error-ink); color: #fff; }
 .toast-warning { background: var(--color-warning-ink); color: #fff; }
-.toast-icon    { font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.toast-icon    { display: inline-flex; flex-shrink: 0; }
 .toast-msg     { flex: 1; }
 /* Счётчик повторов: один системный сбой — одна полоса с числом, а не десять полос */
 .toast-count   { flex: none; font-variant-numeric: tabular-nums; opacity: 0.75; font-weight: 600; }

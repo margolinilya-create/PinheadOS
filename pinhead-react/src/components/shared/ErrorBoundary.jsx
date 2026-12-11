@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { reportError } from '../../lib/errorReport';
 import { isChunkLoadError, UPDATE_TITLE, UPDATE_MESSAGE } from '../../lib/appUpdate';
+import { Icon } from '../../erp/components/Icon';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -63,7 +64,7 @@ export default class ErrorBoundary extends Component {
             width: '90%',
             textAlign: 'center',
           }}>
-            <div style={{ fontSize: 40, marginBottom: 16 }}>{isUpdate ? '⟳' : '⚠'}</div>
+            <div style={{ marginBottom: 16 }}><Icon name={isUpdate ? 'refresh' : 'alert'} size={40} /></div>
             <h2 style={{
               fontSize: 18,
               fontFamily: 'var(--font-display)',

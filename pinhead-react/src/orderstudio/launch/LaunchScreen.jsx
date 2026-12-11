@@ -28,6 +28,7 @@ import LaunchSide from './LaunchSide';
 import ReturnDialog from './ReturnDialog';
 import TzFrame from './TzFrame';
 import styles from './Launch.module.css';
+import { Icon } from '../../erp/components/Icon';
 
 export const NO_PAYMENT = 'Нет отметки оплаты — отметьте оплату или попросите руководителя разрешить запуск без оплаты';
 const CHECKING = 'Сверяем ТЗ с данными заказа…';
@@ -146,7 +147,7 @@ export default function LaunchScreen() {
         <div className={styles.side}>
           <section className={styles.block} aria-label="Сводка запуска">
             <p id={`${uid}-summary`} className={styles.summary}>{launchSummary(order, date, warnings.length)}</p>
-            {margin && <p className={margin.low ? styles.warn : styles.muted}>{margin.low && <span aria-hidden="true">⚠ </span>}{margin.text}{margin.low && ' — ниже порога'}</p>}
+            {margin && <p className={margin.low ? styles.warn : styles.muted}>{margin.low && <Icon name="alert" size={14} className={styles.warnIcon} />}{margin.text}{margin.low && ' — ниже порога'}</p>}
             {tzState.ok === false && <p ref={tzRef} tabIndex={-1} role="status" className={styles.warn}>{tzState.reason}</p>}
           </section>
           <div ref={payRef}><PaymentPanel order={order} user={user} /></div>

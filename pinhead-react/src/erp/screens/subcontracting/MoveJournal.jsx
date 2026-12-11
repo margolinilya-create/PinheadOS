@@ -113,8 +113,12 @@ export function StageFilesBlock({ op, order, itemId, canManage }) {
           {canManage && (
             <div className={styles.checkRow}>
               {files.map((f) => (
-                <Button key={f.id} variant="ghost" size="sm" onClick={() => removeFile(f)}>
-                  ✕ {f.file_name || 'файл'}
+                <Button
+                  key={f.id} variant="ghost" size="sm" icon="x"
+                  aria-label={`Удалить файл ${f.file_name || 'без имени'}`}
+                  onClick={() => removeFile(f)}
+                >
+                  {f.file_name || 'файл'}
                 </Button>
               ))}
             </div>
