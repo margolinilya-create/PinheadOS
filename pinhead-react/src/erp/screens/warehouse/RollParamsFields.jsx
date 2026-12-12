@@ -84,12 +84,10 @@ export function RollParamsFields({
     );
     const drop = (
       <Button
-        variant="ghost" size="sm" disabled={disabled}
+        variant="ghost" size="sm" icon="x" iconOnly disabled={disabled}
         aria-label={`Убрать строку ${noun} ${i + 1}`}
         onClick={() => remove(i)}
-      >
-        ✕
-      </Button>
+      />
     );
     return { inputs, calc, drop };
   };

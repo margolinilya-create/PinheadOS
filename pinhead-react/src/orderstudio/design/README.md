@@ -69,7 +69,7 @@
 | `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), сетка, зоны, оси, размеры, привязки |
 | `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
 | `ui/canvas/canvasMath.ts`, `canvasChange.ts`, `canvasText.ts` | чистая математика, правки `dragend`/`transformend` → поля нанесения, тексты для читалки |
-| `ui/DesignIcon.jsx`, `ui/designIcons.ts` | свой набор иконок Order (20 форм по Lucide, ISC) |
+| `ui/DesignIcon.jsx`, `ui/designIcons.ts` | свой набор иконок Order (20 форм в стиле ERP `icons.js`, сторож `styles/iconSets.test.ts`) |
 
 ## PDF макета (задача 7, 17.10)
 
@@ -520,6 +520,25 @@ CSS — побайтно как в базе, вход — тоже. Рост —
 до 737 px: скрытая подпись вкладки «Бизнес-задачи, открытых: N» (`.visuallyHidden`, absolute) позиционировалась
 от оболочки. `.deptTab` получил `position: relative`: CSS +17 Б без сжатия (gzip −11; 15 940 из 16 000), JS —
 переименование класса, −1 Б без сжатия (gzip +6; 195 701 из 196 000).
+
+## Замеры 12.12: иконки вместо символов — потолки входа и оболочки ERP, перезапись базы `strict`
+
+**Решение владельца: потолки подняты** `entryJs` 155 000 → 155 500 и `shellJs` 196 000 → 196 500 Б gzip
+(`scripts/bundle-budget-limits.mjs`), **и `npm run bundle:budget -- --write-baseline`** — перезаписан `strict`.
+Причина: экран входа, уведомления и экран ошибки лежат во входном чанке и теперь рисуют иконки набора ERP
+вместо символов (✓ ✕ ⚠ ✉ 🔗 👁), поэтому `erp/components/icons.js` переехал из общего чанка `useTheme` во вход.
+- Вход: 499 959 → 505 576 Б без сжатия, 152 083 → 154 797 gzip (+2 714) — весь рост в `index-HASH.js`.
+- Оболочка ERP: +486 Б без сжатия, +445 gzip: вход +2 714, `useTheme-HASH.js` −5 036 без сжатия (−2 248 gzip),
+  `ErpApp`/`ErpStates` −13/−9 gzip. Сверх переезда — три новые иконки (`eyeOff`, `mail`, `link`) и сжатие.
+- CSS оболочки: +211 Б без сжатия, +29 gzip — стили глазка пароля и иконки уведомления (`auth.css`, `Toast`).
+
+**Замер — только на Linux.** На macOS gzip того же содержимого отличается на сотни байт (чистый `os-next`:
+вход −263, оболочка −557 против базы при побайтно равной сборке), поэтому базу снимает контейнер:
+сборка на машине (`npm run build` — содержимое одинаково на любой ОС), затем
+`docker run --rm -v "$PWD:/app" -w /app node:24 node scripts/bundle-budget.mjs --write-baseline`
+(Colima видит только домашнюю папку). Проверка метода: чистый `os-next` в контейнере — Δ 0 по всем трём графам.
+Замер с правкой (Linux): вход 155 030 Б gzip — запас 470 Б; оболочка ERP 196 184 — запас 316 Б.
+Отдельный малый набор иконок для входа (вернул бы вход к ~152 КБ) владелец отклонил.
 
 ## Замеры 26.10 (веха 5в, этап Э1 «Защиты и хвосты»)
 

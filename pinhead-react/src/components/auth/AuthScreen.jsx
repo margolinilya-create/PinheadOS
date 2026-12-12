@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useShallow } from 'zustand/react/shallow';
 import { validatePassword } from '../../utils/validate';
+import { Icon } from '../../erp/components/Icon';
+import { PasswordToggle } from './PasswordToggle';
 
 export default function AuthScreen() {
   const [tab, setTab] = useState('login');
@@ -65,7 +67,7 @@ export default function AuthScreen() {
         <div className="auth-card">
           <div className="auth-logo">✳ PINHEAD</div>
           <div className="auth-pending">
-            <div className="auth-pending-icon">✉</div>
+            <div className="auth-pending-icon"><Icon name="mail" size={36} /></div>
             <h3>Ссылка отправлена</h3>
             <p>Письмо со ссылкой на смену пароля ушло на адрес</p>
             <p className="auth-pending-email">{resetSentTo}</p>
@@ -101,7 +103,7 @@ export default function AuthScreen() {
         <div className="auth-card">
           <div className="auth-logo">✳ PINHEAD</div>
           <div className="auth-pending">
-            <div className="auth-pending-icon">✉</div>
+            <div className="auth-pending-icon"><Icon name="mail" size={36} /></div>
             <h3>Подтвердите адрес почты</h3>
             <p>Мы отправили письмо со ссылкой на адрес</p>
             <p className="auth-pending-email">{awaitingEmailConfirm}</p>
@@ -169,9 +171,7 @@ export default function AuthScreen() {
               <label htmlFor="auth-login-password">Пароль</label>
               <div className="auth-pass-wrap">
                 <input id="auth-login-password" type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" autoComplete="current-password" maxLength={128} />
-                <button type="button" className="auth-pass-toggle" onClick={() => setShowPass(!showPass)}>
-                  {showPass ? '👁' : '👁‍🗨'}
-                </button>
+                <PasswordToggle shown={showPass} onToggle={() => setShowPass(!showPass)} />
               </div>
             </div>
             <button type="submit" className="btn-accent auth-submit" disabled={loading}>
@@ -208,9 +208,7 @@ export default function AuthScreen() {
               <label htmlFor="auth-reg-password">Пароль</label>
               <div className="auth-pass-wrap">
                 <input id="auth-reg-password" type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="мин. 6 символов" autoComplete="new-password" maxLength={128} />
-                <button type="button" className="auth-pass-toggle" onClick={() => setShowPass(!showPass)}>
-                  {showPass ? '👁' : '👁‍🗨'}
-                </button>
+                <PasswordToggle shown={showPass} onToggle={() => setShowPass(!showPass)} />
               </div>
               {passError && <span className="auth-error">{passError}</span>}
             </div>

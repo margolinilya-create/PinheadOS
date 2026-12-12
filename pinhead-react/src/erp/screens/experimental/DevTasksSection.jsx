@@ -105,8 +105,12 @@ function TaskFiles({ task, files, canManage, onUpload, onRemove, name }) {
       {canManage && mine.length > 0 && (
         <div className={styles.checkRow}>
           {mine.map((f) => (
-            <Button key={f.id} variant="ghost" size="sm" onClick={() => remove(f)}>
-              ✕ {f.file_name || 'файл'}
+            <Button
+              key={f.id} variant="ghost" size="sm" icon="x"
+              aria-label={`Удалить файл ${f.file_name || 'без имени'}`}
+              onClick={() => remove(f)}
+            >
+              {f.file_name || 'файл'}
             </Button>
           ))}
         </div>

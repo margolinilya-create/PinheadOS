@@ -9,27 +9,36 @@
  * `flatVersion`, `resolveFlat`, прочее — свои модули). Общая `DesignIcon`
  * с иконками редактора стоила холсту ≈ 0,5 кБ.
  *
- * Формат и происхождение форм — как у `design/ui/designIcons.ts` (Lucide,
- * ISC; `polyline`/`line` переписаны в `path`). Общие с холстом имена
- * (`close`, `warning`) сверяет с набором дизайна тест `FlatIcon.test.jsx`.
+ * Формат и стиль — как у `design/ui/designIcons.ts`: один стиль с ERP `icons.js`
+ * (12.12). `plus`, `trash`, `arrowUp`, `arrowDown`, `close` (= ERP `x`), `warning`
+ * (= ERP `alert`) — копии рисунка ERP (сторож `src/styles/iconSets.test.ts`);
+ * общие с холстом имена сверяет `FlatIcon.test.jsx`.
  */
 import type { IconShape } from '../../design/ui/designIcons';
 
 const p = (d: string): IconShape => ({ t: 'path', d });
 const c = (cx: number, cy: number, r: number): IconShape => ({ t: 'circle', cx, cy, r });
+const r = (x: number, y: number, width: number, height: number, rx: number): IconShape => ({ t: 'rect', x, y, width, height, rx });
 
 export const FLAT_ICONS = {
-  plus: [p('M5 12h14'), p('M12 5v14')],
-  trash: [p('M3 6h18'), p('M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'), p('M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2')],
-  arrowUp: [p('m5 12 7-7 7 7'), p('M12 19V5')],
-  arrowDown: [p('M12 5v14'), p('m19 12-7 7-7-7')],
-  anchor: [p('M12 22V8'), p('M5 12H2a10 10 0 0 0 20 0h-3'), c(12, 5, 3)],
-  ruler: [
-    p('M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z'),
-    p('m14.5 12.5 2-2'), p('m11.5 9.5 2-2'), p('m8.5 6.5 2-2'), p('m17.5 15.5 2-2'),
+  plus: [p('M12 5v14'), p('M5 12h14')],
+  trash: [
+    p('M4 7h16'),
+    p('M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7'),
+    p('M6.5 7l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13'),
   ],
-  close: [p('M18 6 6 18'), p('m6 6 12 12')],
-  warning: [p('m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'), p('M12 9v4'), p('M12 17h.01')],
+  arrowUp: [p('M12 20V5'), p('M6 11l6-6 6 6')],
+  arrowDown: [p('M12 4v15'), p('M6 13l6 6 6-6')],
+  /** Якорь вида: кольцо, стержень, перекладина и дуга */
+  anchor: [c(12, 5.5, 2.5), p('M12 8v12.5'), p('M8.5 11h7'), p('M4 12.5a8 8 0 0 0 16 0')],
+  /** Масштаб вида: линейка с делениями через одно длинное */
+  ruler: [r(2.5, 8, 19, 8, 1.5), p('M6.5 8v2.5'), p('M10.5 8v4'), p('M14.5 8v2.5'), p('M18.5 8v4')],
+  close: [p('M6 6l12 12'), p('M18 6 6 18')],
+  warning: [
+    p('M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'),
+    p('M12 9.5V14'),
+    p('M12 17.4h.01'),
+  ],
 } satisfies Record<string, IconShape[]>;
 
 export type FlatIconName = keyof typeof FLAT_ICONS;

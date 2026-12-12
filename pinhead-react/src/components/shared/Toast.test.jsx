@@ -90,8 +90,8 @@ describe('ToastContainer', () => {
     useToastStore.setState({
       toasts: [{ id: '1', message: 'Test', type: 'error' }],
     });
-    render(<ToastContainer />);
-    // With CSS modules, class names are hashed. Check the error icon is rendered instead.
-    expect(screen.getByText('✕')).toBeInTheDocument();
+    const { container } = render(<ToastContainer />);
+    // Иконка декоративная: смысл несёт текст, читалка иконку пропускает
+    expect(container.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
   });
 });
