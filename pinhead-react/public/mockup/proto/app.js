@@ -1413,10 +1413,8 @@ function itemTab(o, it, locked) {
 
   return `<div class="work">
     <div class="col">
-      <div class="wtop">
       ${itemsList(o, it)}
-      ${itemPreview(o, it, locked)}
-      </div>
+      <div class="wtop">${itemPreview(o, it, locked)}</div>
       <div class="card secs">
       ${sec('model', 1, 'Модель', it.sku ? [modelName(it), it.sku] : [], model, { done: st[0].ok, open: def('model') || !it.sku, empty: 'Выберите модель' })}
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
@@ -3136,7 +3134,7 @@ function showItemAdded(before, key) {
    Место считаем по раскрытой ширине в обоих состояниях: свёрнутая кнопка освобождает место и иначе раскрывалась бы обратно.
    Плавно — только когда в этом же заказе изменилось число изделий; первый показ и смена ширины окна — сразу */
 function syncAddPack(motion) {
-  const add = app.querySelector('.col>.wtop>.items .add');
+  const add = app.querySelector('.col>.items .add');
   if (!add) return;
   const strip = add.parentElement;
   const n = strip.querySelectorAll('.iw').length;
@@ -3207,41 +3205,15 @@ function showChecklistChange() {
     M.animate(li, { opacity: 0, height: [li.offsetHeight, 0], marginBottom: [0, -2] }, { ...SPRING_FAST, delay: 0.45, restDelta: 0.5, restSpeed: 10 }).then(() => li.remove());
   });
 }
-/* Липкий верх рабочего места: превью сжимается вслед за прокруткой, без пружины — движение ведёт палец.
-   Высоты меряются после каждой отрисовки и при смене ширины */
-const wtopWide = matchMedia('(min-width:701px)');
-let wtopM = null;
-function wtopMeasure() {
-  const top = app.querySelector('.wtop');
-  wtopM = null;
-  if (!top || !wtopWide.matches) { top?.removeAttribute('style'); return; }
-  top.removeAttribute('style');
-  const stage = top.querySelector('.oprev .stage');
-  const lab = top.querySelector('.oprev .tvlab');
-  if (!stage) return;
-  const sh = stage.getBoundingClientRect().height;
-  const tvh = lab ? lab.getBoundingClientRect().height : 0;
-  const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-3xs'));
-  /* Точка прилипания — от колонки: сам блок, уже прилипший, показал бы верх экрана. Отступ сверху блок съедает своим padding */
-  const pad = parseFloat(getComputedStyle(top).paddingTop);
-  wtopM = { top, sh, tvh, delta: Math.max(0, sh - min) + tvh, start: top.parentElement.getBoundingClientRect().top + scrollY - pad };
-  top.style.setProperty('--sh', `${sh}px`);
-  top.style.setProperty('--tvh', `${tvh}px`);
-  wtopApply();
-}
+/* Липкое превью: тень снизу появляется, только когда под превью уже уехали разделы */
 function wtopApply() {
-  if (!wtopM || !wtopM.top.isConnected) return;
-  const { top, delta, start } = wtopM;
-  const p = delta ? Math.min(1, Math.max(0, (scrollY - start) / delta)) : 0;
-  top.style.setProperty('--p', p.toFixed(4));
-  top.style.setProperty('--wtop-m', `${(p * delta).toFixed(1)}px`);
-  top.classList.toggle('stuck', scrollY > start);
+  const top = app.querySelector('.wtop');
+  if (top) top.classList.toggle('stuck', top.nextElementSibling?.getBoundingClientRect().top < top.getBoundingClientRect().bottom);
 }
 let wtopFrame = 0;
 addEventListener('scroll', () => { if (!wtopFrame) wtopFrame = requestAnimationFrame(() => { wtopFrame = 0; wtopApply(); }); }, { passive: true });
-addEventListener('resize', () => requestAnimationFrame(wtopMeasure));
 function afterRender() {
-  wtopMeasure();
+  wtopApply();
   /* Кнопки холста считаются в пикселях экрана: при первом рендере холста панели ещё нет в DOM — перерисовать по его размеру */
   if (app.querySelector('.drawer .canvas')) paintCanvas();
   placeCopyMenu();
@@ -3275,7 +3247,7 @@ function afterRender() {
   const itemBack = ui.itemBack;
   ui.itemFlip = ui.itemAdded = ui.itemBack = null;
   /* Новое изделие — последнее в ленте: прокрутить её до конца, чтобы были видны и оно, и «+» */
-  const strip = itemAdded && app.querySelector('.col>.wtop>.items');
+  const strip = itemAdded && app.querySelector('.col>.items');
   if (strip) strip.scrollLeft = strip.scrollWidth;
   syncAddPack(!calm());
   showChecklistChange();
