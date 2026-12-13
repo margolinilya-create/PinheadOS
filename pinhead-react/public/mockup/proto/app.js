@@ -40,6 +40,22 @@ function paletteOf(it) {
     ...c, miss: f && !R.colorInDensity(c, f.density) ? `нет в ${f.density} г/м², есть в ${R.colorDensitiesText(c)}` : '',
   }));
 }
+/* Палитра по группам справочника поставщика: видна одна группа — выбранная пилюлей, иначе группа выбранного цвета,
+   иначе первая. Поиск по названию или коду ищет по всей палитре, группа на это время не выбрана */
+function colorPicker(it, palette) {
+  const groups = (supplierOf(it)?.palette.groups ?? []).map((g) => ({ ...g, n: palette.filter((c) => c.group === g.id).length })).filter((g) => g.n);
+  const q = (ui.cq[it.key] ?? '').trim().toLowerCase();
+  const own = palette.find((c) => c.code === it.color)?.group;
+  const gk = q ? null : ui.cgroup[it.key] ?? (groups.some((g) => g.id === own) ? own : groups[0]?.id ?? 'all');
+  const shown = q ? palette.filter((c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)) : gk === 'all' ? palette : palette.filter((c) => c.group === gk);
+  const pill = (k, name, n) => `<button type="button" class="group" aria-pressed="${gk === k}" data-act="cgroup" data-k="${k}">${name} <small>${n}</small></button>`;
+  const tile = (c) => `<button type="button" class="swatch ${c.miss ? 'missing' : ''}" aria-pressed="${it.color === c.code}" ${c.miss ? 'aria-disabled="true"' : ''} aria-label="${c.name}, ${c.code}${c.miss ? `, ${c.miss}` : ''}" ${c.miss ? `title="${c.miss}"` : ''} data-act="color" data-i="${c.code}"><span class="cdot"><i style="background:${c.hex}"></i><span class="cross" aria-hidden="true"><b></b></span></span><span class="cname"><b>${c.name}</b><small>${c.code}</small></span></button>`;
+  return `<div class="ctools">
+      ${groups.length > 1 ? `<div class="groups" role="group" aria-label="Группы цветов" data-pill="cgroup"><span class="gpill" aria-hidden="true"></span>${pill('all', 'Все', palette.length)}${groups.map((g) => pill(g.id, g.label.replace(' / ', '&nbsp;/ '), g.n)).join('')}</div>` : ''}
+      <label class="search sm csearch">${I.search}<input type="search" placeholder="Название или код" value="${esc(ui.cq[it.key] ?? '')}" data-act="csearch" aria-label="Поиск цвета по названию или коду"></label>
+    </div>
+    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В палитре нет цвета «${esc(ui.cq[it.key].trim())}». Проверьте код или название</p>`}`;
+}
 /* Почему выбранный цвет не подходит ткани: '' — подходит */
 function colorIssue(it) {
   if (it.color == null || it.fabric == null) return '';
@@ -719,7 +735,7 @@ document.addEventListener('toggle', (e) => {
 }, true);
 /* ── Маршруты ──────────────────────────────────────────────────────── */
 const app = document.getElementById('app');
-const ui = { open: {}, secDone: {}, statW: {}, chips: {}, qtyW: {}, secItem: null, group: null, q: '', zoneView: 'front', sel: null, tried: false, marks: true };
+const ui = { open: {}, secDone: {}, statW: {}, chips: {}, qtyW: {}, cgroup: {}, cq: {}, secItem: null, group: null, q: '', zoneView: 'front', sel: null, tried: false, marks: true };
 function route() {
   rememberSwatches();
   /* Фокус на плитке ленты переживает перерисовку (например, после догрузки силуэта) */
@@ -1371,7 +1387,7 @@ function itemTab(o, it, locked) {
     <div class="colors">
       <p class="label" id="color-l">Цвет${pickedColor ? `: <b>${pickedColor}</b>` : ''}<span class="from">палитра «${supplierOf(it)?.name}», ${palette.length}&nbsp;цветов</span></p>
       ${issue ? `<p class="cwarn" role="status">${pickedColor}: ${issue}. Выберите другой цвет</p>` : ''}
-      <div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${palette.map((c) => `<button type="button" class="swatch ${c.miss ? 'missing' : ''}" aria-pressed="${it.color === c.code}" ${c.miss ? 'aria-disabled="true"' : ''} aria-label="${c.name}${c.miss ? `, ${c.miss}` : ''}" title="${c.name}, ${c.code}${c.miss ? `: ${c.miss}` : ''}" data-act="color" data-i="${c.code}"><i style="background:${c.hex}"></i><span class="cross" aria-hidden="true"><b></b></span></button>`).join('')}</div>
+      ${colorPicker(it, palette)}
       ${missCount ? `<p class="cnote">Нет в&nbsp;${fab.density}&nbsp;г/м²: ${palette.filter((c) => c.miss).map((c) => `${c.name} (есть в&nbsp;${R.colorDensitiesText(c)}&nbsp;г/м²)`).join(', ')}</p>` : ''}
     </div>`;
   /* Размеры: клетка на размер с −/+; под сеткой — шкала ступеней наценки и цена за штуку на следующей ступени */
@@ -2299,6 +2315,12 @@ document.addEventListener('click', (e) => {
       ui.groupFrom = pillFrom(t); it.tier = k; it.fabric = null; break;
     }
     case 'fabric': if (it.fabric === t.dataset.i) return; it.fabric = t.dataset.i; ui.pop = true; break;
+    case 'cgroup': {
+      if (t.getAttribute('aria-pressed') === 'true') return;
+      ui.groupFrom = pillFrom(t);
+      ui.cgroup[it.key] = t.dataset.k; ui.cq[it.key] = '';
+      routeKeep(); return;
+    }
     case 'color': {
       if (it.color === t.dataset.i || t.getAttribute('aria-disabled') === 'true') return;
       const ring = t.parentElement.querySelector('.cring');
@@ -2494,6 +2516,12 @@ document.addEventListener('input', (e) => {
   if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 150); return; }
   const { o, it } = cur();
   if (!o || o.status !== 'draft') return;
+  if (a === 'csearch') {
+    ui.cq[it.key] = t.value;
+    clearTimeout(typing);
+    typing = setTimeout(() => { routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(s.value.length, s.value.length); }, 150);
+    return;
+  }
   if (a === 'size') {
     const v = t.value.replace(/\D/g, '').slice(0, 5);
     t.value = v;
@@ -2937,6 +2965,7 @@ function showPrintCard(i, fresh) {
 /* Где стояла плашка ряда до клика — с этой точки она поедет к новой кнопке */
 function pillFrom(t) {
   const g = t.closest('.groups');
+  if (g.querySelector('.gpill').style.opacity === '0') return null;
   const pill = g.querySelector('.gpill').getBoundingClientRect();
   const box = g.getBoundingClientRect();
   return { key: g.dataset.pill || 'group', x: pill.left - box.left + g.scrollLeft, y: pill.top - box.top, w: pill.width, h: pill.height, scroll: g.scrollLeft };
@@ -2948,7 +2977,9 @@ function showPickedGroup(root) {
     const from = moved?.key === (g.dataset.pill || 'group') ? moved : null;
     const on = g.querySelector('[aria-pressed=true]');
     const pill = g.querySelector('.gpill');
+    if (pill && !on) pill.style.opacity = '0';
     if (!on || !pill || !on.offsetWidth) return;
+    pill.style.opacity = '';
     const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
     const pad = parseFloat(getComputedStyle(g).paddingLeft);
     if (from) g.scrollLeft = from.scroll;
@@ -2960,7 +2991,7 @@ function showPickedGroup(root) {
     if (!from || calm()) { pill.style.transform = `translate(${to.x}px, ${to.y}px)`; pill.style.width = `${to.w}px`; return; }
     pill.style.transform = `translate(${from.x}px, ${from.y}px)`; pill.style.width = `${from.w}px`; pill.style.height = `${from.h}px`;
     M.animate(pill, { x: [from.x, to.x], y: [from.y, to.y], width: [from.w, to.w], height: [from.h, to.h] }, SPRING);
-    if (from.key === 'tier' || from.key === 'group') root.querySelectorAll(from.key === 'tier' ? '.fabrics .ftile' : '.grid .tile').forEach((el, i) => M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] }, { ...SPRING, delay: Math.min(i, 12) * 0.025 }));
+    if (from.key === 'tier' || from.key === 'group' || from.key === 'cgroup') root.querySelectorAll({ tier: '.fabrics .ftile', group: '.grid .tile', cgroup: '#sec-fabric .sw .swatch' }[from.key]).forEach((el, i) => M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] }, { ...SPRING, delay: Math.min(i, 12) * 0.025 }));
   });
 }
 /* Кольцо выбора цвета переезжает от прежнего кружка к новому */
@@ -3047,6 +3078,8 @@ function showPickedColor(root) {
     const ring = sw.querySelector('.cring');
     if (!on || !ring) { if (ring) ring.style.opacity = '0'; return; }
     const to = { x: on.offsetLeft, y: on.offsetTop };
+    ring.style.width = `${on.offsetWidth}px`;
+    ring.style.height = `${on.offsetHeight}px`;
     ring.style.opacity = '1';
     if (!from || calm()) { ring.style.transform = `translate(${to.x}px,${to.y}px)`; return; }
     ring.style.transform = `translate(${from.x}px,${from.y}px)`;
