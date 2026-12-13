@@ -2065,7 +2065,7 @@ function setFold(min) {
 }
 setFold((() => { try { return localStorage.getItem('pinhead-proto-side') === '1'; } catch { return false; } })());
 /* Тема: атрибут на <html> ставит скрипт в <head> до отрисовки; здесь — переключатель в меню */
-/* Смена темы: цвета страницы перетекают (View Transition), ручка тумблера едет пружиной и разворачивается с полпути */
+/* Смена темы: новая тема расходится кругом от тумблера (View Transition + Motion), ручка едет пружиной и разворачивается с полпути */
 let themeWant = null;
 function setTheme(dark) {
   const sw = document.querySelector('[data-act=theme-toggle]');
@@ -2080,9 +2080,17 @@ function setTheme(dark) {
     const knob = track.firstElementChild;
     knob.themeAnim?.stop();
     knob.themeAnim = M.animate(knob, { x: dark ? track.clientWidth - track.clientHeight : 0 }, SPRING_THEME);
-    if (document.startViewTransition && !document.documentElement.classList.contains('theme-vt')) {
-      document.documentElement.classList.add('theme-vt');
-      document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove('theme-vt'));
+    const root = document.documentElement;
+    if (document.startViewTransition && !root.classList.contains('theme-vt')) {
+      root.classList.add('theme-vt');
+      const vt = document.startViewTransition(apply);
+      vt.ready.then(() => {
+        const r = track.getBoundingClientRect();
+        const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+        const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+        M.animate(root, { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${far}px at ${cx}px ${cy}px)`] }, { ...THEME_REVEAL, pseudoElement: '::view-transition-new(root)' });
+      });
+      vt.finished.finally(() => root.classList.remove('theme-vt'));
     } else apply();
   }
   try { localStorage.setItem('pinhead-proto-theme', dark ? 'dark' : 'light'); } catch { /* без памяти — до перезагрузки */ }
@@ -2757,8 +2765,9 @@ const calm = () => !M || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING = { type: 'spring', stiffness: 520, damping: 38 };
 const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
-/* Ручка тумблера темы: мягкий ход с лёгким перелётом */
-const SPRING_THEME = { type: 'spring', stiffness: 420, damping: 26 };
+/* Ручка тумблера темы: мягкий ход с лёгким перелётом. Круг новой темы — долгое затухание, без рывка в конце */
+const SPRING_THEME = { type: 'spring', visualDuration: 0.5, bounce: 0.3 };
+const THEME_REVEAL = { duration: 0.9, ease: [0.22, 1, 0.36, 1] };
 /* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
 const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
 /* Отскок отметки: точка, флажок, число — появляются с лёгким перелётом */
