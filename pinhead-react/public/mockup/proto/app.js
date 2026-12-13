@@ -651,6 +651,7 @@ const IC = {
   power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
   menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
   board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/>',
   list: '<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -698,7 +699,7 @@ const icon = (n, cls) => `<svg class="ic${cls ? ` ${cls}` : ''}" viewBox="0 0 24
 const hic = (n) => `<span class="hic" aria-hidden="true">${icon(n)}</span>`;
 /* Короткие имена мест вызова — тот же словарь */
 const I = Object.fromEntries(Object.entries({
-  tick: 'check', search: 'search', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
+  tick: 'check', search: 'search', filter: 'filter', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
   chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', help: 'help',
   edit: 'pencil', close: 'x', alert: 'alert',
 }).map(([k, n]) => [k, icon(n)]));
@@ -781,15 +782,51 @@ const mtop = () => `<div class="mtop"><span class="mlogo" role="img" aria-label=
 
 /* ── Список заказов ────────────────────────────────────────────────── */
 const COL_DOT = { draft: 'var(--dim)', ready: 'var(--violet)', production: 'var(--accent)', done: 'var(--ok)' };
+/* Фильтры списка — по полям заказа: оплата, срок сдачи, дата сдачи. Сданные по умолчанию — за 30 дней */
+const DUE_F = { late: 'Просрочен', week: 'Сдать за 7 дней', none: 'Без срока' };
+const DONE_F = { 30: '30 дней', 90: '3 месяца', all: 'Всё время' };
+const DONE_DEF = '30';
+const daysLeft = (o) => (o.delivery.due ? Math.round((parseDay(o.delivery.due) - new Date().setHours(0, 0, 0, 0)) / 864e5) : null);
+const DUE_TEST = {
+  late: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) < 0,
+  week: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) >= 0 && daysLeft(o) <= 7,
+  none: (o) => daysLeft(o) == null,
+};
 function renderList(qs) {
   const ms = role() === 'ms';
   const seller = role() === 'seller';
-  const status = ms && qs.get('status') === 'draft' ? 'all' : qs.get('status') || 'all';
-  const mgr = !seller && SELLERS.includes(qs.get('mgr')) ? qs.get('mgr') : '';
-  const href = (st, m) => { const p = new URLSearchParams(); if (st !== 'all') p.set('status', st); if (m) p.set('mgr', m); return `#/orders${p.size ? `?${p}` : ''}`; };
+  const pick = (k, dict, def = '') => (Object.hasOwn(dict, qs.get(k) ?? '') ? qs.get(k) : def);
+  const f = {
+    status: ms && qs.get('status') === 'draft' ? 'all' : qs.get('status') || 'all',
+    mgr: !seller && SELLERS.includes(qs.get('mgr')) ? qs.get('mgr') : '',
+    pay: pick('pay', PAY), due: pick('due', DUE_F), done: pick('done', DONE_F, DONE_DEF),
+  };
+  const { status, mgr } = f;
+  const href = (over = {}) => {
+    const v = { ...f, ...over };
+    const p = new URLSearchParams();
+    if (v.status !== 'all') p.set('status', v.status);
+    if (v.mgr) p.set('mgr', v.mgr);
+    if (v.pay) p.set('pay', v.pay);
+    if (v.due) p.set('due', v.due);
+    if (v.done !== DONE_DEF) p.set('done', v.done);
+    return `#/orders${p.size ? `?${p}` : ''}`;
+  };
   const q = ui.q.trim().toLowerCase();
   const seen = S.orders.filter(canSee);
-  const mine = seen.filter((o) => !mgr || o.mgr === mgr);
+  const doneFrom = f.done === 'all' ? 0 : new Date().setHours(0, 0, 0, 0) - Number(f.done) * 864e5;
+  const mine = seen
+    .filter((o) => !mgr || o.mgr === mgr)
+    .filter((o) => !f.pay || o.pay === f.pay)
+    .filter((o) => !f.due || DUE_TEST[f.due](o))
+    .filter((o) => o.status !== 'done' || (o.doneAt ?? o.updated) >= doneFrom);
+  const active = [
+    f.pay && ['pay', PAY[f.pay].name, { pay: '' }],
+    f.due && ['due', DUE_F[f.due], { due: '' }],
+    f.done !== DONE_DEF && ['done', `Сданы за ${DONE_F[f.done].toLowerCase()}`, { done: DONE_DEF }],
+  ].filter(Boolean);
+  const keepOpen = ui.fOpen;
+  ui.fOpen = false;
   const list = mine
     .filter((o) => status === 'all' || o.status === status)
     .filter((o) => !q || `${o.num} ${o.client.company} ${o.client.contact}`.toLowerCase().includes(q))
@@ -807,7 +844,8 @@ function renderList(qs) {
         <div class="ptitle"><h1>${status === 'ready' ? 'К запуску' : ROLES[role()].title}</h1><p>${sub}</p></div>
         <label class="search sm">${I.search}<input type="search" placeholder="Поиск" title="Номер заказа или клиент" value="${esc(ui.q)}" data-act="search" aria-label="Поиск заказов по номеру или клиенту" aria-keyshortcuts="/"></label>
         ${people.length > 1 ? `<details class="mgrsel"><summary class="${mgr ? 'on' : ''}">${mgr ? av(mgr, 'sm') : ''}<span>${mgr ? USERS[mgr] : 'Менеджеры'}</span>${I.chev}</summary>
-          <div class="mmenu" role="group" aria-label="Менеджер"><a href="${href(status, '')}" ${mgr ? '' : 'aria-current="true"'}><span>Все менеджеры</span><small>${seen.length}</small></a>${people.map((u) => `<a href="${href(status, u)}" ${mgr === u ? 'aria-current="true"' : ''}>${av(u, 'sm')}<span>${USERS[u]}</span><small>${seen.filter((o) => o.mgr === u).length}</small></a>`).join('')}</div></details>` : ''}
+          <div class="mmenu" role="group" aria-label="Менеджер"><a href="${href({ mgr: '' })}" ${mgr ? '' : 'aria-current="true"'}><span>Все менеджеры</span><small>${seen.length}</small></a>${people.map((u) => `<a href="${href({ mgr: u })}" ${mgr === u ? 'aria-current="true"' : ''}>${av(u, 'sm')}<span>${USERS[u]}</span><small>${seen.filter((o) => o.mgr === u).length}</small></a>`).join('')}</div></details>` : ''}
+        ${filterMenu(f, href, active.length, keepOpen)}
         <div class="seg" role="group" aria-label="Вид">
           <button type="button" aria-pressed="${board}" data-act="view" data-v="board" aria-label="Доска" title="Доска">${I.board}</button>
           <button type="button" aria-pressed="${!board}" data-act="view" data-v="list" aria-label="Список" title="Список">${I.list}</button>
@@ -815,17 +853,36 @@ function renderList(qs) {
         <button type="button" class="btn ghost" data-act="soon" data-what="Экспресс-расчёт">Экспресс-расчёт</button>
         ${ms ? '' : `<button type="button" class="btn primary" data-act="new-order">${I.plus} Новый заказ</button>`}
       </div>
-      ${board && status === 'all' ? '' : `<div class="lbar"><nav class="stabs" aria-label="Этап">${chips.map(([k, n, c]) => `<a class="stab" href="${href(k, mgr)}" ${status === k ? 'aria-current="true"' : ''}>${k === 'all' ? '' : `<span class="kdot" style="background:${COL_DOT[k]}"></span>`}${n}<small>${c}</small></a>`).join('')}</nav></div>`}
+      ${board && status === 'all' ? '' : `<div class="lbar"><nav class="stabs" aria-label="Этап">${chips.map(([k, n, c]) => `<a class="stab" href="${href({ status: k })}" ${status === k ? 'aria-current="true"' : ''}>${k === 'all' ? '' : `<span class="kdot" style="background:${COL_DOT[k]}"></span>`}${n}<small>${c}</small></a>`).join('')}</nav></div>`}
+      ${active.length ? `<div class="fbar" role="group" aria-label="Выбранные фильтры">${active.map(([k, n, off]) => `<a class="fchip" href="${href(off)}" data-f="${k}" aria-label="Убрать фильтр: ${esc(n)}">${esc(n)}${I.close}</a>`).join('')}<a class="freset" href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить</a></div>` : ''}
     </div>
-    ${board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q, cols.length > 1 && href('done', mgr))).join('')}</div>`
+    ${board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q || active.length, cols.length > 1 && href({ status: 'done' }))).join('')}</div>`
     : list.length ? `
       <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="hm">Готовность</th><th class="r">Сумма</th></tr></thead><tbody>
       ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}"><a class="olink" href="#/o/${o.id}/item">${esc(o.client.company || 'Без клиента')}</a></b><small><span>${o.num}</span><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
         <td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
         <td class="hm nw">${dateRu(o.delivery.due)}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="hm">${progCell(o)}</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
       </tbody></table></div>`
-    : `<div class="card empty"><b>Ничего не нашлось</b>Проверьте номер или название клиента.</div>`}`;
+    : `<div class="card empty"><b>Ничего не нашлось</b>${active.length ? `Под выбранные фильтры заказов нет. <a href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить фильтры</a>` : 'Проверьте номер или название клиента.'}</div>`}`;
   ui.landed = null;
+  if (keepOpen) {
+    const [k, v] = keepOpen.split(':');
+    app.querySelector(`.fopt[data-k="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
+  }
+}
+/* Меню «Фильтры»: группы вариантов ссылками в адрес; повторный выбор снимает фильтр. Меню остаётся открытым после выбора */
+function filterMenu(f, href, n, open) {
+  const opt = (key, v, name, def = '') => {
+    const on = f[key] === v;
+    return `<a class="fopt" href="${href({ [key]: on ? def : v })}" ${on ? 'aria-current="true"' : ''} data-act="fpick" data-k="${key}" data-v="${v}">${name}</a>`;
+  };
+  const grp = (id, title, body) => `<div class="fgrp" role="group" aria-labelledby="fg-${id}"><span class="fgt" id="fg-${id}">${title}</span><div class="fopts">${body}</div></div>`;
+  return `<details class="mgrsel fsel" ${open ? 'open' : ''}><summary class="${n ? 'on' : ''}" aria-label="Фильтры${n ? `, выбрано ${n}` : ''}">${I.filter}<span>Фильтры</span>${n ? `<b class="fcount" aria-hidden="true">${n}</b>` : ''}${I.chev}</summary>
+    <div class="mmenu fmenu">
+      ${grp('pay', 'Оплата', Object.entries(PAY).map(([k, v]) => opt('pay', k, v.name)).join(''))}
+      ${grp('due', 'Срок сдачи', Object.entries(DUE_F).map(([k, v]) => opt('due', k, v)).join(''))}
+      ${grp('done', 'Сданные за', Object.entries(DONE_F).map(([k, v]) => opt('done', k, v, k)).join(''))}
+    </div></details>`;
 }
 /* Готовность в таблице: черновик и «К запуску» — пункты чек-листа отправки, в производстве — пройденные цеха, сдан — всё */
 function progCell(o) {
@@ -892,6 +949,7 @@ function moveOrder(o, to) {
   if (to === 'production') o.shop = 0;
   if (to === 'ready') o.sentAt = Date.now();
   if (to === 'draft') o.sentAt = null;
+  o.doneAt = to === 'done' ? Date.now() : null;
   ui.landed = o.id;
   commit(o);
   toast(`${o.num} ${MOVED[to]}`);
@@ -2105,6 +2163,7 @@ document.addEventListener('click', (e) => {
   const { o, it } = cur();
   const draft = o?.status === 'draft';
   switch (a) {
+    case 'fpick': ui.fOpen = `${t.dataset.k}:${t.dataset.v}`; return;
     case 'menu': setMenu(true); return;
     case 'menu-close': closeMenu(); return;
     case 'fold': setFold(!document.documentElement.classList.contains('side-min')); return;
