@@ -46,7 +46,9 @@ function colorPicker(it, palette) {
   const groups = (supplierOf(it)?.palette.groups ?? []).map((g) => ({ ...g, n: palette.filter((c) => c.group === g.id).length })).filter((g) => g.n);
   const q = (ui.cq[it.key] ?? '').trim().toLowerCase();
   const own = palette.find((c) => c.code === it.color)?.group;
-  const gk = q ? null : ui.cgroup[it.key] ?? (groups.some((g) => g.id === own) ? own : groups[0]?.id ?? 'all');
+  /* Группа из прошлого выбора — только если она есть у нынешнего поставщика: при смене ткани палитра другая */
+  const picked = ui.cgroup[it.key];
+  const gk = q ? null : picked === 'all' || groups.some((g) => g.id === picked) ? picked : groups.some((g) => g.id === own) ? own : groups[0]?.id ?? 'all';
   const shown = q ? palette.filter((c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)) : gk === 'all' ? palette : palette.filter((c) => c.group === gk);
   const pill = (k, name, n) => `<button type="button" class="group" aria-pressed="${gk === k}" data-act="cgroup" data-k="${k}">${name} <small>${n}</small></button>`;
   const tile = (c) => `<button type="button" class="swatch ${c.miss ? 'missing' : ''}" aria-pressed="${it.color === c.code}" ${c.miss ? 'aria-disabled="true"' : ''} aria-label="${c.name}, ${c.code}${c.miss ? `, ${c.miss}` : ''}" ${c.miss ? `title="${c.miss}"` : ''} data-act="color" data-i="${c.code}"><span class="cdot"><i style="background:${c.hex}"></i><span class="cross" aria-hidden="true"><b></b></span></span><span class="cname"><b>${c.name}</b><small>${c.code}</small></span></button>`;
@@ -54,7 +56,7 @@ function colorPicker(it, palette) {
       ${groups.length > 1 ? `<div class="groups wrap" role="group" aria-label="Группы цветов" data-pill="cgroup"><span class="gpill" aria-hidden="true"></span>${pill('all', 'Все', palette.length)}${groups.map((g) => pill(g.id, g.label.replace(' / ', '&nbsp;/ '), g.n)).join('')}</div>` : ''}
       <label class="search sm csearch">${I.search}<input type="search" placeholder="Название или код" value="${esc(ui.cq[it.key] ?? '')}" data-act="csearch" aria-label="Поиск цвета по названию или коду"></label>
     </div>
-    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В палитре нет цвета «${esc(ui.cq[it.key].trim())}». Проверьте код или название</p>`}`;
+    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В&nbsp;палитре нет цвета «${esc(ui.cq[it.key].trim())}». Проверьте код или название</p>`}`;
 }
 /* Почему выбранный цвет не подходит ткани: '' — подходит */
 function colorIssue(it) {
@@ -806,7 +808,7 @@ const daysLeft = (o) => (o.delivery.due ? Math.round((parseDay(o.delivery.due) -
 const DUE_TEST = {
   late: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) < 0,
   week: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) >= 0 && daysLeft(o) <= 7,
-  none: (o) => daysLeft(o) == null,
+  none: (o) => o.status !== 'done' && daysLeft(o) == null,
 };
 function renderList(qs) {
   const ms = role() === 'ms';
@@ -845,11 +847,12 @@ function renderList(qs) {
     pay: Object.fromEntries(Object.keys(PAY).map((k) => [k, facet('pay', (o) => o.pay === k)])),
     due: Object.fromEntries(Object.keys(DUE_F).map((k) => [k, facet('due', DUE_TEST[k])])),
   };
-  const total = seen.filter((o) => by.mgr(o) && (o.status !== 'done' || (o.doneAt ?? o.updated) >= new Date().setHours(0, 0, 0, 0) - Number(DONE_DEF) * 864e5)).length;
+  /* «Из M» — заказы менеджера за выбранный период сданных, без оплаты и срока: найденные всегда входят в это число */
+  const total = seen.filter((o) => by.mgr(o) && by.done(o)).length;
   const active = [
     f.pay && ['pay', PAY[f.pay].name, { pay: '' }],
     f.due && ['due', DUE_F[f.due], { due: '' }],
-    f.done !== DONE_DEF && ['done', `Сданы за ${DONE_F[f.done].toLowerCase()}`, { done: DONE_DEF }],
+    f.done !== DONE_DEF && ['done', `Сданы за&nbsp;${DONE_F[f.done].toLowerCase()}`, { done: DONE_DEF }],
   ].filter(Boolean);
   const keepOpen = ui.fOpen;
   ui.fOpen = false;
@@ -938,7 +941,7 @@ function boardCol(k, v, all, q, doneHref, period) {
     <header class="khead"><span class="kdot" style="background:${COL_DOT[k]}"></span><h2 id="kc-${k}">${v.group}</h2><span class="kcount">${all.length}</span><span class="ksum">${sum ? rub(sum) : ''}</span></header>
     ${k === 'draft' && role() !== 'ms' ? `<button type="button" class="knew" data-act="new-order">${I.plus} Новый заказ</button>` : ''}
     <p class="khint" aria-hidden="true"></p>
-    <div class="klist">${l.map(boardCard).join('') || `<p class="kempty">${q ? 'Здесь ничего не нашлось' : k === 'done' ? (period === DONE_F.all ? 'Сданных заказов нет' : `За ${period.toLowerCase()} сданных нет`) : COL_EMPTY[k]}</p>`}</div>
+    <div class="klist">${l.map(boardCard).join('') || `<p class="kempty">${q ? 'Здесь ничего не нашлось' : k === 'done' ? (period === DONE_F.all ? 'Сданных заказов нет' : `За&nbsp;${period.toLowerCase()} сданных нет`) : COL_EMPTY[k]}</p>`}</div>
     ${all.length > l.length ? `<a class="kall" href="${doneHref}">Все сданные, ${all.length}</a>` : ''}
   </section>`;
 }
@@ -2128,7 +2131,7 @@ function setTheme(dark) {
         const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
         const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * THEME_REVEAL_OVER;
         M.animate(root, { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${far}px at ${cx}px ${cy}px)`] }, { ...THEME_REVEAL, pseudoElement: '::view-transition-new(root)' });
-      });
+      }).catch(() => { /* браузер пропустил переход (вкладка скрыта): тема уже применена без круга */ });
       vt.finished.finally(() => root.classList.remove('theme-vt'));
     } else apply();
   }
@@ -2227,7 +2230,8 @@ document.addEventListener('click', (e) => {
   const { o, it } = cur();
   const draft = o?.status === 'draft';
   switch (a) {
-    case 'fpick': ui.fOpen = `${t.dataset.k}:${t.dataset.v}`; return;
+    /* Тот же адрес не перерисует список — тогда и держать меню открытым нечего */
+    case 'fpick': if (t.getAttribute('href') !== location.hash) ui.fOpen = `${t.dataset.k}:${t.dataset.v}`; return;
     case 'menu': setMenu(true); return;
     case 'menu-close': closeMenu(); return;
     case 'fold': setFold(!document.documentElement.classList.contains('side-min')); return;
@@ -2278,6 +2282,13 @@ document.addEventListener('click', (e) => {
     }
     case 'marks': ui.marks = !ui.marks; routeKeep(); document.getElementById('dr-look')?.focus({ preventScroll: true }); return;
     case 'help': t.closest('[popover]')?.hidePopover(); toast('Позвали старшего менеджера — он подключится в чате заказа'); return;
+    /* Группа и поиск цвета меняют только вид — работают и в отправленном заказе */
+    case 'cgroup': {
+      if (!it || t.getAttribute('aria-pressed') === 'true') return;
+      ui.groupFrom = pillFrom(t);
+      ui.cgroup[it.key] = t.dataset.k; ui.cq[it.key] = '';
+      routeKeep(); return;
+    }
     default:
   }
   if (!o || !draft) return;
@@ -2315,12 +2326,6 @@ document.addEventListener('click', (e) => {
       ui.groupFrom = pillFrom(t); it.tier = k; it.fabric = null; break;
     }
     case 'fabric': if (it.fabric === t.dataset.i) return; it.fabric = t.dataset.i; ui.pop = true; break;
-    case 'cgroup': {
-      if (t.getAttribute('aria-pressed') === 'true') return;
-      ui.groupFrom = pillFrom(t);
-      ui.cgroup[it.key] = t.dataset.k; ui.cq[it.key] = '';
-      routeKeep(); return;
-    }
     case 'color': {
       if (it.color === t.dataset.i || t.getAttribute('aria-disabled') === 'true') return;
       const ring = t.parentElement.querySelector('.cring');
@@ -2510,18 +2515,20 @@ document.addEventListener('toggle', (e) => {
 }, true);
 
 let typing;
+/* Свой таймер у поиска цвета: общий с полями размеров отменял бы их отложенное сохранение */
+let cTyping;
 document.addEventListener('input', (e) => {
   const t = e.target;
   const a = t.dataset.act;
   if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 150); return; }
   const { o, it } = cur();
-  if (!o || o.status !== 'draft') return;
-  if (a === 'csearch') {
+  if (a === 'csearch' && it) {
     ui.cq[it.key] = t.value;
-    clearTimeout(typing);
-    typing = setTimeout(() => { routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(s.value.length, s.value.length); }, 150);
+    clearTimeout(cTyping);
+    cTyping = setTimeout(() => { routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(s.value.length, s.value.length); }, 150);
     return;
   }
+  if (!o || o.status !== 'draft') return;
   if (a === 'size') {
     const v = t.value.replace(/\D/g, '').slice(0, 5);
     t.value = v;
