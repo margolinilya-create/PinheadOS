@@ -2065,9 +2065,26 @@ function setFold(min) {
 }
 setFold((() => { try { return localStorage.getItem('pinhead-proto-side') === '1'; } catch { return false; } })());
 /* Тема: атрибут на <html> ставит скрипт в <head> до отрисовки; здесь — переключатель в меню */
+/* Смена темы: цвета страницы перетекают (View Transition), ручка тумблера едет пружиной и разворачивается с полпути */
+let themeWant = null;
 function setTheme(dark) {
-  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-  document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(dark));
+  const sw = document.querySelector('[data-act=theme-toggle]');
+  themeWant = dark;
+  /* Применяет последнюю выбранную тему: отложенный колбэк перехода не вернёт старую после второго нажатия */
+  const apply = () => {
+    if (themeWant) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    sw?.setAttribute('aria-checked', String(themeWant));
+  };
+  const track = sw?.querySelector('.track');
+  if (calm() || !track) { apply(); } else {
+    const knob = track.firstElementChild;
+    knob.themeAnim?.stop();
+    knob.themeAnim = M.animate(knob, { x: dark ? track.clientWidth - track.clientHeight : 0 }, SPRING_THEME);
+    if (document.startViewTransition && !document.documentElement.classList.contains('theme-vt')) {
+      document.documentElement.classList.add('theme-vt');
+      document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove('theme-vt'));
+    } else apply();
+  }
   try { localStorage.setItem('pinhead-proto-theme', dark ? 'dark' : 'light'); } catch { /* без памяти — до перезагрузки */ }
 }
 document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
@@ -2740,6 +2757,8 @@ const calm = () => !M || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING = { type: 'spring', stiffness: 520, damping: 38 };
 const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
+/* Ручка тумблера темы: мягкий ход с лёгким перелётом */
+const SPRING_THEME = { type: 'spring', stiffness: 420, damping: 26 };
 /* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
 const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
 /* Отскок отметки: точка, флажок, число — появляются с лёгким перелётом */

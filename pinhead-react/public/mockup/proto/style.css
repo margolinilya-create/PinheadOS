@@ -86,7 +86,7 @@
   /* heading — окно и страница на телефоне; lead — заголовок колонки или блока и крупное значение в строке; 2xs — метки и бейджи */
   --ease:cubic-bezier(.2,.8,.2,1);
   /* Длительности переходов CSS: отклик наведения, смена состояния, раскрытие */
-  --t-fast:.16s; --t-base:.2s; --t-slow:.32s; --fold-t:var(--t-slow) var(--ease);
+  --t-fast:.16s; --t-base:.2s; --t-slow:.32s; --t-theme:.45s; --fold-t:var(--t-slow) var(--ease);
   --t-skel:.9s; /* полцикла пульса скелета загрузки */
   --skel:var(--soft); /* плашка скелета загрузки */
   /* Фокус — обводкой (outline): тени выбранных и приподнятых элементов её не перебивают, а в режиме высокой контрастности она видна */
@@ -1394,7 +1394,10 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 
 /* Переключатель темы в боковом меню: строка меню со значком и тумблером; в свёрнутом меню — только значок */
 .themesw .track{position:relative;flex:none;width:var(--ctl-lg);height:var(--mark-md);margin-left:auto;border-radius:var(--pill);background:color-mix(in srgb,var(--on-dark) 18%,transparent);transition:background var(--t-fast) var(--ease)}
-.themesw .track i{position:absolute;top:var(--bar-xs);left:var(--bar-xs);width:calc(var(--mark-md) - 2 * var(--bar-xs));height:calc(var(--mark-md) - 2 * var(--bar-xs));border-radius:50%;background:var(--on-dark);transition:transform var(--t-base) var(--ease)}
+.themesw .track i{position:absolute;top:var(--bar-xs);left:var(--bar-xs);width:calc(var(--mark-md) - 2 * var(--bar-xs));height:calc(var(--mark-md) - 2 * var(--bar-xs));border-radius:50%;background:var(--on-dark);transition:background var(--t-fast) var(--ease)}
+/* Смена темы перетекает: снимок старой темы растворяется в новой. Ручку тумблера двигает пружина в app.js */
+.theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation-duration:var(--t-theme);animation-timing-function:var(--ease)}
+@media (prefers-reduced-motion:reduce){.theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation:none}}
 .themesw[aria-checked=true] .track{background:var(--accent)}
 .themesw[aria-checked=true] .track i{transform:translateX(calc(var(--ctl-lg) - var(--mark-md)));background:var(--on-accent)}
 .side-min .themesw .track{display:none}
