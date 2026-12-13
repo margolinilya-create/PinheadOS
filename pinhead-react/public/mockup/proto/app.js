@@ -269,8 +269,8 @@ const lowerFirst = (t) => t[0].toLowerCase() + t.slice(1);
 
 /* Пределы техник — профили printMethods.ts: меньшая сторона от minMm, рамка maxW × maxH (черновые, «подтверждает технолог») */
 /* Текстовый макет обрезан по краскам букв: рамка — ровно контур надписи, без полей сверху, снизу и по бокам.
-   Меряем буквы тем же шрифтом, что рисует холст (Inter 800), на 100 px */
-const INK_FONT = '800 100px Inter, system-ui, sans-serif';
+   Меряем буквы тем же шрифтом, что рисует холст (Onest 800, .gsvg .lgt), на 100 px */
+const INK_FONT = '800 100px Onest, system-ui, sans-serif';
 const inkCache = new Map();
 let inkCtx = null;
 function textInk(text) {
@@ -419,6 +419,8 @@ function seed() {
 /* Роли прототипа — зеркало прав раздела: продавец видит своё, руководство — всё, МС — с этапа «К запуску» */
 /* Имена — только известные: директор Pinhead — Илья. Кто из команды продавец, МС и руководитель продаж, не задано — показаны должностью */
 const USERS = { a: 'Менеджер 1', k: 'Менеджер 2', p: 'Менеджер 3', m: 'МС', v: 'Руководитель продаж', s: 'Илья' };
+/* Почта под именем в профиле — шаблонные адреса до входа в систему по почте; настоящие придут из профиля */
+const EMAILS = { a: 'manager1@pnhd.ru', k: 'manager2@pnhd.ru', p: 'manager3@pnhd.ru', m: 'ms@pnhd.ru', v: 'rop@pnhd.ru', s: 'director@pnhd.ru' };
 const SELLERS = ['a', 'k', 'p'];
 const ROLES = {
   seller: { me: 'a', name: 'Менеджер продаж', title: 'Мои заказы', sees: 'Видит только свои заказы. Заводит заказ, заполняет и отправляет в работу.' },
@@ -632,27 +634,81 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const initials = (s) => (s || 'Логотип').replace(/[«»"]/g, '').split(/\s+/).filter((w) => w.length > 2).slice(-1)[0]?.toUpperCase().slice(0, 10) || 'LOGO';
 
 /* ── Иконки ─────────────────────────────────────────────────────────── */
-const I = {
-  tick: '<svg class="ic-2xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  search: '<svg class="ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
-  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
-  board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="15.5" y="4" width="5" height="13" rx="1.5"/></svg>',
-  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg>',
-  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
-  eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  chev: '<svg class="ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
-  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
-  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/></svg>',
-  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg>',
-  swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg>',
-  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
-  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>',
-  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+/* Один набор на весь интерфейс — Lucide (lucide.dev, лицензия ISC): сетка 24, без заливки, currentColor, скруглённые
+   концы и углы. Формы ERP (src/erp/components/icons.js) заменены по решению владельца 13.12: рисунки ERP слабее.
+   Толщину и размер задаёт CSS (.ic: --icon-stroke и non-scaling-stroke, поэтому линия одна при любом размере).
+   Рисунки холста (.gsvg) — не отсюда */
+const IC = {
+  /* навигация и шапка */
+  sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  orders: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  play: '<path d="M6 3l14 9-14 9z"/>',
+  calculator: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+  shirt: '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+  box: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+  menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/>',
+  list: '<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  /* действия */
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><path d="M15 12v6"/><path d="M12 15h6"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  grip: '<circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',
+  /* стрелки и шевроны */
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  chevronsUpDown: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  /* шапки плиток и разделов */
+  user: '<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
+  calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  comment: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  swatch: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  ruler: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+  printer: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+  /* «Крой и пошив»: ножницы по пунктиру — Lucide scissors-line-dashed */
+  cut: '<path d="M5.42 9.42 8 12"/><circle cx="4" cy="8" r="2"/><path d="m14 6-8.58 8.58"/><circle cx="4" cy="16" r="2"/><path d="M10.8 14.8 14 18"/><path d="M16 12h-2"/><path d="M22 12h-2"/>',
+  /* «Обработки»: не ножницы, чтобы не путать с «Кроем» — Lucide sparkles */
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
 };
+const icon = (n, cls) => `<svg class="ic${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n]}</svg>`;
+const hic = (n) => `<span class="hic" aria-hidden="true">${icon(n)}</span>`;
+/* Короткие имена мест вызова — тот же словарь */
+const I = Object.fromEntries(Object.entries({
+  tick: 'check', search: 'search', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
+  chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', help: 'help',
+  edit: 'pencil', close: 'x', alert: 'alert',
+}).map(([k, n]) => [k, icon(n)]));
+/* Значки статичной разметки (index.html) — из того же словаря: <i data-ic="имя" class="…"> → svg с теми же классами */
+document.querySelectorAll('i[data-ic]').forEach((el) => {
+  const t = document.createElement('template');
+  t.innerHTML = icon(el.dataset.ic, el.className);
+  el.replaceWith(t.content);
+});
+const SEC_IC = { model: 'shirt', fabric: 'swatch', sizes: 'ruler', prints: 'printer', extras: 'sparkles', labels: 'tag', tz: 'cut', pack: 'box' };
 
 /* «Точные размеры» помнят, открыты ли, через перерисовки; раскрытие — мягкое появление */
 document.addEventListener('toggle', (e) => {
@@ -671,7 +727,12 @@ function route() {
   const qs = new URLSearchParams(query);
   const parts = path.split('/').filter(Boolean);
   closeMenu();
-  if (parts[0] === 'o') {
+  /* Состояние загрузки для показа: ?state=loading в адресе (до #) — скелет вместо данных */
+  const loading = new URLSearchParams(location.search).get('state') === 'loading';
+  app.toggleAttribute('aria-busy', loading);
+  if (loading) {
+    app.innerHTML = skeleton(parts[0] === 'o' ? 'order' : 'list');
+  } else if (parts[0] === 'o') {
     const o = S.orders.find((x) => x.id === parts[1]);
     if (!o) { location.hash = '#/orders'; return; }
     if (canSee(o)) renderOrder(o, parts[2] || 'item', qs);
@@ -689,15 +750,34 @@ function route() {
   const r = ROLES[role()];
   document.getElementById('u-av').textContent = USERS[r.me][0];
   document.getElementById('u-name').textContent = USERS[r.me];
-  document.getElementById('u-role').textContent = r.short || r.name;
+  document.getElementById('u-role').textContent = EMAILS[r.me] || r.short || r.name;
+  document.getElementById('pm-av').textContent = USERS[r.me][0];
+  document.getElementById('pm-name').textContent = USERS[r.me];
+  document.getElementById('pm-role').textContent = [EMAILS[r.me], r.short || r.name].filter(Boolean).join('\n');
   /* Имя кнопки начинается с видимого текста — голосовое управление находит её по имени человека */
-  document.querySelector('.side .user').setAttribute('aria-label', `${USERS[r.me]}, ${r.short || r.name}. Сменить роль`);
+  document.querySelector('.side .user').setAttribute('aria-label', `${USERS[r.me]}, ${r.short || r.name}. Меню профиля`);
   document.querySelectorAll('.side [data-act="new-order"]').forEach((b) => { b.hidden = role() === 'ms'; });
   typograph(app);
   afterRender();
 }
 window.addEventListener('hashchange', () => { ui.sel = null; ui.tried = false; route(); window.scrollTo({ top: 0 }); });
-const mtop = () => `<div class="mtop"><button type="button" class="iconbtn" aria-label="Меню" data-act="menu">${I.menu}</button><span class="mlogo" role="img" aria-label="Pinhead Order"></span></div>`;
+/* Скелет загрузки: та же сетка, что у экрана, плашки вместо текста. Читалке — одна фраза в .skmsg */
+function skeleton(kind) {
+  const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  const head = (wide) => `<div class="card lhead"><div class="phead skhead"><div class="ptitle">${wide ? '<span class="sk w1 sm"></span>' : ''}<span class="sk h1"></span><span class="sk w2 sm"></span></div><span class="sk ctl hm"></span><span class="sk ctl"></span></div></div>`;
+  if (kind === 'list') {
+    return `${mtop()}<div class="skpage" aria-hidden="true">${head(false)}
+      <div class="card skrows">${rep(5, (i) => `<div class="skrow"><span class="sk dot"></span><span class="grow"><span class="sk ${i % 2 ? 'w2' : 'w3'}"></span><span class="sk w1 sm"></span></span><span class="sk w1 hm"></span><span class="sk w1 hm"></span><span class="sk w1"></span></div>`)}</div>
+    </div><p class="skmsg" role="status">Загружаем заказы</p>`;
+  }
+  return `${mtop()}<div class="skpage" aria-hidden="true">${head(true)}
+    <div class="work"><div class="col">
+      <div class="card skitems">${rep(3, () => '<div class="skitem"><span class="sk th"></span><span class="grow"><span class="sk w2"></span><span class="sk w1 sm"></span></span></div>')}</div>
+      <div class="card secs">${rep(6, (i) => `<div class="sksec"><span class="sk dot"></span><span class="sk ${i % 2 ? 'w1' : 'w2'}"></span></div>`)}</div>
+    </div><div class="aside"><div class="card skaside"><span class="sk pic"></span><span class="sk w2"></span><span class="sk w3 sm"></span><span class="sk ctl full"></span></div></div></div>
+  </div><p class="skmsg" role="status">Загружаем заказ</p>`;
+}
+const mtop = () => `<div class="mtop"><span class="mlogo" role="img" aria-label="Pinhead Order"></span><button type="button" class="iconbtn" aria-label="Меню" data-act="menu">${I.menu}</button></div>`;
 
 /* ── Список заказов ────────────────────────────────────────────────── */
 const COL_DOT = { draft: 'var(--dim)', ready: 'var(--violet)', production: 'var(--accent)', done: 'var(--ok)' };
@@ -725,7 +805,7 @@ function renderList(qs) {
     <div class="card lhead">
       <div class="phead">
         <div class="ptitle"><h1>${status === 'ready' ? 'К запуску' : ROLES[role()].title}</h1><p>${sub}</p></div>
-        <label class="search sm">${I.search}<input type="search" placeholder="Номер или клиент" value="${esc(ui.q)}" data-act="search" aria-label="Поиск заказов" aria-keyshortcuts="/"></label>
+        <label class="search sm">${I.search}<input type="search" placeholder="Поиск" title="Номер заказа или клиент" value="${esc(ui.q)}" data-act="search" aria-label="Поиск заказов по номеру или клиенту" aria-keyshortcuts="/"></label>
         ${people.length > 1 ? `<details class="mgrsel"><summary class="${mgr ? 'on' : ''}">${mgr ? av(mgr, 'sm') : ''}<span>${mgr ? USERS[mgr] : 'Менеджеры'}</span>${I.chev}</summary>
           <div class="mmenu" role="group" aria-label="Менеджер"><a href="${href(status, '')}" ${mgr ? '' : 'aria-current="true"'}><span>Все менеджеры</span><small>${seen.length}</small></a>${people.map((u) => `<a href="${href(status, u)}" ${mgr === u ? 'aria-current="true"' : ''}>${av(u, 'sm')}<span>${USERS[u]}</span><small>${seen.filter((o) => o.mgr === u).length}</small></a>`).join('')}</div></details>` : ''}
         <div class="seg" role="group" aria-label="Вид">
@@ -739,13 +819,20 @@ function renderList(qs) {
     </div>
     ${board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q, cols.length > 1 && href('done', mgr))).join('')}</div>`
     : list.length ? `
-      <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th>Этап</th><th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="r">Сумма</th></tr></thead><tbody>
-      ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}">${esc(o.client.company || 'Без клиента')}</b><small>${o.num}</small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
-        <td><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></td><td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
-        <td class="hm nw">${dateRu(o.delivery.due)}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
+      <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="hm">Готовность</th><th class="r">Сумма</th></tr></thead><tbody>
+      ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}"><a class="olink" href="#/o/${o.id}/item">${esc(o.client.company || 'Без клиента')}</a></b><small><span>${o.num}</span><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
+        <td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
+        <td class="hm nw">${dateRu(o.delivery.due)}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="hm">${progCell(o)}</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
       </tbody></table></div>`
     : `<div class="card empty"><b>Ничего не нашлось</b>Проверьте номер или название клиента.</div>`}`;
   ui.landed = null;
+}
+/* Готовность в таблице: черновик и «К запуску» — пункты чек-листа отправки, в производстве — пройденные цеха, сдан — всё */
+function progCell(o) {
+  const all = checklist(o);
+  const [v, of, what] = o.status === 'done' ? [1, 1, 'заказ сдан'] : o.status === 'production' ? [o.shop + 1, SHOPS.length, `цех ${o.shop + 1} из ${SHOPS.length}`] : [all.filter((c) => c.ok).length, all.length, `готово ${all.filter((c) => c.ok).length} из ${all.length}`];
+  const pct = Math.round((v / of) * 100);
+  return `<span class="oprog" role="img" aria-label="Готовность ${pct}%, ${what}" title="${what}"><span class="oprog-bar"><i style="width:${pct}%"></i></span><span class="oprog-n">${pct}%</span></span>`;
 }
 const DONE_MAX = 5;
 function boardCol(k, v, all, q, doneHref) {
@@ -832,16 +919,15 @@ function renderOrder(o, tab, qs) {
     <div class="card">
       <div class="phead">
         <div class="ptitle">
-          <a class="back" href="#/orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>${ROLES[role()].title}</a>
+          <a class="back" href="#/orders">${icon('arrowLeft')}${ROLES[role()].title}</a>
           <h1 class="otitle">${esc(o.client.company || 'Новый клиент')} <span class="onum" title="Номер заказа">${o.num}</span></h1>
-          <div class="ostate"><span class="ostat ${STATUS[o.status].cls}"><span class="dot"></span>${STATUS[o.status].name}</span><span class="ofact">${o.items.length}&nbsp;${plural(o.items.length, 'изделие', 'изделия', 'изделий')}${qtyOrder(o) ? `, ${qtyOrder(o)}&nbsp;шт` : ''}</span>${role() === 'seller' ? '' : `<span class="kmgr" title="Менеджер заказа">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span>`}${locked ? '' : '<span class="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Сохранено</span>'}</div>
+          <div class="ostate"><span class="ostat ${STATUS[o.status].cls}"><span class="dot"></span>${STATUS[o.status].name}</span>${locked ? `<span class="flag"${o.status === 'ready' ? ' title="Вернуть в черновик может МС"' : ''}>${icon('lock')}${o.sentAt ? `Отправлен ${dateRu(isoDay(new Date(o.sentAt)))}, правки закрыты` : 'Правки закрыты'}</span>` : ''}<span class="ofact">${o.items.length}&nbsp;${plural(o.items.length, 'изделие', 'изделия', 'изделий')}${qtyOrder(o) ? `, ${qtyOrder(o)}&nbsp;шт` : ''}</span>${role() === 'seller' ? '' : `<span class="kmgr" title="Менеджер заказа">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span>`}${locked ? '' : `<span class="saved">${I.tick}Сохранено</span>`}</div>
         </div>
         <button type="button" class="btn ghost" data-act="kp">Скачать КП</button>
         ${locked ? `${canLaunch() && o.status === 'ready' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="production">Запустить в производство</button>` : canLaunch() && o.status === 'production' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="done">Отметить: заказ сдан</button>` : ''}` : `<button type="button" class="btn primary" data-act="to-send" ${todo ? `aria-disabled="true" title="Осталось ${todo} ${plural(todo, 'пункт', 'пункта', 'пунктов')}: нажмите, чтобы увидеть какие"` : ''}>Отправить в работу${todo ? ` <span class="count" aria-label="осталось ${todo}">${todo}</span>` : ''}</button>`}
       </div>
       ${orderDetails(o, locked)}
-    </div>
-    ${locked ? `<div class="card note ok" style="margin:0">Заказ отправлен в работу ${o.sentAt ? dateRu(isoDay(new Date(o.sentAt))) : ''}. Правки закрыты — вернуть в черновик может МС.</div>` : ''}`;
+    </div>`;
   if (ui.drawerItem !== item.key) ui.drawer = false;
   const dScroll = ui.drawerSwap || ui.drawerIn ? 0 : app.querySelector('.dbody')?.scrollTop ?? 0;
   app.innerHTML = head + itemTab(o, item, locked);
@@ -857,10 +943,10 @@ function itemsList(o, cur) {
     <h2>Изделия заказа</h2>
     ${o.items.map((it) => `<div class="iw" data-key="${it.key}"><a class="item" href="#/o/${o.id}/item?item=${it.key}" ${it === cur ? 'aria-current="true"' : ''}>
       <span class="th">${mini(it)}</span>
-      <span><b title="${esc(it.sku ? modelName(it) : 'Новое изделие')}">${it.sku ? modelName(it) : 'Новое изделие'}</b><small title="${esc([colorName(it), qtyOf(it) && `${qtyOf(it)} шт`].filter(Boolean).join(', '))}">${[qtyOf(it) && `${qtyOf(it)}&nbsp;шт`, unitOf(it) && rub(totalOf(it))].filter(Boolean).join(', ') || colorName(it) || 'не заполнено'}</small></span>
+      <span><b title="${esc(it.sku ? modelName(it) : 'Новое изделие')}">${it.sku ? modelName(it) : 'Новое изделие'}</b><small title="${esc([colorName(it), qtyOf(it) && `${qtyOf(it)} шт`, unitOf(it) && rub(totalOf(it)).replace(/&nbsp;/g, ' ')].filter(Boolean).join(', '))}">${qtyOf(it) ? `${qtyOf(it)}&nbsp;шт` : colorName(it) || 'не заполнено'}</small></span>
       ${itemReady(it) || !(qtyOf(it) || unitOf(it) || colorName(it)) ? '' : '<span class="st" role="img" aria-label="Не заполнены модель, ткань или тираж" title="Не заполнены модель, ткань или тираж"></span>'}
     </a>${o.status === 'draft' && o.items.length > 1 ? `<button type="button" class="idel" data-act="del-item" data-key="${it.key}" aria-label="Удалить ${esc(it.sku ? modelName(it) : 'новое изделие')}${colorName(it) ? `, ${esc(colorName(it))}` : ''}" title="Удалить изделие">${I.trash}</button>` : ''}</div>`).join('')}
-    ${o.status === 'draft' ? `<button type="button" class="add${ui.addPacked ? ' packed' : ''}" id="add-item" data-act="add-item" aria-label="Добавить изделие" title="Добавить изделие"><span class="addp" aria-hidden="true">+</span><span class="addl">Добавить изделие</span></button>` : ''}
+    ${o.status === 'draft' ? `<button type="button" class="add${ui.addPacked ? ' packed' : ''}" id="add-item" data-act="add-item" aria-label="Добавить изделие" title="Добавить изделие"><span class="addp" aria-hidden="true">${I.plus}</span><span class="addl">Добавить изделие</span></button>` : ''}
   </div>`;
 }
 
@@ -875,7 +961,7 @@ function sec(id, n, title, chips, inner, opts = {}) {
   ui.secDone[`${ui.secItem}:${id}`] = state;
   return `<details class="card sec ${opts.done ? 'done' : ''}" data-fresh="${was && was !== state ? '1' : ''}" data-was="${was || ''}" id="sec-${id}" data-sec="${id}" ${open ? 'open' : ''}>
     <summary>
-      <span class="sh"><h3>${title}${opts.tag ? ` <span class="tag">${opts.tag}</span>` : ''}</h3><span class="chips" data-key="${ui.secItem}:${id}">${chips.length ? chips.map((c) => `<span class="chip">${c}</span>`).join('') : `<span class="chip empty">${opts.empty || 'Не заполнено'}</span>`}</span></span>
+      ${hic(SEC_IC[id])}<span class="sh"><h3>${title}${opts.tag ? ` <span class="tag">${opts.tag}</span>` : ''}</h3><span class="chips" data-key="${ui.secItem}:${id}">${chips.length ? chips.map((c) => `<span class="chip">${c}</span>`).join('') : `<span class="chip empty">${opts.empty || 'Не заполнено'}</span>`}</span></span>
       <span class="sstat ${state}" data-key="${ui.secItem}:${id}"><span class="st">${statLabel(state)}</span></span>
       <span class="chev" aria-hidden="true">${I.chev}</span></summary>
     <div class="body"><div class="bin">${inner}</div></div></details>`;
@@ -918,7 +1004,7 @@ function printNotes(it, p, i) {
         : grow ? `<button type="button" class="pfix" data-act="pgrow" data-i="${i}">Увеличить ${grow.side === 'высота' ? 'высоту' : 'ширину'} до&nbsp;${grow.min}&nbsp;мм</button>` : '';
       const head = grow ? `Мелко для ${name}` : `Крупно для ${name}`;
       const body = x.replace(/^Техника «[^»]+»: /, '');
-      return `<div class="perr" role="alert"><span class="pico" aria-hidden="true">!</span><span class="ptxt"><b>${head}</b><span>${body[0].toUpperCase()}${body.slice(1)}</span></span>${fix}</div>`;
+      return `<div class="perr" role="alert"><span class="pico" aria-hidden="true">${I.alert}</span><span class="ptxt"><b>${head}</b><span>${body[0].toUpperCase()}${body.slice(1)}</span></span>${fix}</div>`;
     }),
     ...cur.notes.filter((n) => ISSUE_LABELS[n] && n !== 'print_too_big').map((n) => `<p class="pwarn">${ISSUE_LABELS[n]}</p>`),
   ].join('');
@@ -946,7 +1032,7 @@ function printsSection(o, it, locked) {
   const n = it.prints.length;
   if (!n) return locked ? '<p class="label">Без нанесений.</p>' : `<div class="pempty">
     <p><b>Нанесений пока нет</b><span>Бланк без принта&nbsp;— тоже нормальный заказ. Места, макеты и&nbsp;технику выберете в&nbsp;редакторе.</span></p>
-    <button type="button" class="btn primary" data-act="pedit">+ Добавить нанесение</button></div>`;
+    <button type="button" class="btn primary" data-act="pedit">${I.plus}Добавить нанесение</button></div>`;
   const pr = priceOf(it);
   const sum = pr?.prints.reduce((a, x) => a + x.unit, 0);
   const days = R.leadDaysOf(it.prints.map((p) => p.tech));
@@ -1015,7 +1101,7 @@ function layersBlock(it, p) {
     const on = k === ui.sel;
     const acts = on ? `<span class="macts">${x.logo ? `<label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет: ${esc(name)}" accept="${ART_ACCEPT}" data-act="upload"></label>` : ''}${x.logo ? `<button type="button" class="iconbtn" id="ldup-${k}" data-act="ldup" data-i="${k}" aria-label="Дублировать слой: ${esc(name)}" title="Дублировать слой">${I.copy}</button>` : ''}<button type="button" class="iconbtn mdel" id="ldel-${k}" data-act="ldel" data-i="${k}" aria-label="Удалить слой: ${esc(name)}" title="Удалить слой">${I.trash}</button></span>` : '';
     return `<li class="lrow${on ? ' on' : ''}" data-k="${k}">
-      <button type="button" class="lgrip" id="lg-${k}" data-k="${k}" aria-label="Порядок слоя «${esc(name)}», ${n + 1} из ${ks.length}. Тащите или стрелками вверх и вниз" title="Тащите, чтобы поменять порядок"><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg></button>
+      <button type="button" class="lgrip" id="lg-${k}" data-k="${k}" aria-label="Порядок слоя «${esc(name)}», ${n + 1} из ${ks.length}. Тащите или стрелками вверх и вниз" title="Тащите, чтобы поменять порядок">${icon('grip')}</button>
       <button type="button" class="lpick" id="ly-${k}" data-act="popen" data-i="${k}" aria-current="${on}">${logoThumb(it, x)}<span class="lname"><b title="${esc(name)}">${esc(name)}</b><small>${techName(x.tech)}, ${x.w}&nbsp;мм</small></span></button>${acts}
     </li>`;
   }).join('');
@@ -1124,7 +1210,7 @@ function printDrawer(o, it) {
     const k0 = ks.includes(i) ? i : ks[ks.length - 1];
     return ks.length
       ? `<button type="button" class="group" id="dp-${k0}" aria-pressed="${ks.includes(i)}" data-act="popen" data-i="${k0}"${ks.length > 1 ? ` aria-label="${zoneName(it, zz.id)}: ${ks.length} ${plural(ks.length, 'слой', 'слоя', 'слоёв')}"` : ''}>${zoneName(it, zz.id)}${ks.length > 1 ? `<span class="lcount" aria-hidden="true">${ks.length}</span>` : ''}</button>`
-      : `<button type="button" class="group zadd" data-act="zone" data-z="${zz.id}" aria-label="Добавить нанесение: ${zoneName(it, zz.id)}">+ ${zoneName(it, zz.id)}</button>`;
+      : `<button type="button" class="group zadd" data-act="zone" data-z="${zz.id}" aria-label="Добавить нанесение: ${zoneName(it, zz.id)}">${I.plus}${zoneName(it, zz.id)}</button>`;
   }).join('');
   const others = `<div class="groups dprints" role="group" aria-label="Места нанесения" data-pill="dprint"><span class="gpill" aria-hidden="true"></span>${places}</div>`;
   return `<div class="dscrim" data-act="pclose"></div>
@@ -1140,9 +1226,9 @@ function printDrawer(o, it) {
         <div class="canvas">${garmentSvg(it, ui.zoneView, 'edit')}</div>
           ${ui.copyMenu && p ? copyMenu(it) : ''}
           <div class="dzoom" role="group" aria-label="Масштаб">
-            <button type="button" id="dz-m" data-act="zoom" data-d="-1" aria-label="Отдалить"${ui.zoom ? '' : ' aria-disabled="true"'}>−</button>
+            <button type="button" id="dz-m" data-act="zoom" data-d="-1" aria-label="Отдалить"${ui.zoom ? '' : ' aria-disabled="true"'}>${I.minus}</button>
             <button type="button" id="dz-0" data-act="zoom" data-d="0" aria-label="Масштаб ${ZOOMS[ui.zoom || 0] * 100}%, показать изделие целиком"${ui.zoom ? '' : ' aria-disabled="true"'}>${ZOOMS[ui.zoom || 0] * 100}%</button>
-            <button type="button" id="dz-p" data-act="zoom" data-d="1" aria-label="Приблизить${p ? ' к макету' : ''}"${ui.zoom === ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button></div>
+            <button type="button" id="dz-p" data-act="zoom" data-d="1" aria-label="Приблизить${p ? ' к макету' : ''}"${ui.zoom === ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>${I.plus}</button></div>
           <button type="button" class="dlook" id="dr-look" data-act="marks" title="${ui.marks ? 'Убрать размеры и места, чтобы увидеть изделие как в жизни' : 'Вернуть размеры и места нанесения'}">${ui.marks ? `${I.eyeoff} Скрыть разметку` : `${I.eye} Показать разметку`}</button></div>
 </div>
       <div class="dside">
@@ -1179,7 +1265,7 @@ function itemTab(o, it, locked) {
     const f = flatOfSku(s);
     const on = it.sku === s.code;
     return f
-      ? `<button type="button" class="tile" data-act="pick" data-f="${s.code}" aria-pressed="${on}"><span class="pic"><img src="${FLAT(f)}" alt="" loading="lazy">${on ? `<span class="picked" aria-hidden="true">✓</span>` : ''}</span><b>${s.name}</b><small>${s.code}, от&nbsp;${rub(fromPrice(s))}</small></button>`
+      ? `<button type="button" class="tile" data-act="pick" data-f="${s.code}" aria-pressed="${on}"><span class="pic"><img src="${FLAT(f)}" alt="" loading="lazy">${on ? `<span class="picked" aria-hidden="true">${I.tick}</span>` : ''}</span><b>${s.name}</b><small>${s.code}, от&nbsp;${rub(fromPrice(s))}</small></button>`
       : `<button type="button" class="tile" aria-disabled="true" title="Нет силуэта в справочнике флэтов"><span class="pic nopic">Нет силуэта</span><b>${s.name}</b><small>${s.code}, от&nbsp;${rub(fromPrice(s))}</small></button>`;
   };
   const model = locked ? `<div class="chosen"><span class="pic"><img src="${FLAT(it.flat)}" alt=""></span><div><b>${modelName(it)}</b><p>${it.sku}, ${CATS.find((c) => c.id === sku.category)?.name}</p></div></div>`
@@ -1199,7 +1285,7 @@ function itemTab(o, it, locked) {
     ${dGroups && dGroups.length > 1 ? `<div class="groups" role="group" aria-label="Плотность ткани" data-pill="tier"><span class="gpill" aria-hidden="true"></span>${dGroups.map((g) => `<button type="button" class="group" aria-pressed="${tierKey === g.tier}" data-act="tier" data-i="${g.tier}">${R.TIER_LABELS[g.tier]} <small>${g.range.replace(' ', '&nbsp;')}</small></button>`).join('')}</div>` : ''}
     <div class="fabrics">${fabricList.map((f) => {
       const on = it.fabric === f.code;
-      return `<button type="button" class="ftile" aria-pressed="${on}" data-act="fabric" data-i="${f.code}">${on ? `<span class="picked" aria-hidden="true">✓</span>` : ''}<b>${f.name.replace(/(\d)-/g, '$1‑')}</b><span class="mix">${f.composition}</span><span class="fmeta"><span class="gsm">${f.density}&nbsp;г/м²</span>${f.supplier}</span></button>`;
+      return `<button type="button" class="ftile" aria-pressed="${on}" data-act="fabric" data-i="${f.code}">${on ? `<span class="picked" aria-hidden="true">${I.tick}</span>` : ''}<b>${f.name.replace(/(\d)-/g, '$1‑')}</b><span class="mix">${f.composition}</span><span class="fmeta"><span class="gsm">${f.density}&nbsp;г/м²</span>${f.supplier}</span></button>`;
     }).join('')}</div>
     <div class="colors">
       <p class="label" id="color-l">Цвет${pickedColor ? `: <b>${pickedColor}</b>` : ''}<span class="from">палитра «${supplierOf(it)?.name}», ${palette.length}&nbsp;цветов</span></p>
@@ -1218,7 +1304,7 @@ function itemTab(o, it, locked) {
   const sizes = `<div class="sizes">${SIZES.map((s) => `<div class="size ${it.sizes[s] ? 'has' : ''}">
       <label for="sz-${s}">${s}</label>
       <input id="sz-${s}" inputmode="numeric" placeholder="0" value="${it.sizes[s] || ''}" data-act="size" data-s="${s}" aria-describedby="qty-total">
-      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${s}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>−</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${s}: больше на 1">+</button></span>
+      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${s}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>${I.minus}</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${s}: больше на 1">${I.plus}</button></span>
     </div>`).join('')}</div>
     <div class="qtybar">
       <div class="qtyhead"><span id="qty-total">Тираж: <b>${q}&nbsp;шт</b></span><span class="qtydisc">${qtyNote}</span></div>
@@ -1228,10 +1314,10 @@ function itemTab(o, it, locked) {
   const prints = printsSection(o, it, locked);
   /* Обработки — каталог для категории модели; цена идёт в себестоимость изделия, на неё ложатся накладные и наценка */
   const included = sku?.includedExtras ?? [];
-  const extras = `<div class="opts">${extrasFor(it).map((e) => `<button type="button" class="opt" aria-pressed="${it.extras.includes(e.code)}" data-act="extra" data-id="${e.code}"><span class="box">${it.extras.includes(e.code) ? '✓' : ''}</span><span><b>${e.name}</b><small>${included.includes(e.code) ? 'входит в модель' : `${rub(e.price)} в себестоимость`}</small></span></button>`).join('')}</div>`;
+  const extras = `<div class="opts">${extrasFor(it).map((e) => `<button type="button" class="opt" aria-pressed="${it.extras.includes(e.code)}" data-act="extra" data-id="${e.code}"><span class="box">${it.extras.includes(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${included.includes(e.code) ? 'входит в модель' : `${rub(e.price)} в себестоимость`}</small></span></button>`).join('')}</div>`;
   /* Бирки — библиотека бирок (seeds.ts): у вида с вариантами — выбор варианта, у брендовой — ещё материал */
   const labelOf = (type) => it.labels.find((l) => l.type === type);
-  const labelOpt = (type, variant, name, price, on) => `<button type="button" class="opt" aria-pressed="${on}" data-act="label" data-type="${type}" data-v="${variant}">${variant ? '<span class="radio"></span>' : `<span class="box">${on ? '✓' : ''}</span>`}<span><b>${name}</b><small>${price ? `+${rub(price)} за штуку` : 'без доплаты'}</small></span></button>`;
+  const labelOpt = (type, variant, name, price, on) => `<button type="button" class="opt" aria-pressed="${on}" data-act="label" data-type="${type}" data-v="${variant}">${variant ? '<span class="radio"></span>' : `<span class="box">${on ? I.tick : ''}</span>`}<span><b>${name}</b><small>${price ? `+${rub(price)} за штуку` : 'без доплаты'}</small></span></button>`;
   const labels = LIB.kinds.filter((k) => k.active !== false).map((k) => {
     const cur = labelOf(k.type);
     const vs = k.variants.filter((v) => v.active !== false);
@@ -1574,9 +1660,9 @@ function placeBlock(it, p) {
   const lim = sizeLimit(it, p);
   const row = (k, label, val, less, more) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
     <span class="stepper" role="group" aria-labelledby="pk-${k}">
-      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">−</button>
+      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">${I.minus}</button>
       <output aria-live="polite">${val}</output>
-      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">+</button></span></div>`;
+      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">${I.plus}</button></span></div>`;
   const hx = z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм` : Math.round(p.x) === 0 ? 'центр' : `${Math.abs(Math.round(p.x))}&nbsp;мм ${p.x > 0 ? 'вправо' : 'влево'}`;
   const tpls = placeTemplates(it, p);
   return `${tpls.length ? `<div class="tpls" role="group" aria-label="Шаблон места">${tpls.map((t, n) => `<button type="button" class="tpl" id="tpl-${n}" data-act="ptpl" data-n="${n}" aria-pressed="${t.on}" aria-label="${t.name}: ${t.full}" title="${t.full}">${tplPic(t.pic)}<span class="tplt"><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>` : ''}
@@ -1600,20 +1686,20 @@ function orderDetails(o, locked) {
   const miss = (what) => `<span class="tmiss">${what}</span>`;
   const deliv = { pickup: 'Самовывоз', courier: 'Курьер', tk: 'Транспортная компания' }[d.method];
   const days = d.due ? Math.round((parseDay(d.due) - new Date().setHours(0, 0, 0, 0)) / 864e5) : null;
-  const left = days == null ? '' : days < 0 ? `<span class="tmiss">просрочен на&nbsp;${-days}&nbsp;${plural(-days, 'день', 'дня', 'дней')}</span>` : days === 0 ? 'сегодня' : days === 1 ? 'завтра' : `через ${days}&nbsp;${plural(days, 'день', 'дня', 'дней')}`;
+  const dd = (n) => `${n}&nbsp;${plural(n, 'день', 'дня', 'дней')}`;
+  const left = days == null ? '' : days < 0 ? `<span class="tmiss"><b>${dd(-days)}</b><br>просрочен</span>` : days === 0 ? '<b>сегодня</b><br>сдача' : days === 1 ? '<b>завтра</b><br>сдача' : `<b>${dd(days)}</b><br>до&nbsp;сдачи`;
   const extra = [c.email && esc(c.email), c.inn && `ИНН&nbsp;${esc(c.inn)}`].filter(Boolean);
-  const tile = (cls, label, value, sub) => {
-    const body = `<span class="otl">${label}</span><span class="otv">${value}</span>${sub ? `<span class="ots">${sub}</span>` : ''}`;
-    return locked ? `<div class="otile ${cls}">${body}</div>` : `<button type="button" class="otile ${cls}" data-act="client-open">${body}</button>`;
+  const tile = (cls, ic, label, value, sub) => {
+    const body = `<span class="otl">${hic(ic)}<span class="otn">${label}</span></span><span class="otb"><span class="otv">${value}</span>${sub ? `<span class="ots">${sub}</span>` : ''}</span>`;
+    return `<span class="otile ${cls}">${body}</span>`;
   };
   return `<section class="oclient" aria-label="Клиент и сроки">
-    <div class="otiles">
-      ${tile('ot-who', 'Клиент', c.contact ? esc(c.contact) : miss('Контакт не&nbsp;указан'), [c.phone ? esc(phoneMask(c.phone)) : miss('телефон не&nbsp;указан'), ...extra].join('<br>'))}
-      ${tile('ot-due', 'Срок сдачи', d.due ? dateRu(d.due) : miss('Не&nbsp;указан'), left)}
-      ${tile('ot-dlv', 'Доставка', deliv, d.method !== 'pickup' ? (d.address ? esc(d.address) : miss('адрес не&nbsp;указан')) : '')}
-      ${tile('ot-note', 'Комментарий', o.notes ? `<span class="otclamp">${esc(o.notes)}</span>` : '<span class="otnone">Нет</span>')}
-    </div>
-    ${locked ? '' : `<button type="button" class="btn ghost sm" id="ot-client" data-act="client-open">${I.edit} Изменить</button>`}
+    ${locked ? '<div class="otiles">' : '<button type="button" class="otiles" id="ot-client" data-act="client-open">'}
+      ${tile('ot-who', 'user', 'Клиент', c.contact ? esc(c.contact) : miss('Контакт не&nbsp;указан'), [c.phone ? esc(phoneMask(c.phone)) : miss('телефон<br>не&nbsp;указан'), ...extra].join('<br>'))}
+      ${tile('ot-due', 'calendar', 'Срок сдачи', d.due ? dateRu(d.due) : miss('Не&nbsp;указан'), left)}
+      ${tile('ot-dlv', 'truck', 'Доставка', deliv, d.method !== 'pickup' ? (d.address ? esc(d.address) : miss('адрес не&nbsp;указан')) : '')}
+      ${tile('ot-note', 'comment', 'Комментарий', o.notes ? `<span class="otclamp">${esc(o.notes)}</span>` : '<span class="otnone">Нет</span>')}
+      ${locked ? '</div>' : `<span class="otpen">${icon('pencil')}<span class="sr">, изменить</span></span></button>`}
   </section>`;
 }
 
@@ -1645,31 +1731,30 @@ function orderSide(o, it, locked) {
   const total = totalOrder(o);
   const n = o.items.length;
   const payNote = { none: 'Запуск без оплаты — только с разрешения руководителя', prepay: `К оплате сейчас ${rub(total / 2)}`, full: `Оплачено ${rub(total)}` }[o.pay];
-  const send = locked ? `<div class="sent"><span class="big">✓</span><h2>${STATUS[o.status].name}</h2><p>${o.status === 'ready' ? (canLaunch() ? 'Проверьте ТЗ и оплату, затем запустите заказ в производство или верните менеджеру.' : 'ТЗ ушло менеджеру сопровождения. Он проверит заказ и запустит его в производство.') : o.status === 'production' ? 'Заказ в цехах. Статусы этапов видны в разделе «Производство».' : 'Заказ сдан клиенту.'}</p>
+  const send = locked ? `<div class="sent"><span class="big">${I.tick}</span><h2>${STATUS[o.status].name}</h2><p>${o.status === 'ready' ? (canLaunch() ? 'Проверьте ТЗ и оплату, затем запустите заказ в производство или верните менеджеру.' : 'ТЗ ушло менеджеру сопровождения. Он проверит заказ и запустит его в производство. Нужна правка — попросите его вернуть заказ в черновик.') : o.status === 'production' ? 'Заказ в цехах. Статусы этапов видны в разделе «Производство».' : 'Заказ сдан клиенту.'}</p>
       ${canLaunch() && o.status === 'ready' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="production">Запустить в производство</button><button type="button" class="btn ghost" data-act="move" data-id="${o.id}" data-to="draft">Вернуть менеджеру</button>` : canLaunch() && o.status === 'production' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="done">Отметить: заказ сдан</button>` : ''}<a class="btn ${canLaunch() && o.status !== 'done' ? 'ghost' : 'primary'}" href="#/orders">К списку заказов</a></div>`
     : '';
   /* Сверху — готовность к отправке: полоса и только незакрытые пункты; закрытые не показываем */
   const all = checklist(o);
   const ready = `<div class="tready">
-      <div class="trhead"><span class="label" id="tr-h">${todo.length ? 'Готово к&nbsp;отправке' : 'Всё готово'}</span><span class="trnum"><span class="trn"><span class="trv">${all.length - todo.length}</span></span>&nbsp;из&nbsp;${all.length}</span></div>
+      <div class="trhead">${hic('checkCircle')}<span class="label" id="tr-h">${todo.length ? 'Готово к&nbsp;отправке' : 'Всё готово'}</span><span class="trnum"><span class="trn"><span class="trv">${all.length - todo.length}</span></span>&nbsp;из&nbsp;${all.length}</span></div>
       <div class="trbar" role="progressbar" aria-labelledby="tr-h" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${all.length - todo.length}"><i style="width:${(((all.length - todo.length) / all.length) * 100).toFixed(1)}%"></i></div>
-      ${todo.length ? `<ul class="tlist">${all.map((c, i) => [c, i]).filter(([c]) => !c.ok).map(([c, i]) => `<li data-i="${i}"><button type="button" class="trow${c.detail ? ' bad' : ''}" data-act="go" data-href="${c.go}"><span class="c" aria-hidden="true">${c.detail ? '!' : ''}</span><span class="tt">${c.text}${c.detail ? `<small>${c.detail.replace(/ (×|—|мм)/g, '&nbsp;$1').replace(/× /g, '×&nbsp;')}</small>` : ''}</span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join('')}</ul>`
+      ${todo.length ? `<ul class="tlist">${all.map((c, i) => [c, i]).filter(([c]) => !c.ok).map(([c, i]) => `<li data-i="${i}"><button type="button" class="trow${c.detail ? ' bad' : ''}" data-act="go" data-href="${c.go}"><span class="c" aria-hidden="true">${c.detail ? I.alert : ''}</span><span class="tt">${c.text}${c.detail ? `<small>${c.detail.replace(/ (×|—|мм)/g, '&nbsp;$1').replace(/× /g, '×&nbsp;')}</small>` : ''}</span>${icon('chevronRight', 'go')}</button></li>`).join('')}</ul>`
         : '<p class="note ok">ТЗ соберётся в&nbsp;PDF при&nbsp;отправке.</p>'}
     </div>`;
   return `<aside class="aside" aria-label="Итог заказа">
     <section class="card total" id="send" aria-label="Итог заказа">
       ${locked ? send : ready}
-      <div class="tpay" id="pay"><span class="label" id="pay-l">Оплата</span>
+      <div class="tpay" id="pay" data-pay="${o.pay}"><span class="phead2">${hic('wallet')}<span class="label" id="pay-l">Оплата</span><span class="pnow">${PAY[o.pay].name}</span></span>
         <div class="pswitch" role="radiogroup" aria-labelledby="pay-l" aria-describedby="pay-note" style="--i:${Object.keys(PAY).indexOf(o.pay)}" ${locked ? 'aria-disabled="true"' : ''}>
           <span class="pthumb" aria-hidden="true"></span>
-          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" ${k === 'prepay' ? `aria-label="${v.name}"` : ''} ${locked ? 'disabled' : ''}>${k === 'prepay' ? '<span aria-hidden="true">50%</span>' : v.name}</button>`).join('')}
+          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" aria-label="${v.name}" ${locked ? 'disabled' : ''}><span aria-hidden="true">${PAY_SHORT[k]}</span></button>`).join('')}
         </div>
         <p class="hint" id="pay-note">${payNote}</p>
       </div>
       <div class="tbox">
-        <div class="tsumrow"><span><span class="label">Итого</span><small>${n}&nbsp;${plural(n, 'изделие', 'изделия', 'изделий')}, ${qtyOrder(o)}&nbsp;шт</small></span><b class="tsum">${total ? rub(total) : '—'}</b></div>
-        ${locked ? '' : `<button type="button" class="btn primary block" data-act="send" ${todo.length ? 'aria-disabled="true" aria-describedby="send-why"' : ''}>Отправить в работу</button>
-        ${todo.length ? `<p class="hint" id="send-why">Нажмите на&nbsp;пункт выше&nbsp;— откроется нужное место.</p>` : ''}`}
+        <div class="tsumrow"><span class="tkhead">${hic('receipt')}<span class="label">Итого</span></span><span class="tkval"><b class="tsum">${total ? rub(total) : '—'}</b><small>${n}&nbsp;${plural(n, 'изделие', 'изделия', 'изделий')}<br>${qtyOrder(o)}&nbsp;шт</small></span></div>
+        ${locked ? '' : `<button type="button" class="btn primary block" data-act="send" ${todo.length ? 'aria-disabled="true"' : ''}>Отправить в работу</button>`}
       </div>
     </section>
   </aside>`;
@@ -1759,14 +1844,24 @@ function shrinkTo(box, btn, origin) {
   const shifted = origin && new DOMRect(origin.rect.x, origin.rect.y + origin.sy - scrollY, origin.rect.width, origin.rect.height);
   const to = fromButton(box, btn) ?? (shifted ? growFrom(box, shifted) : null);
   if (!to) return null;
-  M.animate(box, { x: to.x, y: to.y, scale: to.scale }, SPRING_SHRINK);
+  const move = M.animate(box, { x: to.x, y: to.y, scale: to.scale }, SPRING_SHRINK);
   /* Конец — когда погасло: пружина ещё доводит последние пиксели, а невидимое окно держало бы фокус */
-  return M.animate(box, { opacity: 0 }, { duration: 0.22, delay: 0.12 });
+  const fade = M.animate(box, { opacity: 0 }, { duration: 0.22, delay: 0.12 });
+  /* Остановить можно обе: повторное открытие посреди закрытия не должно спорить с пружиной сжатия */
+  box.shrinkMove = move;
+  return fade;
+}
+/* Куда вернуть фокус: пункт меню профиля к закрытию окна уже скрыт — берём кнопку профиля;
+   мобильное меню к тому времени уехало — берём кнопку «Меню» */
+function openerFor(el) {
+  const t = el?.closest?.('#pmenu') ? pmBtn : el;
+  if (t?.closest?.('#side') && matchMedia('(max-width:1024px)').matches) return app.querySelector('[data-act=menu]') ?? t;
+  return t;
 }
 function modal(html, cls = '') {
   const layer = document.getElementById('layer');
   const fresh = !layer.querySelector('.modal');
-  if (fresh) modalOpener = modalSource?.isConnected ? modalSource : document.activeElement;
+  if (fresh) modalOpener = openerFor(modalSource?.isConnected ? modalSource : document.activeElement);
   layer.innerHTML = `<div class="modal" data-act="modal-bg"><div class="dialog${cls ? ` ${cls}` : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-t">${html}</div></div>`;
   typograph(layer);
   layer.querySelector('input, button')?.focus();
@@ -1799,14 +1894,13 @@ function tzDoc(o, it) {
   const missing = it.prints.filter((p) => !p.logo).map((p) => lowerFirst(zoneName(it, p.zone)));
   const sizes = SIZES.filter((s) => it.sizes[s]);
   const row = (k, v, sub = '') => `<dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd>`;
-  modal(`<div class="tzhead"><div><span class="label">${o.num}, ТЗ ${n} из&nbsp;${o.items.length}</span><h2 id="dlg-t">${it.sku ? modelName(it) : 'Новое изделие'}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
+  modal(`<div class="tzhead"><div><span class="label"><span class="nobr">${o.num}</span>, ТЗ&nbsp;${n} из&nbsp;${o.items.length}</span><h2 id="dlg-t">${it.sku ? modelName(it) : 'Новое изделие'}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
     <dl class="tzfacts">
       <div><dt>Срок сдачи</dt><dd>${dateRu(o.delivery.due)}</dd></div>
       <div><dt>Количество</dt><dd>${qtyOf(it)}&nbsp;шт</dd></div>
       <div><dt>Упаковка</dt><dd>${packName(it.pack)}</dd></div>
       <div><dt>Клиент</dt><dd>${esc(o.client.company || '—')}</dd></div>
     </dl>
-    ${missing.length ? `<p class="tzwarn"><span>Нет макета: ${missing.join(', ')}. Загрузите до&nbsp;отправки в&nbsp;работу.</span></p>` : ''}
     <section class="tzsec" aria-labelledby="tz-gar"><h3 id="tz-gar">Изделие и&nbsp;полотно</h3>
       <dl class="tzrows">
         ${row('Модель', it.sku ? `${modelName(it)}, ${it.sku}` : '—')}
@@ -1816,6 +1910,7 @@ function tzDoc(o, it) {
       </dl>
     </section>
     <section class="tzsec" aria-labelledby="tz-pl"><h3 id="tz-pl">Лист размещения</h3>
+      ${missing.length ? `<p class="flag warn">${icon('alert')}<span>Нет макета: ${missing.join(', ')}. Загрузите до&nbsp;отправки в&nbsp;работу.</span></p>` : ''}
       ${it.flat ? `<div class="tzpics">${views.map((v) => `<figure class="stage"><figcaption>${v === 'front' ? 'Перед' : 'Спина'}</figcaption>${garmentSvg(it, v, 'sheet')}</figure>`).join('')}</div>` : '<p class="tzempty">Модель не&nbsp;выбрана, размещение не&nbsp;построено</p>'}
     </section>
     <section class="tzsec" aria-labelledby="tz-pr"><h3 id="tz-pr">Нанесения${it.prints.length ? `, ${it.prints.length}` : ''}</h3>
@@ -1850,7 +1945,7 @@ function tzDoc(o, it) {
     <div class="foot"><button type="button" class="btn primary" data-act="close">Понятно</button></div>`, 'tzdoc');
 }
 function kpDoc(o) {
-  modal(`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="label">Коммерческое предложение, ${o.num}</span><h2 id="dlg-t">${esc(o.client.company || 'Клиент')}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
+  modal(`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="label">Коммерческое предложение, <span class="nobr">${o.num}</span></span><h2 id="dlg-t">${esc(o.client.company || 'Клиент')}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
     <div class="ocard" style="cursor:default;transform:none"><div class="pics">${o.items.slice(0, 3).map((it) => `<span>${mini(it)}</span>`).join('')}</div></div>
     <table class="lines"><thead><tr><th>Изделие</th><th class="r">Тираж</th><th class="r">Сумма</th></tr></thead><tbody>
     ${o.items.map((it) => `<tr><td>${it.sku ? modelName(it) : 'Новое изделие'}<small>${[colorName(it), ...it.prints.map((p) => techName(p.tech))].filter(Boolean).join(', ')}</small></td><td class="r">${qtyOf(it)}&nbsp;шт<small>${unitOf(it) ? `по ${rub(unitOf(it))}` : ''}</small></td><td class="r">${unitOf(it) ? rub(totalOf(it)) : '—'}</td></tr>`).join('')}
@@ -1907,22 +2002,80 @@ function setFold(min) {
   const label = min ? 'Развернуть меню' : 'Свернуть меню';
   b.setAttribute('aria-expanded', String(!min)); b.setAttribute('aria-label', label); b.title = label;
   // в свёрнутом виде подпись пункта — во всплывающей подсказке
-  document.querySelectorAll('.side .nav > *, .proto button').forEach((el) => (min ? (el.title = el.querySelector('.lbl').textContent) : el.removeAttribute('title')));
+  document.querySelectorAll('.side .nav > *').forEach((el) => (min ? (el.title = el.querySelector('.lbl').textContent) : el.removeAttribute('title')));
   try { localStorage.setItem('pinhead-proto-side', min ? '1' : '0'); } catch { /* без памяти — только до перезагрузки */ }
 }
-setFold(localStorage.getItem('pinhead-proto-side') === '1');
+setFold((() => { try { return localStorage.getItem('pinhead-proto-side') === '1'; } catch { return false; } })());
+/* Тема: атрибут на <html> ставит скрипт в <head> до отрисовки; здесь — переключатель в меню */
+function setTheme(dark) {
+  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+  document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(dark));
+  try { localStorage.setItem('pinhead-proto-theme', dark ? 'dark' : 'light'); } catch { /* без памяти — до перезагрузки */ }
+}
+document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
+/* Меню профиля вырастает из кнопки профиля и сжимается обратно. Над кнопкой; в свёрнутом меню — справа от неё */
+const pm = document.getElementById('pmenu');
+const pmBtn = document.querySelector('.side .user');
+const pmShown = () => pm.matches(':popover-open') && !pm.classList.contains('closing');
+function setPm(open, quiet = false) {
+  if (open === pmShown()) return;
+  pmBtn.setAttribute('aria-expanded', String(open));
+  pm.anim?.stop(); pm.shrinkMove?.stop();
+  if (open) {
+    pm.classList.remove('closing');
+    pm.showPopover();
+    const b = pmBtn.getBoundingClientRect();
+    const rail = document.documentElement.classList.contains('side-min') && innerWidth > 1024;
+    pm.style.left = `${rail ? b.right + 8 : Math.max(8, b.left - 4)}px`;
+    pm.style.bottom = `${innerHeight - (rail ? b.bottom : b.top - 8)}px`;
+    pm.querySelector('[role=menuitem]').focus({ preventScroll: true });
+    if (calm()) return;
+    const from = growFrom(pm, b);
+    if (from) pm.anim = M.animate(pm, { x: [from.x, 0], y: [from.y, 0], scale: [from.scale, 1], opacity: [0, 1] }, SPRING_GROW);
+    return;
+  }
+  const done = () => { pm.hidePopover(); pm.classList.remove('closing'); pm.style.transform = ''; pm.style.opacity = ''; };
+  if (calm() || quiet) { done(); if (!quiet) pmBtn.focus(); return; }
+  pm.classList.add('closing');
+  pm.anim = shrinkTo(pm, pmBtn, null);
+  if (!pm.anim) { done(); return; }
+  pm.anim.then(() => { if (pm.classList.contains('closing')) done(); });
+  pmBtn.focus();
+}
+document.addEventListener('click', (e) => { if (pmShown() && !pm.contains(e.target) && !pmBtn.contains(e.target)) setPm(false); });
+/* Стрелки, Home и End ходят по пунктам меню профиля по кругу (шаблон menu); Escape — в общем обработчике слоёв */
+document.addEventListener('keydown', (e) => {
+  if (!pmShown() || !pm.contains(e.target)) return;
+  const items = [...pm.querySelectorAll('[role=menuitem]')].filter((x) => !x.hidden);
+  const i = items.indexOf(e.target);
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+  if (to == null) return;
+  e.preventDefault();
+  items[(to + items.length) % items.length].focus();
+});
+addEventListener('resize', () => { const inside = pm.contains(document.activeElement); setPm(false, true); if (inside) pmBtn.focus({ preventScroll: true }); });
 /* Мобильное меню: выезжает пружиной, повторное нажатие посреди движения разворачивает его с текущей точки */
 function setMenu(open) {
   const side = document.getElementById('side');
   const scrim = document.getElementById('scrim');
   if (open === side.classList.contains('open') && !side.classList.contains('closing')) return;
   side.menuAnim?.stop(); scrim.menuAnim?.stop();
-  if (calm()) { side.classList.toggle('open', open); scrim.classList.toggle('open', open); return; }
-  const off = -(side.offsetWidth + 16);
-  const x = side.classList.contains('open') ? new DOMMatrix(getComputedStyle(side).transform).m41 : off;
+  /* Фокус идёт за меню: открыли — на первый пункт, закрыли изнутри — обратно на кнопку «Меню» */
+  const focusAfter = () => {
+    if (open) side.querySelector('.nav a, .nav button:not([hidden])')?.focus({ preventScroll: true });
+    else if (side.contains(document.activeElement)) app.querySelector('[data-act=menu]')?.focus({ preventScroll: true });
+  };
+  if (calm()) { side.classList.toggle('open', open); scrim.classList.toggle('open', open); focusAfter(); return; }
+  focusAfter();
+  /* Меню справа: уезжает за правый край и чуть сжимается к углу кнопки «Меню» (transform-origin — в CSS) */
+  const off = side.offsetWidth + 16;
+  const small = 0.94;
+  const was = side.classList.contains('open') ? new DOMMatrix(getComputedStyle(side).transform) : null;
+  const x = was ? was.m41 : off;
+  const s = was ? was.a : small;
   side.classList.toggle('closing', !open);
   side.classList.add('open'); scrim.classList.add('open');
-  side.menuAnim = M.animate(side, { x: [x, open ? 0 : off] }, open ? SPRING : SPRING_FAST);
+  side.menuAnim = M.animate(side, { x: [x, open ? 0 : off], scale: [s, open ? 1 : small] }, open ? SPRING : SPRING_FAST);
   scrim.menuAnim = M.animate(scrim, { opacity: open ? 1 : 0 }, { duration: 0.2 });
   side.menuAnim.then(() => {
     if (!side.classList.contains('closing')) return;
@@ -1947,12 +2100,16 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]');
   if (!t || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
   const a = t.dataset.act;
+  /* Пункт меню профиля закрывает меню */
+  if (t.closest('#pmenu')) setPm(false, true);
   const { o, it } = cur();
   const draft = o?.status === 'draft';
   switch (a) {
     case 'menu': setMenu(true); return;
     case 'menu-close': closeMenu(); return;
     case 'fold': setFold(!document.documentElement.classList.contains('side-min')); return;
+    case 'pmenu': setPm(!pmShown()); return;
+    case 'theme-toggle': setTheme(document.documentElement.dataset.theme !== 'dark'); return;
     case 'soon': toast(`«${t.dataset.what}» в прототип не входит — экран остаётся как сейчас`); return;
     case 'reset': if (confirm('Вернуть прототип к исходным примерам?')) { { const keep = S.role; localStorage.removeItem(KEY); S = norm(seed()); S.role = keep; closeModal(); } location.hash = '#/orders'; route(); } return;
     case 'view': S.view = t.dataset.v; save(); route(); return;
@@ -2425,11 +2582,27 @@ function nudge(i, key) {
   commit(o);
 }
 
+/* Escape закрывает ровно один слой — верхний: подсказку, выпадающий список, меню копии, меню профиля,
+   окно, боковую панель, мобильное меню. Раньше каждый слой слушал Escape сам, и одно нажатие гасило два */
+function closeTopLayer() {
+  const pop = openPops()[0];
+  if (pop) { setPop(pop, false); document.querySelector(`[popovertarget="${pop.id}"]`)?.focus(); return; }
+  const d = [...document.querySelectorAll('.kmv[open],.mgrsel[open]')].find(dropShown);
+  if (d) { setDrop(d, false); d.querySelector('summary').focus(); return; }
+  if (ui.copyMenu) { ui.copyMenu = false; app.querySelector('.cmenu')?.remove(); document.getElementById(`pr-${ui.sel}`)?.focus(); return; }
+  if (pmShown()) { setPm(false); return; }
+  if (document.querySelector('#layer .modal')) { closeModal(); return; }
+  if (ui.drawer || ui.cdrawer) { closeDrawer(); return; }
+  closeMenu();
+}
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && ui.copyMenu) { ui.copyMenu = false; app.querySelector('.cmenu')?.remove(); document.getElementById(`pr-${ui.sel}`)?.focus(); return; }
-  if (e.key === 'Escape') { closeModal(); closeMenu(); if ((ui.drawer || ui.cdrawer) && !document.querySelector('#layer .modal')) closeDrawer(); }
-  /* Tab не уходит из окна под ним: сначала диалог поверх всего, иначе боковая панель (нанесения или клиента) */
-  const dr = e.key !== 'Tab' ? null : document.querySelector('#layer .modal:not([data-closing]) .dialog') ?? ((ui.drawer || ui.cdrawer) ? app.querySelector('.drawer:not([data-closing])') : null);
+  if (e.key === 'Escape') { closeTopLayer(); return; }
+  /* Tab не уходит из верхнего слоя: диалог, меню профиля, боковая панель (нанесения или клиента), мобильное меню */
+  const side = document.getElementById('side');
+  const dr = e.key !== 'Tab' ? null : document.querySelector('#layer .modal:not([data-closing]) .dialog')
+    ?? (pmShown() ? pm : null)
+    ?? ((ui.drawer || ui.cdrawer) ? app.querySelector('.drawer:not([data-closing])') : null)
+    ?? (side.classList.contains('open') && !side.classList.contains('closing') ? side : null);
   if (dr) {
     const f = [...dr.querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex="0"]')].filter((x) => !x.disabled && x.getClientRects().length);
     const [first, last] = [f[0], f[f.length - 1]];
@@ -2510,10 +2683,13 @@ const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
 /* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
 const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
+/* Отскок отметки: точка, флажок, число — появляются с лёгким перелётом */
+const SPRING_POP = { type: 'spring', stiffness: 520, damping: 18 };
 
 /* Переключатель оплаты: ползунок тянется мышью или пальцем и встаёт на ближайший вариант.
    Клик, Enter/пробел и стрелки — тоже. Сначала доезжает ползунок, потом заказ сохраняется и экран перерисовывается */
 const PAY_KEYS = Object.keys(PAY);
+const PAY_SHORT = { none: 'Нет', prepay: '50%', full: '100%' };
 function paySet(sw, i, focus) {
   const { o } = cur();
   const k = PAY_KEYS[Math.max(0, Math.min(PAY_KEYS.length - 1, i))];
@@ -2604,7 +2780,13 @@ function closeDrawer(then) {
     document.documentElement.classList.remove('dopen');
     /* Правка поля ждала отпускания кнопки, а нажатие закрыло панель — экран обновляется здесь */
     if (ui.dirty) { ui.dirty = false; routeKeep(); }
-    (back?.id ? document.getElementById(back.id) : back)?.focus({ preventScroll: true });
+    /* Строка нанесения и раздел-аккордеон сами фокус не берут — берёт первая кнопка или заголовок внутри; цели нет на экране — вид изделия в превью */
+    const el = back?.id ? document.getElementById(back.id) : back;
+    const FOCUSABLE = 'button,a[href],input,textarea,select,summary,[tabindex]';
+    const target = el?.matches(FOCUSABLE) ? el : el?.querySelector(FOCUSABLE);
+    target?.focus({ preventScroll: true });
+    /* Кнопка в свёрнутом разделе фокус не принимает, хотя в DOM есть — проверяем, куда он встал */
+    if (!target || document.activeElement !== target) document.getElementById(`tv-${ui.zoneView}`)?.focus({ preventScroll: true });
   };
   if (calm()) { gone(); return; }
   scrim.style.pointerEvents = 'none';
@@ -2708,7 +2890,7 @@ function showSizeChange(root) {
     const inp = cell.querySelector('input');
     if (bump !== 'all' && inp.dataset.s !== bump) return;
     if (bump === 'all' && !inp.value) return;
-    M.animate(inp, { scale: [1.25, 1] }, { type: 'spring', stiffness: 520, damping: 16, delay: bump === 'all' ? 0.03 * i : 0 });
+    M.animate(inp, { scale: [1.25, 1] }, { ...SPRING_POP, delay: bump === 'all' ? 0.03 * i : 0 });
   });
 }
 /* Ширина окна сменилась — плашки рядов и кольцо цвета встают на свои кнопки заново */
@@ -2724,18 +2906,17 @@ function rememberSwatches() {
     return [b.dataset.i, { x: r.left - box.left, y: r.top - box.top, miss: b.classList.contains('missing') }];
   })) };
 }
-/* Палитра сменилась: оставшиеся кружки доезжают на новые места, новые появляются, бледность меняется плавно */
+/* Палитра сменилась: оставшиеся образцы доезжают на новые места, новые появляются разом, бледность меняется плавно */
 function showPaletteChange(root) {
   const prev = ui.swPrev;
   ui.swPrev = null;
   const sw = root.querySelector('#sec-fabric .sw');
   if (!prev || !sw || prev.key !== sw.dataset.key || calm()) return;
-  let fresh = 0;
   sw.querySelectorAll('.swatch').forEach((b) => {
     const was = prev.at[b.dataset.i];
     const dot = b.firstElementChild;
     const miss = b.classList.contains('missing');
-    if (!was) { M.animate(b, { opacity: [0, 1], scale: [0.5, 1] }, { ...SPRING, delay: 0.04 * fresh++ }); return; }
+    if (!was) { M.animate(b, { opacity: [0, 1] }, { duration: 0.15 }); return; }
     const dx = was.x - b.offsetLeft;
     const dy = was.y - b.offsetTop;
     if (dx || dy) M.animate(b, { x: [dx, 0], y: [dy, 0] }, SPRING);
@@ -2802,7 +2983,7 @@ function showTechSwitch({ i, was, h }) {
     if (row.dataset.id === was) M.animate(row, { backgroundColor: [soft, 'rgba(0,0,0,0)'] }, { duration: 0.25 }).then(() => { row.style.backgroundColor = ''; });
     if (row.getAttribute('aria-pressed') !== 'true') return;
     M.animate(row, { backgroundColor: ['rgba(0,0,0,0)', soft] }, { duration: 0.25 }).then(() => { row.style.backgroundColor = ''; });
-    M.animate(row.querySelector('.rdot'), { scale: [0.6, 1] }, { type: 'spring', stiffness: 520, damping: 18 });
+    M.animate(row.querySelector('.rdot'), { scale: [0.6, 1] }, SPRING_POP);
     row.querySelectorAll('.tcond').forEach((c, n) => M.animate(c, { opacity: [0, 1], y: [-4, 0] }, { ...SPRING_GLIDE, delay: 0.06 + n * 0.04 }));
   });
 }
@@ -2970,7 +3151,7 @@ function afterRender() {
   ui.viewSwap = false;
   if (added != null && drawer) { const row = document.getElementById(`pc-${added}`); if (row) M.animate(row, { opacity: [0, 1], y: [8, 0] }, { ...SPRING, delay: 0.1 }); }
   if (techPop != null) { const b = drawer?.querySelector('.dsum dd') ?? document.querySelector(`#pc-${techPop} .pr b`); if (b) M.animate(b, { opacity: [0, 1], y: [6, 0] }, SPRING_SOFT); }
-  if (pop) app.querySelectorAll('.ftile .picked').forEach((el) => M.animate(el, { scale: [0.4, 1], opacity: [0, 1] }, { type: 'spring', stiffness: 520, damping: 18 }));
+  if (pop) app.querySelectorAll('.ftile .picked').forEach((el) => M.animate(el, { scale: [0.4, 1], opacity: [0, 1] }, SPRING_POP));
   /* Статус раздела перетекает из прежнего: ширина и цвета плашки — пружиной, текст сменяется мягко, «Готово» — с толчком */
   const tone = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const LOOK = { ok: ['--ok-soft', '--ok'], todo: ['--accent-soft', '--accent'], later: ['--card', '--dim'] };
@@ -2989,7 +3170,7 @@ function afterRender() {
     el.append(old);
     M.animate(old, { opacity: [1, 0], y: [0, -6] }, SPRING_FAST).then(() => old.remove());
     M.animate(el.firstElementChild, { opacity: [0, 1], y: [6, 0] }, { ...SPRING_SOFT, delay: 0.02 });
-    if (now === 'ok') M.animate(el, { scale: [0.9, 1] }, { type: 'spring', stiffness: 420, damping: 14 });
+    if (now === 'ok') M.animate(el, { scale: [0.9, 1] }, SPRING_POP);
   });
   app.querySelectorAll('.kcard.landed').forEach((el) => M.animate(el, { opacity: [0, 1], scale: [0.94, 1] }, SPRING));
 }
@@ -3054,13 +3235,11 @@ document.addEventListener('click', (e) => {
   }
   openPops().forEach((p) => { if (p !== target && !p.contains(e.target)) setPop(p, false); });
 }, true);
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const p = openPops()[0]; if (p) { setPop(p, false); document.querySelector(`[popovertarget="${p.id}"]`)?.focus(); } });
 document.addEventListener('click', (e) => {
   const sum = e.target.closest('.kmv>summary,.mgrsel>summary');
   if (sum) { e.preventDefault(); setDrop(sum.parentElement, !dropShown(sum.parentElement)); }
   document.querySelectorAll('.kmv[open],.mgrsel[open]').forEach((d) => { if (!d.contains(e.target) && dropShown(d)) setDrop(d, false); });
 });
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const d = [...document.querySelectorAll('.kmv[open],.mgrsel[open]')].find(dropShown); if (d) { setDrop(d, false); d.querySelector('summary').focus(); } });
 document.addEventListener('click', (e) => { if (ui.kJust && e.target.closest('.kcard')) { e.preventDefault(); e.stopPropagation(); } }, true);
 function kStart(x, y) {
   const r = kd.card.getBoundingClientRect();
@@ -3099,7 +3278,11 @@ function toast(msg, action) {
   document.querySelectorAll('.toast').forEach((t) => { if (t !== undo) t.remove(); });
   clearTimeout(toastT);
   if (!undo) cancelAnimationFrame(toastRaf);
-  const el = Object.assign(document.createElement('div'), { className: action ? 'toast undo' : 'toast', role: 'status' });
+  const el = Object.assign(document.createElement('div'), { className: action ? 'toast undo' : 'toast' });
+  /* Читалка объявляет живую область, которая уже была на странице: новая, сразу с текстом, часто молчит */
+  const live = document.getElementById('live');
+  live.textContent = '';
+  requestAnimationFrame(() => { live.textContent = action ? `${msg}. ${action.label} — кнопка на плашке внизу` : msg; });
   const hide = () => (calm() ? el.remove() : M.animate(el, { opacity: 0, y: 12, scale: 0.97 }, SPRING_FAST).then(() => el.remove()));
   if (!action) {
     el.textContent = msg;
@@ -3156,4 +3339,7 @@ S.orders.forEach((o) => o.items.forEach((it) => {
   });
 }));
 if (!location.hash) location.hash = '#/orders';
+/* Меню и меню профиля стоят в разметке, а не рисуются route(): типограф проходит их один раз */
+typograph(document.getElementById('side'));
+typograph(pm);
 hydrateImages().finally(() => { route(); trimStored(); });
