@@ -308,6 +308,9 @@ details[open]>summary .chev{transform:rotate(180deg)}
 /* Ряд групп — до краёв карточки; подсветка выбранной — отдельная плашка, переезжает пружиной */
 .groups{position:relative;display:flex;gap:var(--sp-xs-sm);overflow-x:auto;margin:0 calc(-1 * var(--bin-x));padding:0 var(--bin-x) var(--sp-2xs);scrollbar-width:none}
 .groups::after{content:'';flex:none;width:calc(var(--bin-x) - var(--sp-xs-sm))}
+/* Пилюли в несколько строк, без прокрутки — когда все группы должны быть видны сразу */
+.groups.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+.groups.wrap::after{display:none}
 .gpill{position:absolute;top:0;left:0;height:var(--ctl-md);border:var(--border-ctl) solid var(--accent);border-radius:var(--r-ctl);background:var(--accent-soft);pointer-events:none}
 .group{position:relative;flex:none;display:flex;align-items:center;gap:var(--sp-xs-sm);height:var(--ctl-md);padding:0 var(--sp-md-lg);border:var(--border-ctl) solid var(--line);border-radius:var(--r-ctl);background:none;color:var(--mid);font-weight:500;cursor:pointer}
 .group small{color:var(--dim)}
