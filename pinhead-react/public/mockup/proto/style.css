@@ -93,7 +93,7 @@
   --focus:color-mix(in srgb,var(--accent) 60%,transparent);
   --ring:0 0 0 3px var(--focus);
   /* Слои поверх страницы, снизу вверх */
-  --z-menu:20; --z-scrim:30; --z-side:40; --z-dscrim:60; --z-drawer:61; --z-modal:70; --z-toast:80; --z-drag:90;
+  --z-sticky:10; --z-menu:20; --z-scrim:30; --z-side:40; --z-dscrim:60; --z-drawer:61; --z-modal:70; --z-toast:80; --z-drag:90;
   --bin-x:0px;
 }
 *{box-sizing:border-box}
@@ -1094,19 +1094,19 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 }
 
 /* Строка «Клиент и сроки», лента изделий внутри колонки, шапка изделия, карточка «Итог» */
-.col>.items h2{display:none}
-.col>.items{position:static;flex-direction:row;align-items:stretch;overflow-x:auto;scrollbar-width:none;--iw:var(--w-lg)}
-.col>.items .iw{flex:none;width:var(--iw)}
+.col>.wtop>.items h2{display:none}
+.col>.wtop>.items{position:static;flex-direction:row;align-items:stretch;overflow-x:auto;scrollbar-width:none;--iw:var(--w-lg)}
+.col>.wtop>.items .iw{flex:none;width:var(--iw)}
 /* Лента всегда 63 px: название в одну строку с «…» при любом числе изделий (полное — в подсказке).
    «+ Изделие» раскрыта, пока ей хватает места рядом с плитками ширины --iw; иначе — квадрат «+» (.packed ставит app.js, syncAddPack) */
-.col>.items .add{flex:none;width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-xs);padding:0 var(--sp-lg);white-space:nowrap;overflow:hidden}
-.col>.items .add .addp{display:grid;place-items:center}
-.col>.items .add.packed{width:var(--ctl-3xl);padding:0}
-.col>.items .add.packed .addl{display:none}
+.col>.wtop>.items .add{flex:none;width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-xs);padding:0 var(--sp-lg);white-space:nowrap;overflow:hidden}
+.col>.wtop>.items .add .addp{display:grid;place-items:center}
+.col>.wtop>.items .add.packed{width:var(--ctl-3xl);padding:0}
+.col>.wtop>.items .add.packed .addl{display:none}
 /* На широком экране изделия делят ширину ленты; от шести изделий и на телефоне — прокрутка вбок */
 @media (min-width:701px){
-  .col>.items .iw{flex:1 1 0;min-width:0;width:auto}
-  .col>.items:has(.iw:nth-child(6)) .iw{flex:none;width:var(--iw)}
+  .col>.wtop>.items .iw{flex:1 1 0;min-width:0;width:auto}
+  .col>.wtop>.items:has(.iw:nth-child(6)) .iw{flex:none;width:var(--iw)}
 }
 /* Неактивная «Отправить в работу»: число оставшихся пунктов — заметным кружком на сером */
 .btn[aria-disabled=true] .count{background:var(--warn-soft);color:var(--warn)}
@@ -1173,12 +1173,19 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 .total .sent{gap:var(--sp-sm);border-top:var(--hair) solid var(--line);padding:var(--sp-md) 0 0}
 @media (pointer:coarse){.tdet summary{min-height:var(--ctl-xl)}.pswitch button{height:var(--ctl-xl)}}
 @media (max-width:700px){
-  .col>.items{--iw:var(--w-md)}
+  .col>.wtop>.items{--iw:var(--w-md)}
 }
 
 /* Верх заказа: «Заказ и клиент» слева, превью изделия справа — как техпак LabWear */
 .oprev{padding:var(--sp-lg);display:flex;flex-direction:column;gap:var(--sp-md)}
 .oprev .stage{aspect-ratio:3/2}
+/* Строка изделий и превью прилипают к верху. При прокрутке превью сжимается вслед за пальцем: --p от 0 до 1 считает app.js,
+   а margin-bottom возвращает потоку ровно ту высоту, на которую сжалось превью, — разделы ниже не прыгают */
+.wtop{position:sticky;top:0;z-index:var(--z-sticky);display:flex;flex-direction:column;gap:var(--sp-md);margin:calc(-1 * var(--sp-lg)) 0 var(--wtop-m,0px);padding-top:var(--sp-lg);background:var(--page)}
+.wtop.stuck::after{content:'';position:absolute;left:0;right:0;top:100%;height:var(--sp-lg);background:linear-gradient(var(--page),transparent);pointer-events:none}
+.wtop[style*='--sh'] .oprev .stage{aspect-ratio:auto;height:calc(var(--sh) - var(--p,0) * (var(--sh) - var(--w-3xs)))}
+.wtop[style*='--sh'] .oprev .tvlab{max-height:calc((1 - var(--p,0)) * var(--tvh));opacity:calc(1 - 2 * var(--p,0));overflow:hidden}
+@media (max-width:700px){.wtop{position:static;margin:0;padding:0;background:none}}
 /* Клиент и сроки во второй строке шапки заказа */
 /* --oc-x — поле карточки шапки: текст ячеек встаёт по одной линии с названием заказа */
 .oclient{--oc-x:var(--sp-xl);display:flex;align-items:flex-start;padding:0;border-top:var(--hair) solid var(--line);container:oclient/inline-size}
@@ -1432,8 +1439,8 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 
 
 /* ── Изделия заказа: название целиком в две строки, под ним тираж ── */
-.col>.items .item b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25;overflow:hidden;text-wrap:balance}
-.col>.items .item small{margin-top:var(--sp-2xs)}
+.col>.wtop>.items .item b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25;overflow:hidden;text-wrap:balance}
+.col>.wtop>.items .item small{margin-top:var(--sp-2xs)}
 
 /* ── Оплата — плиткой, как «Итого»: значок и название, справа состояние точкой; переключатель нейтральный, как вкладки референса ── */
 .tpay{display:flex;flex-direction:column;border-top:var(--hair) solid var(--line);padding-top:var(--sp-md);gap:var(--sp-md);margin:0 calc(-1 * var(--sp-sm));padding:var(--sp-md);border:0;border-radius:var(--r-md);background:var(--soft)}
@@ -1466,15 +1473,15 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 .oprog-bar i{display:block;height:100%;border-radius:inherit;background:var(--mid)}
 .oprog-n{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--mid)}
 /* Плитка изделия узкая: значок поменьше, третья колонка — только под точку «не заполнено», корзина — в углу */
-.col>.items .item{align-items:center;grid-template-columns:var(--ctl-lg) minmax(0,1fr);gap:var(--sp-sm)}
-.col>.items .item:has(.st){grid-template-columns:var(--ctl-lg) minmax(0,1fr) auto}
-.col>.items .item .th{width:var(--ctl-lg);height:var(--ctl-lg)}
-.col>.items .iw:has(.idel) .item{padding-right:var(--sp-sm)}
+.col>.wtop>.items .item{align-items:center;grid-template-columns:var(--ctl-lg) minmax(0,1fr);gap:var(--sp-sm)}
+.col>.wtop>.items .item:has(.st){grid-template-columns:var(--ctl-lg) minmax(0,1fr) auto}
+.col>.wtop>.items .item .th{width:var(--ctl-lg);height:var(--ctl-lg)}
+.col>.wtop>.items .iw:has(.idel) .item{padding-right:var(--sp-sm)}
 /* Корзина — по центру справа, как была; появляется при наведении поверх конца строки, место под неё не держим,
    иначе узкой плитке не хватает ширины на название */
-.col>.items .idel{top:0;bottom:0;right:var(--sp-sm);margin:auto 0}
+.col>.wtop>.items .idel{top:0;bottom:0;right:var(--sp-sm);margin:auto 0}
 /* Без наведения корзина видна всегда — место под неё держим, иначе она закрывает конец названия */
-@media (pointer:coarse){.col>.items .iw:has(.idel) .item{padding-right:calc(var(--sp-sm) + var(--ctl-xs) + var(--sp-xs))}}
+@media (pointer:coarse){.col>.wtop>.items .iw:has(.idel) .item{padding-right:calc(var(--sp-sm) + var(--ctl-xs) + var(--sp-xs))}}
 .otable .client small{color:var(--dim);display:flex;align-items:center;gap:var(--sp-sm);margin-top:var(--sp-2xs);white-space:nowrap}
 .otable .client small .badge{flex:none}
 /* ── Плитки клиента, срока, доставки и комментария — одно место ──
@@ -1505,7 +1512,7 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 /* Поля, строки меню и списков — 12, как поля и строки на сайте студии */
 .input,.pmenu [role=menuitem],.nav a,.nav button,.toast,.mmenu a{border-radius:var(--r-row)}
 /* Плитки внутри карточек — 20 */
-.otile,.tbox,.tpay,.col>.items .item,.ftile,.tile,.ocard,.dside>.dblock,.pmhead,.kitem{border-radius:var(--r-lg)}
+.otile,.tbox,.tpay,.col>.wtop>.items .item,.ftile,.tile,.ocard,.dside>.dblock,.pmhead,.kitem{border-radius:var(--r-lg)}
 @media (max-width:1024px){:root{--r-xl:24px}}
 @media (max-width:599px){:root{--r-xl:20px;--r-lg:16px}}
 /* Заголовок страницы и название заказа — Roboto Condensed Black капсом, как заголовки студии */
