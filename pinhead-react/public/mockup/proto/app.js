@@ -801,8 +801,8 @@ const mtop = () => `<div class="mtop"><span class="mlogo" role="img" aria-label=
 /* ── Список заказов ────────────────────────────────────────────────── */
 const COL_DOT = { draft: 'var(--dim)', ready: 'var(--violet)', production: 'var(--accent)', done: 'var(--ok)' };
 /* Фильтры списка — по полям заказа: оплата, срок сдачи, дата сдачи. Сданные по умолчанию — за 30 дней */
-const DUE_F = { late: 'Просрочен', week: 'Сдать за 7 дней', none: 'Без срока' };
-const DONE_F = { 30: '30 дней', 90: '3 месяца', all: 'Всё время' };
+const DUE_F = { late: 'Просрочен', week: 'Сдать за&nbsp;7&nbsp;дней', none: 'Без срока' };
+const DONE_F = { 30: '30&nbsp;дней', 90: '3&nbsp;месяца', all: 'Всё время' };
 const DONE_DEF = '30';
 const daysLeft = (o) => (o.delivery.due ? Math.round((parseDay(o.delivery.due) - new Date().setHours(0, 0, 0, 0)) / 864e5) : null);
 const DUE_TEST = {
@@ -841,30 +841,32 @@ function renderList(qs) {
   };
   const pass = (o, skip) => Object.entries(by).every(([k, t]) => k === skip || t(o));
   const mine = seen.filter((o) => pass(o));
-  /* Числа в меню фильтров — сколько заказов даст вариант при остальных выбранных фильтрах */
-  const facet = (skip, test) => seen.filter((o) => pass(o, skip) && test(o)).length;
+  /* Что на экране, кроме фильтров меню: вкладка этапа и строка поиска */
+  const inView = (o) => (status === 'all' || o.status === status) && (!q || `${o.num} ${o.client.company} ${o.client.contact}`.toLowerCase().includes(q));
+  /* Числа в меню фильтров — сколько заказов покажет вариант на этой вкладке, с поиском и остальными фильтрами */
+  const facet = (skip, test) => seen.filter((o) => inView(o) && pass(o, skip) && test(o)).length;
   const fcounts = {
     pay: Object.fromEntries(Object.keys(PAY).map((k) => [k, facet('pay', (o) => o.pay === k)])),
     due: Object.fromEntries(Object.keys(DUE_F).map((k) => [k, facet('due', DUE_TEST[k])])),
   };
-  /* «Из M» — заказы менеджера за выбранный период сданных, без оплаты и срока: найденные всегда входят в это число */
-  const total = seen.filter((o) => by.mgr(o) && by.done(o)).length;
+  /* «Из M» — заказы этой вкладки у менеджера за выбранный период сданных, без оплаты, срока и поиска: найденные всегда входят в это число */
+  const total = seen.filter((o) => (status === 'all' || o.status === status) && by.mgr(o) && by.done(o)).length;
   const active = [
     f.pay && ['pay', PAY[f.pay].name, { pay: '' }],
     f.due && ['due', DUE_F[f.due], { due: '' }],
     f.done !== DONE_DEF && ['done', `Сданы за&nbsp;${DONE_F[f.done].toLowerCase()}`, { done: DONE_DEF }],
+  /* Подписи — свои константы с неразрывными пробелами (&nbsp;), поэтому вставляются без esc */
   ].filter(Boolean);
   const keepOpen = ui.fOpen;
   ui.fOpen = false;
   const list = mine
-    .filter((o) => status === 'all' || o.status === status)
-    .filter((o) => !q || `${o.num} ${o.client.company} ${o.client.contact}`.toLowerCase().includes(q))
+    .filter(inView)
     .sort((a, b) => b.updated - a.updated);
   const stages = Object.entries(STATUS).filter(([k]) => !ms || k !== 'draft');
   const counts = Object.fromEntries(Object.keys(STATUS).map((k) => [k, mine.filter((o) => o.status === k).length]));
   const chips = [['all', 'Все', mine.length], ...stages.map(([k, v]) => [k, v.group, counts[k]])];
   const sub = active.length
-    ? `Найдено ${mine.length} из&nbsp;${total} ${plural(total, 'заказа', 'заказов', 'заказов')}`
+    ? `Найдено ${list.length} из&nbsp;${total} ${plural(total, 'заказа', 'заказов', 'заказов')}`
     : `${mine.length} ${plural(mine.length, 'заказ', 'заказа', 'заказов')}, ${seller ? `${counts.draft} в работе у вас` : `${counts.ready} ${plural(counts.ready, 'ждёт', 'ждут', 'ждут')} запуска`}`;
   const people = SELLERS.filter((u) => seen.some((o) => o.mgr === u));
   const board = S.view !== 'list';
@@ -887,16 +889,16 @@ function renderList(qs) {
         ${ms ? '' : `<button type="button" class="btn primary" data-act="new-order">${I.plus} Новый заказ</button>`}
       </div>
       ${board && status === 'all' ? '' : `<div class="lbar"><nav class="stabs" aria-label="Этап">${chips.map(([k, n, c]) => `<a class="stab" href="${href({ status: k })}" ${status === k ? 'aria-current="true"' : ''}>${k === 'all' ? '' : `<span class="kdot" style="background:${COL_DOT[k]}"></span>`}${n}<small>${c}</small></a>`).join('')}</nav></div>`}
-      ${active.length ? `<div class="fbar" role="group" aria-label="Выбранные фильтры">${active.map(([k, n, off]) => `<a class="fchip" href="${href(off)}" data-f="${k}" aria-label="Убрать фильтр: ${esc(n)}">${esc(n)}${I.close}</a>`).join('')}<a class="freset" href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить</a></div>` : ''}
+      ${active.length ? `<div class="fbar" role="group" aria-label="Выбранные фильтры">${active.map(([k, n, off]) => `<a class="fchip" href="${href(off)}" data-f="${k}" aria-label="Убрать фильтр: ${n}">${n}${I.close}</a>`).join('')}<a class="freset" href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить</a></div>` : ''}
     </div>
-    ${board && !list.length && (q || active.length) ? emptyFound(active.length, href) : board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q || active.length, cols.length > 1 && href({ status: 'done' }), DONE_F[f.done])).join('')}</div>`
+    ${board && !list.length && (q || active.length) ? emptyFound(active.length, href, q) : board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q || active.length, cols.length > 1 && href({ status: 'done' }), DONE_F[f.done])).join('')}</div>`
     : list.length ? `
       <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="hm">Готовность</th><th class="r">Сумма</th></tr></thead><tbody>
       ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}"><a class="olink" href="#/o/${o.id}/item">${esc(o.client.company || 'Без клиента')}</a></b><small><span>${o.num}</span><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
         <td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
         <td class="hm nw ${o.status !== 'done' && daysLeft(o) < 0 && o.delivery.due ? 'tover' : ''}">${dateRu(o.delivery.due)}${o.status !== 'done' && o.delivery.due && daysLeft(o) < 0 ? `<small>просрочен на&nbsp;${-daysLeft(o)}&nbsp;${plural(-daysLeft(o), 'день', 'дня', 'дней')}</small>` : ''}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="hm">${progCell(o)}</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
       </tbody></table></div>`
-    : emptyFound(active.length, href)}`;
+    : emptyFound(active.length, href, q)}`;
   ui.landed = null;
   if (keepOpen) {
     const [k, v] = keepOpen.split(':');
@@ -904,7 +906,7 @@ function renderList(qs) {
   }
 }
 /* Пустой результат поиска и фильтров — одна строка на экран, а не по строке в каждой колонке */
-const emptyFound = (filtered, href) => `<div class="card empty"><b>Ничего не нашлось</b>${filtered ? `Под выбранные фильтры заказов нет. <a href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить фильтры</a>` : 'Проверьте номер или название клиента.'}</div>`;
+const emptyFound = (filtered, href, searched) => `<div class="card empty"><b>Ничего не нашлось</b>${!filtered ? 'Проверьте номер или название клиента.' : `${searched ? 'Под поиск и&nbsp;выбранные фильтры' : 'Под выбранные фильтры'} заказов нет. <a href="${href({ pay: '', due: '', done: DONE_DEF })}" ${searched ? 'data-act="qreset"' : ''}>${searched ? 'Сбросить поиск и&nbsp;фильтры' : 'Сбросить фильтры'}</a>`}</div>`;
 /* Меню «Фильтры»: группы вариантов ссылками в адрес; повторный выбор снимает фильтр. Меню остаётся открытым после выбора */
 function filterMenu(f, href, n, open, counts) {
   const opt = (key, v, name, def = '') => {
@@ -2232,6 +2234,8 @@ document.addEventListener('click', (e) => {
   switch (a) {
     /* Тот же адрес не перерисует список — тогда и держать меню открытым нечего */
     case 'fpick': if (t.getAttribute('href') !== location.hash) ui.fOpen = `${t.dataset.k}:${t.dataset.v}`; return;
+    /* Сброс из пустого результата: поиск стирается здесь, фильтры — переходом по ссылке */
+    case 'qreset': ui.q = ''; return;
     case 'menu': setMenu(true); return;
     case 'menu-close': closeMenu(); return;
     case 'fold': setFold(!document.documentElement.classList.contains('side-min')); return;
@@ -2520,12 +2524,12 @@ let cTyping;
 document.addEventListener('input', (e) => {
   const t = e.target;
   const a = t.dataset.act;
-  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 150); return; }
+  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(from, to); }, 150); return; }
   const { o, it } = cur();
   if (a === 'csearch' && it) {
     ui.cq[it.key] = t.value;
     clearTimeout(cTyping);
-    cTyping = setTimeout(() => { routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(s.value.length, s.value.length); }, 150);
+    cTyping = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(from, to); }, 150);
     return;
   }
   if (!o || o.status !== 'draft') return;
