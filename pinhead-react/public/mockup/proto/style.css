@@ -308,6 +308,9 @@ details[open]>summary .chev{transform:rotate(180deg)}
 /* Ряд групп — до краёв карточки; подсветка выбранной — отдельная плашка, переезжает пружиной */
 .groups{position:relative;display:flex;gap:var(--sp-xs-sm);overflow-x:auto;margin:0 calc(-1 * var(--bin-x));padding:0 var(--bin-x) var(--sp-2xs);scrollbar-width:none}
 .groups::after{content:'';flex:none;width:calc(var(--bin-x) - var(--sp-xs-sm))}
+/* Пилюли в несколько строк, без прокрутки — когда все группы должны быть видны сразу */
+.groups.wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+.groups.wrap::after{display:none}
 .gpill{position:absolute;top:0;left:0;height:var(--ctl-md);border:var(--border-ctl) solid var(--accent);border-radius:var(--r-ctl);background:var(--accent-soft);pointer-events:none}
 .group{position:relative;flex:none;display:flex;align-items:center;gap:var(--sp-xs-sm);height:var(--ctl-md);padding:0 var(--sp-md-lg);border:var(--border-ctl) solid var(--line);border-radius:var(--r-ctl);background:none;color:var(--mid);font-weight:500;cursor:pointer}
 .group small{color:var(--dim)}
@@ -361,11 +364,24 @@ details[open]>summary .chev{transform:rotate(180deg)}
 .swatch .cross b{display:block;width:100%;height:100%;border-radius:var(--r-2xs);background:var(--mid);box-shadow:0 0 0 var(--border-ctl) var(--card)}
 .swatch.missing .cross{display:block}
 .swatch.missing:hover i{transform:scale(.88)}
-.sw{position:relative;display:flex;flex-wrap:wrap;gap:var(--sp-xs-sm)}
-.swatch{position:relative;display:grid;place-items:center;width:var(--ctl-2xl);height:var(--ctl-md);padding:0;border:0;border-radius:var(--r-sm-md);background:none;cursor:pointer}
-.swatch i{width:var(--ctl-lg);height:var(--ctl-xs);border-radius:var(--r-sm);box-shadow:inset 0 0 0 var(--hair) color-mix(in srgb,var(--ink) 12%,transparent);transition:transform var(--t-fast) var(--ease)}
+/* Палитра: пилюли групп и поиск над плашками; плашка — образец, название и код */
+.ctools{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.ctools .search.csearch{flex:none;width:100%;max-width:var(--w-xl)}
+.ctools .search.csearch:focus-within{max-width:var(--w-xl)}
+@media (max-width:700px){.ctools .search.csearch,.ctools .search.csearch:focus-within{max-width:none;height:var(--ctl-xl)}.colors .sw{grid-template-columns:1fr 1fr}}
+.sw{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w-sm),1fr));gap:var(--sp-xs)}
+.swatch{position:relative;display:flex;align-items:center;gap:var(--sp-sm);min-width:0;min-height:var(--ctl-row);padding:var(--sp-xs) var(--sp-sm);border:0;border-radius:var(--r-md);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background var(--t-fast) var(--ease)}
+.swatch:hover{background:var(--soft)}
+.swatch .cdot{position:relative;flex:none;display:grid;place-items:center}
+.cname{min-width:0;display:flex;flex-direction:column;gap:var(--sp-2xs);line-height:1.2}
+.cname b{font-size:var(--fs-sm);font-weight:500;text-wrap:balance}
+.cname small{font-size:var(--fs-xs);color:var(--dim);font-variant-numeric:tabular-nums}
+.swatch.missing .cname{color:var(--dim)}
+.swatch.missing:hover{background:none}
+.cnone{margin:0;padding:var(--sp-md) 0;color:var(--mid);font-size:var(--fs-sm);text-wrap:pretty}
+.swatch i{width:var(--ctl-sm);height:var(--ctl-sm);border-radius:var(--r-sm);box-shadow:inset 0 0 0 var(--hair) color-mix(in srgb,var(--ink) 12%,transparent);transition:transform var(--t-fast) var(--ease)}
 .swatch:hover i{transform:scale(1.08)}
-.cring{position:absolute;top:0;left:0;width:var(--ctl-2xl);height:var(--ctl-md);border:var(--bar-2xs) solid var(--accent);border-radius:var(--r-sm-md);pointer-events:none;opacity:0}
+.cring{position:absolute;top:0;left:0;width:var(--w-xs);height:var(--ctl-row);border:var(--bar-2xs) solid var(--accent);border-radius:var(--r-md);pointer-events:none;opacity:0}
 @media (max-width:700px){
   .groups[data-pill=tier]{display:grid;grid-template-columns:1fr 1fr;margin:0;padding:0}
   .groups[data-pill=tier]::after{display:none}
@@ -695,6 +711,13 @@ html:has(#layer .modal){overflow:hidden}
 .stabs{flex:1;min-width:0;display:flex;gap:var(--sp-xl);overflow-x:auto;scrollbar-width:none}
 .lhead .phead .seg{flex:none}
 .lhead .phead{gap:var(--sp-md)}
+/* Шапка списка: в одну строку от ~1180 px блока. Уже — поиск и фильтры второй строкой, кнопки остаются у заголовка */
+.lhead{container:lhead/inline-size}
+.ltools{display:contents}
+@container lhead (max-width:1199px){
+  .ltools{order:3;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-md)}
+  .ltools .search.sm{flex:1 1 var(--w-lg);max-width:none}
+}
 .search.sm{flex:1 1 var(--w-2xs);min-width:var(--w-2xs);max-width:var(--w-xl);height:var(--ctl-md);padding:0 var(--sp-md);gap:var(--sp-sm);border-color:transparent;background:var(--soft);transition:max-width var(--t-base) var(--ease),background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
 .search.sm input{min-width:0;font-size:var(--fs-sm)}
 .search.sm:hover{border-color:var(--line-strong)}
@@ -727,10 +750,13 @@ html:has(#layer .modal){overflow:hidden}
 .kcard:hover{border-color:var(--line-strong);box-shadow:var(--sh-raise)}
 .ktop{display:block;padding-right:var(--ctl-xs)}
 .ktop b{font-size:var(--fs-body);line-height:1.3;text-wrap:balance}
-.kmeta{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm);margin-top:-2px;font-size:var(--fs-xs)}
-.kmeta .num{color:var(--dim);font-variant-numeric:tabular-nums}
+.kmeta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-xs) var(--sp-sm);margin-top:-2px;font-size:var(--fs-xs)}
+.kmeta .num{color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .kdue{color:var(--mid);white-space:nowrap}
-.kdue.late{padding:var(--sp-2xs) var(--sp-sm);border-radius:var(--r-chip);background:var(--warn-soft);color:var(--warn);font-weight:600}
+.kdue.late,.kdue.over{padding:var(--sp-2xs) var(--sp-sm);border-radius:var(--r-chip);background:var(--warn-soft);color:var(--warn);font-weight:600}
+.kdue.over{background:var(--err-soft);color:var(--err)}
+.tover{color:var(--err)}
+.tover small{display:block;font-size:var(--fs-xs);font-weight:600}
 .kbody{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm);margin-top:var(--sp-2xs)}
 .kpics{display:flex;gap:var(--sp-xs);min-width:0}
 .kpics>span{flex:none;width:var(--ctl-lg);height:var(--ctl-lg);display:grid;place-items:center;border-radius:var(--r-sm);background:var(--soft);overflow:hidden}
@@ -795,7 +821,7 @@ html:has(#layer .modal){overflow:hidden}
 .mgrsel>summary:hover{color:var(--ink)}
 .mgrsel>summary.on{padding-left:var(--sp-sm);background:var(--accent-soft);color:var(--accent)}
 .mgrsel>summary>svg{transition:transform var(--t-base) var(--ease)}
-.mgrsel[open]>summary>svg{transform:rotate(180deg)}
+.mgrsel[open]>summary>svg:last-child{transform:rotate(180deg)}
 .mmenu{position:absolute;top:calc(var(--ctl-lg) + var(--sp-2xs));right:0;z-index:var(--z-menu);min-width:var(--w-md);padding:var(--sp-xs-sm);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-raise);display:flex;flex-direction:column;gap:var(--sp-2xs)}
 .mmenu a{display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm) var(--sp-sm-md);border-radius:var(--r-sm);color:var(--ink);font-weight:500;text-decoration:none}
 .mmenu a>span{flex:1}
@@ -804,6 +830,29 @@ html:has(#layer .modal){overflow:hidden}
 .mmenu a[aria-current] small{color:var(--mid)}
 .mmenu a:hover{background:var(--soft)}
 .mmenu a[aria-current]{background:var(--accent-soft);color:var(--accent)}
+/* Фильтры списка: меню группами пилюль, выбранные — строкой под шапкой */
+.fcount{min-width:var(--mark-md);height:var(--mark-md);padding:0 var(--sp-xs-sm);display:inline-grid;place-items:center;border-radius:var(--r-chip);background:var(--accent);color:var(--on-accent);font-size:var(--fs-xs);font-weight:600;font-variant-numeric:tabular-nums}
+.fmenu{min-width:var(--w-3xl);padding:var(--sp-md);gap:var(--sp-md)}
+.fgrp{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.fgt{color:var(--dim);font-size:var(--fs-xs);font-weight:500}
+.fopts{display:flex;flex-wrap:wrap;gap:var(--sp-xs-sm)}
+.fmenu .fopt{padding:var(--sp-xs-sm) var(--sp-md);border-radius:var(--r-chip);background:var(--soft);font-size:var(--fs-sm);white-space:nowrap}
+.fmenu .fopt:hover{background:var(--line)}
+.fmenu .fopt[aria-current]{background:var(--accent-soft);color:var(--accent)}
+.fmenu .fopt small{margin-left:var(--sp-xs-sm);color:var(--dim);font-variant-numeric:tabular-nums}
+.fmenu .fopt[aria-current] small{color:inherit;opacity:var(--o-soft)}
+.fmenu .fopt.zero{color:var(--dim)}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm-md) var(--sp-xl);border-top:var(--hair) solid var(--line)}
+.fchip{display:inline-flex;align-items:center;gap:var(--sp-xs-sm);height:var(--ctl-sm);padding:0 var(--sp-sm) 0 var(--sp-md);border-radius:var(--r-chip);background:var(--accent-soft);color:var(--accent);font-size:var(--fs-sm);font-weight:500;text-decoration:none;transition:background var(--t-fast) var(--ease)}
+.fchip .ic{width:var(--icon-xs);height:var(--icon-xs)}
+.fchip:hover{background:var(--line)}
+.freset{padding:0 var(--sp-sm);color:var(--mid);font-size:var(--fs-sm);font-weight:500;text-decoration:none}
+.freset:hover{color:var(--ink)}
+@media (pointer:coarse){.fchip{height:var(--ctl-xl)}}
+@media (max-width:700px){
+  .fbar{padding:var(--sp-sm-md) var(--sp-lg)}
+  .fsel>.fmenu{left:auto;right:0;min-width:min(var(--w-3xl),calc(100vw - 2 * var(--sp-xl)));transform-origin:top right}
+}
 .kprog{display:flex;flex-direction:column;gap:var(--sp-xs-sm);margin-top:var(--sp-2xs);padding:var(--sp-sm) var(--sp-sm-md);border-radius:var(--r-sm);background:var(--soft)}
 .kprog>span:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-sm);font-size:var(--fs-xs)}
 .kprog b{font-size:var(--fs-sm);font-weight:600}
@@ -1373,8 +1422,15 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 /* На телефоне клавиатуры нет — подсказку клавиши не показываем */
 
 /* Переключатель темы в боковом меню: строка меню со значком и тумблером; в свёрнутом меню — только значок */
-.themesw .track{position:relative;flex:none;width:var(--ctl-lg);height:var(--mark-md);margin-left:auto;border-radius:var(--pill);background:color-mix(in srgb,var(--on-dark) 18%,transparent);transition:background var(--t-fast) var(--ease)}
-.themesw .track i{position:absolute;top:var(--bar-xs);left:var(--bar-xs);width:calc(var(--mark-md) - 2 * var(--bar-xs));height:calc(var(--mark-md) - 2 * var(--bar-xs));border-radius:50%;background:var(--on-dark);transition:transform var(--t-base) var(--ease)}
+.themesw .track{position:relative;flex:none;width:var(--ctl-lg);height:var(--mark-md);margin-left:auto;border-radius:var(--pill);background:color-mix(in srgb,var(--on-dark) 18%,transparent);transition:background var(--t-slow) var(--ease)}
+.themesw .track i{position:absolute;top:var(--bar-xs);left:var(--bar-xs);width:calc(var(--mark-md) - 2 * var(--bar-xs));height:calc(var(--mark-md) - 2 * var(--bar-xs));border-radius:50%;background:var(--on-dark);transition:background var(--t-fast) var(--ease)}
+/* Смена темы: новая тема поверх старой, круг раскрывает её от тумблера (Motion в app.js) */
+.theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.theme-vt::view-transition-new(root){z-index:1}
+/* Пока раскрывается круг, переходы цветов на странице не нужны: круг уже показывает новую тему, а 30+ одновременных переходов нагружали каждый кадр */
+/* :is(*, #id) даёт правилу вес id — оно перебивает переходы компонентов без !important */
+html.theme-vt :is(*, #theme-vt-all):not(.track){transition:none}
+@media (prefers-reduced-motion:reduce){.theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation:none}}
 .themesw[aria-checked=true] .track{background:var(--accent)}
 .themesw[aria-checked=true] .track i{transform:translateX(calc(var(--ctl-lg) - var(--mark-md)));background:var(--on-accent)}
 .side-min .themesw .track{display:none}

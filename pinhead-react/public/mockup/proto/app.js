@@ -40,6 +40,24 @@ function paletteOf(it) {
     ...c, miss: f && !R.colorInDensity(c, f.density) ? `нет в ${f.density} г/м², есть в ${R.colorDensitiesText(c)}` : '',
   }));
 }
+/* Палитра по группам справочника поставщика: видна одна группа — выбранная пилюлей, иначе группа выбранного цвета,
+   иначе первая. Поиск по названию или коду ищет по всей палитре, группа на это время не выбрана */
+function colorPicker(it, palette) {
+  const groups = (supplierOf(it)?.palette.groups ?? []).map((g) => ({ ...g, n: palette.filter((c) => c.group === g.id).length })).filter((g) => g.n);
+  const q = (ui.cq[it.key] ?? '').trim().toLowerCase();
+  const own = palette.find((c) => c.code === it.color)?.group;
+  /* Группа из прошлого выбора — только если она есть у нынешнего поставщика: при смене ткани палитра другая */
+  const picked = ui.cgroup[it.key];
+  const gk = q ? null : picked === 'all' || groups.some((g) => g.id === picked) ? picked : groups.some((g) => g.id === own) ? own : groups[0]?.id ?? 'all';
+  const shown = q ? palette.filter((c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)) : gk === 'all' ? palette : palette.filter((c) => c.group === gk);
+  const pill = (k, name, n) => `<button type="button" class="group" aria-pressed="${gk === k}" data-act="cgroup" data-k="${k}">${name} <small>${n}</small></button>`;
+  const tile = (c) => `<button type="button" class="swatch ${c.miss ? 'missing' : ''}" aria-pressed="${it.color === c.code}" ${c.miss ? 'aria-disabled="true"' : ''} aria-label="${c.name}, ${c.code}${c.miss ? `, ${c.miss}` : ''}" ${c.miss ? `title="${c.miss}"` : ''} data-act="color" data-i="${c.code}"><span class="cdot"><i style="background:${c.hex}"></i><span class="cross" aria-hidden="true"><b></b></span></span><span class="cname"><b>${c.name}</b><small>${c.code}</small></span></button>`;
+  return `<div class="ctools">
+      ${groups.length > 1 ? `<div class="groups wrap" role="group" aria-label="Группы цветов" data-pill="cgroup"><span class="gpill" aria-hidden="true"></span>${pill('all', 'Все', palette.length)}${groups.map((g) => pill(g.id, g.label.replace(' / ', '&nbsp;/ '), g.n)).join('')}</div>` : ''}
+      <label class="search sm csearch">${I.search}<input type="search" placeholder="Название или код" value="${esc(ui.cq[it.key] ?? '')}" data-act="csearch" aria-label="Поиск цвета по названию или коду"></label>
+    </div>
+    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В&nbsp;палитре нет цвета «${esc(ui.cq[it.key].trim())}». Проверьте код или название</p>`}`;
+}
 /* Почему выбранный цвет не подходит ткани: '' — подходит */
 function colorIssue(it) {
   if (it.color == null || it.fabric == null) return '';
@@ -651,6 +669,7 @@ const IC = {
   power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
   menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
   board: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/>',
   list: '<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -698,7 +717,7 @@ const icon = (n, cls) => `<svg class="ic${cls ? ` ${cls}` : ''}" viewBox="0 0 24
 const hic = (n) => `<span class="hic" aria-hidden="true">${icon(n)}</span>`;
 /* Короткие имена мест вызова — тот же словарь */
 const I = Object.fromEntries(Object.entries({
-  tick: 'check', search: 'search', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
+  tick: 'check', search: 'search', filter: 'filter', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
   chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', help: 'help',
   edit: 'pencil', close: 'x', alert: 'alert',
 }).map(([k, n]) => [k, icon(n)]));
@@ -718,7 +737,7 @@ document.addEventListener('toggle', (e) => {
 }, true);
 /* ── Маршруты ──────────────────────────────────────────────────────── */
 const app = document.getElementById('app');
-const ui = { open: {}, secDone: {}, statW: {}, chips: {}, qtyW: {}, secItem: null, group: null, q: '', zoneView: 'front', sel: null, tried: false, marks: true };
+const ui = { open: {}, secDone: {}, statW: {}, chips: {}, qtyW: {}, cgroup: {}, cq: {}, secItem: null, group: null, q: '', zoneView: 'front', sel: null, tried: false, marks: true };
 function route() {
   rememberSwatches();
   /* Фокус на плитке ленты переживает перерисовку (например, после догрузки силуэта) */
@@ -781,23 +800,74 @@ const mtop = () => `<div class="mtop"><span class="mlogo" role="img" aria-label=
 
 /* ── Список заказов ────────────────────────────────────────────────── */
 const COL_DOT = { draft: 'var(--dim)', ready: 'var(--violet)', production: 'var(--accent)', done: 'var(--ok)' };
+/* Фильтры списка — по полям заказа: оплата, срок сдачи, дата сдачи. Сданные по умолчанию — за 30 дней */
+const DUE_F = { late: 'Просрочен', week: 'Сдать за&nbsp;7&nbsp;дней', none: 'Без срока' };
+const DONE_F = { 30: '30&nbsp;дней', 90: '3&nbsp;месяца', all: 'Всё время' };
+const DONE_DEF = '30';
+const daysLeft = (o) => (o.delivery.due ? Math.round((parseDay(o.delivery.due) - new Date().setHours(0, 0, 0, 0)) / 864e5) : null);
+const DUE_TEST = {
+  late: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) < 0,
+  week: (o) => o.status !== 'done' && daysLeft(o) != null && daysLeft(o) >= 0 && daysLeft(o) <= 7,
+  none: (o) => o.status !== 'done' && daysLeft(o) == null,
+};
 function renderList(qs) {
   const ms = role() === 'ms';
   const seller = role() === 'seller';
-  const status = ms && qs.get('status') === 'draft' ? 'all' : qs.get('status') || 'all';
-  const mgr = !seller && SELLERS.includes(qs.get('mgr')) ? qs.get('mgr') : '';
-  const href = (st, m) => { const p = new URLSearchParams(); if (st !== 'all') p.set('status', st); if (m) p.set('mgr', m); return `#/orders${p.size ? `?${p}` : ''}`; };
+  const pick = (k, dict, def = '') => (Object.hasOwn(dict, qs.get(k) ?? '') ? qs.get(k) : def);
+  const f = {
+    status: ms && qs.get('status') === 'draft' ? 'all' : qs.get('status') || 'all',
+    mgr: !seller && SELLERS.includes(qs.get('mgr')) ? qs.get('mgr') : '',
+    pay: pick('pay', PAY), due: pick('due', DUE_F), done: pick('done', DONE_F, DONE_DEF),
+  };
+  const { status, mgr } = f;
+  const href = (over = {}) => {
+    const v = { ...f, ...over };
+    const p = new URLSearchParams();
+    if (v.status !== 'all') p.set('status', v.status);
+    if (v.mgr) p.set('mgr', v.mgr);
+    if (v.pay) p.set('pay', v.pay);
+    if (v.due) p.set('due', v.due);
+    if (v.done !== DONE_DEF) p.set('done', v.done);
+    return `#/orders${p.size ? `?${p}` : ''}`;
+  };
   const q = ui.q.trim().toLowerCase();
   const seen = S.orders.filter(canSee);
-  const mine = seen.filter((o) => !mgr || o.mgr === mgr);
+  const doneFrom = f.done === 'all' ? 0 : new Date().setHours(0, 0, 0, 0) - Number(f.done) * 864e5;
+  const by = {
+    mgr: (o) => !mgr || o.mgr === mgr,
+    pay: (o) => !f.pay || o.pay === f.pay,
+    due: (o) => !f.due || DUE_TEST[f.due](o),
+    done: (o) => o.status !== 'done' || (o.doneAt ?? o.updated) >= doneFrom,
+  };
+  const pass = (o, skip) => Object.entries(by).every(([k, t]) => k === skip || t(o));
+  const mine = seen.filter((o) => pass(o));
+  /* Что на экране, кроме фильтров меню: вкладка этапа и строка поиска */
+  const inView = (o) => (status === 'all' || o.status === status) && (!q || `${o.num} ${o.client.company} ${o.client.contact}`.toLowerCase().includes(q));
+  /* Числа в меню фильтров — сколько заказов покажет вариант на этой вкладке, с поиском и остальными фильтрами */
+  const facet = (skip, test) => seen.filter((o) => inView(o) && pass(o, skip) && test(o)).length;
+  const fcounts = {
+    pay: Object.fromEntries(Object.keys(PAY).map((k) => [k, facet('pay', (o) => o.pay === k)])),
+    due: Object.fromEntries(Object.keys(DUE_F).map((k) => [k, facet('due', DUE_TEST[k])])),
+  };
+  /* «Из M» — заказы этой вкладки у менеджера за выбранный период сданных, без оплаты, срока и поиска: найденные всегда входят в это число */
+  const total = seen.filter((o) => (status === 'all' || o.status === status) && by.mgr(o) && by.done(o)).length;
+  const active = [
+    f.pay && ['pay', PAY[f.pay].name, { pay: '' }],
+    f.due && ['due', DUE_F[f.due], { due: '' }],
+    f.done !== DONE_DEF && ['done', `Сданы за&nbsp;${DONE_F[f.done].toLowerCase()}`, { done: DONE_DEF }],
+  /* Подписи — свои константы с неразрывными пробелами (&nbsp;), поэтому вставляются без esc */
+  ].filter(Boolean);
+  const keepOpen = ui.fOpen;
+  ui.fOpen = false;
   const list = mine
-    .filter((o) => status === 'all' || o.status === status)
-    .filter((o) => !q || `${o.num} ${o.client.company} ${o.client.contact}`.toLowerCase().includes(q))
+    .filter(inView)
     .sort((a, b) => b.updated - a.updated);
   const stages = Object.entries(STATUS).filter(([k]) => !ms || k !== 'draft');
   const counts = Object.fromEntries(Object.keys(STATUS).map((k) => [k, mine.filter((o) => o.status === k).length]));
   const chips = [['all', 'Все', mine.length], ...stages.map(([k, v]) => [k, v.group, counts[k]])];
-  const sub = `${mine.length} ${plural(mine.length, 'заказ', 'заказа', 'заказов')}, ${seller ? `${counts.draft} в работе у вас` : `${counts.ready} ${plural(counts.ready, 'ждёт', 'ждут', 'ждут')} запуска`}`;
+  const sub = active.length
+    ? `Найдено ${list.length} из&nbsp;${total} ${plural(total, 'заказа', 'заказов', 'заказов')}`
+    : `${mine.length} ${plural(mine.length, 'заказ', 'заказа', 'заказов')}, ${seller ? `${counts.draft} в работе у вас` : `${counts.ready} ${plural(counts.ready, 'ждёт', 'ждут', 'ждут')} запуска`}`;
   const people = SELLERS.filter((u) => seen.some((o) => o.mgr === u));
   const board = S.view !== 'list';
   const cols = stages.filter(([k]) => status === 'all' || k === status);
@@ -805,27 +875,52 @@ function renderList(qs) {
     <div class="card lhead">
       <div class="phead">
         <div class="ptitle"><h1>${status === 'ready' ? 'К запуску' : ROLES[role()].title}</h1><p>${sub}</p></div>
+        <div class="ltools">
         <label class="search sm">${I.search}<input type="search" placeholder="Поиск" title="Номер заказа или клиент" value="${esc(ui.q)}" data-act="search" aria-label="Поиск заказов по номеру или клиенту" aria-keyshortcuts="/"></label>
         ${people.length > 1 ? `<details class="mgrsel"><summary class="${mgr ? 'on' : ''}">${mgr ? av(mgr, 'sm') : ''}<span>${mgr ? USERS[mgr] : 'Менеджеры'}</span>${I.chev}</summary>
-          <div class="mmenu" role="group" aria-label="Менеджер"><a href="${href(status, '')}" ${mgr ? '' : 'aria-current="true"'}><span>Все менеджеры</span><small>${seen.length}</small></a>${people.map((u) => `<a href="${href(status, u)}" ${mgr === u ? 'aria-current="true"' : ''}>${av(u, 'sm')}<span>${USERS[u]}</span><small>${seen.filter((o) => o.mgr === u).length}</small></a>`).join('')}</div></details>` : ''}
+          <div class="mmenu" role="group" aria-label="Менеджер"><a href="${href({ mgr: '' })}" ${mgr ? '' : 'aria-current="true"'}><span>Все менеджеры</span><small>${seen.length}</small></a>${people.map((u) => `<a href="${href({ mgr: u })}" ${mgr === u ? 'aria-current="true"' : ''}>${av(u, 'sm')}<span>${USERS[u]}</span><small>${seen.filter((o) => o.mgr === u).length}</small></a>`).join('')}</div></details>` : ''}
+        ${filterMenu(f, href, active.length, keepOpen, fcounts)}
         <div class="seg" role="group" aria-label="Вид">
           <button type="button" aria-pressed="${board}" data-act="view" data-v="board" aria-label="Доска" title="Доска">${I.board}</button>
           <button type="button" aria-pressed="${!board}" data-act="view" data-v="list" aria-label="Список" title="Список">${I.list}</button>
         </div>
+        </div>
         <button type="button" class="btn ghost" data-act="soon" data-what="Экспресс-расчёт">Экспресс-расчёт</button>
         ${ms ? '' : `<button type="button" class="btn primary" data-act="new-order">${I.plus} Новый заказ</button>`}
       </div>
-      ${board && status === 'all' ? '' : `<div class="lbar"><nav class="stabs" aria-label="Этап">${chips.map(([k, n, c]) => `<a class="stab" href="${href(k, mgr)}" ${status === k ? 'aria-current="true"' : ''}>${k === 'all' ? '' : `<span class="kdot" style="background:${COL_DOT[k]}"></span>`}${n}<small>${c}</small></a>`).join('')}</nav></div>`}
+      ${board && status === 'all' ? '' : `<div class="lbar"><nav class="stabs" aria-label="Этап">${chips.map(([k, n, c]) => `<a class="stab" href="${href({ status: k })}" ${status === k ? 'aria-current="true"' : ''}>${k === 'all' ? '' : `<span class="kdot" style="background:${COL_DOT[k]}"></span>`}${n}<small>${c}</small></a>`).join('')}</nav></div>`}
+      ${active.length ? `<div class="fbar" role="group" aria-label="Выбранные фильтры">${active.map(([k, n, off]) => `<a class="fchip" href="${href(off)}" data-f="${k}" aria-label="Убрать фильтр: ${n}">${n}${I.close}</a>`).join('')}<a class="freset" href="${href({ pay: '', due: '', done: DONE_DEF })}">Сбросить</a></div>` : ''}
     </div>
-    ${board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q, cols.length > 1 && href('done', mgr))).join('')}</div>`
+    ${board && !list.length && (q || active.length) ? emptyFound(active.length, href, q) : board ? `<div class="board ${cols.length === 1 ? 'one' : ''}">${cols.map(([k, v]) => boardCol(k, v, list.filter((o) => o.status === k), q || active.length, cols.length > 1 && href({ status: 'done' }), DONE_F[f.done])).join('')}</div>`
     : list.length ? `
       <div class="card otwrap"><table class="otable"><thead><tr><th>Клиент</th>${seller ? '' : '<th class="hm hmg">Менеджер</th>'}<th class="hm">Оплата</th><th class="hm">Срок</th><th class="r hm hit">Изделий</th><th class="hm">Готовность</th><th class="r">Сумма</th></tr></thead><tbody>
       ${list.map((o) => `<tr data-go="#/o/${o.id}/item"><td><div class="client"><span class="th">${mini(o.items[0])}</span><div><b title="${esc(o.client.company || 'Без клиента')}"><a class="olink" href="#/o/${o.id}/item">${esc(o.client.company || 'Без клиента')}</a></b><small><span>${o.num}</span><span class="badge ${STATUS[o.status].cls}">${STATUS[o.status].name}</span></small></div></div></td>${seller ? '' : `<td class="hm hmg"><span class="kmgr">${av(o.mgr, 'sm')}${USERS[o.mgr]}</span></td>`}
         <td class="hm"><span class="badge ${PAY[o.pay].cls}">${PAY[o.pay].name}</span></td>
-        <td class="hm nw">${dateRu(o.delivery.due)}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="hm">${progCell(o)}</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
+        <td class="hm nw ${o.status !== 'done' && daysLeft(o) < 0 && o.delivery.due ? 'tover' : ''}">${dateRu(o.delivery.due)}${o.status !== 'done' && o.delivery.due && daysLeft(o) < 0 ? `<small>просрочен на&nbsp;${-daysLeft(o)}&nbsp;${plural(-daysLeft(o), 'день', 'дня', 'дней')}</small>` : ''}</td><td class="r hm hit nw">${o.items.length}, ${qtyOrder(o)}&nbsp;шт</td><td class="hm">${progCell(o)}</td><td class="r"><b>${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b></td></tr>`).join('')}
       </tbody></table></div>`
-    : `<div class="card empty"><b>Ничего не нашлось</b>Проверьте номер или название клиента.</div>`}`;
+    : emptyFound(active.length, href, q)}`;
   ui.landed = null;
+  if (keepOpen) {
+    const [k, v] = keepOpen.split(':');
+    app.querySelector(`.fopt[data-k="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
+  }
+}
+/* Пустой результат поиска и фильтров — одна строка на экран, а не по строке в каждой колонке */
+const emptyFound = (filtered, href, searched) => `<div class="card empty"><b>Ничего не нашлось</b>${!filtered ? 'Проверьте номер или название клиента.' : `${searched ? 'Под поиск и&nbsp;выбранные фильтры' : 'Под выбранные фильтры'} заказов нет. <a href="${href({ pay: '', due: '', done: DONE_DEF })}" ${searched ? 'data-act="qreset"' : ''}>${searched ? 'Сбросить поиск и&nbsp;фильтры' : 'Сбросить фильтры'}</a>`}</div>`;
+/* Меню «Фильтры»: группы вариантов ссылками в адрес; повторный выбор снимает фильтр. Меню остаётся открытым после выбора */
+function filterMenu(f, href, n, open, counts) {
+  const opt = (key, v, name, def = '') => {
+    const on = f[key] === v;
+    const c = counts[key]?.[v];
+    return `<a class="fopt ${c === 0 && !on ? 'zero' : ''}" href="${href({ [key]: on ? def : v })}" ${on ? 'aria-current="true"' : ''} data-act="fpick" data-k="${key}" data-v="${v}">${name}${c == null ? '' : `<small>${c}</small>`}</a>`;
+  };
+  const grp = (id, title, body) => `<div class="fgrp" role="group" aria-labelledby="fg-${id}"><span class="fgt" id="fg-${id}">${title}</span><div class="fopts">${body}</div></div>`;
+  return `<details class="mgrsel fsel" ${open ? 'open' : ''}><summary class="${n ? 'on' : ''}" aria-label="Фильтры${n ? `, выбрано ${n}` : ''}">${I.filter}<span>Фильтры</span>${n ? `<b class="fcount" aria-hidden="true">${n}</b>` : ''}${I.chev}</summary>
+    <div class="mmenu fmenu">
+      ${grp('pay', 'Оплата', Object.entries(PAY).map(([k, v]) => opt('pay', k, v.name)).join(''))}
+      ${grp('due', 'Срок сдачи', Object.entries(DUE_F).map(([k, v]) => opt('due', k, v)).join(''))}
+      ${grp('done', 'Сданные за', Object.entries(DONE_F).map(([k, v]) => opt('done', k, v, k)).join(''))}
+    </div></details>`;
 }
 /* Готовность в таблице: черновик и «К запуску» — пункты чек-листа отправки, в производстве — пройденные цеха, сдан — всё */
 function progCell(o) {
@@ -835,7 +930,9 @@ function progCell(o) {
   return `<span class="oprog" role="img" aria-label="Готовность ${pct}%, ${what}" title="${what}"><span class="oprog-bar"><i style="width:${pct}%"></i></span><span class="oprog-n">${pct}%</span></span>`;
 }
 const DONE_MAX = 5;
-function boardCol(k, v, all, q, doneHref) {
+/* Пустая колонка говорит, что в ней нет заказов. Куда можно перенести карточку, показывают подсказки во время перетаскивания */
+const COL_EMPTY = { draft: 'Черновиков нет', ready: 'Никто не ждёт запуска', production: 'В производстве пусто' };
+function boardCol(k, v, all, q, doneHref, period) {
   const sum = all.reduce((a, o) => a + totalOrder(o), 0);
   /* Заказ без срока — в конце колонки */
   const due = (o) => (o.delivery.due ? parseDay(o.delivery.due).getTime() : Infinity);
@@ -846,21 +943,25 @@ function boardCol(k, v, all, q, doneHref) {
     <header class="khead"><span class="kdot" style="background:${COL_DOT[k]}"></span><h2 id="kc-${k}">${v.group}</h2><span class="kcount">${all.length}</span><span class="ksum">${sum ? rub(sum) : ''}</span></header>
     ${k === 'draft' && role() !== 'ms' ? `<button type="button" class="knew" data-act="new-order">${I.plus} Новый заказ</button>` : ''}
     <p class="khint" aria-hidden="true"></p>
-    <div class="klist">${l.map(boardCard).join('') || `<p class="kempty">${q ? 'Ничего не нашлось' : k === 'draft' ? 'Черновиков нет' : role() === 'rop' ? 'Заказов нет' : 'Перетащите сюда заказ'}</p>`}</div>
+    <div class="klist">${l.map(boardCard).join('') || `<p class="kempty">${q ? 'Здесь ничего не нашлось' : k === 'done' ? (period === DONE_F.all ? 'Сданных заказов нет' : `За&nbsp;${period.toLowerCase()} сданных нет`) : COL_EMPTY[k]}</p>`}</div>
     ${all.length > l.length ? `<a class="kall" href="${doneHref}">Все сданные, ${all.length}</a>` : ''}
   </section>`;
 }
 function boardCard(o) {
   const pics = o.items.filter((it) => it.flat);
   const shown = pics.slice(0, pics.length > 3 ? 2 : 3);
-  const left = o.delivery.due ? Math.ceil((parseDay(o.delivery.due) - Date.now()) / 864e5) : null;
-  const late = o.status !== 'done' && left != null && left <= 3;
+  const left = daysLeft(o);
+  const over = o.status !== 'done' && left != null && left < 0;
+  const late = o.status !== 'done' && left != null && left >= 0 && left <= 3;
+  const todo = o.status === 'draft' ? checklist(o) : null;
+  const ok = todo?.filter((c) => c.ok).length;
   const to = MOVES[o.status];
   return `<div class="kitem">
     <a class="kcard ${ui.landed === o.id ? 'landed' : ''}" href="#/o/${o.id}/item" data-order="${o.id}" draggable="false">
       <span class="ktop"><b>${esc(o.client.company || 'Без клиента')}</b></span>
-      <span class="kmeta"><span class="num">${o.num}</span><span class="kdue ${late ? 'late' : ''}">${o.status === 'done' ? 'сдан' : !o.delivery.due ? 'без срока' : `до ${parseDay(o.delivery.due).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')}`}</span></span>
+      <span class="kmeta"><span class="num">${o.num}</span><span class="kdue ${over ? 'over' : late ? 'late' : ''}" ${over ? `title="Срок был ${dateRu(o.delivery.due)}"` : ''}>${o.status === 'done' ? 'сдан' : !o.delivery.due ? 'без срока' : over ? `просрочен на&nbsp;${-left}&nbsp;${plural(-left, 'день', 'дня', 'дней')}` : `до ${parseDay(o.delivery.due).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')}`}</span></span>
       <span class="kbody">${shown.length ? `<span class="kpics">${shown.map((it) => `<span>${mini(it)}</span>`).join('')}${pics.length > 3 ? `<span class="more">+${pics.length - 2}</span>` : ''}</span>` : ''}<span class="kqty"><b>${qtyOrder(o)}&nbsp;шт</b><small>${o.items.length} ${plural(o.items.length, 'изделие', 'изделия', 'изделий')}</small></span></span>
+      ${todo ? `<span class="kprog kready"><span><b>${ok === todo.length ? 'Можно отправлять' : `Готово ${ok} из&nbsp;${todo.length}`}</b><small>${ok === todo.length ? 'всё заполнено' : `осталось ${todo.length - ok}`}</small></span><span class="kbar" role="img" aria-label="Готово ${ok} пунктов из ${todo.length}">${todo.map((c) => `<i class="${c.ok ? 'done' : ''}"></i>`).join('')}</span></span>` : ''}
       ${o.status === 'production' ? `<span class="kprog"><span><b>${SHOPS[o.shop]}</b><small>этап ${o.shop + 1} из&nbsp;${SHOPS.length}</small></span><span class="kbar" role="img" aria-label="Этап ${o.shop + 1} из ${SHOPS.length}: ${SHOPS[o.shop]}">${SHOPS.map((_, i) => `<i class="${i < o.shop ? 'done' : i === o.shop ? 'now' : ''}"></i>`).join('')}</span></span>` : ''}
       <span class="kfoot"><span class="kmoney"><b class="sum">${totalOrder(o) ? rub(totalOrder(o)) : '—'}</b><small class="kpay ${PAY[o.pay].cls}">${PAY[o.pay].name}</small></span>${role() === 'seller' ? '' : `<span class="kmgr" title="${USERS[o.mgr]}"><span>${USERS[o.mgr]}</span>${av(o.mgr, 'sm')}</span>`}</span>
     </a>
@@ -892,6 +993,7 @@ function moveOrder(o, to) {
   if (to === 'production') o.shop = 0;
   if (to === 'ready') o.sentAt = Date.now();
   if (to === 'draft') o.sentAt = null;
+  o.doneAt = to === 'done' ? Date.now() : null;
   ui.landed = o.id;
   commit(o);
   toast(`${o.num} ${MOVED[to]}`);
@@ -1290,7 +1392,7 @@ function itemTab(o, it, locked) {
     <div class="colors">
       <p class="label" id="color-l">Цвет${pickedColor ? `: <b>${pickedColor}</b>` : ''}<span class="from">палитра «${supplierOf(it)?.name}», ${palette.length}&nbsp;цветов</span></p>
       ${issue ? `<p class="cwarn" role="status">${pickedColor}: ${issue}. Выберите другой цвет</p>` : ''}
-      <div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${palette.map((c) => `<button type="button" class="swatch ${c.miss ? 'missing' : ''}" aria-pressed="${it.color === c.code}" ${c.miss ? 'aria-disabled="true"' : ''} aria-label="${c.name}${c.miss ? `, ${c.miss}` : ''}" title="${c.name}, ${c.code}${c.miss ? `: ${c.miss}` : ''}" data-act="color" data-i="${c.code}"><i style="background:${c.hex}"></i><span class="cross" aria-hidden="true"><b></b></span></button>`).join('')}</div>
+      ${colorPicker(it, palette)}
       ${missCount ? `<p class="cnote">Нет в&nbsp;${fab.density}&nbsp;г/м²: ${palette.filter((c) => c.miss).map((c) => `${c.name} (есть в&nbsp;${R.colorDensitiesText(c)}&nbsp;г/м²)`).join(', ')}</p>` : ''}
     </div>`;
   /* Размеры: клетка на размер с −/+; под сеткой — шкала ступеней наценки и цена за штуку на следующей ступени */
@@ -2007,9 +2109,34 @@ function setFold(min) {
 }
 setFold((() => { try { return localStorage.getItem('pinhead-proto-side') === '1'; } catch { return false; } })());
 /* Тема: атрибут на <html> ставит скрипт в <head> до отрисовки; здесь — переключатель в меню */
+/* Смена темы: новая тема расходится кругом от тумблера (View Transition + Motion), ручка едет пружиной и разворачивается с полпути */
+let themeWant = null;
 function setTheme(dark) {
-  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-  document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(dark));
+  const sw = document.querySelector('[data-act=theme-toggle]');
+  themeWant = dark;
+  /* Применяет последнюю выбранную тему: отложенный колбэк перехода не вернёт старую после второго нажатия */
+  const apply = () => {
+    if (themeWant) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    sw?.setAttribute('aria-checked', String(themeWant));
+  };
+  const track = sw?.querySelector('.track');
+  if (calm() || !track) { apply(); } else {
+    const knob = track.firstElementChild;
+    knob.themeAnim?.stop();
+    knob.themeAnim = M.animate(knob, { x: dark ? track.clientWidth - track.clientHeight : 0 }, SPRING_THEME);
+    const root = document.documentElement;
+    if (document.startViewTransition && !root.classList.contains('theme-vt')) {
+      root.classList.add('theme-vt');
+      const vt = document.startViewTransition(apply);
+      vt.ready.then(() => {
+        const r = track.getBoundingClientRect();
+        const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+        const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * THEME_REVEAL_OVER;
+        M.animate(root, { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${far}px at ${cx}px ${cy}px)`] }, { ...THEME_REVEAL, pseudoElement: '::view-transition-new(root)' });
+      }).catch(() => { /* браузер пропустил переход (вкладка скрыта): тема уже применена без круга */ });
+      vt.finished.finally(() => root.classList.remove('theme-vt'));
+    } else apply();
+  }
   try { localStorage.setItem('pinhead-proto-theme', dark ? 'dark' : 'light'); } catch { /* без памяти — до перезагрузки */ }
 }
 document.querySelector('[data-act=theme-toggle]')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
@@ -2105,6 +2232,10 @@ document.addEventListener('click', (e) => {
   const { o, it } = cur();
   const draft = o?.status === 'draft';
   switch (a) {
+    /* Тот же адрес не перерисует список — тогда и держать меню открытым нечего */
+    case 'fpick': if (t.getAttribute('href') !== location.hash) ui.fOpen = `${t.dataset.k}:${t.dataset.v}`; return;
+    /* Сброс из пустого результата: поиск стирается здесь, фильтры — переходом по ссылке */
+    case 'qreset': ui.q = ''; return;
     case 'menu': setMenu(true); return;
     case 'menu-close': closeMenu(); return;
     case 'fold': setFold(!document.documentElement.classList.contains('side-min')); return;
@@ -2155,6 +2286,13 @@ document.addEventListener('click', (e) => {
     }
     case 'marks': ui.marks = !ui.marks; routeKeep(); document.getElementById('dr-look')?.focus({ preventScroll: true }); return;
     case 'help': t.closest('[popover]')?.hidePopover(); toast('Позвали старшего менеджера — он подключится в чате заказа'); return;
+    /* Группа и поиск цвета меняют только вид — работают и в отправленном заказе */
+    case 'cgroup': {
+      if (!it || t.getAttribute('aria-pressed') === 'true') return;
+      ui.groupFrom = pillFrom(t);
+      ui.cgroup[it.key] = t.dataset.k; ui.cq[it.key] = '';
+      routeKeep(); return;
+    }
     default:
   }
   if (!o || !draft) return;
@@ -2381,11 +2519,19 @@ document.addEventListener('toggle', (e) => {
 }, true);
 
 let typing;
+/* Свой таймер у поиска цвета: общий с полями размеров отменял бы их отложенное сохранение */
+let cTyping;
 document.addEventListener('input', (e) => {
   const t = e.target;
   const a = t.dataset.act;
-  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 150); return; }
+  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(from, to); }, 150); return; }
   const { o, it } = cur();
+  if (a === 'csearch' && it) {
+    ui.cq[it.key] = t.value;
+    clearTimeout(cTyping);
+    cTyping = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; routeKeep(); const s = app.querySelector('[data-act=csearch]'); s?.focus({ preventScroll: true }); s?.setSelectionRange(from, to); }, 150);
+    return;
+  }
   if (!o || o.status !== 'draft') return;
   if (a === 'size') {
     const v = t.value.replace(/\D/g, '').slice(0, 5);
@@ -2681,6 +2827,12 @@ const calm = () => !M || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING = { type: 'spring', stiffness: 520, damping: 38 };
 const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
+/* Ручка тумблера темы: мягкий ход с лёгким перелётом.
+   Круг новой темы — плавный разгон и торможение. Долгий хвост ease-out полз по дальнему углу экрана и читался как подтормаживание */
+const SPRING_THEME = { type: 'spring', visualDuration: 0.5, bounce: 0.3 };
+const THEME_REVEAL = { duration: 0.75, ease: [0.4, 0, 0.2, 1] };
+/* Круг больше экрана: край уходит за угол раньше конца движения, и торможение идёт уже за кадром */
+const THEME_REVEAL_OVER = 1.15;
 /* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
 const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
 /* Отскок отметки: точка, флажок, число — появляются с лёгким перелётом */
@@ -2824,6 +2976,7 @@ function showPrintCard(i, fresh) {
 /* Где стояла плашка ряда до клика — с этой точки она поедет к новой кнопке */
 function pillFrom(t) {
   const g = t.closest('.groups');
+  if (g.querySelector('.gpill').style.opacity === '0') return null;
   const pill = g.querySelector('.gpill').getBoundingClientRect();
   const box = g.getBoundingClientRect();
   return { key: g.dataset.pill || 'group', x: pill.left - box.left + g.scrollLeft, y: pill.top - box.top, w: pill.width, h: pill.height, scroll: g.scrollLeft };
@@ -2835,7 +2988,9 @@ function showPickedGroup(root) {
     const from = moved?.key === (g.dataset.pill || 'group') ? moved : null;
     const on = g.querySelector('[aria-pressed=true]');
     const pill = g.querySelector('.gpill');
+    if (pill && !on) pill.style.opacity = '0';
     if (!on || !pill || !on.offsetWidth) return;
+    pill.style.opacity = '';
     const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
     const pad = parseFloat(getComputedStyle(g).paddingLeft);
     if (from) g.scrollLeft = from.scroll;
@@ -2847,7 +3002,7 @@ function showPickedGroup(root) {
     if (!from || calm()) { pill.style.transform = `translate(${to.x}px, ${to.y}px)`; pill.style.width = `${to.w}px`; return; }
     pill.style.transform = `translate(${from.x}px, ${from.y}px)`; pill.style.width = `${from.w}px`; pill.style.height = `${from.h}px`;
     M.animate(pill, { x: [from.x, to.x], y: [from.y, to.y], width: [from.w, to.w], height: [from.h, to.h] }, SPRING);
-    if (from.key === 'tier' || from.key === 'group') root.querySelectorAll(from.key === 'tier' ? '.fabrics .ftile' : '.grid .tile').forEach((el, i) => M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] }, { ...SPRING, delay: Math.min(i, 12) * 0.025 }));
+    if (from.key === 'tier' || from.key === 'group' || from.key === 'cgroup') root.querySelectorAll({ tier: '.fabrics .ftile', group: '.grid .tile', cgroup: '#sec-fabric .sw .swatch' }[from.key]).forEach((el, i) => M.animate(el, { opacity: [0, 1], y: [10, 0], scale: [0.98, 1] }, { ...SPRING, delay: Math.min(i, 12) * 0.025 }));
   });
 }
 /* Кольцо выбора цвета переезжает от прежнего кружка к новому */
@@ -2934,6 +3089,8 @@ function showPickedColor(root) {
     const ring = sw.querySelector('.cring');
     if (!on || !ring) { if (ring) ring.style.opacity = '0'; return; }
     const to = { x: on.offsetLeft, y: on.offsetTop };
+    ring.style.width = `${on.offsetWidth}px`;
+    ring.style.height = `${on.offsetHeight}px`;
     ring.style.opacity = '1';
     if (!from || calm()) { ring.style.transform = `translate(${to.x}px,${to.y}px)`; return; }
     ring.style.transform = `translate(${from.x}px,${from.y}px)`;
