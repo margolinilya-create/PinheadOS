@@ -129,7 +129,7 @@ export function ChatComposer({
             onClick={onCancelReply}
             aria-label="Отменить ответ"
           >
-            ✕
+            <Icon name="x" size={14} />
           </button>
         </div>
       )}
@@ -151,7 +151,7 @@ export function ChatComposer({
                 onClick={() => uploads.remove(f.uid)}
                 aria-label={`Убрать файл ${f.name}`}
               >
-                ✕
+                <Icon name="x" size={14} />
               </button>
             </li>
           ))}

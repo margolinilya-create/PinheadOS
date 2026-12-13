@@ -303,6 +303,16 @@
   pointer-events: none; opacity: 0.8;
   display: flex; align-items: center; gap: 8px; justify-content: center;
 }
+/* Иконка в кнопке (12.12): без этого `<svg>` стоит вплотную к тексту и по базовой
+   линии, то есть выше строки. Только у кнопок с иконкой — раскладку текстовых
+   кнопок не трогаем. Отступ — как у ERP `Button` (gap 7px), ближайший токен. */
+.btn:has(> svg),
+.btn-primary:has(> svg) {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+}
+.btn > svg,
+.btn-primary > svg { flex-shrink: 0; }
+
 /* Spinner */
 .btn-spinner {
   width: 12px; height: 12px;

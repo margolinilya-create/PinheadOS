@@ -72,10 +72,15 @@ describe('AuthScreen', () => {
 
   it('toggles password visibility', () => {
     render(<AuthScreen />);
-    const toggle = screen.getAllByRole('button').find(b => b.classList.contains('auth-pass-toggle'));
-    expect(toggle).toBeTruthy();
+    const password = screen.getByLabelText('Пароль');
+    const toggle = screen.getByRole('button', { name: 'Показать пароль' });
+    expect(password).toHaveAttribute('type', 'password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
     fireEvent.click(toggle);
-    // After toggle, the input type changes
+
+    expect(password).toHaveAttribute('type', 'text');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('clears error when switching tabs', () => {
