@@ -52,6 +52,7 @@ export function deps(patch: Partial<TzPdfDeps> = {}): Partial<TzPdfDeps> {
     flatMarkup: vi.fn(async () => ({ markup: FLAT_SVG, flatMm: { w: 600, h: 760 }, removed: [] })),
     rasterizer: { bitmap: vi.fn(async () => null), svg: vi.fn(async () => null) },
     shrink: vi.fn(async () => null),
+    brandLogo: async () => readFileSync(join(process.cwd(), 'src/orderstudio/tz/pdf/pinheadLogo.svg'), 'utf8'),
     ...patch,
   };
 }

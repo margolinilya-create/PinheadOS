@@ -4,6 +4,7 @@
  *
  * - **Тексты — только текстовым API jsPDF** (`text`, `textWithLink`): тексты
  *   справочников и заказа не попадают в SVG-строку (правило вехи 4, К4);
+ * - логотип шапки — вектором из `pinheadLogo.svg` (`DrawOps.brand`);
  * - ячейки, линии, галочки — `rect` и `line`; галочка рисуется линиями —
  *   глифа ✓ в шрифте нет (К10);
  * - ссылка кликабельна только после `isSafeHttpUrl` (сторож `pdfGuards`),
@@ -38,6 +39,8 @@ export interface DrawOps {
   raster: (v: Extract<TzVisual, { kind: 'raster' }>, box: Box) => void;
   /** Очищенный SVG в прямоугольник (`pdfCore.svgInto`) */
   svg: (markup: string, box: Box) => Promise<void>;
+  /** Логотип Pinhead шапки бланка в прямоугольник */
+  brand: (box: Box) => Promise<void>;
 }
 
 /**
@@ -110,6 +113,9 @@ async function drawBox(pdf: PdfDoc, b: TzBox, visual: TzVisual | undefined, ops:
       return;
     case 'check':
       drawCheck(pdf, b);
+      return;
+    case 'brand':
+      await ops.brand(box);
       return;
     case 'image':
     case 'scene':

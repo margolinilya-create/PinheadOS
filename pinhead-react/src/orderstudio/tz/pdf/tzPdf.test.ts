@@ -53,6 +53,25 @@ describe('buildTzPdf — настоящий PDF (jsPDF + svg2pdf, шрифты �
     expect(pages.join('\n')).toContain('Нанесение № 6');
   }, 60_000);
 
+  it('логотип Pinhead на каждой странице — вектором через svgInto, разметка очищена', async () => {
+    const { blob } = await buildTzPdf(input('67108'), deps());
+    const pages = await pdfPages(blob);
+    const logos = vi.mocked(svgInto).mock.calls.filter(([, , , b]) => b.x === 10 && b.y === 10 && b.h === 9);
+    expect(logos).toHaveLength(pages.length);
+    for (const [, , markup] of logos) {
+      expect(markup).toContain('viewBox="0 0 3141 764"');
+      const again = sanitizeSvg(markup, 'scene');
+      expect(again.ok && again.removed).toEqual([]);
+    }
+  }, 60_000);
+
+  it('логотип не загрузился — ТЗ собирается без него, страницы те же', async () => {
+    const { blob } = await buildTzPdf(input('67108'), deps({ brandLogo: async () => null }));
+    expect((await pdfPages(blob)).join('\n')).toContain('ТЕХНИЧЕСКОЕ ЗАДАНИЕ');
+    const logos = vi.mocked(svgInto).mock.calls.filter(([, , , b]) => b.x === 10 && b.y === 10 && b.h === 9);
+    expect(logos).toEqual([]);
+  }, 60_000);
+
   it('мокап — svgInto в прямоугольник ячейки, outputScale по ячейке, легенды нет; сцена очищена', async () => {
     await buildTzPdf(input('67108'), deps());
     const all = vi.mocked(buildSceneSvg).mock.calls.map(([a]) => a);

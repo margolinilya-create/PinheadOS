@@ -17,7 +17,7 @@ function fakePdf() {
 }
 
 const box = (patch: Partial<TzBox>): TzBox => ({ page: 1, x: 10, y: 10, w: 50, h: 7, kind: 'text', ...patch });
-const ops = (): DrawOps => ({ raster: vi.fn(), svg: vi.fn(async () => {}) });
+const ops = (): DrawOps => ({ raster: vi.fn(), svg: vi.fn(async () => {}), brand: vi.fn(async () => {}) });
 
 describe('drawBoxes — раскладка ТЗ на страницы jsPDF', () => {
   it('страницы добавляются A4; первая страница группы — со сдвигом (склейка всех ТЗ)', async () => {
@@ -73,6 +73,13 @@ describe('drawBoxes — раскладка ТЗ на страницы jsPDF', ()
     expect(o.raster).toHaveBeenCalledWith(raster, { x: 10, y: 20, w: 40, h: 20 });
     expect(o.svg).toHaveBeenCalledWith('<svg/>', { x: 10, y: 10, w: 112, h: 100 });
     await expect(drawLayout(fakePdf() as unknown as PdfDoc, layout, new Map(), o)).rejects.toThrow(TzPdfError);
+  });
+
+  it('шапка бланка — логотип Pinhead в своём прямоугольнике, без подготовленной картинки', async () => {
+    const o = ops();
+    const layout: TzLayout = { pages: 1, boxes: [box({ kind: 'brand', w: 37, h: 9 })] };
+    await drawLayout(fakePdf() as unknown as PdfDoc, layout, new Map(), o);
+    expect(o.brand).toHaveBeenCalledWith({ x: 10, y: 10, w: 37, h: 9 });
   });
 
   it('containBox: высокая картинка — по высоте ячейки', () => {

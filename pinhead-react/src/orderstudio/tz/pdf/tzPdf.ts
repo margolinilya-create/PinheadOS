@@ -15,7 +15,7 @@
 import type { SalesOrder } from '../../model/types';
 import { MaketPdfError } from '../../design/export/maketPages';
 import {
-  addRaster, loadPdfFonts, newPdf, pdfBlob, svgInto, type PdfDoc, type PdfFonts,
+  addRaster, loadPdfFonts, newPdf, pdfBlob, svgInto, type Box, type PdfDoc, type PdfFonts,
 } from '../../design/export/pdfCore';
 import { layoutTz, type TzLayout } from '../model/layoutTz';
 import { tzDocument } from '../model/tzDocument';
@@ -25,6 +25,8 @@ import { NO_CRYPTO_MESSAGE, defaultDigest, tzContentHash, type Digest } from '..
 import { assertGlyphs, drawLayout, fontMeasure, type DrawOps } from './drawBoxes';
 import { DEFAULT_IMAGE_DEPS, prepareVisuals, type TzImageDeps } from './tzImages';
 import { TzPdfError } from './tzPdfError';
+import { sanitizeSvg } from '../../design/assets/sanitizeSvg';
+import PINHEAD_LOGO_URL from './pinheadLogo.svg?url';
 
 export { TzPdfError } from './tzPdfError';
 
@@ -47,10 +49,29 @@ export interface TzPdfDeps extends TzImageDeps {
   /** sha-256; `null` — криптографии нет (не https) */
   digest: Digest | null;
   maxBytes: number;
+  /** Разметка логотипа Pinhead для шапки; `null` — не загрузилась, ТЗ собирается без логотипа */
+  brandLogo: () => Promise<string | null>;
+}
+
+/**
+ * Логотип — отдельный файл сборки, а не строка в чанке «ТЗ PDF» (бюджет чанка).
+ * Не загрузился — шапка без логотипа: из-за картинки шапки ТЗ в цех не задерживается
+ */
+async function fetchBrandLogo(): Promise<string | null> {
+  try {
+    const res = await fetch(PINHEAD_LOGO_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const clean = sanitizeSvg(await res.text(), 'scene');
+    if (!clean.ok) throw new Error(clean.error);
+    return clean.svg;
+  } catch (e) {
+    console.error('tzPdf: логотип шапки', e);
+    return null;
+  }
 }
 
 function withDefaults(deps: Partial<TzPdfDeps>): TzPdfDeps {
-  return { ...DEFAULT_IMAGE_DEPS, fonts: loadPdfFonts, digest: defaultDigest(), maxBytes: TZ_MAX_BYTES, ...deps };
+  return { ...DEFAULT_IMAGE_DEPS, fonts: loadPdfFonts, digest: defaultDigest(), maxBytes: TZ_MAX_BYTES, brandLogo: fetchBrandLogo, ...deps };
 }
 
 const MB = 1024 * 1024;
@@ -81,18 +102,20 @@ function creationDate(issuedOn: string): Date {
 /** Мокап или превью не легли в PDF */
 export const MSG_TZ_SCENE = 'мокап или превью ТЗ не собрались — сообщите администратору';
 
-function drawOps(pdf: PdfDoc, doc: Document): DrawOps {
+function drawOps(pdf: PdfDoc, doc: Document, logo: string | null): DrawOps {
+  const svg = async (markup: string, box: Box) => {
+    try {
+      await svgInto(pdf, doc, markup, box);
+    } catch (e) {
+      // Ядро отказывает текстом листа макета — экрану ТЗ нужен отказ ТЗ
+      if (e instanceof MaketPdfError) throw new TzPdfError(MSG_TZ_SCENE);
+      throw e;
+    }
+  };
   return {
     raster: (v, box) => addRaster(pdf, { bytes: v.bytes, kind: v.type, alias: v.alias }, box),
-    svg: async (markup, box) => {
-      try {
-        await svgInto(pdf, doc, markup, box);
-      } catch (e) {
-        // Ядро отказывает текстом листа макета — экрану ТЗ нужен отказ ТЗ
-        if (e instanceof MaketPdfError) throw new TzPdfError(MSG_TZ_SCENE);
-        throw e;
-      }
-    },
+    svg,
+    brand: async (box) => { if (logo) await svg(logo, box); },
   };
 }
 
@@ -116,7 +139,7 @@ async function render(input: TzPdfInput, groups: TzGroup[], deps: TzPdfDeps): Pr
   const plans: GroupPlan[] = [];
   for (const g of groups) plans.push(await planGroup(input, g, pdf, deps));
   const scratch = document.implementation.createHTMLDocument('tz');
-  const ops = drawOps(pdf, scratch);
+  const ops = drawOps(pdf, scratch, await deps.brandLogo());
   let first = 1;
   for (const p of plans) {
     const visuals = await prepareVisuals(p.layout, { orderId: input.order.id, item: p.group.items[0], catalogs: input.catalogs }, deps);
