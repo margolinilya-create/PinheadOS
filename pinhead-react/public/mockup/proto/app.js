@@ -2087,7 +2087,7 @@ function setTheme(dark) {
       vt.ready.then(() => {
         const r = track.getBoundingClientRect();
         const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
-        const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+        const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) * THEME_REVEAL_OVER;
         M.animate(root, { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${far}px at ${cx}px ${cy}px)`] }, { ...THEME_REVEAL, pseudoElement: '::view-transition-new(root)' });
       });
       vt.finished.finally(() => root.classList.remove('theme-vt'));
@@ -2765,9 +2765,12 @@ const calm = () => !M || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING = { type: 'spring', stiffness: 520, damping: 38 };
 const SPRING_FAST = { type: 'spring', stiffness: 760, damping: 48 };
 const SPRING_SOFT = { type: 'spring', stiffness: 240, damping: 30 };
-/* Ручка тумблера темы: мягкий ход с лёгким перелётом. Круг новой темы — долгое затухание, без рывка в конце */
+/* Ручка тумблера темы: мягкий ход с лёгким перелётом.
+   Круг новой темы — плавный разгон и торможение. Долгий хвост ease-out полз по дальнему углу экрана и читался как подтормаживание */
 const SPRING_THEME = { type: 'spring', visualDuration: 0.5, bounce: 0.3 };
-const THEME_REVEAL = { duration: 0.9, ease: [0.22, 1, 0.36, 1] };
+const THEME_REVEAL = { duration: 0.75, ease: [0.4, 0, 0.2, 1] };
+/* Круг больше экрана: край уходит за угол раньше конца движения, и торможение идёт уже за кадром */
+const THEME_REVEAL_OVER = 1.15;
 /* Без отскока (почти критическое затухание): плитки ленты едут плавно, ~0,5 с */
 const SPRING_GLIDE = { type: 'spring', stiffness: 200, damping: 28 };
 /* Отскок отметки: точка, флажок, число — появляются с лёгким перелётом */
