@@ -1398,6 +1398,8 @@ button.user:hover,button.user[aria-expanded=true]{background:color-mix(in srgb,v
 /* Смена темы: новая тема поверх старой, круг раскрывает её от тумблера (Motion в app.js) */
 .theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .theme-vt::view-transition-new(root){z-index:1}
+/* Пока раскрывается круг, переходы цветов на странице не нужны: круг уже показывает новую тему, а 30+ одновременных переходов нагружали каждый кадр */
+.theme-vt *:not(.track){transition:none!important}
 @media (prefers-reduced-motion:reduce){.theme-vt::view-transition-old(root),.theme-vt::view-transition-new(root){animation:none}}
 .themesw[aria-checked=true] .track{background:var(--accent)}
 .themesw[aria-checked=true] .track i{transform:translateX(calc(var(--ctl-lg) - var(--mark-md)));background:var(--on-accent)}
