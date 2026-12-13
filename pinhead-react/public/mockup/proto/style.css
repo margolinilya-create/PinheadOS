@@ -93,7 +93,7 @@
   --focus:color-mix(in srgb,var(--accent) 60%,transparent);
   --ring:0 0 0 3px var(--focus);
   /* Слои поверх страницы, снизу вверх */
-  --z-sticky:10; --z-menu:20; --z-scrim:30; --z-side:40; --z-dscrim:60; --z-drawer:61; --z-modal:70; --z-toast:80; --z-drag:90;
+  --z-menu:20; --z-scrim:30; --z-side:40; --z-dscrim:60; --z-drawer:61; --z-modal:70; --z-toast:80; --z-drag:90;
   --bin-x:0px;
 }
 *{box-sizing:border-box}
@@ -1179,11 +1179,6 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 /* Верх заказа: «Заказ и клиент» слева, превью изделия справа — как техпак LabWear */
 .oprev{padding:var(--sp-lg);display:flex;flex-direction:column;gap:var(--sp-md)}
 .oprev .stage{aspect-ratio:3/2}
-/* Превью изделия прилипает к верху в полном размере, разделы уезжают под него. Строка изделий уходит с прокруткой */
-.wtop{position:sticky;top:0;z-index:var(--z-sticky);margin-top:calc(-1 * var(--sp-md));padding-top:var(--sp-md);background:var(--page)}
-.wtop::after{content:'';position:absolute;left:0;right:0;top:100%;height:var(--sp-lg);background:linear-gradient(var(--page),transparent);pointer-events:none;opacity:0;transition:opacity var(--t-fast) var(--ease)}
-.wtop.stuck::after{opacity:1}
-@media (max-width:700px){.wtop{position:static;margin:0;padding:0;background:none}}
 /* Клиент и сроки во второй строке шапки заказа */
 /* --oc-x — поле карточки шапки: текст ячеек встаёт по одной линии с названием заказа */
 .oclient{--oc-x:var(--sp-xl);display:flex;align-items:flex-start;padding:0;border-top:var(--hair) solid var(--line);container:oclient/inline-size}
