@@ -12,8 +12,11 @@
  */
 import type { TzDoc } from './tzDocTypes';
 
-/** Версия раскладки: меняется вместе с `layoutTz` — старые хэши перестают совпадать */
-export const TZ_LAYOUT_V = 1;
+/**
+ * Версия раскладки: меняется вместе с `layoutTz` — старые хэши перестают совпадать.
+ * 2 — шапка с логотипом и подвал в три строки (бланк «ТЗ на производство», 14.12.2026)
+ */
+export const TZ_LAYOUT_V = 2;
 
 export type Digest = (bytes: Uint8Array) => Promise<ArrayBuffer>;
 
