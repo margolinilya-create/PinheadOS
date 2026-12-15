@@ -43,6 +43,7 @@ function paletteOf(it) {
 /* Палитра по группам справочника поставщика: видна одна группа — выбранная пилюлей, иначе группа выбранного цвета,
    иначе первая. Поиск по названию или коду ищет по всей палитре, группа на это время не выбрана */
 function colorPicker(it, palette) {
+  if (!palette.length) return '<p class="label">Сначала выберите ткань: палитра зависит от&nbsp;неё.</p>';
   const groups = (supplierOf(it)?.palette.groups ?? []).map((g) => ({ ...g, n: palette.filter((c) => c.group === g.id).length })).filter((g) => g.n);
   const q = (ui.cq[it.key] ?? '').trim().toLowerCase();
   const own = palette.find((c) => c.code === it.color)?.group;
@@ -56,7 +57,7 @@ function colorPicker(it, palette) {
       ${groups.length > 1 ? `<div class="groups wrap" role="group" aria-label="Группы цветов" data-pill="cgroup"><span class="gpill" aria-hidden="true"></span>${pill('all', 'Все', palette.length)}${groups.map((g) => pill(g.id, g.label.replace(' / ', '&nbsp;/ '), g.n)).join('')}</div>` : ''}
       <label class="search sm csearch">${I.search}<input type="search" placeholder="Название или код" value="${esc(ui.cq[it.key] ?? '')}" data-act="csearch" aria-label="Поиск цвета по названию или коду"></label>
     </div>
-    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В&nbsp;палитре нет цвета «${esc(ui.cq[it.key].trim())}». Проверьте код или название</p>`}`;
+    ${shown.length ? `<div class="sw" role="group" aria-labelledby="color-l" data-key="${it.key}"><span class="cring" aria-hidden="true"></span>${shown.map(tile).join('')}</div>` : `<p class="cnone" role="status">В&nbsp;палитре нет цвета «${esc(q)}». Проверьте код или название</p>`}`;
 }
 /* Почему выбранный цвет не подходит ткани: '' — подходит */
 function colorIssue(it) {
@@ -1390,7 +1391,7 @@ function itemTab(o, it, locked) {
       return `<button type="button" class="ftile" aria-pressed="${on}" data-act="fabric" data-i="${f.code}">${on ? `<span class="picked" aria-hidden="true">${I.tick}</span>` : ''}<b>${f.name.replace(/(\d)-/g, '$1‑')}</b><span class="mix">${f.composition}</span><span class="fmeta"><span class="gsm">${f.density}&nbsp;г/м²</span>${f.supplier}</span></button>`;
     }).join('')}</div>
     <div class="colors">
-      <p class="label" id="color-l">Цвет${pickedColor ? `: <b>${pickedColor}</b>` : ''}<span class="from">палитра «${supplierOf(it)?.name}», ${palette.length}&nbsp;цветов</span></p>
+      <p class="label" id="color-l">Цвет${pickedColor ? `: <b>${pickedColor}</b>` : ''}${palette.length ? `<span class="from">палитра «${supplierOf(it)?.name}», ${palette.length}&nbsp;цветов</span>` : ''}</p>
       ${issue ? `<p class="cwarn" role="status">${pickedColor}: ${issue}. Выберите другой цвет</p>` : ''}
       ${colorPicker(it, palette)}
       ${missCount ? `<p class="cnote">Нет в&nbsp;${fab.density}&nbsp;г/м²: ${palette.filter((c) => c.miss).map((c) => `${c.name} (есть в&nbsp;${R.colorDensitiesText(c)}&nbsp;г/м²)`).join(', ')}</p>` : ''}
