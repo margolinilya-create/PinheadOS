@@ -577,6 +577,8 @@ const canSee = (o) => isLead() || (role() === 'seller' ? o.mgr === me() : o.stat
 const canEdit = (o) => o.status === 'draft' && (isLead() || (role() === 'seller' && o.mgr === me()));
 const av = (u, cls = '') => `<i class="av ${cls}" data-u="${u}" aria-hidden="true">${USERS[u][0]}</i>`;
 uid = Math.max(uid, ...S.orders.flatMap((o) => o.items.map((i) => Number(i.key.slice(1)) + 1)));
+/* Заказ без изделий не открывается: такие сохранения остались от прежней ошибки удаления */
+S.orders.forEach((o) => { if (!o.items.length) o.items.push(mkItem()); });
 function save() {
   const imgs = {};
   const json = JSON.stringify(S, (k, v) => {
@@ -2525,7 +2527,7 @@ let cTyping;
 document.addEventListener('input', (e) => {
   const t = e.target;
   const a = t.dataset.act;
-  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; route(); const s = app.querySelector('[data-act=search]'); s.focus(); s.setSelectionRange(from, to); }, 150); return; }
+  if (a === 'search') { ui.q = t.value; clearTimeout(typing); typing = setTimeout(() => { const [from, to] = [t.selectionStart, t.selectionEnd]; route(); const s = app.querySelector('[data-act=search]'); if (!s) return; s.focus(); s.setSelectionRange(from, to); }, 150); return; }
   const { o, it } = cur();
   if (a === 'csearch' && it) {
     ui.cq[it.key] = t.value;
@@ -3103,6 +3105,8 @@ function showPickedColor(root) {
 function removeItem(o, gone, wasOpen) {
   const at = o.items.indexOf(gone);
   const done = () => {
+    /* Две корзины подряд, пока идёт анимация: последнее изделие не удаляем — заказ без изделий не открывается */
+    if (o.items.length < 2 || !o.items.includes(gone)) return;
     ui.itemFlip = itemRects();
     o.items = o.items.filter((x) => x !== gone);
     save();
