@@ -2928,7 +2928,10 @@ function closeDrawer(then) {
   const scrim = app.querySelector('.dscrim');
   const back = wasClient ? document.getElementById('ot-client') : ui.sel === -1 ? document.getElementById(`tv-${ui.zoneView}`) : document.getElementById(`pc-${ui.sel}`) ?? document.getElementById('sec-prints');
   const gone = () => {
-    d.remove(); scrim?.remove();
+    /* Поле в панели теряет фокус при удалении, его обработчик перерисовывает экран и уже снимает панель: сначала blur, потом remove */
+    if (d.contains(document.activeElement)) document.activeElement.blur();
+    if (d.isConnected) d.remove();
+    if (scrim?.isConnected) scrim.remove();
     if (then) { if (!ui.drawer && !ui.cdrawer) document.documentElement.classList.remove('dopen'); then(); return; }
     /* Пока панель уезжала, открыли другую: её режим страницы и фокус не трогаем */
     if (ui.drawer || ui.cdrawer) return;
