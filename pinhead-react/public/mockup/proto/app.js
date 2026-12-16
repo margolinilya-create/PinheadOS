@@ -268,7 +268,7 @@ function geo(flat, view) {
     top: !!g.pit,
     zip: view === 'front' && ZIP_FRONT.includes(flat) ? 'молнии' : null,
     bottomMm: below(back?.bottom ?? g.bottom),
-    hemMm: ((seam?.hemY ?? H) - neckY) * mm,
+    hemMm: seam?.hemY != null ? (seam.hemY - neckY) * mm : below(back?.bottom ?? g.bottom),
     minTopMm: back?.top ? below(back.top) + 20 : 0,
     placketMm: view === 'front' && g.placket ? below(g.placket) : null,
     placketName: g.placketName,
@@ -410,7 +410,7 @@ function clampPrint(it, p) {
     const r = G.body && G.seam ? seamRoom(G.seam, G.cx, G.neckY + (p.y + h / 2) / G.mm) : null;
     return r != null ? Math.min(r * G.mm, room) : edge(p.w);
   };
-  if (z.id === 'lchest') { p.y = lim(p.y, 20, 200); p.x = lim(p.x, 20 + p.w / 2, edgeAt()); return p; }
+  if (z.id === 'lchest') { p.y = lim(p.y, NECK_MIN + dh, 200); p.x = lim(p.x, 20 + rotExt(p).hw, edgeAt()); return p; }
   if (z.id === 'neck') { p.x = lim(p.x, p.w / 2 - 60, 60 - p.w / 2); p.y = lim(p.y, 10, 90); return p; }
   const top = Math.max(NECK_MIN, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
   p.y = lim(p.y, top + dh, G.bottomMm - h - dh - 10);
@@ -1269,7 +1269,7 @@ const ART_ACCEPT = '.pdf,.ai,.svg,.png,.jpg,.jpeg,.webp,application/pdf,image/*'
 /* Макет: пустой — зона «перетащите или выберите», загруженный — превью с кнопками-иконками «Заменить» и «Убрать» */
 function artBlock(it, p) {
   if (!p.logo) return `<label class="mdrop" data-drop="1">${I.upload}<b>Перетащите файл или выберите</b><small>PDF, AI, SVG, PNG от&nbsp;300&nbsp;dpi, шрифты в&nbsp;кривых</small><input type="file" id="pm-drop" accept="${ART_ACCEPT}" data-act="upload"></label>
-    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>${ui.pdf?.total > 1 ? `<button type="button" class="lnk" data-act="pdfpick">Или страница из&nbsp;«${esc(ui.pdf.name)}»</button>` : ''}`;
+    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>${ui.pdf?.total > 1 && ui.pdf.order === cur().o?.id ? `<button type="button" class="lnk" data-act="pdfpick">Или страница из&nbsp;«${esc(ui.pdf.name)}»</button>` : ''}`;
   const name = p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет');
   return `<div class="mfile" data-drop="1">${logoThumb(it, p)}<b class="mname" title="${esc(name)}">${esc(name)}</b>
     <span class="macts"><label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет" accept="${ART_ACCEPT}" data-act="upload"></label><button type="button" class="iconbtn" id="pm-dup" data-act="ldup" data-i="${it.prints.indexOf(p)}" aria-label="Дублировать макет на это место" title="Дублировать">${I.copy}</button><button type="button" class="iconbtn mdel" id="pm-del" data-act="logo-del" aria-label="Убрать макет" title="Убрать макет">${I.trash}</button></span></div>`;
@@ -2627,7 +2627,7 @@ document.addEventListener('click', (e) => {
       if (!p.sub) clampPrint(it, p);
       ui.focusAfter = t.id; break;
     }
-    case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone); return;
+    case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone).catch(() => toast('Страница не прочиталась. Нажмите ещё раз')); return;
     case 'pdfpick': pdfDialog(); return;
     case 'pnote': ui.noteOpen = it.prints[ui.sel]; ui.focusAfter = 'pf-note'; routeKeep(); return;
     case 'ptech': {
@@ -2869,7 +2869,7 @@ async function readPdf(o, file) {
     const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages = [];
     for (let n = 1; n <= Math.min(doc.numPages, PDF_THUMBS); n++) pages.push({ n, thumb: await pageImage(doc, n, 240) });
-    ui.pdf = { name: file.name, doc, total: doc.numPages, pages };
+    ui.pdf = { order: o.id, name: file.name, doc, total: doc.numPages, pages };
   } catch {
     /* Не прочитался (AI без PDF-совместимости, повреждённый файл) — как раньше: макет подписью с именем файла */
     p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
@@ -2891,8 +2891,12 @@ function pdfDialog() {
     ${total > pages.length ? `<p class="hint">Показаны первые ${pages.length} из&nbsp;${total} страниц.</p>` : ''}`, 'pdfpick');
 }
 async function placePdfPage(o, n, zoneId) {
+  /* Второе нажатие, пока страница рисуется, поставило бы её ещё одним слоем */
+  if (ui.pdfBusy) return;
+  ui.pdfBusy = true;
+  document.querySelectorAll('.pdfpage').forEach((b) => b.setAttribute('aria-disabled', 'true'));
   const { it } = cur();
-  const src = await pageImage(ui.pdf.doc, n, PDF_SIDE);
+  const src = await pageImage(ui.pdf.doc, n, PDF_SIDE).finally(() => { ui.pdfBusy = false; document.querySelectorAll('.pdfpage').forEach((b) => b.removeAttribute('aria-disabled')); });
   const img = new Image();
   await new Promise((ok) => { img.onload = ok; img.onerror = ok; img.src = src; });
   /* Страница встаёт в выбранное нанесение; на другом месте — в пустое нанесение там, иначе новым слоем */
@@ -3028,7 +3032,8 @@ document.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointermove', (e) => {
   if (!pan || e.pointerId !== pan.id || !ui.zoomAt) return;
-  const k = pan.vb.w / pan.svg.clientWidth;
+  /* viewBox вписан с полями: масштаб — по стороне, которая упёрлась */
+  const k = Math.max(pan.vb.w / pan.svg.clientWidth, pan.vb.h / pan.svg.clientHeight);
   const vb = clampVb({ ...pan.vb, x: pan.vb.x - (e.clientX - pan.from.x) * k, y: pan.vb.y - (e.clientY - pan.from.y) * k }, ui.zoomAt.full);
   ui.zoomAt.vb = vb;
   pan.svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
