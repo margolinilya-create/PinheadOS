@@ -394,13 +394,15 @@ function clampPrint(it, p) {
   const lim = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
   p.w = Math.min(p.w, Math.floor(Math.min(zw, zh * ar)));
   const h = p.w / ar;
+  /* Повёрнутый макет держим в границах по его рамке: верх и низ рамки отстоят от центра на hh */
+  const dh = rotExt(p).hh - h / 2;
   /* Со швами втачки центр макета доходит до шва, а остальное уходит под рукав */
   const room = G.body ? G.half : G.half - 25;
   const edge = (w) => (G.body ? room : room - w / 2);
   if (z.type === 'sleeve') {
     const s = sleeveAxis(G, z.side);
     p.x = 0;
-    p.y = lim(p.y, 10, s.lenMm - h - 10);
+    p.y = lim(p.y, 10 + dh, s.lenMm - h - dh - 10);
     return p;
   }
   /* Центр макета — не дальше шва на высоте центра макета: шов изогнут, у подмышки корпус уже */
@@ -411,33 +413,42 @@ function clampPrint(it, p) {
   if (z.id === 'lchest') { p.y = lim(p.y, 20, 200); p.x = lim(p.x, 20 + p.w / 2, edgeAt()); return p; }
   if (z.id === 'neck') { p.x = lim(p.x, p.w / 2 - 60, 60 - p.w / 2); p.y = lim(p.y, 10, 90); return p; }
   const top = Math.max(NECK_MIN, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
-  p.y = lim(p.y, top, G.bottomMm - h - 10);
+  p.y = lim(p.y, top + dh, G.bottomMm - h - dh - 10);
   p.x = lim(p.x, -edgeAt(), edgeAt());
   return p;
 }
 /* Отступы для цеха — до края макета, не до его центра. По вертикали — от шва горловины (меньше 20 мм — в комментарии);
    у верха с боковыми швами макет ниже середины изделия меряется от низа. По ширине: сдвинутый вбок — от бокового шва,
    на полочке с молнией — от молнии. Рукав — от края рукава до нижнего края макета */
+/* Габарит повёрнутого макета: центр по высоте и половины ширины и высоты рамки, описанной вокруг него */
+function rotExt(p) {
+  const h = hOf(p);
+  const a = ((p.rot || 0) * Math.PI) / 180;
+  const [c, s] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  return { cy: p.y + h / 2, hw: (p.w * c + h * s) / 2, hh: (p.w * s + h * c) / 2 };
+}
 const seamRoomMm = (G, p) => {
   const r = G.seam ? seamRoom(G.seam, G.cx, G.neckY + (p.y + hOf(p) / 2) / G.mm) : null;
   return r != null ? Math.min(r * G.mm, G.half) : G.half;
 };
 function offsets(G, z, p) {
-  const h = hOf(p);
-  if (z.type === 'sleeve') return { v: { from: 'cuff', name: 'от края рукава', mm: Math.round(sleeveAxis(G, z.side).lenMm - p.y - h) }, h: null };
-  const low = G.top && z.type === 'big' && p.y + h / 2 > G.hemMm / 2;
-  const v = usesPlacket(G, z, p) ? { from: 'placket', name: `от ${G.placketName}`, mm: Math.round(p.y - G.placketMm) }
-    : low ? { from: 'hem', name: 'от низа изделия', mm: Math.round(G.hemMm - p.y - h) }
-    : { from: 'neck', name: `от ${G.ref}`, mm: Math.round(p.y) };
+  const { cy, hh } = rotExt(p);
+  const [top, bottom] = [cy - hh, cy + hh];
+  if (z.type === 'sleeve') return { v: { from: 'cuff', name: 'от края рукава', mm: Math.round(sleeveAxis(G, z.side).lenMm - bottom) }, h: null };
+  const low = G.top && z.type === 'big' && cy > G.hemMm / 2;
+  const v = usesPlacket(G, z, p) ? { from: 'placket', name: `от ${G.placketName}`, mm: Math.round(top - G.placketMm) }
+    : low ? { from: 'hem', name: 'от низа изделия', mm: Math.round(G.hemMm - bottom) }
+    : { from: 'neck', name: `от ${G.ref}`, mm: Math.round(top) };
   return { v, h: sideOffset(G, z, p) };
 }
 function sideOffset(G, z, p) {
   const side = Math.sign(Math.round(p.x));
-  const inner = Math.round(Math.abs(p.x) - p.w / 2);
+  const { hw } = rotExt(p);
+  const inner = Math.round(Math.abs(p.x) - hw);
   if (G.zip && side) return { from: 'zip', name: `от ${G.zip}`, over: 'молнию', mm: inner, side };
-  if (z.id === 'lchest') return { from: 'center', name: 'от центра', over: 'центр', mm: Math.round(p.x - p.w / 2), side: 1 };
+  if (z.id === 'lchest') return { from: 'center', name: 'от центра', over: 'центр', mm: Math.round(p.x - hw), side: 1 };
   if (!side) return { from: 'mid', name: 'по центру', mm: 0, side };
-  if (G.top) return { from: 'side', name: `от бокового шва ${side > 0 ? 'справа' : 'слева'}`, over: 'боковой шов', mm: Math.round(seamRoomMm(G, p) - Math.abs(p.x) - p.w / 2), side };
+  if (G.top) return { from: 'side', name: `от бокового шва ${side > 0 ? 'справа' : 'слева'}`, over: 'боковой шов', mm: Math.round(seamRoomMm(G, p) - Math.abs(p.x) - hw), side };
   return { from: 'shift', name: `центр смещён ${side > 0 ? 'вправо' : 'влево'}`, mm: Math.abs(Math.round(p.x)), side };
 }
 /* Отступ одной строкой: «40 мм от бокового шва справа», «по центру», «заходит за молнию на 10 мм» */
@@ -532,7 +543,14 @@ const norm = (s) => {
     o.items ??= [];
     o.client = { company: '', inn: '', contact: '', phone: '', email: '', ...o.client };
     o.delivery = { method: 'pickup', address: '', due: '', ...o.delivery };
-    o.items.forEach((it) => { it.sizes ??= {}; it.prints ??= []; it.extras ??= []; it.labels ??= []; });
+    o.items.forEach((it) => {
+      it.sizes ??= {}; it.prints ??= []; it.extras ??= []; it.labels ??= [];
+      /* Навесная бирка раньше была обработкой «hang-tag» — переносим в бирки, чтобы цена не потерялась */
+      if (it.extras.includes('hang-tag')) {
+        it.extras = it.extras.filter((c) => c !== 'hang-tag');
+        if (!it.labels.some((l) => l.type === 'hangtag')) it.labels.push({ type: 'hangtag' });
+      }
+    });
   });
   return s;
 };
@@ -1617,14 +1635,17 @@ const extLine = (x1, y1, x2, y2) => `<line class="ext" x1="${x1}" y1="${y1}" x2=
 /* clear — у макета кнопки правки: размерная линия отступа отходит дальше, мимо корзины */
 function marksSvg(it, G, p, fs, clear = false) {
   const z = ZONE(p.zone);
-  const b = printBox(G, z, p);
+  const pb = printBox(G, z, p);
   const { v, h } = offsets(G, z, p);
+  /* Размерные линии — до краёв повёрнутого макета */
+  const e = rotExt(p);
+  const b = { ...pb, x: pb.cx - e.hw / G.mm, y: pb.cy - e.hh / G.mm, w: (2 * e.hw) / G.mm, h: (2 * e.hh) / G.mm };
   if (z.type === 'sleeve') {
     /* От края рукава вдоль оси: от нижнего края макета до манжеты */
     const { A, u, lenMm } = b.s;
     const out = z.side < 0 ? [-u[1], u[0]] : [u[1], -u[0]];
     const at = (mm) => [A[0] + (u[0] * mm) / G.mm, A[1] + (u[1] * mm) / G.mm];
-    const E = at(p.y + hOf(p));
+    const E = at(e.cy + e.hh);
     const C = at(lenMm);
     const k = fs * 1.6;
     const cuff = extLine(C[0] - out[0] * k * 1.3, C[1] - out[1] * k * 1.3, C[0] + out[0] * k, C[1] + out[1] * k);
@@ -2621,7 +2642,7 @@ document.addEventListener('click', (e) => {
     case 'pstep': {
       const p = it.prints[ui.sel];
       const d = Number(t.dataset.d);
-      if (t.dataset.k === 'r') p.rot = snapRot((p.rot || 0) + d * 5);
+      if (t.dataset.k === 'r') { p.rot = snapRot((p.rot || 0) + d * 5); clampPrint(it, p); p.y = Math.round(p.y); }
       else if (t.dataset.k === 'w') resizePrint(it, p, p.w + d * 10);
       else {
         const sleeve = ZONE(p.zone).type === 'sleeve';
@@ -2958,7 +2979,8 @@ document.addEventListener('pointermove', (e) => {
   if (drag.mode === 'rot') {
     const { b } = drag;
     const r = drag.rot + ((Math.atan2(pt.y - b.cy, pt.x - b.cx) - drag.a0) * 180) / Math.PI;
-    p.rot = snapRot(r);
+    Object.assign(p, { x: drag.x, y: drag.y, rot: snapRot(r) });
+    clampPrint(it, p);
     drag.moved = true;
     paintCanvas();
     return;
