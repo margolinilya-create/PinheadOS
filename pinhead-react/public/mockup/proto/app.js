@@ -26,7 +26,8 @@ const skuOf = (code) => SKUS.find((s) => s.code === code) ?? null;
 const catOf = (it) => skuOf(it.sku)?.category ?? null;
 /* Силуэт модели — тем же подбором, что вкладка «Дизайн»: точный по артикулу, иначе типовой по крою или категории */
 const flatOfSku = (s) => R.autoPickFlat({ sku_code: s.code, fit: s.fit }, s, R.GARMENT_FLATS)?.flat.id ?? null;
-const modelName = (it) => skuOf(it.sku)?.name ?? '';
+/* Кастом — модель как основа для расчёта и сетки, вид изделия делает менеджер: превью из Illustrator лежит в `customPic` */
+const modelName = (it) => (skuOf(it.sku) ? `${skuOf(it.sku).name}${it.mode === 'custom' ? ', кастом' : ''}` : '');
 const kindOf = (id) => ['zip-hoodie', 'half-zip'].find((k) => id.startsWith(k)) || id.split('-')[0];
 
 const FABRICS = R.FABRICS_CATALOG_DEFAULT;
@@ -140,6 +141,8 @@ const extrasFor = (it) => (DOP_WORKS[DOP_BY_SKU[it.sku] ?? DOP_BY_CAT[catOf(it)]
    люверсы ставим только круглые, выбирают цвет */
 const LACE = 'Шнур';
 const isGrommet = (code) => /^Люверсы/.test(code);
+/* Шнур и люверсы — фурнитура: в цену по закупке, без накладных и наценки (в калькуляторе стоимости наценка ложилась и на неё) */
+const isHardwareExtra = (code) => code === LACE || isGrommet(code);
 const GROMMET_COLORS = [{ id: 'black', name: 'Чёрные' }, { id: 'white', name: 'Белые' }, { id: 'other', name: 'Другой цвет' }];
 const grommetText = (it) => (it.grommet === 'other' ? (it.grommetOther?.trim() || 'цвет не указан') : GROMMET_COLORS.find((c) => c.id === (it.grommet ?? 'black')).name.toLowerCase());
 function extraText(it, code) {
@@ -663,7 +666,7 @@ async function idbTx(mode, run) {
 /* Ключи картинок, которые уже лежат в IndexedDB: сохранение дописывает только новые */
 const imgStored = new Set();
 /* Картинки позиции: макеты нанесений, фото шнура, макет бирки, макет упаковки */
-const itemImgs = (it) => [...(it.prints || []).map((p) => p.logo), it.laceImg, it.packArt, ...(it.labels || []).map((l) => l.img)].filter(isImgLogo);
+const itemImgs = (it) => [...(it.prints || []).map((p) => p.logo), it.customPic, it.laceImg, it.packArt, ...(it.labels || []).map((l) => l.img)].filter(isImgLogo);
 const allImgs = () => S.orders.flatMap((o) => (o.items || []).flatMap(itemImgs));
 async function hydrateImages() {
   try {
@@ -799,14 +802,17 @@ function salesItem(it, atQty) {
 function priceOf(it, atQty) {
   if (!it.sku || it.fabric == null || it.color == null || !qtyOf(it)) return null;
   /* Обработки и брендовая бирка — свои у позиции: справочники для формулы собираются на позицию */
-  const cat = { ...PRICE_CAT, extrasCatalog: extrasFor(it), labelLibrary: libFor(it) };
-  return R.priceItem(salesItem(it, atQty), PRICES, cat, R.DEFAULT_PRICE_RULES, 0, 'none');
+  const works = extrasFor(it);
+  const cat = { ...PRICE_CAT, extrasCatalog: works.map((e) => (isHardwareExtra(e.code) ? { ...e, price: 0 } : e)), labelLibrary: libFor(it) };
+  const pr = R.priceItem(salesItem(it, atQty), PRICES, cat, R.DEFAULT_PRICE_RULES, 0, 'none');
+  const hw = works.filter((e) => isHardwareExtra(e.code) && it.extras.includes(e.code)).reduce((a, e) => a + e.price, 0);
+  return hw && pr?.unit ? { ...pr, hw_unit: hw, unit: pr.unit + hw, total: pr.total + hw * (atQty || qtyOf(it)) } : pr;
 }
 const unitOf = (it, atQty) => priceOf(it, atQty)?.unit || null;
 const totalOf = (it) => priceOf(it)?.total ?? 0;
 const totalOrder = (o) => o.items.reduce((a, it) => a + totalOf(it), 0);
 const steps = (it) => [
-  { id: 'model', name: 'Модель', ok: !!it.flat },
+  { id: 'model', name: 'Модель', ok: !!it.flat && (it.mode !== 'custom' || !!it.customPic) },
   { id: 'fabric', name: 'Ткань и цвет', short: 'Ткань', ok: it.fabric != null && it.color != null && !colorIssue(it) },
   { id: 'sizes', name: 'Размеры и тираж', short: 'Размеры', ok: qtyOf(it) > 0 },
 ];
@@ -947,6 +953,10 @@ function route() {
     if (!o) { location.hash = '#/orders'; return; }
     if (canSee(o)) renderOrder(o, parts[2] || 'item', qs);
     else app.innerHTML = `${mtop()}<div class="card empty"><b>Заказ ${o.num} вам не виден</b>${role() === 'ms' ? 'Черновик видят его менеджер и руководство. К вам заказ придёт после отправки в работу.' : 'Это заказ другого менеджера. Чужие заказы видит только руководство.'}<p style="margin-top:16px"><a class="btn primary" href="#/orders">К списку заказов</a></p></div>`;
+  } else if (parts[0] === 'calc') {
+    renderCalc(qs);
+  } else if (parts[0] === 'refs') {
+    renderRefs(qs);
   } else {
     renderList(qs);
   }
@@ -955,7 +965,7 @@ function route() {
     const n = el.dataset.count === 'all' ? mine.length : mine.filter((o) => o.status === el.dataset.count).length;
     el.textContent = n;
   });
-  const navKey = parts[0] === 'orders' && qs.get('status') === 'ready' ? 'ready' : 'orders';
+  const navKey = ['calc', 'refs'].includes(parts[0]) ? parts[0] : parts[0] === 'orders' && qs.get('status') === 'ready' ? 'ready' : 'orders';
   document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   const r = ROLES[role()];
   document.getElementById('u-av').textContent = USERS[r.me][0];
@@ -1633,8 +1643,12 @@ function itemTab(o, it, locked) {
       ? `<button type="button" class="tile" data-act="pick" data-f="${s.code}" aria-pressed="${on}"><span class="pic"><img src="${FLAT(f)}" alt="" loading="lazy">${on ? `<span class="picked" aria-hidden="true">${I.tick}</span>` : ''}</span><b>${s.name}</b><small>${s.code}, от&nbsp;${rub(fromPrice(s))}</small></button>`
       : `<button type="button" class="tile" aria-disabled="true" title="Нет силуэта в справочнике флэтов"><span class="pic nopic">Нет силуэта</span><b>${s.name}</b><small>${s.code}, от&nbsp;${rub(fromPrice(s))}</small></button>`;
   };
-  const model = locked ? `<div class="chosen"><span class="pic"><img src="${FLAT(it.flat)}" alt=""></span><div><b>${modelName(it)}</b><p>${it.sku}, ${CATS.find((c) => c.id === sku.category)?.name}</p></div></div>`
-    : `<div class="groups" role="group" aria-label="Группы изделий"><span class="gpill" aria-hidden="true"></span>${groups.map(([k, n, c]) => `<button type="button" class="group" aria-pressed="${ui.group === k}" data-act="group" data-k="${k ?? ''}">${n} <small>${c}</small></button>`).join('')}</div>
+  const custom = it.mode === 'custom';
+  const model = locked ? `<div class="chosen"><span class="pic"><img src="${custom && it.customPic?.src ? it.customPic.src : FLAT(it.flat)}" alt=""></span><div><b>${modelName(it)}</b><p>${it.sku}, ${CATS.find((c) => c.id === sku.category)?.name}${custom ? ', основа для расчёта' : ''}</p></div></div>`
+    : `<div class="seg modeseg" role="group" aria-label="Режим модели"><button type="button" data-act="mode" data-v="base" aria-pressed="${!custom}">База</button><button type="button" data-act="mode" data-v="custom" aria-pressed="${custom}">Кастом</button></div>
+       ${custom ? `<p class="label">Кастом: изделие делаем по&nbsp;вашему превью. Ниже — вид изделия и&nbsp;модель как основа: от&nbsp;неё ткань, размерная сетка, места нанесения и&nbsp;цена.</p>
+       ${attachBox('preview', it.customPic, 'Превью изделия')}` : ''}
+       <div class="groups" role="group" aria-label="Группы изделий"><span class="gpill" aria-hidden="true"></span>${groups.map(([k, n, c]) => `<button type="button" class="group" aria-pressed="${ui.group === k}" data-act="group" data-k="${k ?? ''}">${n} <small>${c}</small></button>`).join('')}</div>
        ${ui.group ? `<div class="grid">${groupSkus.map(skuTile).join('')}</div>` : LAYERS.map(([name, ids]) => `<h4 class="layer">${name}</h4><div class="grid">${SKUS.filter((x) => ids.includes(x.category)).map(skuTile).join('')}</div>`).join('')}`;
   /* Ткань и цвет: ступени плотности — по категории модели (fabricDensity.ts), ткани — из каталога для категории,
      палитра — у поставщика ткани */
@@ -1687,7 +1701,7 @@ function itemTab(o, it, locked) {
   const grommet = grom ? `<div class="xsub"><p class="label" id="grom-l">${grom.name}: только круглые, цвет</p>
       <div class="seg" role="group" aria-labelledby="grom-l">${GROMMET_COLORS.map((c) => `<button type="button" aria-pressed="${(it.grommet ?? 'black') === c.id}" data-act="grommet" data-id="${c.id}">${c.name}</button>`).join('')}</div>
       ${it.grommet === 'other' ? `<div class="field"><label for="grom-c">Цвет люверсов</label><input class="input" id="grom-c" data-act="xnote" data-k="grommetOther" value="${esc(it.grommetOther)}" placeholder="Например, под цвет изделия"><span class="hint">Люверсы заказывают с&nbsp;покраской в&nbsp;нужный цвет.</span></div>` : ''}</div>` : '';
-  const extras = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" aria-pressed="${has(e.code)}" data-act="extra" data-id="${esc(e.code)}"><span class="box">${has(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${rubK(e.price)} в&nbsp;себестоимость</small></span></button>`).join('')}</div>${lace}${grommet}`
+  const extras = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" aria-pressed="${has(e.code)}" data-act="extra" data-id="${esc(e.code)}"><span class="box">${has(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${rubK(e.price)} ${isHardwareExtra(e.code) ? 'по&nbsp;закупке, без наценки' : 'в&nbsp;себестоимость'}</small></span></button>`).join('')}</div>${lace}${grommet}`
     : `<p class="label">${sku ? 'У этой модели обработок в&nbsp;калькуляторе нет.' : 'Сначала выберите модель: обработки у&nbsp;каждого изделия свои.'}</p>`;
   /* Дополнительная кастомизация — варка, напыление, дистресс готового изделия */
   const looksList = customsFor(it);
@@ -2015,12 +2029,13 @@ function priceCard(it, bare = false) {
   if (!pr?.unit) return `<div class="card block"><h3>Цена позиции</h3><p class="note">${pr?.issues.includes('fabric_not_found') ? ISSUE_LABELS.fabric_not_found : 'Цена появится, когда будут модель, ткань, цвет и тираж.'}</p></div>`;
   /* Разбор боевой формулы: изделие = (ткань + отделка + пошив + обработки) × накладные × наценка ступени, сверху — нанесения по своим ступеням, бирки и упаковка; цена за штуку — вверх до 5 ₽ */
   const printsUnit = pr.prints.reduce((a, x) => a + x.unit * x.qty, 0) / q;
-  const garment = pr.unit - printsUnit - pr.labels_unit - pr.pack_unit;
+  const garment = pr.unit - printsUnit - pr.labels_unit - pr.pack_unit - (pr.hw_unit ?? 0);
   const from = MARKUP_TIERS[tierIdx(q)];
   const notes = pr.issues.filter((x) => ISSUE_LABELS[x]).map((x) => `<p class="pnote">${ISSUE_LABELS[x]}</p>`).join('');
   return `${bare ? '' : '<div class="card block"><h3>Цена позиции</h3>'}
     <dl class="price">
-      <dt>Изделие${it.extras.length ? ' с обработками' : ''}</dt><dd>${rub(garment)}</dd>
+      <dt>Изделие${it.extras.some((c) => !isHardwareExtra(c)) ? ' с обработками' : ''}</dt><dd>${rub(garment)}</dd>
+      ${pr.hw_unit ? `<dt>Фурнитура по&nbsp;закупке</dt><dd>+${rub(pr.hw_unit)}</dd>` : ''}
       ${pr.prints.length ? `<dt>${pr.prints.length} ${plural(pr.prints.length, 'нанесение', 'нанесения', 'нанесений')}</dt><dd>+${rub(printsUnit)}</dd>` : ''}
       ${pr.labels_unit ? `<dt>Бирки</dt><dd>+${rub(pr.labels_unit)}</dd>` : ''}
       ${pr.pack_unit ? `<dt>Упаковка</dt><dd>+${rub(pr.pack_unit)}</dd>` : ''}
@@ -2319,7 +2334,7 @@ function closeModal() {
 /* Картинки к обработкам, бирке и упаковке — в ТЗ рядом, с подписью */
 function tzAttach(it) {
   const brand = it.labels.find((l) => l.type === 'brand');
-  const list = [[it.laceImg, 'Шнур'], [brand?.img, 'Брендовая бирка'], [it.packArt, packName(it.pack)]].filter(([v]) => v?.src);
+  const list = [[it.mode === 'custom' && it.customPic, 'Превью кастомного изделия'], [it.laceImg, 'Шнур'], [brand?.img, 'Брендовая бирка'], [it.packArt, packName(it.pack)]].filter(([v]) => v?.src);
   return list.length ? `<div class="tzatts">${list.map(([v, t]) => `<figure class="tzatt"><img src="${v.src}" alt=""><figcaption>${t}<small title="${esc(v.name)}">${esc(v.name)}</small></figcaption></figure>`).join('')}</div>` : '';
 }
 /* Превью ТЗ по разделам настоящего PDF: шапка, изделие и полотно, лист размещения, лист на каждое нанесение, бирки и прочее */
@@ -2773,6 +2788,7 @@ document.addEventListener('click', (e) => {
       break;
     }
     case 'attach-del': setAttach(it, t.dataset.to, null); ui.focusAfter = null; break;
+    case 'mode': if (it.mode === t.dataset.v || (t.dataset.v === 'base' && !it.mode)) return; it.mode = t.dataset.v; ui.focusAfter = null; break;
     case 'pack': it.pack = t.dataset.id; break;
     /* Ещё макет на то же место: под текущим, той же техникой, ширина по стандарту места */
     case 'pmore': {
@@ -3024,7 +3040,8 @@ document.addEventListener('change', (e) => {
 });
 /* Картинка к шнуру, бирке или упаковке: PDF и AI — первая страница картинкой, остальное — как есть */
 function setAttach(it, to, v) {
-  if (to === 'lace') it.laceImg = v;
+  if (to === 'preview') it.customPic = v;
+  else if (to === 'lace') it.laceImg = v;
   else if (to === 'pack') it.packArt = v;
   else { const l = it.labels.find((x) => x.type === 'brand'); if (l) l.img = v; }
 }

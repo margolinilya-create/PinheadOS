@@ -1671,3 +1671,32 @@ html.theme-vt :is(*, #theme-vt-all):not(.track){transition:none}
   .skrow .hm,.skhead .hm{display:none}
   .sksec{padding:var(--sp-md) var(--sp-lg)}
 }
+
+/* ── Инструменты: экспресс-расчёт и справочники ─────────────────────── */
+.tools{display:grid;grid-template-columns:minmax(0,1fr) var(--w-3xl);gap:var(--sp-lg);align-items:start}
+.tools>.tout{position:sticky;top:var(--sp-lg)}
+.tform{display:flex;flex-direction:column;gap:var(--sp-md)}
+.th{font-size:var(--fs-lead);font-weight:600;text-wrap:balance}
+.tform .th:not(:first-child){margin-top:var(--sp-sm)}
+.seg.wrapseg{flex-wrap:wrap;align-self:flex-start;max-width:100%}
+.unitin{position:relative;display:flex;align-items:center}
+.unitin .input{width:100%;padding-right:var(--sp-2xl)}
+.unitin span{position:absolute;right:var(--sp-md-lg);color:var(--dim);font-size:var(--fs-sm);pointer-events:none}
+select.input{padding-right:var(--sp-md)}
+.tscroll{overflow-x:auto;margin-top:var(--sp-md)}
+.ttable{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.ttable th,.ttable td{padding:var(--sp-sm) var(--sp-md) var(--sp-sm) 0;border-bottom:var(--hair) solid var(--line);text-align:left;vertical-align:top}
+.ttable thead th{color:var(--dim);font-size:var(--fs-xs);font-weight:600}
+.ttable tbody th{font-weight:500;color:var(--ink)}
+.ttable tbody th small{display:block;color:var(--dim);font-size:var(--fs-xs);font-weight:400}
+.ttable td{white-space:nowrap;color:var(--ink)}
+.tout>.note:first-child{margin-top:0}
+.swlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w-md),1fr));gap:var(--sp-xs-sm) var(--sp-md);margin-top:var(--sp-sm);list-style:none;padding:0;font-size:var(--fs-sm)}
+.swlist li{display:flex;align-items:center;gap:var(--sp-sm)}
+.swlist small{margin-left:auto;color:var(--dim);font-size:var(--fs-xs)}
+.swlist .sw{flex:none;width:var(--mark-sm);height:var(--mark-sm);border-radius:var(--pill);box-shadow:inset 0 0 0 var(--hair) var(--line-strong)}
+@media (max-width:1024px){.tools{grid-template-columns:minmax(0,1fr)}.tools>.tout{position:static}}
+.ttable .tgroup th{padding-top:var(--sp-lg);color:var(--ink);font-size:var(--fs-sm);font-weight:600}
+.modeseg{display:flex;width:max-content;margin-bottom:var(--sp-md)}
+.modeseg+.label{margin-bottom:var(--sp-sm);text-wrap:pretty}
+.ttable thead th{white-space:nowrap}
