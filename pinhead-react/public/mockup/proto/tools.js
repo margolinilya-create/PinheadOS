@@ -17,7 +17,7 @@ function calcState() {
     tech: 'screen', qty: 100, fmt: 'A4', col: 1, textile: 'white', futer: false, fx: 'none',
     w: 80, h: 60, mode: 'garment', embx: [], embDop: '', dtgFmt: 'A4',
     sku: '', works: [], wqty: 100,
-    sup: 0, fsku: '', fab: '', run: 100, n3XL: 0, n4XL: 0, n5XL: 0,
+    sup: 0, fsku: '', fab: '', run: 100, n3XL: 0, n4XL: 0, n5XL: 0, n6XL: 0,
   };
   return ui.calc;
 }
@@ -64,7 +64,7 @@ function printForm() {
 /* «Ручник 47х65» в таблице — только 1–2 цвета */
 const screenCols = (fmt) => Object.keys(PRICES.screenMatrix[fmt] ?? {}).length || PRICES.screenMaxColors || 8;
 function printPrice(c) {
-  if (c.tech === 'embroidery') return embUnit({ width_mm: c.w, height_mm: c.h, mode: c.mode, extras: c.embx }, c.qty, c.embDop);
+  if (c.tech === 'embroidery') return embUnit({ width_mm: c.w, height_mm: c.h, mode: c.mode, extras: c.embx }, c.embDop);
   const params = {
     screen: { fmt: c.fmt, col: Math.min(c.col, screenCols(c.fmt)), textile: c.textile, fx: c.fx },
     embroidery: { width_mm: c.w, height_mm: c.h, mode: c.mode, extras: c.embx },
@@ -82,7 +82,7 @@ function printOut(c) {
   const notes = [
     c.tech === 'screen' && c.qty < R.SCREEN_MIN_QTY && `Шелкография — от&nbsp;${R.SCREEN_MIN_QTY}&nbsp;шт: на&nbsp;меньший тираж цена первой ступени.`,
     c.tech === 'embroidery' && `Минимум за&nbsp;вышивку — ${rub(EMB_MIN[c.mode])}.${c.embDop ? ` «Доп» прибавляет ${rub(EMB_DOP_RUB)} до&nbsp;сравнения с&nbsp;минимумом.` : ''}`,
-    c.tech === 'embroidery' && 'Стежки — по&nbsp;площади макета при полном заполнении. Точное число даст программа вышивки.',
+    c.tech === 'embroidery' && `Стежки — по&nbsp;площади макета при заполнении 0,5: ${Math.round(embStitches(c.w, c.h)).toLocaleString('ru-RU')}, по&nbsp;${EMB_RATE}&nbsp;₽ за&nbsp;1000. Точное число даст программа вышивки.`,
     c.tech === 'screen' && c.fmt === 'Ручник' && 'Ручник 47 × 65&nbsp;см — больше рамки нашего цеха (40 × 50&nbsp;см): печать на&nbsp;подряде.',
   ].filter(Boolean);
   return `<h2 class="th">Нанесение</h2>
@@ -149,7 +149,7 @@ function fabricForm() {
       ${numField('run', 'Тираж', c.run, '', 'шт')}
     </div>
     <p class="label">Из них больших размеров — на&nbsp;них уходит больше ткани</p>
-    <div class="fields">${Object.entries(BIG_SIZE_M).map(([sz, m]) => numField(`n${sz}`, sz, c[`n${sz}`], `+${mFmt(m, 2)}&nbsp;м на&nbsp;штуку`, 'шт')).join('')}</div>
+    <div class="fields">${Object.entries(BIG_SIZE_M).map(([sz, m]) => numField(`n${sz}`, sz, c[`n${sz}`], `+${mFmt(m, 2)}&nbsp;м на&nbsp;штуку${sz === '6XL' ? ', по&nbsp;шагу 3XL–5XL' : ''}`, 'шт')).join('')}</div>
     <div class="fields">
       <div class="field wide"><label for="c-fab">Ткань</label><select class="input" id="c-fab" data-calc="fab" data-full="1"${norm && list.length ? '' : ' disabled'}><option value="">${!norm ? 'Сначала модель' : list.length ? 'Выберите ткань' : 'Подходящих тканей нет'}</option>${list.map((f, i) => `<option value="${i}"${fab === f ? ' selected' : ''}>${fabLabel(f)}</option>`).join('')}</select>
       <span class="hint">${norm ? `Только ${norm.cats.join(', ')}: виды полотна этой модели.` : 'Список тканей — по&nbsp;виду полотна модели.'}</span></div>

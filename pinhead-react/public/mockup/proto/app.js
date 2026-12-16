@@ -227,15 +227,20 @@ const PRICES = {
 /* «Доп» к вышивке — велкро или клеевая основа: +80 ₽ к вышивке до минимума (лист «Калькулятор Вышивка») */
 const EMB_DOP = [['', 'Нет'], ['velcro', 'Велкро'], ['glue', 'Клеевая основа']];
 const EMB_DOP_RUB = 80;
-/* Вышивка с «Доп»: max(стежки + 80, минимум) — минимум вычитаем на 80 и прибавляем 80 после */
-function embUnit(params, qty, dop) {
-  if (!dop) return R.calcZonePriceDirect(PRICES, 'embroidery', params, qty);
-  const min = EMB_MIN[params.mode] ?? 0;
-  const P = { ...PRICES, embMinByMode: { ...EMB_MIN, [params.mode]: Math.max(0, min - EMB_DOP_RUB) } };
-  return R.calcZonePriceDirect(P, 'embroidery', params, qty) + EMB_DOP_RUB;
+/* Вышивка — формула листа «Калькулятор Вышивка» (решение 16.12): стежки = ширина × высота, см² × 300 × заполнение 0,5;
+   цена = стежки / 1000 × 7 ₽ × (1 + надбавки) [+ 80 ₽ за «Доп»], не меньше минимума способа.
+   Тариф листа от тиража и способа не зависит; надбавки срочности, металлика и пуфа — те же, что в прайсе */
+const EMB_RATE = 7;
+const EMB_FILL = 0.5;
+const embStitches = (w, h) => (w / 10) * (h / 10) * (PRICES.embStitchesPerCm2 || 300) * EMB_FILL;
+function embUnit({ width_mm: w, height_mm: h, mode, extras = [] }, dop) {
+  const k = [...new Set(extras)].reduce((a, x) => a + (PRICES.embSurcharges?.[x] ?? 0), 0);
+  const raw = (embStitches(w, h) / 1000) * EMB_RATE * (1 + k) + (dop ? EMB_DOP_RUB : 0);
+  return Math.round(Math.max(raw, EMB_MIN[mode] ?? 0) * 100) / 100;
 }
-/* Надбавка расхода ткани на большие размеры, м на штуку (лист «Справочник_технический») */
-const BIG_SIZE_M = { '3XL': 0.05, '4XL': 0.1, '5XL': 0.15 };
+/* Надбавка расхода ткани на большие размеры, м на штуку: 3XL–5XL — лист «Справочник_технический»,
+   6XL в таблице нет — продолжен шаг 0,05 м (решение 16.12, число ждёт подтверждения) */
+const BIG_SIZE_M = { '3XL': 0.05, '4XL': 0.1, '5XL': 0.15, '6XL': 0.2 };
 /* ── Геометрия силуэтов ─────────────────────────────────────────────
    Единица SVG-флэта ≈ 1 мм изделия размера M — сверено по полуобхвату груди, значения примерные.
    Ориентиры — доли viewBox: шов горловины по центру, края корпуса на груди, середина втачки рукава
@@ -845,12 +850,13 @@ function priceOf(it, atQty) {
   const hw = works.filter((e) => isHardwareExtra(e.code) && it.extras.includes(e.code)).reduce((a, e) => a + hwPrice(e), 0);
   const prints = pr.prints.map((x, i) => {
     const p = it.prints[i];
-    if (x.method !== 'embroidery' || !p?.embDop) return x;
-    return { ...x, unit: embUnit({ width_mm: p.w, height_mm: hOf(p), fill: 1, extras: [], mode: 'garment' }, x.qty || 1, p.embDop) };
+    /* Вышивку позиции считаем формулой листа, а не боевой: нанесение в позиции — «на готовом» */
+    if (x.method !== 'embroidery' || !p) return x;
+    return { ...x, unit: embUnit({ width_mm: p.w, height_mm: hOf(p), mode: 'garment' }, p.embDop), tech: { kind: 'emb', stitches: Math.round(embStitches(p.w, hOf(p))) } };
   });
-  const dop = prints.reduce((a, x, i) => a + (x.unit - pr.prints[i].unit) * x.qty, 0) / q;
+  const embAdj = prints.reduce((a, x, i) => a + (x.unit - pr.prints[i].unit) * x.qty, 0) / q;
   if (!pr.unit) return { ...pr, prints };
-  const unit = Math.ceil((pr.unit + hw + dop) / rules.roundTo - 1e-9) * rules.roundTo;
+  const unit = Math.ceil((pr.unit + hw + embAdj) / rules.roundTo - 1e-9) * rules.roundTo;
   return { ...pr, prints, big_m: bigM, ...(hw ? { hw_unit: hw } : {}), calc_unit: unit, unit, total: Math.round(unit * q) };
 }
 const unitOf = (it, atQty) => priceOf(it, atQty)?.unit || null;
