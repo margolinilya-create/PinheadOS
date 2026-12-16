@@ -149,7 +149,7 @@ function fabricForm() {
       ${numField('run', 'Тираж', c.run, '', 'шт')}
     </div>
     <p class="label">Из них больших размеров — на&nbsp;них уходит больше ткани</p>
-    <div class="fields">${Object.entries(BIG_SIZE_M).map(([sz, m]) => numField(`n${sz}`, sz, c[`n${sz}`], `+${mFmt(m, 2)}&nbsp;м на&nbsp;штуку${sz === '6XL' ? ', по&nbsp;шагу 3XL–5XL' : ''}`, 'шт')).join('')}</div>
+    <div class="fields">${Object.entries(BIG_SIZE_M).map(([sz, m]) => numField(`n${sz}`, sz, c[`n${sz}`], `+${mFmt(m, 2)}&nbsp;м на&nbsp;штуку`, 'шт')).join('')}</div>
     <div class="fields">
       <div class="field wide"><label for="c-fab">Ткань</label><select class="input" id="c-fab" data-calc="fab" data-full="1"${norm && list.length ? '' : ' disabled'}><option value="">${!norm ? 'Сначала модель' : list.length ? 'Выберите ткань' : 'Подходящих тканей нет'}</option>${list.map((f, i) => `<option value="${i}"${fab === f ? ' selected' : ''}>${fabLabel(f)}</option>`).join('')}</select>
       <span class="hint">${norm ? `Только ${norm.cats.join(', ')}: виды полотна этой модели.` : 'Список тканей — по&nbsp;виду полотна модели.'}</span></div>
