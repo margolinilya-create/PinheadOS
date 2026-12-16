@@ -880,8 +880,9 @@ function checklist(o) {
   if (o.items.some((it) => ['zip-print', 'other'].includes(it.pack))) list.push({ ok: !noPack, text: noPack ? (noPack.pack === 'other' ? 'Кастомная упаковка: нужно описание' : 'Брендированный ЗИП пакет: размер и макет') : 'Упаковка описана', go: `#/o/${o.id}/item${noPack ? `?item=${noPack.key}` : ''}` });
   const noPrice = o.items.find((it) => it.labels.some((l) => l.type === 'brand' && l.mat === 'custom' && brandPrice(l) == null));
   if (o.items.some((it) => it.labels.some((l) => l.type === 'brand' && l.mat === 'custom'))) list.push({ ok: !noPrice, text: noPrice ? 'Кастомная бирка: нужна цена' : 'Цена кастомной бирки указана', go: `#/o/${o.id}/item${noPrice ? `?item=${noPrice.key}` : ''}` });
-  list.push({ ok: !!(c.company && c.contact && phoneFull(c.phone)), text: 'Клиент: компания, контакт и телефон', go: `#/o/${o.id}/client` });
-  list.push({ ok: !!o.delivery.due && (o.delivery.method === 'pickup' || !!o.delivery.address), text: 'Срок сдачи и адрес доставки', go: `#/o/${o.id}/client` });
+  const miss = clientIssues(o);
+  list.push({ ok: !['company', 'contact', 'phone', 'email', 'inn'].some((k) => miss.includes(k)), text: 'Клиент: компания, контакт, телефон, почта и ИНН', go: `#/o/${o.id}/client` });
+  list.push({ ok: !['due', 'address', 'notes'].some((k) => miss.includes(k)), text: 'Срок сдачи, адрес и комментарий к заказу', go: `#/o/${o.id}/client` });
   list.push({ ok: o.pay !== 'none', text: 'Оплата отмечена', go: '#pay' });
   return list;
 }
@@ -2263,6 +2264,15 @@ function phoneMask(v) {
   return `+7${n && ` (${n.slice(0, 3)}`}${n.length > 3 ? `) ${n.slice(3, 6)}` : ''}${n.length > 6 ? `-${n.slice(6, 8)}` : ''}${n.length > 8 ? `-${n.slice(8, 10)}` : ''}`;
 }
 const phoneFull = (v) => phoneDigits(v).length === 11;
+/* Все поля панели «Заказ и клиент» обязательны; почта и ИНН — ещё и по формату. Порядок — как в панели */
+const clientIssues = (o) => {
+  const { client: c, delivery: d } = o;
+  return [
+    ['company', !c.company], ['contact', !c.contact], ['phone', !phoneFull(c.phone)],
+    ['email', !c.email || !!emailErr(c.email)], ['inn', !c.inn || !!innErr(c.inn)],
+    ['due', !d.due], ['address', d.method !== 'pickup' && !d.address], ['notes', !o.notes?.trim()],
+  ].filter(([, bad]) => bad).map(([k]) => k);
+};
 const innErr = (v) => ([10, 12].includes(v.length) ? '' : 'ИНН: 10 цифр у&nbsp;организации или 12 у&nbsp;ИП');
 const emailErr = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Нужен адрес вида name@company.ru');
 /* Панель «Заказ и клиент» — та же оболочка, что у нанесения, в одну колонку */
@@ -2288,8 +2298,8 @@ function clientDrawer(o) {
           ${f('company', 'Компания или имя', c.company, { req: true, wide: true, ph: 'ООО «Ромашка»' })}
           ${f('contact', 'Контактное лицо', c.contact, { req: true })}
           ${f('phone', 'Телефон', c.phone && phoneMask(c.phone), { req: true, type: 'tel', ph: '+7 (___) ___-__-__' })}
-          ${f('email', 'Почта', c.email, { type: 'email', check: emailErr })}
-          ${f('inn', 'ИНН', c.inn, { hint: 'Нужен для счёта и КП', check: innErr, attrs: 'inputmode="numeric" maxlength="12" autocomplete="off"' })}
+          ${f('email', 'Почта', c.email, { req: true, type: 'email', check: emailErr })}
+          ${f('inn', 'ИНН', c.inn, { req: true, hint: 'Нужен для счёта и КП', check: innErr, attrs: 'inputmode="numeric" maxlength="12" autocomplete="off"' })}
         </div>
       </div>
       <div class="dblock"><h3 class="dsec">Сроки и доставка</h3>
@@ -2297,7 +2307,7 @@ function clientDrawer(o) {
         <div class="fields">
           ${f('due', 'Срок сдачи', d.due, { req: true, type: 'date', hint: leadHint(o) })}
           ${d.method === 'pickup' ? '<div class="field"><label>Адрес</label><span class="hint" style="padding-top:12px">Склад Pinhead, Москва</span></div>' : f('address', 'Адрес доставки', d.address, { req: true })}
-          <div class="field wide"><label for="notes">Комментарий к&nbsp;заказу и&nbsp;упаковке</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями">${esc(o.notes)}</textarea></div>
+          ${((bad) => `<div class="field wide"><label for="notes">Комментарий к&nbsp;заказу и&nbsp;упаковке *</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями" ${bad ? 'aria-invalid="true" aria-describedby="notes-e"' : ''}>${esc(o.notes)}</textarea>${bad ? '<span class="ferr" id="notes-e">Заполните поле</span>' : ''}</div>`)(ui.tried && !o.notes?.trim())}
         </div>
       </div>
     </div>
@@ -2876,7 +2886,18 @@ document.addEventListener('click', (e) => {
       openDrawer(it, i);
       routeKeep(); return;
     }
-    case 'pclose': closeDrawer(); return;
+    case 'pclose': {
+      /* «Готово» в панели клиента не закрывает её, пока поля пустые или с ошибкой: подсвечиваем и ставим фокус
+         на первое. Крестик и затемнение закрывают без проверки — недочёты держит чек-лист отправки */
+      const miss = ui.cdrawer && t.closest('.dfoot') && o ? clientIssues(o) : [];
+      if (miss.length) {
+        ui.tried = true; route();
+        document.getElementById(miss[0])?.focus();
+        toast(miss.length === 1 ? 'Заполните поле, отмеченное красным' : 'Заполните поля, отмеченные красным');
+        return;
+      }
+      closeDrawer(); return;
+    }
     case 'client-open': openClient(); routeKeep(); return;
     case 'tview': {
       const i = it.prints.findIndex((p) => viewOf(p.zone) === t.dataset.v);
@@ -3058,7 +3079,11 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (a === 'pfield' && it.prints[ui.sel]) { it.prints[ui.sel][t.dataset.k] = t.value.trimStart(); save(); return; }
-  if (a === 'order-notes') { o.notes = t.value; save(); return; }
+  if (a === 'order-notes') {
+    o.notes = t.value; save();
+    if (t.getAttribute('aria-invalid') && t.value.trim()) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
+    return;
+  }
   if (a === 'client') {
     const k = t.dataset.k;
     if (k === 'phone') {
