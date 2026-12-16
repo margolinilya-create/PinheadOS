@@ -17,14 +17,20 @@ export const PAGE_W = 210;
 export const PAGE_H = 297;
 export const MARGIN = 10;
 export const CONTENT_W = PAGE_W - 2 * MARGIN;
-export const FOOTER_H = 14;
+/** Подвал: линия, текст справочника в 3 строки по 8 pt (текст бланка про погрешности), «ТЗ k из m» и ссылка */
+export const FOOTER_TEXT_H = 11;
+export const FOOTER_H = FOOTER_TEXT_H + 8;
 /** Низ области содержимого — над подвалом */
 export const BOTTOM = PAGE_H - MARGIN - FOOTER_H;
 export const TITLE_H = 10;
+/** Шапка бланка «ТЗ на производство»: логотип Pinhead слева сверху на каждой странице */
+export const BRAND_H = 9;
+/** Пропорции логотипа — `viewBox` файла `pdf/pinheadLogo.svg` (3141 × 764) */
+export const BRAND_W = (BRAND_H * 3141) / 764;
 export const LINE_GAP = 1.2;
 export const GAP = 2;
 
-export type TzBoxKind = 'text' | 'cell' | 'image' | 'scene' | 'line' | 'check';
+export type TzBoxKind = 'text' | 'cell' | 'image' | 'scene' | 'line' | 'check' | 'brand';
 
 export interface TzBox {
   page: number;
@@ -71,10 +77,11 @@ export function add(p: Pager, box: Omit<TzBox, 'page'>): TzBox {
   return b;
 }
 
-/** Новая страница с заголовком */
+/** Новая страница: шапка с логотипом, под ней заголовок */
 export function newPage(p: Pager, title: string): void {
   p.page += 1;
-  p.y = MARGIN;
+  add(p, { x: MARGIN, y: MARGIN, w: BRAND_W, h: BRAND_H, kind: 'brand' });
+  p.y = MARGIN + BRAND_H + GAP;
   const fit = fitText({ w: CONTENT_W, h: TITLE_H }, title, { max: 13, min: MIN_PT, lineGap: 1.1, measure: p.measure });
   add(p, { x: MARGIN, y: p.y, w: CONTENT_W, h: TITLE_H, kind: 'text', lines: [...fit.lines, ...(fit.rest ? [fit.rest] : [])].slice(0, 2), pt: fit.pt, bold: true });
   p.y += TITLE_H + GAP;

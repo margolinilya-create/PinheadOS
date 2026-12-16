@@ -10,12 +10,13 @@
  *     описание модели, доп. обработки.
  *  3. Параметры бирок; 4. Нанесение № N (каждое); 5. Заметки (2 × 2).
  *  6. «Продолжение: <поле>» — то, что не влезло в поле и при 8 pt.
+ *  Шапка на каждой странице — логотип Pinhead, как на бланке «ТЗ на производство».
  *  Подвал на каждой странице: текст справочника, «PH-… · ТЗ k из m · стр. i/n»,
  *  ссылка на заказ (кликабельна только `http(s)`).
  */
 import type { Measure } from './fitText';
 import {
-  CONTENT_W, GAP, MARGIN, PAGE_H, add, layoutContinuations, newPage, newPager, row, textIn,
+  CONTENT_W, FOOTER_H, FOOTER_TEXT_H, GAP, MARGIN, PAGE_H, add, layoutContinuations, newPage, newPager, row, textIn,
   type Pager, type TzBox, type TzLayout,
 } from './layoutPager';
 import { gridTable, matrixTable } from './layoutGrid';
@@ -84,9 +85,10 @@ function fabricPage(p: Pager, doc: TzDoc): void {
   r('Доп. обработки', f.extraProcessing.join('; ') || '—', 14);
 }
 
-const FOOTER_Y = PAGE_H - MARGIN - 12;
-const FOOTER_TEXT = { x: MARGIN, y: FOOTER_Y, w: CONTENT_W, h: 6 };
-const FOOTER_LINK = { x: MARGIN + 82, y: FOOTER_Y + 6, w: CONTENT_W - 82, h: 6 };
+const FOOTER_Y = PAGE_H - MARGIN - FOOTER_H + 2;
+const FOOTER_LINE_Y = FOOTER_Y + FOOTER_TEXT_H;
+const FOOTER_TEXT = { x: MARGIN, y: FOOTER_Y, w: CONTENT_W, h: FOOTER_TEXT_H };
+const FOOTER_LINK = { x: MARGIN + 82, y: FOOTER_LINE_Y, w: CONTENT_W - 82, h: 6 };
 
 /**
  * Поля подвала одинаковы на всех страницах: их текст подбирается один раз
@@ -113,7 +115,7 @@ function footers(p: Pager, doc: TzDoc, tpl: { text: TzBox; link: TzBox }): void 
     p.page = page;
     add(p, { x: MARGIN, y: FOOTER_Y - 1, w: CONTENT_W, h: 0, kind: 'line' });
     add(p, copyBox(tpl.text));
-    textIn(p, { x: MARGIN, y: FOOTER_Y + 6, w: 80, h: 6 }, `${doc.footer.group} · стр. ${page}/${pages}`, { max: 8, field: 'Подвал ТЗ' });
+    textIn(p, { x: MARGIN, y: FOOTER_LINE_Y, w: 80, h: 6 }, `${doc.footer.group} · стр. ${page}/${pages}`, { max: 8, field: 'Подвал ТЗ' });
     add(p, copyBox(tpl.link));
   }
   p.page = pages;
