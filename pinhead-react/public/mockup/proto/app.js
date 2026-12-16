@@ -106,6 +106,9 @@ const TECHS = ['silkscreen', 'dtf', 'embroidery', 'dtg', 'heat_transfer'].map((i
   hint: [TECH_FACTS[id], `${R.METHOD_LEAD_DAYS[id]} раб. дн.`].filter(Boolean).join(', '),
 }));
 const techOf = (id) => TECHS.find((t) => t.id === id);
+/* Вышивку и DTG делают у нас или на подряде. У нас — пределы профиля техники, у подрядчика пределов размера нет */
+const SUB_TECHS = ['embroidery', 'dtg'];
+const subbed = (p) => !!p.sub && SUB_TECHS.includes(p.tech);
 const techName = (id) => R.METHOD_LABELS[id] ?? id;
 
 /* Картонная навесная бирка — бирка, а не обработка: дубль «Хэнг-тег (картон)» из обработок убран */
@@ -185,6 +188,8 @@ const GEO_FLAT = {
 /* Наклон низа рукава в градусах — левый рукав на картинке, правый зеркально. Снят с флэта: по строчке подгибки,
    у манжеты на резинке — по линии, где резинка пришита к рукаву. Принт на рукаве лежит параллельно низу. Нет записи — поперёк оси рукава */
 const HEM_DEG = { 'bomber-basic': 55, 'bomber-zip': 55, 'half-zip-freefit': 39, 'half-zip-regular': 39, 'hoodie-classic': 34, 'hoodie-freefit': 33, 'hoodie-regular': 32, 'longsleeve-classic-w': 29, 'longsleeve-freefit': 41, 'longsleeve-oversize': 41, 'longsleeve-regular': 28, 'olympic-freefit': 42, 'polo-oversize': 49, 'polo-regular': 48, 'sweatshirt-classic': 36, 'sweatshirt-oversize': 35, 'sweatshirt-regular': 35, 'tshirt-classic': 29, 'tshirt-freefit': 50, 'tshirt-oversize': 37, 'tshirt-oversizecrop': 37, 'tshirt-regular': 45, 'zip-hoodie-freefit': 34, 'zip-hoodie-regular': 33 };
+/* Полочки на молнии: отступ сбоку меряется от молнии до края макета */
+const ZIP_FRONT = ['zip-hoodie-freefit', 'zip-hoodie-oversize', 'zip-hoodie-regular', 'olympic-freefit', 'bomber-zip'];
 const flatFile = (flat, view) => FLAT(flat, view).split('/').pop().replace('.svg', '');
 /* Шов втачки берём из самого флэта: корпус — залитые контуры у центральной линии высотой от 40% листа.
    Они нарисованы поверх рукавов, поэтому их край и есть видимый шов. Пока файл грузится — грубый многоугольник G.body. */
@@ -221,8 +226,20 @@ function seamOf(file, neckGuess) {
       const ys = Array.from({ length: Math.ceil(len) + 1 }, (_, k) => path.getPointAtLength(Math.min(len, k))).filter((q) => Math.abs(q.x - W / 2) < 2).map((q) => q.y);
       return ys.length ? [Math.max(...ys)] : [];
     }).filter((y) => Math.abs(y - neckGuess) <= 40).sort((a, b) => Math.abs(a - neckGuess) - Math.abs(b - neckGuess))[0];
+    /* Шов горловины — нижний край бейки над отстрочкой: отстрочки может не быть, шов есть всегда.
+       Ищем по центральной линии край залитой детали не выше 15 единиц над строчкой; не нашли — шов на строчке */
+    const edges = stitchY == null ? [] : paths.flatMap((el) => {
+      const b = el.getBBox();
+      if (b.x > W / 2 || b.x + b.width < W / 2 || b.y > stitchY || b.y + b.height < stitchY - 15) return [];
+      const len = el.getTotalLength();
+      return Array.from({ length: Math.ceil(len) + 1 }, (_, k) => el.getPointAtLength(Math.min(len, k)))
+        .filter((q) => Math.abs(q.x - W / 2) < 1.5 && q.y < stitchY && q.y >= stitchY - 15).map((q) => q.y);
+    });
+    const seamY = stitchY == null ? null : edges.length ? Math.max(...edges) : stitchY;
+    /* Низ изделия — нижний край деталей, через которые проходит центральная линия */
+    const hemY = Math.max(...paths.map((el) => el.getBBox()).filter((b) => b.x < W / 2 && b.x + b.width > W / 2).map((b) => b.y + b.height), -Infinity);
     host.remove();
-    if (body.length || stitchY != null) { SEAM[file] = { d: body.map((el) => el.getAttribute('d')), pts, stitchY }; route(); }
+    if (body.length || stitchY != null) { SEAM[file] = { d: body.map((el) => el.getAttribute('d')), pts, stitchY, seamY, hemY: hemY > 0 ? hemY : null }; route(); }
   }).catch(() => {});
   return null;
 }
@@ -241,13 +258,17 @@ function geo(flat, view) {
   const mm = MM_PER_UNIT[kindOf(flat)] ?? 1;
   const neckGuess = back ? BACK_NECK[flat] ?? H * (back.neck ?? g.neck) : H * g.neck;
   const seam = g.pit ? seamOf(file, neckGuess) : null;
-  const neckY = seam?.stitchY ?? neckGuess;
+  const neckY = seam?.seamY ?? neckGuess;
   const below = (frac) => (frac * H - neckY) * mm;
   return {
     W, H, mm, cx: W / 2, neckY,
     half: ((g.body[1] - g.body[0]) / 2) * W * mm,
-    ref: g.ref || (seam?.stitchY != null ? 'строчки горловины' : 'горловины'),
+    ref: g.ref || 'шва горловины',
+    /* Верх с боковыми швами: для него правило «ниже середины — от низа», сдвиг вбок — от бокового шва */
+    top: !!g.pit,
+    zip: view === 'front' && ZIP_FRONT.includes(flat) ? 'молнии' : null,
     bottomMm: below(back?.bottom ?? g.bottom),
+    hemMm: ((seam?.hemY ?? H) - neckY) * mm,
     minTopMm: back?.top ? below(back.top) + 20 : 0,
     placketMm: view === 'front' && g.placket ? below(g.placket) : null,
     placketName: g.placketName,
@@ -336,13 +357,13 @@ function sizeLimit(it, p) {
   const z = ZONE(p.zone);
   const ar = arOf(p.logo);
   const [zw, zh] = zoneMax(geo(it.flat, viewOf(p.zone)), z);
-  const { maxW: tw, maxH: th } = techOf(p.tech).size;
+  const { maxW: tw, maxH: th } = subbed(p) ? { maxW: Infinity, maxH: Infinity } : techOf(p.tech).size;
   return { tw, th, maxW: Math.max(30, Math.floor(Math.min(zw, tw, th * ar, zh * ar) / 10) * 10) };
 }
 /* Выход за рамку техники (printMethods.methodSizeIssue). Малый тираж шелкографии и вышивки — не ошибка нанесения,
    а пометка цены: её показывает карточка «Цена позиции» */
 function printIssues(it, p) {
-  const size = R.methodSizeIssue(p.tech, p.w, hOf(p));
+  const size = subbed(p) ? null : R.methodSizeIssue(p.tech, p.w, hOf(p));
   return size ? [`${size.text[0].toUpperCase()}${size.text.slice(1)}`] : [];
 }
 /* Мельче минимума техники: какая сторона мала и до какой ширины дорастить, чтобы меньшая сторона стала minMm.
@@ -362,6 +383,8 @@ const ISSUE_LABELS = {
   fabric_not_found: 'Ткань не найдена или без цены — выберите ткань из каталога',
   print_too_big: 'DTF: макет не помещается в плёнку 55 см — расчёт заблокирован',
 };
+/* Меньше 2 см от шва горловины не ставим: нужно ближе — пишут в комментарии к нанесению */
+const NECK_MIN = 20;
 const usesPlacket = (G, z, p) => z.id === 'chest' && G.placketMm != null && p.w > 100;
 function clampPrint(it, p) {
   const z = ZONE(p.zone);
@@ -387,20 +410,41 @@ function clampPrint(it, p) {
   };
   if (z.id === 'lchest') { p.y = lim(p.y, 20, 200); p.x = lim(p.x, 20 + p.w / 2, edgeAt()); return p; }
   if (z.id === 'neck') { p.x = lim(p.x, p.w / 2 - 60, 60 - p.w / 2); p.y = lim(p.y, 10, 90); return p; }
-  const top = Math.max(z.id === 'back' ? 20 : 30, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
+  const top = Math.max(NECK_MIN, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
   p.y = lim(p.y, top, G.bottomMm - h - 10);
   p.x = lim(p.x, -edgeAt(), edgeAt());
   return p;
 }
-function vertText(G, z, p) {
-  if (z.type === 'sleeve') return { name: 'от шва втачки', mm: Math.round(p.y) };
-  return usesPlacket(G, z, p) ? { name: `от ${G.placketName}`, mm: Math.round(p.y - G.placketMm) } : { name: `от ${G.ref}`, mm: Math.round(p.y) };
+/* Отступы для цеха — до края макета, не до его центра. По вертикали — от шва горловины (меньше 20 мм — в комментарии);
+   у верха с боковыми швами макет ниже середины изделия меряется от низа. По ширине: сдвинутый вбок — от бокового шва,
+   на полочке с молнией — от молнии. Рукав — от края рукава до нижнего края макета */
+const seamRoomMm = (G, p) => {
+  const r = G.seam ? seamRoom(G.seam, G.cx, G.neckY + (p.y + hOf(p) / 2) / G.mm) : null;
+  return r != null ? Math.min(r * G.mm, G.half) : G.half;
+};
+function offsets(G, z, p) {
+  const h = hOf(p);
+  if (z.type === 'sleeve') return { v: { from: 'cuff', name: 'от края рукава', mm: Math.round(sleeveAxis(G, z.side).lenMm - p.y - h) }, h: null };
+  const low = G.top && z.type === 'big' && p.y + h / 2 > G.hemMm / 2;
+  const v = usesPlacket(G, z, p) ? { from: 'placket', name: `от ${G.placketName}`, mm: Math.round(p.y - G.placketMm) }
+    : low ? { from: 'hem', name: 'от низа изделия', mm: Math.round(G.hemMm - p.y - h) }
+    : { from: 'neck', name: `от ${G.ref}`, mm: Math.round(p.y) };
+  return { v, h: sideOffset(G, z, p) };
 }
-const horizText = (z, p) => (z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)} мм от центра` : Math.round(p.x) === 0 ? 'по центру' : `центр смещён на ${Math.abs(Math.round(p.x))} мм ${p.x > 0 ? 'вправо' : 'влево'}`);
+function sideOffset(G, z, p) {
+  const side = Math.sign(Math.round(p.x));
+  const inner = Math.round(Math.abs(p.x) - p.w / 2);
+  if (G.zip && side) return { from: 'zip', name: `от ${G.zip}`, over: 'молнию', mm: inner, side };
+  if (z.id === 'lchest') return { from: 'center', name: 'от центра', over: 'центр', mm: Math.round(p.x - p.w / 2), side: 1 };
+  if (!side) return { from: 'mid', name: 'по центру', mm: 0, side };
+  if (G.top) return { from: 'side', name: `от бокового шва ${side > 0 ? 'справа' : 'слева'}`, over: 'боковой шов', mm: Math.round(seamRoomMm(G, p) - Math.abs(p.x) - p.w / 2), side };
+  return { from: 'shift', name: `центр смещён ${side > 0 ? 'вправо' : 'влево'}`, mm: Math.abs(Math.round(p.x)), side };
+}
+/* Отступ одной строкой: «40 мм от бокового шва справа», «по центру», «заходит за молнию на 10 мм» */
+const offText = (o) => (o.from === 'mid' ? 'по центру' : o.from === 'shift' ? `центр смещён на ${o.mm} мм ${o.side > 0 ? 'вправо' : 'влево'}` : o.mm < 0 ? `заходит за ${o.over} на ${-o.mm} мм` : `${o.mm} мм ${o.name}`);
 function placeText(it, p) {
-  const z = ZONE(p.zone);
-  const v = vertText(geo(it.flat, viewOf(p.zone)), z, p);
-  return `отступ ${v.name} ${v.mm} мм${z.type === 'sleeve' ? '' : `, ${horizText(z, p)}`}${p.rot ? `, поворот ${Math.round(p.rot)}°` : ''}${p.flip ? `, отражён ${p.flip === 'h' ? 'по горизонтали' : 'по вертикали'}` : ''}`;
+  const { v, h } = offsets(geo(it.flat, viewOf(p.zone)), ZONE(p.zone), p);
+  return `отступ ${v.mm} мм ${v.name}${h ? `, ${offText(h)}` : ''}${p.rot ? `, поворот ${Math.round(p.rot)}°` : ''}${p.flip ? `, отражён ${p.flip === 'h' ? 'по горизонтали' : 'по вертикали'}` : ''}`;
 }
 const STATUS = {
   draft: { name: 'Черновик', cls: '', group: 'Черновики' },
@@ -725,6 +769,9 @@ const IC = {
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   chevronsUpDown: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   /* шапки плиток и разделов */
   user: '<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
   calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
@@ -1113,14 +1160,14 @@ function techChips(it, p, i) {
   const z = zoneOf(it, p.zone);
   const chip = (x) => {
     const alt = techPrice(it, p, x.id);
-    const fit = R.methodSizeIssue(x.id, p.w, hOf(p));
+    const on = x.id === p.tech;
+    const fit = on && subbed(p) ? null : R.methodSizeIssue(x.id, p.w, hOf(p));
     const small = fit?.kind === 'min' && minFix(p, x.id);
     const off = small ? `${small.side} ${small.now}&nbsp;мм, нужно от&nbsp;${small.min}` : fit || alt.notes.includes('print_too_big') ? `больше ${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм` : '';
     const low = alt.notes.some((n) => n.endsWith('_low_qty'));
     const sub = off ? '' : alt.unit ? `+${rub(alt.unit)}${low ? '<span class="warnt">, мал тираж</span>' : ''}` : '—';
     /* Условия техники — внутри выбранной строки, второй строкой под названием */
-    const on = x.id === p.tech;
-    const conds = on ? [x.hint, `размер до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
+    const conds = on ? [x.hint, subbed(p) ? 'на&nbsp;подряде, размер без предела' : `размер до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
     const say = `${x.name}: ${off ? `не подходит по размеру, ${off.replace(/&nbsp;/g, ' ')}` : alt.unit ? `плюс ${rub(alt.unit)} за штуку${low ? ', тираж меньше порога' : ''}` : 'нет цены'}${on ? `. Условия: ${conds.join(', ').replace(/&nbsp;/g, ' ')}` : ''}`;
     return `<button type="button" class="group tch" id="pt-${i}-${x.id}" aria-pressed="${on}" aria-label="${say}" data-act="ptech" data-i="${i}" data-id="${x.id}"><span class="rdot" aria-hidden="true"></span><span class="tname"><b>${x.name}</b>${off ? `<span class="tcond errt">${off}</span>` : ''}${conds.map((c) => `<span class="tcond">${c}</span>`).join('')}</span><small>${sub}</small></button>`;
   };
@@ -1143,6 +1190,26 @@ function printNotes(it, p, i) {
     ...cur.notes.filter((n) => ISSUE_LABELS[n] && n !== 'print_too_big').map((n) => `<p class="pwarn">${ISSUE_LABELS[n]}</p>`),
   ].join('');
 }
+/* Под техникой — то, что нужно цеху именно для неё: где делаем (вышивка, DTG), Pantone (техники с плашечными цветами
+   по профилю), номера ниток (вышивка). Комментарий к нанесению — у любой техники, в ТЗ он есть всегда */
+/* Pantone — у плашечных техник профиля; у вышивки цвет задают номера ниток */
+const hasPantone = (tech) => !!R.PRINT_METHOD_PROFILES[tech]?.pantone && tech !== 'embroidery';
+const NOTE_HINT = {
+  dtf: 'Например: остальные макеты аналогично, размер меняется по размеру изделия',
+  heat_transfer: 'Вид флекса. Список видов появится в справочнике',
+};
+function techFields(it, p, i) {
+  const tn = techName(p.tech);
+  const seg = SUB_TECHS.includes(p.tech) ? `<div class="pfrow"><span class="pk" id="psub-l">Где делаем</span>
+    <div class="groups wrap pseg" role="group" aria-labelledby="psub-l" data-pill="sub${i}"><span class="gpill" aria-hidden="true"></span>${[['0', 'У нас'], ['1', 'На подряде']].map(([v, n]) => `<button type="button" class="group" id="psub-${v}" aria-pressed="${subbed(p) === (v === '1')}" data-act="psub" data-v="${v}">${n}</button>`).join('')}</div></div>
+    <p class="hint">${subbed(p) ? `${tn} у&nbsp;подрядчика: предела размера нет, прототип его не&nbsp;проверяет.` : `${tn} в&nbsp;нашем цехе: до&nbsp;${techOf(p.tech).size.maxW}&nbsp;×&nbsp;${techOf(p.tech).size.maxH}&nbsp;мм.`}</p>` : '';
+  const field = (k, label, hint) => `<div class="field"><label for="pf-${k}">${label}</label><input class="input" type="text" id="pf-${k}" data-act="pfield" data-k="${k}" value="${esc(p[k] || '')}" autocomplete="off" spellcheck="false" aria-describedby="pf-${k}-h"><span class="hint" id="pf-${k}-h">${hint}</span></div>`;
+  const pantone = hasPantone(p.tech) ? field('pantone', 'Pantone', 'Номера цветов через запятую.') : '';
+  const threads = p.tech === 'embroidery' ? field('threads', 'Нитки', 'Номера по&nbsp;каталогу ниток подбирает менеджер. Каталог подключим позже.') : '';
+  const open = !!p.note || ui.noteOpen === p;
+  const note = open ? `<div class="field"><label for="pf-note">Комментарий к&nbsp;нанесению</label><textarea class="input" id="pf-note" data-act="pfield" data-k="note" placeholder="${NOTE_HINT[p.tech] ?? 'Что важно цеху: отступ меньше 20 мм, особенности макета'}">${esc(p.note || '')}</textarea><span class="hint">Попадёт в&nbsp;ТЗ строкой этого нанесения.</span></div>` : '';
+  return `${seg}${pantone}${threads}${note}`;
+}
 const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:var(--fs-thumb)` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
 /* Строка нанесения в разделе: что, где, сколько стоит и что не так. Нажатие открывает панель правки справа */
 function printLine(it, p, i, locked) {
@@ -1156,7 +1223,7 @@ function printLine(it, p, i, locked) {
   const tag = locked ? 'div' : `button type="button" data-act="popen" data-i="${i}" aria-label="${z.name}: изменить нанесение"`;
   return `<${tag} class="pline" id="pc-${i}" data-zone="${p.zone}">
     ${logoThumb(it, p)}
-    <span class="pt"><b>${z.name}</b><small>${techName(p.tech)}, ${p.w}&nbsp;×&nbsp;${hOf(p)}&nbsp;мм</small>${flags ? `<span class="pflags">${flags}</span>` : ''}</span>
+    <span class="pt"><b>${z.name}</b><small>${techName(p.tech)}${subbed(p) ? ', подряд' : ''}, ${p.w}&nbsp;×&nbsp;${hOf(p)}&nbsp;мм</small>${flags ? `<span class="pflags">${flags}</span>` : ''}</span>
     <span class="pr"><b>${cur.unit ? `+${rub(cur.unit)}` : '—'}</b><small>за&nbsp;штуку</small></span>
     ${locked ? '' : `<span class="go" aria-hidden="true">${I.chev}</span>`}
   </${locked ? 'div' : 'button'}>`;
@@ -1184,7 +1251,7 @@ const ART_ACCEPT = '.pdf,.ai,.svg,.png,.jpg,.jpeg,.webp,application/pdf,image/*'
 /* Макет: пустой — зона «перетащите или выберите», загруженный — превью с кнопками-иконками «Заменить» и «Убрать» */
 function artBlock(it, p) {
   if (!p.logo) return `<label class="mdrop" data-drop="1">${I.upload}<b>Перетащите файл или выберите</b><small>PDF, AI, SVG, PNG от&nbsp;300&nbsp;dpi, шрифты в&nbsp;кривых</small><input type="file" id="pm-drop" accept="${ART_ACCEPT}" data-act="upload"></label>
-    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>`;
+    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>${ui.pdf?.total > 1 ? `<button type="button" class="lnk" data-act="pdfpick">Или страница из&nbsp;«${esc(ui.pdf.name)}»</button>` : ''}`;
   const name = p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет');
   return `<div class="mfile" data-drop="1">${logoThumb(it, p)}<b class="mname" title="${esc(name)}">${esc(name)}</b>
     <span class="macts"><label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет" accept="${ART_ACCEPT}" data-act="upload"></label><button type="button" class="iconbtn" id="pm-dup" data-act="ldup" data-i="${it.prints.indexOf(p)}" aria-label="Дублировать макет на это место" title="Дублировать">${I.copy}</button><button type="button" class="iconbtn mdel" id="pm-del" data-act="logo-del" aria-label="Убрать макет" title="Убрать макет">${I.trash}</button></span></div>`;
@@ -1368,8 +1435,8 @@ function printDrawer(o, it) {
       <div class="dside">
       ${!p ? `<div class="dblock"><span class="label">Нанесение не выбрано</span><p class="hint">Отметьте место в&nbsp;строке сверху или нажмите «+» на&nbsp;изделии&nbsp;— появятся макет, техника и&nbsp;расположение. Мест можно выбрать сколько угодно.</p></div>` : `
       ${it.prints.filter((x) => x.zone === p.zone).length > 1 ? layersBlock(it, p) : `<div class="dblock">${stepLabel(1, 'Макет', !!p.logo)}${artBlock(it, p)}${p.logo ? `<button type="button" class="pmore" id="pm-more" data-act="pmore">${I.plus}Ещё макет на&nbsp;это место</button>` : ''}</div>`}
-      <div class="dblock">${stepLabel(2, 'Техника', !printIssues(it, p).length && !cur.notes.includes('print_too_big'))}
-        ${techChips(it, p, i)}${notes ? `<div class="pnotes">${notes}</div>` : ''}</div>
+      <div class="dblock">${stepLabel(2, 'Техника', !printIssues(it, p).length && !cur.notes.includes('print_too_big')).replace(/<\/span>$/, `${p.note || ui.noteOpen === p ? '' : `<button type="button" class="pnotebtn" id="pn-open" data-act="pnote" aria-label="Добавить комментарий к нанесению" title="Комментарий к нанесению">${icon('comment')}<span>Комментарий</span></button>`}</span>`)}
+        ${techChips(it, p, i)}${notes ? `<div class="pnotes">${notes}</div>` : ''}<div class="pfields">${techFields(it, p, i)}</div></div>
       <div class="dblock">${stepLabel(3, 'Расположение', !printIssues(it, p).length)}<div id="place">${placeBlock(it, p)}</div></div>`}
       </div>
     </div>
@@ -1551,30 +1618,39 @@ const extLine = (x1, y1, x2, y2) => `<line class="ext" x1="${x1}" y1="${y1}" x2=
 function marksSvg(it, G, p, fs, clear = false) {
   const z = ZONE(p.zone);
   const b = printBox(G, z, p);
-  const v = vertText(G, z, p);
+  const { v, h } = offsets(G, z, p);
   if (z.type === 'sleeve') {
-    const { A, u } = b.s;
+    /* От края рукава вдоль оси: от нижнего края макета до манжеты */
+    const { A, u, lenMm } = b.s;
     const out = z.side < 0 ? [-u[1], u[0]] : [u[1], -u[0]];
-    const d = p.y / G.mm;
-    const E = [A[0] + u[0] * d, A[1] + u[1] * d];
+    const at = (mm) => [A[0] + (u[0] * mm) / G.mm, A[1] + (u[1] * mm) / G.mm];
+    const E = at(p.y + hOf(p));
+    const C = at(lenMm);
     const k = fs * 1.6;
-    const seam = extLine(A[0] - out[0] * k * 1.3, A[1] - out[1] * k * 1.3, A[0] + out[0] * k, A[1] + out[1] * k);
-    const label = pill((A[0] + E[0]) / 2 + out[0] * fs * 2.2, (A[1] + E[1]) / 2 + out[1] * fs * 2.2, `${v.mm} мм`, fs);
-    return `${seam}${dimLine(A[0] + out[0] * fs * 0.6, A[1] + out[1] * fs * 0.6, E[0] + out[0] * fs * 0.6, E[1] + out[1] * fs * 0.6)}${label}`;
+    const cuff = extLine(C[0] - out[0] * k * 1.3, C[1] - out[1] * k * 1.3, C[0] + out[0] * k, C[1] + out[1] * k);
+    const label = pill((E[0] + C[0]) / 2 + out[0] * fs * 2.2, (E[1] + C[1]) / 2 + out[1] * fs * 2.2, `${v.mm} мм`, fs);
+    return `${cuff}${dimLine(E[0] + out[0] * fs * 0.6, E[1] + out[1] * fs * 0.6, C[0] + out[0] * fs * 0.6, C[1] + out[1] * fs * 0.6)}${label}`;
   }
-  const refY = usesPlacket(G, z, p) ? G.neckY + G.placketMm / G.mm : G.neckY;
-  const lch = z.id === 'lchest';
+  const hemY = G.neckY + G.hemMm / G.mm;
+  const refY = v.from === 'hem' ? hemY : v.from === 'placket' ? G.neckY + G.placketMm / G.mm : G.neckY;
+  const edgeY = v.from === 'hem' ? b.y + b.h : b.y;
   /* Вертикальная стрелка: у левой груди — снаружи, у сдвинутого влево макета — со стороны центра, не на рукаве */
-  const right = lch || p.x < -5;
+  const right = z.id === 'lchest' || p.x < -5;
   const gap = clear ? fs * 2.8 : fs * 0.9;
   const ax = right ? b.x + b.w + gap : b.x - gap;
-  const vert = `${extLine(G.cx, refY, ax + (right ? fs * 0.5 : -fs * 0.5), refY)}${extLine(b.x + (right ? b.w : 0), b.y, ax + (right ? fs * 0.5 : -fs * 0.5), b.y)}${dimLine(ax, refY, ax, b.y)}${pill(ax + (right ? fs * 0.5 : -fs * 0.5), (refY + b.y) / 2, `${v.mm} мм${usesPlacket(G, z, p) ? ` от ${G.placketName}` : ''}`, fs, right ? 'start' : 'end')}`;
-  const below = b.y + b.h + (clear ? fs * 3.4 : fs * 1.4);
-  const centered = Math.round(p.x) === 0 && !lch;
-  const horiz = centered
-    ? `${extLine(G.cx, refY, G.cx, below - fs * 0.8)}${pill(G.cx, below, 'по центру', fs * 0.86)}`
-    : `${extLine(G.cx, refY, G.cx, below + fs * 0.4)}${dimLine(G.cx, below, lch ? b.x : b.cx, below)}${pill((G.cx + (lch ? b.x : b.cx)) / 2, below + fs * 1.3, lch ? `${Math.round(p.x - p.w / 2)} мм` : `${Math.abs(Math.round(p.x))} мм`, fs)}`;
-  return vert + horiz;
+  const tip = ax + (right ? fs * 0.5 : -fs * 0.5);
+  const vert = `${extLine(G.cx, refY, tip, refY)}${extLine(b.x + (right ? b.w : 0), edgeY, tip, edgeY)}${dimLine(ax, refY, ax, edgeY)}${pill(tip, (refY + edgeY) / 2, `${v.mm} мм${v.from === 'neck' ? '' : ` ${v.name}`}`, fs, right ? 'start' : 'end')}`;
+  /* Горизонтальная — под макетом, а у макета, отмеренного от низа, — над ним: под ним стрелка до низа */
+  const below = v.from === 'hem' ? b.y - (clear ? fs * 3.4 : fs * 1.4) : b.y + b.h + (clear ? fs * 3.4 : fs * 1.4);
+  const up = v.from === 'hem' ? -1 : 1;
+  if (h.from === 'mid') return `${vert}${extLine(G.cx, refY, G.cx, below - up * fs * 0.8)}${pill(G.cx, below, 'по центру', fs * 0.86)}`;
+  /* От чего меряем по ширине и до какого края макета */
+  const [x0, x1] = h.from === 'side'
+    ? [G.cx + (h.side * seamRoomMm(G, p)) / G.mm, h.side > 0 ? b.x + b.w : b.x]
+    : [G.cx, h.from === 'shift' ? b.cx : h.side > 0 ? b.x : b.x + b.w];
+  const tick = h.from === 'side' ? extLine(x0, below - fs * 1.2, x0, below + fs * 0.4) : extLine(G.cx, refY, G.cx, below + fs * 0.4);
+  const text = h.mm < 0 ? `−${-h.mm} мм` : `${h.mm} мм${h.from === 'side' || h.from === 'zip' ? ` ${h.name.replace(/ (справа|слева)$/, '')}` : ''}`;
+  return `${vert}${tick}${dimLine(x0, below, x1, below)}${pill((x0 + x1) / 2, below + up * fs * 1.3, text, fs)}`;
 }
 /* Поворот в −180…180°, у 0, ±90 и 180 — магнит 4° */
 function snapRot(r) {
@@ -1651,27 +1727,38 @@ function zoomBox(it, G, view, pad) {
   const full = { x: -pad, y: -pad, w: G.W + 2 * pad, h: G.H + 2 * pad, k: 1 };
   const k = ZOOMS[ui.zoom || 0];
   if (k === 1) return full;
+  const key = zoomKey(it, view, k);
+  if (ui.zoomAt?.key === key) return ui.zoomAt.vb;
   const p = it.prints[ui.sel];
   const on = p && viewOf(p.zone) === view;
-  const key = `${it.key}:${on ? ui.sel : '-'}:${view}:${k}`;
-  if (ui.zoomAt?.key === key) return ui.zoomAt.vb;
   if (ui.zoomAt?.view === view) ui.zoomFrom = app.querySelector('.drawer .canvas svg')?.getAttribute('viewBox');
   const b = on ? printBox(G, ZONE(p.zone), p) : { cx: G.W / 2, cy: G.H / 2 };
   const w = full.w / k;
   const h = full.h / k;
   const x = Math.min(Math.max(b.cx - w / 2, full.x), full.x + full.w - w);
   const y = Math.min(Math.max(b.cy - h / 2, full.y), full.y + full.h - h);
-  ui.zoomAt = { key, view, vb: { x, y, w, h, k } };
+  ui.zoomAt = { key, view, full, vb: { x, y, w, h, k } };
   return ui.zoomAt.vb;
 }
+/* Окно лупы помнится на ступень, нанесение и вид: перемещение и колесо правят именно его */
+function zoomKey(it, view, k) {
+  const p = it.prints[ui.sel];
+  return `${it.key}:${p && viewOf(p.zone) === view ? ui.sel : '-'}:${view}:${k}`;
+}
+/* Окно не выходит за изделие с полями */
+const clampVb = (vb, full) => ({ ...vb, x: Math.min(Math.max(vb.x, full.x), full.x + full.w - vb.w), y: Math.min(Math.max(vb.y, full.y), full.y + full.h - vb.h) });
 /* Фрагмент изделия вокруг одного нанесения для ТЗ: макет, линия отсчёта и подписи размеров. Кадр 4:3;
    подписи масштабируются вместе с кадром, поэтому запас под них заложен долей ширины кадра */
 function cropBox(G, p, fs0, full) {
   const z = ZONE(p.zone);
   const b = printBox(G, z, p);
   const [hw, hh] = b.rot ? [Math.max(b.w, b.h) / 2, Math.max(b.w, b.h) / 2] : [b.w / 2, b.h / 2];
-  const xs = [b.cx - hw, b.cx + hw, ...(z.type === 'sleeve' ? [b.s.A[0]] : [G.cx])];
-  const ys = [b.cy - hh, b.cy + hh, ...(z.type === 'sleeve' ? [b.s.A[1]] : [G.neckY])];
+  /* В кадре — и то, от чего отмерен отступ: шов горловины, низ изделия или край рукава */
+  const { v, h: side } = offsets(G, z, p);
+  const ref = z.type === 'sleeve' ? [b.s.A[0] + (b.s.u[0] * b.s.lenMm) / G.mm, b.s.A[1] + (b.s.u[1] * b.s.lenMm) / G.mm]
+    : [G.cx, v.from === 'hem' ? G.neckY + G.hemMm / G.mm : G.neckY];
+  const xs = [b.cx - hw, b.cx + hw, ref[0], ...(side?.from === 'side' ? [G.cx + (side.side * seamRoomMm(G, p)) / G.mm] : [])];
+  const ys = [b.cy - hh, b.cy + hh, ref[1]];
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const need = (Math.max(x1 - x0, ((y1 - y0) * 4) / 3) * 1.15) / (1 - (20 * fs0) / full.w);
   const w0 = Math.min(full.w, Math.max(full.w * 0.45, need));
@@ -1773,7 +1860,7 @@ function placeTemplates(it, p) {
   const z = ZONE(p.zone);
   const garment = !ZONE_OF_CAT[catOf(it)];
   const std = (name, pic, d, more) => ({ name, pic, x: d.x, y: d.y, w: d.w, note: `${d.w}&nbsp;мм`, full: `${d.w} мм, ${more}` });
-  const fromNeck = (d) => `${d.y} мм от горловины`;
+  const fromNeck = (d) => `${d.y} мм от шва горловины`;
   const heart = ZONE('lchest').def;
   const list = [
     ...(garment && z.id === 'chest' ? [std('Центр груди', 'chest', z.def, fromNeck(z.def)), std('На сердце', 'heart', heart, fromNeck(heart))] : []),
@@ -1787,28 +1874,32 @@ function placeTemplates(it, p) {
   return list.map((t) => ({ ...t, on: hit(t) && (t.y !== undefined || !exact) }));
 }
 /* Расположение: цифры правятся «−» и «+» (отступ и сдвиг — шаг 5 мм, ширина — 10 мм), тащить на холсте — по-прежнему */
+/* Расположение: отступ и сдвиг — стрелками (шаг 5 мм: стрелка двигает макет, а не число — отсчёт может идти от низа),
+   ширина — «−» и «+» по 10 мм, поворот — по 5°; тащить на холсте — по-прежнему */
 function placeBlock(it, p) {
   const z = ZONE(p.zone);
   const G = geo(it.flat, viewOf(p.zone));
-  const v = vertText(G, z, p);
+  const { v, h } = offsets(G, z, p);
   const lim = sizeLimit(it, p);
-  const row = (k, label, val, less, more) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
+  const sleeve = z.type === 'sleeve';
+  const row = (k, label, val, [less, more], [icLess, icMore] = ['minus', 'plus']) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
     <span class="stepper" role="group" aria-labelledby="pk-${k}">
-      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">${I.minus}</button>
+      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">${icon(icLess)}</button>
       <output aria-live="polite">${val}</output>
-      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">${I.plus}</button></span></div>`;
-  const hx = z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм` : Math.round(p.x) === 0 ? 'центр' : `${Math.abs(Math.round(p.x))}&nbsp;мм ${p.x > 0 ? 'вправо' : 'влево'}`;
+      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">${icon(icMore)}</button></span></div>`;
+  const hLabel = !h ? '' : { mid: 'Сдвиг от центра', shift: 'Сдвиг от центра', center: 'Край от центра', zip: 'От молнии', side: `От бокового шва ${h.side > 0 ? 'справа' : 'слева'}` }[h.from];
+  const hVal = !h ? '' : h.from === 'mid' ? 'центр' : h.from === 'shift' ? `${h.mm}&nbsp;мм ${h.side > 0 ? 'вправо' : 'влево'}` : h.mm < 0 ? `заходит на&nbsp;${-h.mm}&nbsp;мм` : `${h.mm}&nbsp;мм`;
   const tpls = placeTemplates(it, p);
   return `${tpls.length ? `<div class="tpls" role="group" aria-label="Шаблон места">${tpls.map((t, n) => `<button type="button" class="tpl" id="tpl-${n}" data-act="ptpl" data-n="${n}" aria-pressed="${t.on}" aria-label="${t.name}: ${t.full}" title="${t.full}">${tplPic(t.pic)}<span class="tplt"><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>` : ''}
   <details class="pexact" id="pexact"${ui.exactOpen || String(ui.focusAfter).startsWith('ps-') ? ' open' : ''}>
-    <summary><span class="pxh"><b>Точные размеры</b><small>${[`${v.mm}&nbsp;мм ${v.name}`, z.type === 'sleeve' ? '' : z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм от&nbsp;центра` : hx, `ширина ${p.w}&nbsp;мм`, Math.round(p.rot || 0) ? `поворот ${Math.round(p.rot)}°` : ''].filter(Boolean).join(', ')}</small></span>${I.chev}</summary>
+    <summary><span class="pxh"><b>Точные размеры</b><small>${[`${v.mm}&nbsp;мм ${v.name}`, h ? offText(h).replace(/ (мм|на) /g, '&nbsp;$1&nbsp;') : '', `ширина ${p.w}&nbsp;мм`, Math.round(p.rot || 0) ? `поворот ${Math.round(p.rot)}°` : ''].filter(Boolean).join(', ')}</small></span>${I.chev}</summary>
   <div class="psteps">
-    ${row('y', `Отступ ${v.name}`, `${v.mm}&nbsp;мм`, 'Выше на 5 мм', 'Ниже на 5 мм')}
-    ${z.type === 'sleeve' ? '' : row('x', z.id === 'lchest' ? 'Край от центра' : 'Сдвиг от центра', hx, 'Левее на 5 мм', 'Правее на 5 мм')}
-    ${row('w', 'Ширина', `${p.w}&nbsp;мм`, 'Уже на 10 мм', 'Шире на 10 мм')}
-    ${row('r', 'Поворот', `${Math.round(p.rot || 0)}°`, 'Против часовой на 5°', 'По часовой на 5°')}
+    ${row('y', `Отступ ${v.name}`, `${v.mm}&nbsp;мм`, sleeve ? ['Выше, к плечу, на 5 мм', 'Ниже, к краю рукава, на 5 мм'] : ['Выше на 5 мм', 'Ниже на 5 мм'], ['arrowUp', 'arrowDown'])}
+    ${h ? row('x', hLabel, hVal, ['Левее на 5 мм', 'Правее на 5 мм'], ['arrowLeft', 'arrowRight']) : ''}
+    ${row('w', 'Ширина', `${p.w}&nbsp;мм`, ['Уже на 10 мм', 'Шире на 10 мм'])}
+    ${row('r', 'Поворот', `${Math.round(p.rot || 0)}°`, ['Против часовой на 5°', 'По часовой на 5°'])}
     </div>
-    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}</p>
+    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}${v.from === 'neck' && G.top ? ` От шва горловины&nbsp;— не меньше ${NECK_MIN}&nbsp;мм; нужно ближе&nbsp;— напишите в&nbsp;комментарии к&nbsp;нанесению.` : ''}${v.from === 'hem' ? ' Макет ниже середины изделия&nbsp;— отступ считаем от&nbsp;низа до&nbsp;нижнего края макета.' : ''}</p>
   </details>`;
 }
 /* ── Заказ одним экраном ─────────────────────────────────────────── */
@@ -2060,18 +2151,21 @@ function tzDoc(o, it) {
     <section class="tzsec" aria-labelledby="tz-pr"><h3 id="tz-pr">Нанесения${it.prints.length ? `, ${it.prints.length}` : ''}</h3>
       ${it.prints.length ? `<div class="tzps">${it.prints.map((p, i) => {
         const z = ZONE(p.zone);
-        const v = vertText(geo(it.flat, viewOf(p.zone)), z, p);
+        const { v, h } = offsets(geo(it.flat, viewOf(p.zone)), z, p);
         const name = p.logo ? p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет') : '';
         return `<article class="tzp" aria-labelledby="tz-p${i}">
           ${it.flat ? `<figure class="tzcrop">${garmentSvg(it, viewOf(p.zone), 'tz', { only: i })}</figure>` : ''}
           <div class="tzpi"><h4 id="tz-p${i}"><span class="tznum" aria-hidden="true">${i + 1}</span>${zoneName(it, p.zone)}</h4>
             <dl class="tzrows">
-              ${row('Техника', techName(p.tech))}
+              ${row('Техника', `${techName(p.tech)}${SUB_TECHS.includes(p.tech) ? (subbed(p) ? ', на подряде' : ', наш цех') : ''}`)}
+              ${hasPantone(p.tech) && p.pantone ? row('Pantone', esc(p.pantone)) : ''}
+              ${p.tech === 'embroidery' && p.threads ? row('Нитки', esc(p.threads)) : ''}
               ${row('Размер макета', `${p.w} × ${hOf(p)}&nbsp;мм`)}
               ${row('Отступ', `${v.mm}&nbsp;мм ${v.name}`)}
-              ${z.type === 'sleeve' ? '' : row('По ширине', horizText(z, p))}
+              ${h ? row('По ширине', offText(h)) : ''}
               ${p.rot ? row('Поворот', `${Math.round(p.rot)}°`) : ''}
               ${p.flip ? row('Отражение', p.flip === 'h' ? 'по горизонтали' : 'по вертикали') : ''}
+              ${row('Комментарий', p.note ? esc(p.note) : '—')}
             </dl>
             ${p.logo ? `<div class="tzart">${logoThumb(it, p)}<span title="${esc(name)}">${esc(name)}</span></div>` : '<p class="tzmiss">Макет не&nbsp;загружен</p>'}
           </div></article>`;
@@ -2504,9 +2598,21 @@ document.addEventListener('click', (e) => {
       const i = it.prints.findIndex((p) => viewOf(p.zone) === t.dataset.v);
       openDrawer(it, i, t.dataset.v); routeKeep(); return;
     }
+    case 'psub': {
+      const p = it.prints[ui.sel];
+      if (subbed(p) === (t.dataset.v === '1')) return;
+      ui.groupFrom = pillFrom(t);
+      p.sub = t.dataset.v === '1';
+      if (!p.sub) clampPrint(it, p);
+      ui.focusAfter = t.id; break;
+    }
+    case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone); return;
+    case 'pdfpick': pdfDialog(); return;
+    case 'pnote': ui.noteOpen = it.prints[ui.sel]; ui.focusAfter = 'pf-note'; routeKeep(); return;
     case 'ptech': {
       const p = it.prints[Number(t.dataset.i)];
       if (p.tech === t.dataset.id) return;
+      delete p.sub;
       ui.groupFrom = pillFrom(t); ui.techPop = Number(t.dataset.i);
       ui.techFlip = { i: t.dataset.i, was: p.tech, h: Object.fromEntries([...t.parentElement.querySelectorAll('.tch')].map((r) => [r.dataset.id, r.offsetHeight])) };
       p.tech = t.dataset.id;
@@ -2552,7 +2658,7 @@ document.addEventListener('click', (e) => {
     case 'pcopy': {
       const src = it.prints[ui.sel];
       const z = ZONE(t.dataset.z);
-      const p = { ...z.def, zone: z.id, tech: src.tech, w: src.w, logo: src.logo, rot: src.rot, flip: src.flip };
+      const p = { ...z.def, zone: z.id, tech: src.tech, w: src.w, logo: src.logo, rot: src.rot, flip: src.flip, sub: src.sub, pantone: src.pantone, threads: src.threads };
       p.w = Math.min(p.w, sizeLimit(it, p).maxW);
       it.prints.push(clampPrint(it, p));
       ui.copyMenu = false;
@@ -2650,6 +2756,7 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (a === 'notes') { it.notes = t.value; save(); return; }
+  if (a === 'pfield' && it.prints[ui.sel]) { it.prints[ui.sel][t.dataset.k] = t.value.trimStart(); save(); return; }
   if (a === 'order-notes') { o.notes = t.value; save(); return; }
   if (a === 'client') {
     const k = t.dataset.k;
@@ -2697,12 +2804,7 @@ function loadArt(o, file) {
   const p = it.prints[ui.sel];
   if (!p) return;
   ui.focusAfter = 'pm-del';
-  if (/\.(pdf|ai)$/i.test(file.name)) {
-    p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
-    clampPrint(it, p); commit(o);
-    toast('Файл принят. Превью PDF и AI в прототипе — подписью, в рабочей версии будет картинка');
-    return;
-  }
+  if (/\.(pdf|ai)$/i.test(file.name)) { readPdf(o, file); return; }
   if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
   const r = new FileReader();
   r.onload = () => {
@@ -2715,6 +2817,73 @@ function loadArt(o, file) {
     img.src = r.result;
   };
   r.readAsDataURL(file);
+}
+/* PDF и AI (с PDF-совместимостью): страницы рисует pdf.js — сборка legacy той же версии, что в рабочем проекте
+   (pdfjs-dist 4.10.38), грузится по первому файлу. Одна страница встаёт сразу, из нескольких менеджер выбирает
+   страницу и место. Прочитанный файл помнится до перезагрузки: со второй страницей не нужно грузить его заново */
+const PDF_THUMBS = 24;
+const PDF_SIDE = 1400;
+let pdfLib = null;
+const pdfjs = () => (pdfLib ??= import('./vendor/pdfjs/pdf.min.mjs').then((m) => {
+  m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href;
+  return m;
+}).catch((e) => { pdfLib = null; throw e; }));
+async function pageImage(doc, n, side) {
+  const page = await doc.getPage(n);
+  const one = page.getViewport({ scale: 1 });
+  const viewport = page.getViewport({ scale: side / Math.max(one.width, one.height) });
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(viewport.width); c.height = Math.ceil(viewport.height);
+  /* Фон прозрачный: пустые поля страницы срежет trimImage, на изделии видна только графика */
+  await page.render({ canvasContext: c.getContext('2d'), viewport, background: 'rgba(0,0,0,0)' }).promise;
+  return c.toDataURL('image/png');
+}
+async function readPdf(o, file) {
+  const { it } = cur();
+  const p = it.prints[ui.sel];
+  if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
+  toast('Читаем страницы файла…');
+  try {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let n = 1; n <= Math.min(doc.numPages, PDF_THUMBS); n++) pages.push({ n, thumb: await pageImage(doc, n, 240) });
+    ui.pdf = { name: file.name, doc, total: doc.numPages, pages };
+  } catch {
+    /* Не прочитался (AI без PDF-совместимости, повреждённый файл) — как раньше: макет подписью с именем файла */
+    p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
+    clampPrint(it, p); commit(o);
+    toast('Страницы файла не прочитались — макет принят подписью. AI сохраните с PDF-совместимостью');
+    return;
+  }
+  if (ui.pdf.total === 1) { placePdfPage(o, 1, p.zone); return; }
+  pdfDialog();
+}
+function pdfDialog() {
+  const { it } = cur();
+  const { name, total, pages } = ui.pdf;
+  const zone = it.prints[ui.sel]?.zone;
+  const zones = ['front', 'back'].flatMap((v) => zonesFor(it.flat, v));
+  modal(`<div class="tzhead"><div><span class="label" title="${esc(name)}">${esc(name)}, ${total}&nbsp;${plural(total, 'страница', 'страницы', 'страниц')}</span><h2 id="dlg-t">Какую страницу поставить</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
+    <div class="field"><label for="pdf-zone">Место на&nbsp;изделии</label><select class="input" id="pdf-zone">${zones.map((z) => `<option value="${z.id}"${z.id === zone ? ' selected' : ''}>${zoneName(it, z.id)}</option>`).join('')}</select><span class="hint">На&nbsp;другом месте с&nbsp;макетом страница встанет новым слоем.</span></div>
+    <ul class="pdfpages" role="list">${pages.map((pg) => `<li><button type="button" class="pdfpage" data-act="pdfpage" data-n="${pg.n}" aria-label="Страница ${pg.n}"><span class="pdfthumb" style="background:${colorHex(it)}"><img src="${pg.thumb}" alt=""></span><span>Страница ${pg.n}</span></button></li>`).join('')}</ul>
+    ${total > pages.length ? `<p class="hint">Показаны первые ${pages.length} из&nbsp;${total} страниц.</p>` : ''}`, 'pdfpick');
+}
+async function placePdfPage(o, n, zoneId) {
+  const { it } = cur();
+  const src = await pageImage(ui.pdf.doc, n, PDF_SIDE);
+  const img = new Image();
+  await new Promise((ok) => { img.onload = ok; img.onerror = ok; img.src = src; });
+  /* Страница встаёт в выбранное нанесение; на другом месте — в пустое нанесение там, иначе новым слоем */
+  const here = it.prints[ui.sel]?.zone === zoneId ? ui.sel : it.prints.findIndex((x) => x.zone === zoneId && !x.logo);
+  const i = here >= 0 ? here : it.prints.push(clampPrint(it, { zone: zoneId, tech: R.DEFAULT_PRINT_METHOD, ...ZONE(zoneId).def, logo: null })) - 1;
+  const p = it.prints[i];
+  p.logo = { kind: 'img', src, name: `${ui.pdf.name}, стр. ${n}`, ...trimImage(img) };
+  p.w = Math.min(p.w, sizeLimit(it, p).maxW);
+  clampPrint(it, p);
+  ui.sel = i; ui.zoneView = viewOf(p.zone); ui.zoomAt = null; ui.focusAfter = `pr-${i}`;
+  closeModal(); commit(o);
+  toast(`Страница ${n}: ${lowerFirst(zoneName(it, p.zone))}`);
 }
 /* Перетаскивание файла на зону макета: подсветка, пока файл над зоной */
 document.addEventListener('dragover', (e) => {
@@ -2825,6 +2994,53 @@ function endDrag() {
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
+/* Под лупой изделие двигают зажатой кнопкой мыши или пальцем по пустому месту холста: макет и кнопки — свои жесты */
+let pan = null;
+document.addEventListener('pointerdown', (e) => {
+  const svg = e.target.closest?.('.drawer .canvas svg.zoomed');
+  if (!svg || e.button > 0 || e.target.closest('.pr, .zadd, .pbtn') || !ui.zoomAt?.full) return;
+  e.preventDefault();
+  svg.setPointerCapture(e.pointerId);
+  svg.classList.add('panning');
+  pan = { svg, id: e.pointerId, from: { x: e.clientX, y: e.clientY }, vb: { ...ui.zoomAt.vb } };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!pan || e.pointerId !== pan.id || !ui.zoomAt) return;
+  const k = pan.vb.w / pan.svg.clientWidth;
+  const vb = clampVb({ ...pan.vb, x: pan.vb.x - (e.clientX - pan.from.x) * k, y: pan.vb.y - (e.clientY - pan.from.y) * k }, ui.zoomAt.full);
+  ui.zoomAt.vb = vb;
+  pan.svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+});
+['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, (e) => {
+  if (!pan || e.pointerId !== pan.id) return;
+  pan.svg.classList.remove('panning');
+  pan = null;
+}));
+/* Колесо (и щипок на тачпаде) меняет ступень лупы; точка под курсором остаётся на месте */
+let wheelAcc = 0;
+document.addEventListener('wheel', (e) => {
+  const box = e.target.closest?.('.drawer .canvas');
+  const svg = box?.querySelector('svg');
+  const { it } = cur();
+  if (!svg || !it) return;
+  e.preventDefault();
+  wheelAcc += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+  if (Math.abs(wheelAcc) < 60) return;
+  const d = wheelAcc < 0 ? 1 : -1;
+  wheelAcc = 0;
+  const next = Math.min(ZOOMS.length - 1, Math.max(0, (ui.zoom || 0) + d));
+  if (next === (ui.zoom || 0)) return;
+  const [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const pt = svgPoint(svg, e);
+  const full = ui.zoomAt?.full ?? { x, y, w, h };
+  const kk = ZOOMS[next];
+  const nw = full.w / kk;
+  const nh = full.h / kk;
+  ui.zoom = next;
+  ui.zoomFrom = null;
+  ui.zoomAt = next ? { key: zoomKey(it, ui.zoneView, kk), view: ui.zoneView, full, vb: clampVb({ x: pt.x - ((pt.x - x) * nw) / w, y: pt.y - ((pt.y - y) * nh) / h, w: nw, h: nh, k: kk }, full) } : null;
+  route();
+}, { passive: false });
 function nudge(i, key) {
   const { o, it } = cur();
   if (!o || o.status !== 'draft') return;

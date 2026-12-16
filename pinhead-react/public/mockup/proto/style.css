@@ -593,6 +593,9 @@ html:has(#layer .modal){overflow:hidden}
 .gsvg{overflow:visible;user-select:none;-webkit-user-select:none}
 .gsvg .lgt{font-family:var(--font);font-weight:800}
 .gsvg .pr{cursor:grab;touch-action:none}
+/* Под лупой пустое место холста тащит изделие */
+.gsvg.zoomed{cursor:grab;touch-action:none}
+.gsvg.panning,.gsvg.panning .pr{cursor:grabbing}
 .gsvg .pr:active{cursor:grabbing}
 .gsvg .hit{fill:transparent}
 .gsvg .selbox{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
@@ -651,6 +654,16 @@ html:has(#layer .modal){overflow:hidden}
 .kpviews .stage{width:var(--w-kppic);margin:0}
 @media (max-width:700px){.kpitem{flex-direction:column}}
 .tzhead{display:flex;justify-content:space-between;gap:var(--sp-md);align-items:flex-start}
+/* Выбор страницы многостраничного PDF: миниатюры на цвете изделия */
+.dialog.pdfpick{width:min(var(--w-doc),100%)}
+.pdfpick .tzhead>div{min-width:0}
+.pdfpick .tzhead .label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w-2xs),1fr));gap:var(--sp-md);margin:0;padding:0;list-style:none}
+.pdfpage{display:flex;flex-direction:column;align-items:center;gap:var(--sp-xs-sm);width:100%;padding:var(--sp-sm);border:var(--border-ctl) solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--mid);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.pdfpage:hover{border-color:var(--accent);color:var(--accent)}
+.pdfpage:focus-visible{outline:var(--bar-xs) solid var(--focus);outline-offset:var(--hair)}
+.pdfthumb{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden}
+.pdfthumb img{max-width:100%;max-height:100%;object-fit:contain}
 .tzhead>div{padding-left:var(--tzi)}
 .tzfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--tzg);margin:0}
 .tzfacts>div{padding:var(--sp-sm-md) var(--tzi);border-radius:var(--r-md);background:var(--soft)}
@@ -1292,6 +1305,16 @@ button.otiles>.otile:nth-child(4) .otl{padding-right:calc(var(--icon-btn) + var(
 
 /* Макет со слоями — одна карточка */
 .dstep .lcnt{margin-left:auto;font-size:var(--fs-xs);font-weight:600;color:var(--mid)}
+.dstep .pnotebtn{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:var(--ctl-sm);padding:0 var(--sp-sm);border:0;border-radius:var(--r-ctl);background:none;color:var(--accent);font:inherit;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;cursor:pointer}
+.dstep .pnotebtn:hover{background:var(--accent-soft)}
+.dstep .pnotebtn:focus-visible{outline:var(--bar-xs) solid var(--focus);outline-offset:var(--hair)}
+@media (pointer:coarse){.dstep .pnotebtn{min-height:var(--ctl-lg)}}
+/* Поля техники и комментарий — под списком техник */
+.pfields{display:flex;flex-direction:column;gap:var(--sp-md)}
+.pfields:empty{display:none}
+.pfrow{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm-md);flex-wrap:wrap}
+.pfields .hint{margin-top:calc(-1 * var(--sp-xs))}
+.pfields .field .hint{margin-top:0}
 .lrow .macts{display:flex;flex:none;gap:var(--sp-2xs)}
 .lart{padding-top:var(--sp-md)}
 
