@@ -10,8 +10,18 @@ const FLAT = (id, view = 'front') => `../flats-clean/${id}-${view === 'back' && 
    обработки, бирки, упаковка, техники и формула цены Order v4 — тот же код, что в проде.
    Это сиды кода: в живой базе справочники могли поправить */
 const R = window.PH;
-const SKUS = R.SKU_CATALOG_DEFAULT;
-const CATS = R.SKU_CATEGORIES;
+/* Каталог по слоям — сначала первый слой, потом второй. Олимпийка — кофта на молнии, второй слой,
+   ткани как у худи: в прототипе она в категории зип-худи (в боевом каталоге пока «Поло / Регбийка / Олимпийка») */
+const LAYERS = [
+  ['Первый слой', ['tshirts', 'longsleeves', 'polo']],
+  ['Второй слой', ['sweatshirts', 'halfzips', 'hoodies', 'ziphoodies']],
+  ['Верхняя одежда, низ и аксессуары', ['bombers', 'pants', 'shorts', 'accessories']],
+];
+const CAT_ORDER = LAYERS.flatMap(([, ids]) => ids);
+const CAT_NAMES = { polo: 'Поло и регбийки', ziphoodies: 'Зип-худи и олимпийки' };
+const CATS = [...R.SKU_CATEGORIES].sort((a, b) => CAT_ORDER.indexOf(a.id) - CAT_ORDER.indexOf(b.id)).map((c) => ({ ...c, name: CAT_NAMES[c.id] ?? c.name }));
+const SKUS = R.SKU_CATALOG_DEFAULT.map((s) => (s.code === 'OL-001' ? { ...s, category: 'ziphoodies' } : s))
+  .sort((a, b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category));
 const skuOf = (code) => SKUS.find((s) => s.code === code) ?? null;
 const catOf = (it) => skuOf(it.sku)?.category ?? null;
 /* Силуэт модели — тем же подбором, что вкладка «Дизайн»: точный по артикулу, иначе типовой по крою или категории */
@@ -65,7 +75,11 @@ function colorIssue(it) {
   const c = paletteOf(it).find((x) => x.code === it.color);
   return !c ? `нет в палитре «${supplierOf(it)?.name}»` : c.miss;
 }
-const SIZES = R.SIZES;
+/* Сетка до 6XL и отдельная клетка one size; у аксессуаров (шопер) — только one size */
+const ONE = 'ONE SIZE';
+const SIZES = [...R.SIZES, '4XL', '5XL', '6XL', ONE];
+const sizesFor = (it) => (catOf(it) === 'accessories' ? [ONE] : SIZES);
+const sizeLabel = (s) => (s === ONE ? 'One size' : s);
 /* Цена с тиражом падает ступенями наценки (costRules.ts): ступени одни, ставки — по группе модели */
 const MARKUP_TIERS = R.MARKUP_TIERS;
 /* На шкале — ступени до 500 шт: дальше тиражи редкие */
@@ -84,6 +98,9 @@ const TECH_FACTS = {
   embroidery: `от ${R.EMB_TIERS[0]} шт, меньше — по согласованию`,
   heat_transfer: `до ${R.FLEX_MAX_COLORS} цветов`,
 };
+/* Минимума по меньшей стороне нет ни у одной техники — мелкий макет менеджер согласует с цехом сам.
+   Боевой printMethods.ts пока с минимумами: правка переедет туда вместе с редизайном */
+Object.values(R.PRINT_METHOD_PROFILES).forEach((m) => { if (m.size) m.size.minMm = 0; });
 const TECHS = ['silkscreen', 'dtf', 'embroidery', 'dtg', 'heat_transfer'].map((id) => ({
   id, name: R.METHOD_LABELS[id], size: R.PRINT_METHOD_PROFILES[id].size,
   hint: [TECH_FACTS[id], `${R.METHOD_LEAD_DAYS[id]} раб. дн.`].filter(Boolean).join(', '),
@@ -91,10 +108,12 @@ const TECHS = ['silkscreen', 'dtf', 'embroidery', 'dtg', 'heat_transfer'].map((i
 const techOf = (id) => TECHS.find((t) => t.id === id);
 const techName = (id) => R.METHOD_LABELS[id] ?? id;
 
-const EXTRAS = R.EXTRAS_CATALOG_DEFAULT;
+/* Картонная навесная бирка — бирка, а не обработка: дубль «Хэнг-тег (картон)» из обработок убран */
+const EXTRAS = R.EXTRAS_CATALOG_DEFAULT.filter((e) => e.code !== 'hang-tag');
 const extraOf = (code) => EXTRAS.find((e) => e.code === code);
 const extrasFor = (it) => EXTRAS.filter((e) => e.active !== false && (!e.forCategories?.length || e.forCategories.includes(catOf(it))));
-const LIB = R.LABEL_LIBRARY_SEED;
+const LABEL_NAMES = { hangtag: 'Навесная картонная бирка' };
+const LIB = { ...R.LABEL_LIBRARY_SEED, kinds: R.LABEL_LIBRARY_SEED.kinds.map((k) => ({ ...k, name: LABEL_NAMES[k.type] ?? k.name })) };
 const labelPrice = (l) => R.salesLabelPrice(R.newSalesLabel({ label_type: l.type, variant_id: R.joinLabelVariant(l.variant ?? '', l.material) }), LIB);
 function labelText(l) {
   const k = R.findLabelKind(LIB, l.type);
@@ -389,7 +408,16 @@ const STATUS = {
   production: { name: 'В производстве', cls: 'info', group: 'В производстве' },
   done: { name: 'Сдан', cls: 'ok', group: 'Сданы' },
 };
-const PAY = { none: { name: 'Не оплачен', cls: 'warn' }, prepay: { name: 'Предоплата 50%', cls: 'info' }, full: { name: 'Оплачен', cls: 'ok' } };
+/* Доли предоплаты 30, 50 и 70 % и постоплата отдельной категорией — она не требует
+   разрешения руководителя на каждый заказ. share — доля к оплате до запуска */
+const PAY = {
+  none: { name: 'Не оплачен', cls: 'warn', short: 'Нет' },
+  post: { name: 'Постоплата', cls: 'info', short: 'Пост' },
+  p30: { name: 'Предоплата 30%', cls: 'info', short: '30%', share: 0.3 },
+  prepay: { name: 'Предоплата 50%', cls: 'info', short: '50%', share: 0.5 },
+  p70: { name: 'Предоплата 70%', cls: 'info', short: '70%', share: 0.7 },
+  full: { name: 'Оплачен', cls: 'ok', short: '100%', share: 1 },
+};
 
 /* ── Данные ─────────────────────────────────────────────────────────── */
 const KEY = 'pinhead-proto-v3'; // v3 — заказы из фикстур образцов ТЗ
@@ -640,8 +668,9 @@ function checklist(o) {
   list.push({ ok: !noLogo, text: 'Макеты загружены для всех нанесений', go: noLogo ? `#/o/${o.id}/item?item=${noLogo.key}&p=${noLogo.prints.findIndex((p) => !hasArt(p))}` : `#/o/${o.id}/item` });
   const bad = o.items.flatMap((it) => it.prints.map((p, i) => ({ it, i, issues: printIssues(it, p) }))).filter((x) => x.issues.length);
   list.push({ ok: !bad.length, text: bad.length ? `Размер и тираж нанесений: ${bad.length}&nbsp;${plural(bad.length, 'нарушение', 'нарушения', 'нарушений')}` : 'Нанесения в пределах техники', detail: bad[0]?.issues[0], go: bad.length ? `#/o/${o.id}/item?item=${bad[0].it.key}&p=${bad[0].i}` : `#/o/${o.id}/item` });
-  list.push({ ok: !!(c.company && c.contact && phoneFull(c.phone)), text: 'Клиент: компания, контакт и телефон', go: `#/o/${o.id}/client` });
-  list.push({ ok: !!o.delivery.due && (o.delivery.method === 'pickup' || !!o.delivery.address), text: 'Срок сдачи и адрес доставки', go: `#/o/${o.id}/client` });
+  const miss = clientIssues(o);
+  list.push({ ok: !['company', 'contact', 'phone', 'email', 'inn'].some((k) => miss.includes(k)), text: 'Клиент: компания, контакт, телефон, почта и ИНН', go: `#/o/${o.id}/client` });
+  list.push({ ok: !['due', 'address', 'notes'].some((k) => miss.includes(k)), text: 'Срок сдачи, адрес и комментарий к заказу', go: `#/o/${o.id}/client` });
   list.push({ ok: o.pay !== 'none', text: 'Оплата отмечена', go: '#pay' });
   return list;
 }
@@ -686,6 +715,7 @@ const IC = {
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
@@ -721,7 +751,7 @@ const hic = (n) => `<span class="hic" aria-hidden="true">${icon(n)}</span>`;
 /* Короткие имена мест вызова — тот же словарь */
 const I = Object.fromEntries(Object.entries({
   tick: 'check', search: 'search', filter: 'filter', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
-  chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', help: 'help',
+  chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', download: 'download', help: 'help',
   edit: 'pencil', close: 'x', alert: 'alert',
 }).map(([k, n]) => [k, icon(n)]));
 /* Значки статичной разметки (index.html) — из того же словаря: <i data-ic="имя" class="…"> → svg с теми же классами */
@@ -1091,7 +1121,7 @@ function techChips(it, p, i) {
     const sub = off ? '' : alt.unit ? `+${rub(alt.unit)}${low ? '<span class="warnt">, мал тираж</span>' : ''}` : '—';
     /* Условия техники — внутри выбранной строки, второй строкой под названием */
     const on = x.id === p.tech;
-    const conds = on ? [x.hint, `размер от&nbsp;${x.size.minMm} до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
+    const conds = on ? [x.hint, `размер до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
     const say = `${x.name}: ${off ? `не подходит по размеру, ${off.replace(/&nbsp;/g, ' ')}` : alt.unit ? `плюс ${rub(alt.unit)} за штуку${low ? ', тираж меньше порога' : ''}` : 'нет цены'}${on ? `. Условия: ${conds.join(', ').replace(/&nbsp;/g, ' ')}` : ''}`;
     return `<button type="button" class="group tch" id="pt-${i}-${x.id}" aria-pressed="${on}" aria-label="${say}" data-act="ptech" data-i="${i}" data-id="${x.id}"><span class="rdot" aria-hidden="true"></span><span class="tname"><b>${x.name}</b>${off ? `<span class="tcond errt">${off}</span>` : ''}${conds.map((c) => `<span class="tcond">${c}</span>`).join('')}</span><small>${sub}</small></button>`;
   };
@@ -1375,7 +1405,7 @@ function itemTab(o, it, locked) {
   };
   const model = locked ? `<div class="chosen"><span class="pic"><img src="${FLAT(it.flat)}" alt=""></span><div><b>${modelName(it)}</b><p>${it.sku}, ${CATS.find((c) => c.id === sku.category)?.name}</p></div></div>`
     : `<div class="groups" role="group" aria-label="Группы изделий"><span class="gpill" aria-hidden="true"></span>${groups.map(([k, n, c]) => `<button type="button" class="group" aria-pressed="${ui.group === k}" data-act="group" data-k="${k ?? ''}">${n} <small>${c}</small></button>`).join('')}</div>
-       <div class="grid">${groupSkus.map(skuTile).join('')}</div>`;
+       ${ui.group ? `<div class="grid">${groupSkus.map(skuTile).join('')}</div>` : LAYERS.map(([name, ids]) => `<h4 class="layer">${name}</h4><div class="grid">${SKUS.filter((x) => ids.includes(x.category)).map(skuTile).join('')}</div>`).join('')}`;
   /* Ткань и цвет: ступени плотности — по категории модели (fabricDensity.ts), ткани — из каталога для категории,
      палитра — у поставщика ткани */
   const fab = fabricOf(it);
@@ -1406,10 +1436,10 @@ function itemTab(o, it, locked) {
     : !unitNow ? `Следующая ступень цены — от&nbsp;${nextStep}&nbsp;шт`
     : nextStep ? `Сейчас <span class="nw">${rub(unitNow)}/шт</span>, от&nbsp;${nextStep}&nbsp;шт&nbsp;— <span class="nw">${rub(unitNext)}/шт</span>, ещё&nbsp;${nextStep - q}&nbsp;шт`
     : `<span class="nw">${rub(unitNow)}/шт</span>&nbsp;— самая низкая ступень`;
-  const sizes = `<div class="sizes">${SIZES.map((s) => `<div class="size ${it.sizes[s] ? 'has' : ''}">
-      <label for="sz-${s}">${s}</label>
-      <input id="sz-${s}" inputmode="numeric" placeholder="0" value="${it.sizes[s] || ''}" data-act="size" data-s="${s}" aria-describedby="qty-total">
-      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${s}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>${I.minus}</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${s}: больше на 1">${I.plus}</button></span>
+  const sizes = `<div class="sizes">${sizesFor(it).map((s) => `<div class="size ${it.sizes[s] ? 'has' : ''}${s === ONE ? ' one' : ''}">
+      <label for="sz-${s.replace(' ', '')}">${sizeLabel(s)}</label>
+      <input id="sz-${s.replace(' ', '')}" inputmode="numeric" placeholder="0" value="${it.sizes[s] || ''}" data-act="size" data-s="${s}" aria-describedby="qty-total">
+      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${sizeLabel(s)}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>${I.minus}</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${sizeLabel(s)}: больше на 1">${I.plus}</button></span>
     </div>`).join('')}</div>
     <div class="qtybar">
       <div class="qtyhead"><span id="qty-total">Тираж: <b>${q}&nbsp;шт</b></span><span class="qtydisc">${qtyNote}</span></div>
@@ -1442,7 +1472,7 @@ function itemTab(o, it, locked) {
       <div class="card secs">
       ${sec('model', 1, 'Модель', it.sku ? [modelName(it), it.sku] : [], model, { done: st[0].ok, open: def('model') || !it.sku, empty: 'Выберите модель' })}
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
-      ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${s} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
+      ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${sizeLabel(s)} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
       ${sec('prints', 4, 'Нанесения', it.prints.map((p) => `${zoneName(it, p.zone)}, ${techName(p.tech)}`), prints, { done: it.prints.length > 0, empty: 'Без нанесений' })}
       ${sec('extras', 5, 'Обработки', it.extras.map((c) => extraOf(c)?.name ?? c), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
       ${sec('labels', 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
@@ -1555,7 +1585,7 @@ function snapRot(r) {
 }
 /* Ширина с шагом 10 мм в пределах техники и зоны. Левый верхний угол стоит на месте, у рукава — центр */
 function resizePrint(it, p, w) {
-  const nw = Math.min(Math.max(30, Math.round(w / 10) * 10), sizeLimit(it, p).maxW);
+  const nw = Math.min(Math.max(10, Math.round(w / 10) * 10), sizeLimit(it, p).maxW);
   if (ZONE(p.zone).type === 'sleeve') p.y += (p.w - nw) / arOf(p.logo) / 2;
   else p.x += (nw - p.w) / 2;
   p.w = nw;
@@ -1835,7 +1865,10 @@ function orderSide(o, it, locked) {
   const todo = checklist(o).filter((c) => !c.ok);
   const total = totalOrder(o);
   const n = o.items.length;
-  const payNote = { none: 'Запуск без оплаты — только с разрешения руководителя', prepay: `К оплате сейчас ${rub(total / 2)}`, full: `Оплачено ${rub(total)}` }[o.pay];
+  const share = PAY[o.pay].share;
+  const payNote = o.pay === 'none' ? 'Запуск без оплаты — только с&nbsp;разрешения руководителя'
+    : o.pay === 'post' ? 'Оплата после сдачи заказа, разрешение руководителя не&nbsp;нужно'
+    : share === 1 ? `Оплачено ${rub(total)}` : `До запуска ${rub(total * share)}, после сдачи ${rub(total * (1 - share))}`;
   const send = locked ? `<div class="sent"><span class="big">${I.tick}</span><h2>${STATUS[o.status].name}</h2><p>${o.status === 'ready' ? (canLaunch() ? 'Проверьте ТЗ и оплату, затем запустите заказ в производство или верните менеджеру.' : 'ТЗ ушло менеджеру сопровождения. Он проверит заказ и запустит его в производство. Нужна правка — попросите его вернуть заказ в черновик.') : o.status === 'production' ? 'Заказ в цехах. Статусы этапов видны в разделе «Производство».' : 'Заказ сдан клиенту.'}</p>
       ${canLaunch() && o.status === 'ready' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="production">Запустить в производство</button><button type="button" class="btn ghost" data-act="move" data-id="${o.id}" data-to="draft">Вернуть менеджеру</button>` : canLaunch() && o.status === 'production' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="done">Отметить: заказ сдан</button>` : ''}<a class="btn ${canLaunch() && o.status !== 'done' ? 'ghost' : 'primary'}" href="#/orders">К списку заказов</a></div>`
     : '';
@@ -1853,10 +1886,13 @@ function orderSide(o, it, locked) {
       <div class="tpay" id="pay" data-pay="${o.pay}"><span class="phead2">${hic('wallet')}<span class="label" id="pay-l">Оплата</span><span class="pnow">${PAY[o.pay].name}</span></span>
         <div class="pswitch" role="radiogroup" aria-labelledby="pay-l" aria-describedby="pay-note" style="--i:${Object.keys(PAY).indexOf(o.pay)}" ${locked ? 'aria-disabled="true"' : ''}>
           <span class="pthumb" aria-hidden="true"></span>
-          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" aria-label="${v.name}" ${locked ? 'disabled' : ''}><span aria-hidden="true">${PAY_SHORT[k]}</span></button>`).join('')}
+          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" aria-label="${v.name}" ${locked ? 'disabled' : ''}><span aria-hidden="true">${v.short}</span></button>`).join('')}
         </div>
         <p class="hint" id="pay-note">${payNote}</p>
       </div>
+      ${it ? `<div class="titem"><span class="label">Цена изделия</span>${unitOf(it)
+        ? `<span class="tival"><b>${rub(unitOf(it))}</b>&nbsp;за&nbsp;шт</span><small>${modelName(it)}, ${qtyOf(it)}&nbsp;шт на&nbsp;${rub(totalOf(it))}</small>`
+        : '<small>Появится, когда будут модель, ткань, цвет и&nbsp;тираж</small>'}</div>` : ''}
       <div class="tbox">
         <div class="tsumrow"><span class="tkhead">${hic('receipt')}<span class="label">Итого</span></span><span class="tkval"><b class="tsum">${total ? rub(total) : '—'}</b><small>${n}&nbsp;${plural(n, 'изделие', 'изделия', 'изделий')}<br>${qtyOrder(o)}&nbsp;шт</small></span></div>
         ${locked ? '' : `<button type="button" class="btn primary block" data-act="send" ${todo.length ? 'aria-disabled="true"' : ''}>Отправить в работу</button>`}
@@ -1874,16 +1910,29 @@ function phoneMask(v) {
   return `+7${n && ` (${n.slice(0, 3)}`}${n.length > 3 ? `) ${n.slice(3, 6)}` : ''}${n.length > 6 ? `-${n.slice(6, 8)}` : ''}${n.length > 8 ? `-${n.slice(8, 10)}` : ''}`;
 }
 const phoneFull = (v) => phoneDigits(v).length === 11;
+/* Все поля панели «Заказ и клиент» обязательны; почта и ИНН — ещё и по формату. Порядок — как в панели */
+const clientIssues = (o) => {
+  const { client: c, delivery: d } = o;
+  return [
+    ['company', !c.company], ['contact', !c.contact], ['phone', !phoneFull(c.phone)],
+    ['email', !c.email || !!emailErr(c.email)], ['inn', !c.inn || !!innErr(c.inn)],
+    ['due', !d.due], ['address', d.method !== 'pickup' && !d.address], ['notes', !o.notes?.trim()],
+  ].filter(([, bad]) => bad).map(([k]) => k);
+};
+const innErr = (v) => ([10, 12].includes(v.length) ? '' : 'ИНН: 10 цифр у&nbsp;организации или 12 у&nbsp;ИП');
+const emailErr = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Нужен адрес вида name@company.ru');
 /* Панель «Заказ и клиент» — та же оболочка, что у нанесения, в одну колонку */
 function clientDrawer(o) {
   const c = o.client;
   const d = o.delivery;
   const f = (id, label, val, opts = {}) => {
     const partial = opts.type === 'tel' && val && !phoneFull(val);
-    const bad = (ui.tried && opts.req && !val) || (ui.tried && partial);
+    /* Формат (ИНН, почта) проверяется, как только поле покинули: экран перерисовывается на change */
+    const fmt = (val && opts.check?.(val)) || '';
+    const bad = (ui.tried && opts.req && !val) || (ui.tried && partial) || !!fmt;
     return `<div class="field ${opts.wide ? 'wide' : ''}"><label for="${id}">${label}${opts.req ? ' *' : ''}</label>
-      <input class="input" id="${id}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.type === 'tel' ? 'inputmode="tel" autocomplete="tel" maxlength="18"' : ''} value="${esc(val)}" data-act="client" data-k="${id}" ${opts.ph ? `placeholder="${opts.ph}"` : ''} ${bad ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
-      ${bad ? `<span class="ferr" id="${id}-e">${partial ? 'Введите номер полностью' : 'Заполните поле'}</span>` : opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</div>`;
+      <input class="input" id="${id}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.type === 'tel' ? 'inputmode="tel" autocomplete="tel" maxlength="18"' : ''} ${opts.attrs ?? ''} value="${esc(val)}" data-act="client" data-k="${id}" ${opts.ph ? `placeholder="${opts.ph}"` : ''} ${bad ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
+      ${bad ? `<span class="ferr" id="${id}-e">${partial ? 'Введите номер полностью' : fmt || 'Заполните поле'}</span>` : opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</div>`;
   };
   return `<div class="dscrim" data-act="pclose"></div>
   <section class="drawer narrow" role="dialog" aria-modal="true" aria-labelledby="dr-t">
@@ -1895,8 +1944,8 @@ function clientDrawer(o) {
           ${f('company', 'Компания или имя', c.company, { req: true, wide: true, ph: 'ООО «Ромашка»' })}
           ${f('contact', 'Контактное лицо', c.contact, { req: true })}
           ${f('phone', 'Телефон', c.phone && phoneMask(c.phone), { req: true, type: 'tel', ph: '+7 (___) ___-__-__' })}
-          ${f('email', 'Почта', c.email, { type: 'email' })}
-          ${f('inn', 'ИНН', c.inn, { hint: 'Нужен для счёта и КП' })}
+          ${f('email', 'Почта', c.email, { req: true, type: 'email', check: emailErr })}
+          ${f('inn', 'ИНН', c.inn, { req: true, hint: 'Нужен для счёта и КП', check: innErr, attrs: 'inputmode="numeric" maxlength="12" autocomplete="off"' })}
         </div>
       </div>
       <div class="dblock"><h3 class="dsec">Сроки и доставка</h3>
@@ -1904,7 +1953,7 @@ function clientDrawer(o) {
         <div class="fields">
           ${f('due', 'Срок сдачи', d.due, { req: true, type: 'date', hint: leadHint(o) })}
           ${d.method === 'pickup' ? '<div class="field"><label>Адрес</label><span class="hint" style="padding-top:12px">Склад Pinhead, Москва</span></div>' : f('address', 'Адрес доставки', d.address, { req: true })}
-          <div class="field wide"><label for="notes">Комментарий для цехов</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями">${esc(o.notes)}</textarea></div>
+          ${((bad) => `<div class="field wide"><label for="notes">Комментарий к&nbsp;заказу и&nbsp;упаковке *</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями" ${bad ? 'aria-invalid="true" aria-describedby="notes-e"' : ''}>${esc(o.notes)}</textarea>${bad ? '<span class="ferr" id="notes-e">Заполните поле</span>' : ''}</div>`)(ui.tried && !o.notes?.trim())}
         </div>
       </div>
     </div>
@@ -2011,7 +2060,7 @@ function tzDoc(o, it) {
         ${row('Модель', it.sku ? `${modelName(it)}, ${it.sku}` : '—')}
         ${row('Ткань', fabricName(it) || '—', fabricSpec(it))}
         ${row('Цвет', it.color != null ? `<span class="tzsw" style="background:${colorHex(it)}"></span>${colorName(it)}, ${it.color}` : '—')}
-        <dt>Размеры</dt><dd>${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${s}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}</dd>
+        <dt>Размеры</dt><dd>${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${sizeLabel(s)}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}</dd>
       </dl>
     </section>
     <section class="tzsec" aria-labelledby="tz-pl"><h3 id="tz-pl">Лист размещения</h3>
@@ -2051,12 +2100,77 @@ function tzDoc(o, it) {
 }
 function kpDoc(o) {
   modal(`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="label">Коммерческое предложение, <span class="nobr">${o.num}</span></span><h2 id="dlg-t">${esc(o.client.company || 'Клиент')}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
-    <div class="ocard" style="cursor:default;transform:none"><div class="pics">${o.items.slice(0, 3).map((it) => `<span>${mini(it)}</span>`).join('')}</div></div>
-    <table class="lines"><thead><tr><th>Изделие</th><th class="r">Тираж</th><th class="r">Сумма</th></tr></thead><tbody>
-    ${o.items.map((it) => `<tr><td>${it.sku ? modelName(it) : 'Новое изделие'}<small>${[colorName(it), ...it.prints.map((p) => techName(p.tech))].filter(Boolean).join(', ')}</small></td><td class="r">${qtyOf(it)}&nbsp;шт<small>${unitOf(it) ? `по ${rub(unitOf(it))}` : ''}</small></td><td class="r">${unitOf(it) ? rub(totalOf(it)) : '—'}</td></tr>`).join('')}
+    <table class="lines kplines"><thead><tr><th>Изделие</th><th class="r">Тираж</th><th class="r">Сумма</th></tr></thead><tbody>
+    ${o.items.map((it) => `<tr><td><div class="kpitem">${it.flat ? `<div class="kpviews">${['front', 'back'].filter((v) => v === 'front' || it.prints.some((p) => viewOf(p.zone) === v)).map((v) => `<div class="stage">${garmentSvg(it, v, 'plain')}</div>`).join('')}</div>` : ''}<div>${it.sku ? modelName(it) : 'Новое изделие'}${it.color != null ? `<small>${colorName(it)}</small>` : ''}${it.prints.length ? `<small>${it.prints.map((p) => `${techName(p.tech)}: ${lowerFirst(zoneName(it, p.zone))}`).join('; ')}</small>` : ''}</div></div></td><td class="r">${qtyOf(it)}&nbsp;шт<small>${unitOf(it) ? `по ${rub(unitOf(it))}` : ''}</small></td><td class="r">${unitOf(it) ? rub(totalOf(it)) : '—'}</td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="2">Итого</td><td class="r">${rub(totalOrder(o))}</td></tr></tfoot></table>
     ${R.leadDaysOf(o.items.flatMap((it) => it.prints.map((p) => p.tech))) ? `<p class="note">${leadHint(o)}.</p>` : ''}
-    <div class="foot"><button type="button" class="btn ghost" data-act="close">Закрыть</button><button type="button" class="btn primary" data-act="print">Сохранить в PDF</button></div>`);
+    <div class="foot"><button type="button" class="btn ghost" data-act="close">Закрыть</button><button type="button" class="btn primary" data-act="kp-pdf">${I.download} Скачать PDF</button></div>`, 'kpdoc');
+}
+/* КП файлом без окна печати: окно КП → картинка → страницы A4. jsPDF и html2canvas грузятся по первому нажатию.
+   Изделия рисуются отдельно: html2canvas не умеет маску SVG, которой красится ткань */
+let pdfLibs = null;
+const script = (src) => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src)); document.head.append(s); });
+const pdfReady = () => (pdfLibs ??= Promise.all(['vendor/jspdf.umd.min.js', 'vendor/html2canvas.min.js'].map(script)).catch((e) => { pdfLibs = null; throw e; }));
+const dataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+const SVG_STYLE = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'mix-blend-mode', 'font-family', 'font-size', 'font-weight', 'display', 'visibility'];
+async function svgPng(svg) {
+  const { width, height } = svg.getBoundingClientRect();
+  const copy = svg.cloneNode(true);
+  /* В SVG-картинке нет CSS страницы и внешних файлов: стили — в атрибуты, силуэт и макеты — внутрь data URL */
+  const from = [svg, ...svg.querySelectorAll('*')];
+  [copy, ...copy.querySelectorAll('*')].forEach((el, i) => { const cs = getComputedStyle(from[i]); el.setAttribute('style', SVG_STYLE.map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';')); });
+  await Promise.all([...copy.querySelectorAll('image')].map(async (im) => { const h = im.getAttribute('href'); if (h && !h.startsWith('data:')) im.setAttribute('href', await dataUrl(await (await fetch(h)).blob())); }));
+  copy.setAttribute('width', width); copy.setAttribute('height', height);
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = width * 2; c.height = height * 2;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const out = new Image();
+  out.src = c.toDataURL('image/png');
+  out.style.cssText = `width:${width}px;height:${height}px;display:block`;
+  return out;
+}
+async function kpPdf(btn, o) {
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1';
+  btn.setAttribute('aria-disabled', 'true');
+  const label = btn.innerHTML;
+  btn.textContent = 'Собираю PDF…';
+  const dialog = btn.closest('.dialog');
+  const host = document.createElement('div');
+  try {
+    await pdfReady();
+    const copy = dialog.cloneNode(true);
+    copy.querySelectorAll('.foot, [data-act=close]').forEach((x) => x.remove());
+    const pics = await Promise.all([...dialog.querySelectorAll('svg.gsvg')].map(svgPng));
+    copy.querySelectorAll('svg.gsvg').forEach((s, i) => s.replaceWith(pics[i]));
+    /* Ширина листа A4 при 96 dpi; вне экрана, без тени и ограничений окна */
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px';
+    copy.style.cssText = 'width:794px;max-width:none;max-height:none;overflow:visible;box-shadow:none;border-radius:0;transform:none;opacity:1';
+    host.append(copy);
+    document.body.append(host);
+    const canvas = await window.html2canvas(copy, { scale: 2, backgroundColor: getComputedStyle(dialog).backgroundColor, logging: false });
+    const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+    const [pw, ph] = [pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight()];
+    const slice = Math.floor((canvas.width * ph) / pw);
+    for (let y = 0; y < canvas.height; y += slice) {
+      const part = document.createElement('canvas');
+      part.width = canvas.width; part.height = Math.min(slice, canvas.height - y);
+      part.getContext('2d').drawImage(canvas, 0, -y);
+      if (y) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, (part.height * pw) / part.width);
+    }
+    pdf.save(`КП ${o.num}${o.client.company ? ` ${o.client.company.replace(/[\\/:*?"<>|«»]/g, '')}` : ''}.pdf`);
+  } catch {
+    toast('Не получилось собрать PDF. Нажмите ещё раз');
+  } finally {
+    host.remove();
+    delete btn.dataset.busy;
+    btn.removeAttribute('aria-disabled');
+    btn.innerHTML = label;
+  }
 }
 function roleDialog() {
   modal(`<h2 id="dlg-t">Кто смотрит прототип</h2>
@@ -2265,7 +2379,7 @@ document.addEventListener('click', (e) => {
     case 'close': closeModal(); return;
     /* Только щелчок, начатый на затемнении: выделение текста в поле, отпущенное за окном, окно не закрывает */
     case 'modal-bg': if (e.target === t && downOn === t) closeModal(); return;
-    case 'print': window.print(); return;
+    case 'kp-pdf': kpPdf(t, o); return;
     case 'kp': kpDoc(o); return;
     case 'to-send': {
       const box = document.getElementById('send');
@@ -2319,6 +2433,8 @@ document.addEventListener('click', (e) => {
       /* Другая категория — другие ткани: прежняя ткань и ступень сбрасываются */
       if (catOf(it) !== s.category) { it.fabric = null; it.tier = null; }
       it.sku = s.code; it.flat = flatOfSku(s); ui.groupItem = it.key;
+      /* Размеры вне сетки модели (S, M у шопера) скрыты, но шли бы в тираж и цену — снимаем */
+      it.sizes = Object.fromEntries(Object.entries(it.sizes).filter(([k]) => sizesFor(it).includes(k)));
       it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
       const gone = dropForeignPrints(it);
       it.prints.forEach((p) => clampPrint(it, p));
@@ -2339,9 +2455,8 @@ document.addEventListener('click', (e) => {
       const r = ring.getBoundingClientRect();
       const box = t.parentElement.getBoundingClientRect();
       ui.ringFrom = getComputedStyle(ring).opacity === '1' ? { x: r.left - box.left, y: r.top - box.top } : null;
-      const first = it.color == null;
+      /* Секция не сворачивается: менеджер щёлкает цвета и сравнивает их на превью */
       it.color = t.dataset.i;
-      if (first && it.fabric != null) { ui.open.fabric = false; ui.open.sizes = true; commit(o); openSection('sizes'); return; }
       break;
     }
     case 'size-step': {
@@ -2393,7 +2508,18 @@ document.addEventListener('click', (e) => {
       openDrawer(it, i);
       routeKeep(); return;
     }
-    case 'pclose': closeDrawer(); return;
+    case 'pclose': {
+      /* «Готово» в панели клиента не закрывает её, пока поля пустые или с ошибкой: подсвечиваем и ставим фокус
+         на первое. Крестик и затемнение закрывают без проверки — недочёты держит чек-лист отправки */
+      const miss = ui.cdrawer && t.closest('.dfoot') && o ? clientIssues(o) : [];
+      if (miss.length) {
+        ui.tried = true; route();
+        document.getElementById(miss[0])?.focus();
+        toast(miss.length === 1 ? 'Заполните поле, отмеченное красным' : 'Заполните поля, отмеченные красным');
+        return;
+      }
+      closeDrawer(); return;
+    }
     case 'client-open': openClient(); routeKeep(); return;
     case 'tview': {
       const i = it.prints.findIndex((p) => viewOf(p.zone) === t.dataset.v);
@@ -2545,7 +2671,11 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (a === 'notes') { it.notes = t.value; save(); return; }
-  if (a === 'order-notes') { o.notes = t.value; save(); return; }
+  if (a === 'order-notes') {
+    o.notes = t.value; save();
+    if (t.getAttribute('aria-invalid') && t.value.trim()) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
+    return;
+  }
   if (a === 'client') {
     const k = t.dataset.k;
     if (k === 'phone') {
@@ -2564,9 +2694,11 @@ document.addEventListener('input', (e) => {
       t.setSelectionRange(pos, pos);
       t.dataset.prev = t.value;
     }
+    if (k === 'inn') t.value = t.value.replace(/\D/g, '').slice(0, 12);
     if (['due', 'address'].includes(k)) o.delivery[k] = t.value; else o.client[k] = t.value;
     save();
-    if (t.getAttribute('aria-invalid') && t.value && (k !== 'phone' || phoneFull(t.value))) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
+    const fixed = k === 'phone' ? phoneFull(t.value) : k === 'inn' ? !innErr(t.value) : k === 'email' ? !emailErr(t.value) : true;
+    if (t.getAttribute('aria-invalid') && t.value && fixed) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
   }
 });
 document.addEventListener('change', (e) => {
@@ -2758,7 +2890,8 @@ document.addEventListener('keydown', (e) => {
     if (!first) e.preventDefault();
     else if (!dr.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
-  if (e.key === 'Enter' && e.target.id === 'nc') document.querySelector('[data-act=create]').click();
+  /* preventDefault: фокус уходит на кнопку «Новый заказ», и без него тот же Enter открыл бы окно снова */
+  if (e.key === 'Enter' && (e.target.id === 'nc' || e.target.id === 'np')) { e.preventDefault(); document.querySelector('[data-act=create]').click(); }
   const g = e.target instanceof SVGElement ? e.target : null;
   if (g?.classList.contains('pr') && e.key.startsWith('Arrow')) { e.preventDefault(); nudge(Number(g.dataset.i), e.key); return; }
   if (g?.classList.contains('pr') && (e.key === 'Delete' || e.key === 'Backspace')) {
@@ -2844,7 +2977,6 @@ const SPRING_POP = { type: 'spring', stiffness: 520, damping: 18 };
 /* Переключатель оплаты: ползунок тянется мышью или пальцем и встаёт на ближайший вариант.
    Клик, Enter/пробел и стрелки — тоже. Сначала доезжает ползунок, потом заказ сохраняется и экран перерисовывается */
 const PAY_KEYS = Object.keys(PAY);
-const PAY_SHORT = { none: 'Нет', prepay: '50%', full: '100%' };
 function paySet(sw, i, focus) {
   const { o } = cur();
   const k = PAY_KEYS[Math.max(0, Math.min(PAY_KEYS.length - 1, i))];
@@ -3434,9 +3566,9 @@ function kEnd() {
   kd = null;
 }
 
-/* Плашка внизу. С действием («Вернуть») — 5 с с обратным отсчётом: кольцо убывает, рядом секунды.
+/* Плашка внизу. С действием («Вернуть») — 15 с с обратным отсчётом: кольцо убывает, рядом секунды.
    Пока на плашке мышь или фокус, отсчёт стоит */
-const UNDO_MS = 5000;
+const UNDO_MS = 15000;
 function toast(msg, action) {
   /* Простой тост не вытесняет тост с «Вернуть»: встаёт над ним, отмена остаётся доступной до конца отсчёта */
   const undo = !action && document.querySelector('.toast.undo');
@@ -3458,7 +3590,7 @@ function toast(msg, action) {
     toastT = setTimeout(hide, 3200);
     return;
   }
-  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button>`;
+  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button><button type="button" class="tx" aria-label="Закрыть уведомление" title="Закрыть">${I.close}</button>`;
   el.querySelector('.tmsg').textContent = msg;
   typograph(el.querySelector('.tmsg'));
   el.querySelector('.tact').textContent = action.label;
@@ -3481,6 +3613,8 @@ function toast(msg, action) {
   el.addEventListener('focusin', hold(true));
   el.addEventListener('focusout', hold(false));
   el.querySelector('.tact').addEventListener('click', () => { cancelAnimationFrame(toastRaf); el.remove(); action.run(); });
+  /* Крестик — закрыть сразу, не дожидаясь отсчёта; удаление остаётся в силе */
+  el.querySelector('.tx').addEventListener('click', () => { cancelAnimationFrame(toastRaf); hide(); });
   document.body.append(el);
   if (!calm()) M.animate(el, { opacity: [0, 1], y: [24, 0], scale: [0.96, 1] }, SPRING);
   toastRaf = requestAnimationFrame(tick);
