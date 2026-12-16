@@ -1498,14 +1498,11 @@ html.theme-vt :is(*, #theme-vt-all):not(.track){transition:none}
 .oprog-n{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--mid)}
 /* Плитка изделия узкая: значок поменьше, третья колонка — только под точку «не заполнено», корзина — в углу */
 .col>.items .item{position:relative;align-items:start;grid-template-columns:minmax(0,1fr);gap:var(--sp-sm)}
-.col>.items .item .st{position:absolute;top:var(--sp-md);right:var(--sp-md)}
+.col>.items .item .st{position:absolute;top:var(--sp-md);left:var(--sp-md)}
 .col>.items .item .th{width:100%;height:var(--w-3xs)}
 .col>.items .iw:has(.idel) .item{padding-right:var(--sp-sm)}
-/* Корзина — по центру справа, как была; появляется при наведении поверх конца строки, место под неё не держим,
-   иначе узкой плитке не хватает ширины на название */
-.col>.items .idel{top:0;bottom:0;right:var(--sp-sm);margin:auto 0}
-/* Без наведения корзина видна всегда — место под неё держим, иначе она закрывает конец названия */
-@media (pointer:coarse){.col>.items .iw:has(.idel) .item{padding-right:calc(var(--sp-sm) + var(--ctl-xs) + var(--sp-xs))}}
+/* Корзина — в правом верхнем углу картинки, метка «не заполнено» — в левом: не закрывают ни изделие, ни название */
+.col>.items .idel{top:var(--sp-sm-md);bottom:auto;right:var(--sp-sm-md);margin:0}
 .otable .client small{color:var(--dim);display:flex;align-items:center;gap:var(--sp-sm);margin-top:var(--sp-2xs);white-space:nowrap}
 .otable .client small .badge{flex:none}
 /* ── Плитки клиента, срока, доставки и комментария — одно место ──

@@ -2423,6 +2423,8 @@ document.addEventListener('click', (e) => {
       /* Другая категория — другие ткани: прежняя ткань и ступень сбрасываются */
       if (catOf(it) !== s.category) { it.fabric = null; it.tier = null; }
       it.sku = s.code; it.flat = flatOfSku(s); ui.groupItem = it.key;
+      /* Размеры вне сетки модели (S, M у шопера) скрыты, но шли бы в тираж и цену — снимаем */
+      it.sizes = Object.fromEntries(Object.entries(it.sizes).filter(([k]) => sizesFor(it).includes(k)));
       it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
       const gone = dropForeignPrints(it);
       it.prints.forEach((p) => clampPrint(it, p));
