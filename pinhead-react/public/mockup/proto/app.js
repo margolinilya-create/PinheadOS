@@ -27,7 +27,8 @@ const SKUS = R.SKU_CATALOG_DEFAULT.map((s) => ({ ...s, sewingPrice: sewOf(s), ..
 const skuOf = (code) => SKUS.find((s) => s.code === code) ?? null;
 const catOf = (it) => skuOf(it.sku)?.category ?? null;
 /* Силуэт модели — тем же подбором, что вкладка «Дизайн»: точный по артикулу, иначе типовой по крою или категории */
-const flatOfSku = (s) => R.autoPickFlat({ sku_code: s.code, fit: s.fit }, s, R.GARMENT_FLATS)?.flat.id ?? null;
+/* Категория — из каталога: олимпийку мы показываем рядом с зип-худи, но силуэт у неё свой */
+const flatOfSku = (s) => R.autoPickFlat({ sku_code: s.code, fit: s.fit }, R.SKU_CATALOG_DEFAULT.find((x) => x.code === s.code), R.GARMENT_FLATS)?.flat.id ?? null;
 /* Кастом — модель как основа для расчёта и сетки, вид изделия делает менеджер: превью из Illustrator лежит в `customPic` */
 const modelName = (it) => (skuOf(it.sku) ? `${skuOf(it.sku).name}${it.mode === 'custom' ? ', кастом' : ''}` : '');
 const kindOf = (id) => ['zip-hoodie', 'half-zip'].find((k) => id.startsWith(k)) || id.split('-')[0];
@@ -672,6 +673,8 @@ const norm = (s) => {
       it.labels = it.labels.map((l) => (l.type === 'care' ? { type: 'composition' } : l))
         .filter((l, i, a) => !['extra'].includes(l.type) && !(l.type === 'brand' && !l.mat) && a.findIndex((x) => x.type === l.type) === i);
       it.pack ??= 'none';
+      /* Черновики, где олимпийка успела получить силуэт зип-худи */
+      if (it.sku === 'OL-001') it.flat = flatOfSku(skuOf(it.sku));
     });
   });
   return s;
@@ -823,13 +826,21 @@ const PRICE_CAT = {
   usdRate: R.DEFAULT_USD_RATE, zonesCatalog: R.ZONES_CATALOG_DEFAULT,
 };
 const TEXTILE_CAT = { suppliers: R.SUPPLIERS_SEED, fabricsCatalog: FABRICS };
+/* Цвета и эффект меняют цену: цвета — у шелкографии и флекса, эффект — только у шелкографии */
+const MAX_COLORS = { silkscreen: 8, heat_transfer: 3 };
+const colorsOf = (p) => (MAX_COLORS[p.tech] ? Math.min(p.colors || 1, MAX_COLORS[p.tech]) : 1);
+const fxOf = (p) => (p.tech === 'silkscreen' && p.fx !== 'none' && p.fx || '');
+const fxName = (f) => (f.key === 'none' ? 'Без эффекта' : f.label);
+const pantoneCount = (p) => (p.pantone || '').split(/[,;\n]+/).filter((x) => x.trim()).length;
+/* Выпадающий список: своя стрелка Lucide вместо системной */
+const selectBox = (attrs, options) => `<span class="selbox"><select class="input" ${attrs}>${options}</select>${I.chev}</span>`;
 function salesItem(it, atQty) {
   const color = colorName(it);
   const textile = R.textileOfColor(color, TEXTILE_CAT, it.fabric ?? '');
   return R.newSalesItem({
     kind: 'sku', sku_code: it.sku, fabric_code: it.fabric ?? '', extras: it.extras, packaging: it.pack,
     size_grid: { sizes: SIZES, rows: [{ color, sizes: atQty ? { M: atQty } : it.sizes }] },
-    prints: it.prints.map((p) => R.newSalesPrint({ method: p.tech, zone: zoneName(it, p.zone), zone_id: zoneOf(it, p.zone).zid, width_mm: p.w, height_mm: hOf(p), textile })),
+    prints: it.prints.map((p) => R.newSalesPrint({ method: p.tech, zone: zoneName(it, p.zone), zone_id: zoneOf(it, p.zone).zid, width_mm: p.w, height_mm: hOf(p), textile, colors: colorsOf(p), special: fxOf(p) })),
     labels: it.labels.map(toSalesLabel),
   });
 }
@@ -1403,7 +1414,9 @@ function techChips(it, p, i) {
 function printNotes(it, p, i) {
   const lim = sizeLimit(it, p);
   const cur = techPrice(it, p, p.tech);
+  const inks = pantoneCount(p);
   return [
+    MAX_COLORS[p.tech] && inks > colorsOf(p) ? `<p class="pwarn">Pantone указано ${inks}, а&nbsp;в&nbsp;цене цветов: ${colorsOf(p)}. Проверьте поле «Цветов».</p>` : '',
     ...printIssues(it, p).map((x) => {
       const grow = minFix(p, p.tech);
       const name = techName(p.tech);
@@ -1431,13 +1444,15 @@ function techFields(it, p, i) {
     <p class="hint">${subbed(p) ? `${tn} у&nbsp;подрядчика: предела размера нет, прототип его не&nbsp;проверяет.` : `${tn} в&nbsp;нашем цехе: до&nbsp;${techOf(p.tech).size.maxW}&nbsp;×&nbsp;${techOf(p.tech).size.maxH}&nbsp;мм.`}</p>` : '';
   const field = (k, label, hint) => `<div class="field"><label for="pf-${k}">${label}</label><input class="input" type="text" id="pf-${k}" data-act="pfield" data-k="${k}" value="${esc(p[k] || '')}" autocomplete="off" spellcheck="false" aria-describedby="pf-${k}-h"><span class="hint" id="pf-${k}-h">${hint}</span></div>`;
   const pantone = hasPantone(p.tech) ? field('pantone', 'Pantone', 'Номера цветов через запятую.') : '';
+  const colors = MAX_COLORS[p.tech] ? `<div class="fields"><div class="field"><label for="pf-colors">Цветов</label>${selectBox('id="pf-colors" data-act="pselect" data-k="colors"', Array.from({ length: MAX_COLORS[p.tech] }, (_, n) => `<option${colorsOf(p) === n + 1 ? ' selected' : ''}>${n + 1}</option>`).join(''))}</div>
+    ${p.tech === 'silkscreen' ? `<div class="field"><label for="pf-fx">Эффект</label>${selectBox('id="pf-fx" data-act="pselect" data-k="fx"', R.SCREEN_FX.map((f) => `<option value="${f.key}"${(fxOf(p) || 'none') === f.key ? ' selected' : ''}>${f.label}</option>`).join(''))}</div>` : ''}</div>` : '';
   const dop = p.tech === 'embroidery' ? `<div class="pfrow"><span class="pk" id="pdop-l">Доп</span>
     <div class="groups wrap pseg" role="group" aria-labelledby="pdop-l" data-pill="dop${i}"><span class="gpill" aria-hidden="true"></span>${EMB_DOP.map(([v, n]) => `<button type="button" class="group" id="pdop-${v || 'none'}" aria-pressed="${(p.embDop || '') === v}" data-act="pdop" data-v="${v}">${n}</button>`).join('')}</div></div>
     <p class="hint">Велкро или&nbsp;клеевая основа — плюс ${EMB_DOP_RUB}&nbsp;₽ к&nbsp;вышивке. Минимум за&nbsp;вышивку на&nbsp;готовом изделии — ${EMB_MIN.garment}&nbsp;₽.</p>` : '';
   const threads = p.tech === 'embroidery' ? field('threads', 'Нитки', 'Номера по&nbsp;каталогу ниток подбирает менеджер. Каталог подключим позже.') : '';
   const open = !!p.note || ui.noteOpen === p;
   const note = open ? `<div class="field"><label for="pf-note">Комментарий к&nbsp;нанесению</label><textarea class="input" id="pf-note" data-act="pfield" data-k="note" placeholder="${NOTE_HINT[p.tech] ?? 'Что важно цеху: отступ меньше 20 мм, особенности макета'}">${esc(p.note || '')}</textarea><span class="hint">Попадёт в&nbsp;ТЗ строкой этого нанесения.</span></div>` : '';
-  return `${seg}${dop}${pantone}${threads}${note}`;
+  return `${seg}${dop}${colors}${pantone}${threads}${note}`;
 }
 const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:var(--fs-thumb)` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
 /* Строка нанесения в разделе: что, где, сколько стоит и что не так. Нажатие открывает панель правки справа */
@@ -1798,7 +1813,7 @@ function itemTab(o, it, locked) {
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
       ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${sizeLabel(s)} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
       ${sec('prints', 4, 'Нанесения', it.prints.map((p) => `${zoneName(it, p.zone)}, ${techName(p.tech)}`), prints, { done: it.prints.length > 0, empty: 'Без нанесений' })}
-      ${sec('extras', 5, 'Обработки', it.extras.map((c) => extraText(it, c)), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
+      ${sec('extras', 5, 'Обработки', it.extras.map((c) => esc(extraText(it, c))), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
       ${looksList.length ? sec('looks', 6, 'Дополнительная кастомизация', it.looks.map(customName), looks, { done: it.looks.length > 0, empty: 'Без кастомизации' }) : ''}
       ${sec('labels', looksList.length ? 7 : 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
       ${sec('tz', looksList.length ? 8 : 7, 'Крой и пошив для ТЗ', it.notes ? ['Есть особенности'] : [], tz, { done: !!it.notes, empty: 'Как в модели' })}
@@ -2437,6 +2452,8 @@ function tzDoc(o, it) {
           <div class="tzpi"><h4 id="tz-p${i}"><span class="tznum" aria-hidden="true">${i + 1}</span>${zoneName(it, p.zone)}</h4>
             <dl class="tzrows">
               ${row('Техника', `${techName(p.tech)}${SUB_TECHS.includes(p.tech) ? (subbed(p) ? ', на подряде' : ', наш цех') : ''}`)}
+              ${MAX_COLORS[p.tech] ? row('Цветов', colorsOf(p)) : ''}
+              ${fxOf(p) ? row('Эффект', fxName(R.SCREEN_FX.find((f) => f.key === fxOf(p)))) : ''}
               ${hasPantone(p.tech) && p.pantone ? row('Pantone', esc(p.pantone)) : ''}
               ${p.tech === 'embroidery' && p.threads ? row('Нитки', esc(p.threads)) : ''}
               ${p.tech === 'embroidery' && p.embDop ? row('Доп', EMB_DOP.find(([v]) => v === p.embDop)[1]) : ''}
@@ -2918,7 +2935,7 @@ document.addEventListener('click', (e) => {
       p.embDop = t.dataset.v;
       ui.focusAfter = t.id; break;
     }
-    case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone).catch(() => toast('Страница не прочиталась. Нажмите ещё раз')); return;
+    case 'pdfpage': placePdfPage(o, ui.pdf.it, ui.pdf.print, Number(t.dataset.n), document.getElementById('pdf-zone').value).catch(() => toast('Страница не прочиталась. Нажмите ещё раз')); return;
     case 'pdfpick': pdfDialog(); return;
     case 'pnote': ui.noteOpen = it.prints[ui.sel]; ui.focusAfter = 'pf-note'; routeKeep(); return;
     case 'ptech': {
@@ -2970,7 +2987,8 @@ document.addEventListener('click', (e) => {
     case 'pcopy': {
       const src = it.prints[ui.sel];
       const z = ZONE(t.dataset.z);
-      const p = { ...z.def, zone: z.id, tech: src.tech, w: src.w, logo: src.logo, rot: src.rot, flip: src.flip, sub: src.sub, pantone: src.pantone, threads: src.threads };
+      /* Место и отступы — нового места, остальное — как у исходного */
+      const p = { ...src, ...z.def, zone: z.id, w: src.w };
       p.w = Math.min(p.w, sizeLimit(it, p).maxW);
       it.prints.push(clampPrint(it, p));
       ui.copyMenu = false;
@@ -3112,15 +3130,20 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   const { o } = cur();
-  if ((t.dataset.act === 'client' || t.dataset.act === 'width') && o) {
+  if ((t.dataset.act === 'client' || t.dataset.act === 'width' || t.dataset.k === 'pantone') && o) {
     /* Поле покинули нажатием на кнопку: перерисовка до отпускания подменила бы кнопку под курсором, и нажатие
        потерялось бы («Готово» со второго раза). Данные сохраняются сразу, экран — после отпускания */
-    if (!pressing) { commit(o); return; }
     o.updated = Date.now(); save(); ui.dirty = true;
-    document.addEventListener('pointerup', () => setTimeout(() => {
+    const redraw = () => setTimeout(() => {
       if (!ui.dirty || app.querySelector('.drawer[data-closing]')) return;
       ui.dirty = false; commit(o);
-    }), { once: true });
+    });
+    /* Ушли по Tab: в момент change фокус ещё не на новом поле. Перерисовка после перехода вернёт его по id */
+    if (pressing) document.addEventListener('pointerup', redraw, { once: true }); else redraw();
+  }
+  if (t.dataset.act === 'pselect' && o) {
+    const p = cur().it.prints[ui.sel];
+    if (p) { p[t.dataset.k] = t.dataset.k === 'colors' ? Number(t.value) : t.value; commit(o); }
   }
   if (t.dataset.act === 'upload' && o && t.files[0]) loadArt(o, t.files[0]);
   if (t.dataset.act === 'attach' && o && t.files[0]) loadAttach(o, t.dataset.to, t.files[0]);
@@ -3149,7 +3172,7 @@ function loadArt(o, file) {
   const p = it.prints[ui.sel];
   if (!p) return;
   ui.focusAfter = 'pm-del';
-  if (/\.(pdf|ai)$/i.test(file.name)) { readPdf(o, file); return; }
+  if (/\.(pdf|ai)$/i.test(file.name)) { readPdf(o, it, p, file); return; }
   if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
   const r = new FileReader();
   r.onload = () => {
@@ -3183,56 +3206,66 @@ async function pageImage(doc, n, side) {
   await page.render({ canvasContext: c.getContext('2d'), viewport, background: 'rgba(0,0,0,0)' }).promise;
   return c.toDataURL('image/png');
 }
-async function readPdf(o, file) {
-  const { it } = cur();
-  const p = it.prints[ui.sel];
+/* Пока файл читается, менеджер может уйти к другому изделию, удалить нанесение или отправить заказ */
+const canPlace = (o, it, p) => S.orders.includes(o) && o.status === 'draft' && o.items.includes(it) && it.prints.includes(p);
+const PDF_LOST = 'Макет не поставлен: нанесение удалено или заказ уже отправлен';
+async function readPdf(o, it, p, file) {
   if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
   toast('Читаем страницы файла…');
+  let pdf;
   try {
     const lib = await pdfjs();
     const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const pages = [];
     for (let n = 1; n <= Math.min(doc.numPages, PDF_THUMBS); n++) pages.push({ n, thumb: await pageImage(doc, n, 240) });
-    ui.pdf = { order: o.id, name: file.name, doc, total: doc.numPages, pages };
+    pdf = { order: o.id, name: file.name, doc, total: doc.numPages, pages };
   } catch {
+    if (!canPlace(o, it, p)) { toast(PDF_LOST); return; }
     /* Не прочитался (AI без PDF-совместимости, повреждённый файл) — как раньше: макет подписью с именем файла */
     p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
     clampPrint(it, p); commit(o);
     toast('Страницы файла не прочитались — макет принят подписью. AI сохраните с PDF-совместимостью');
     return;
   }
-  if (ui.pdf.total === 1) { placePdfPage(o, 1, p.zone); return; }
+  if (!canPlace(o, it, p)) { toast(PDF_LOST); return; }
+  ui.pdf = pdf;
+  if (pdf.total === 1) { placePdfPage(o, it, p, 1, p.zone).catch(() => toast('Страница не прочиталась. Загрузите файл ещё раз')); return; }
+  if (cur().it !== it) { toast(`Файл прочитан. Вернитесь к изделию «${modelName(it)}» и выберите страницу`); return; }
+  ui.sel = it.prints.indexOf(p);
   pdfDialog();
 }
 function pdfDialog() {
   const { it } = cur();
+  ui.pdf.it = it; ui.pdf.print = it.prints[ui.sel];
   const { name, total, pages } = ui.pdf;
   const zone = it.prints[ui.sel]?.zone;
   const zones = ['front', 'back'].flatMap((v) => zonesFor(it.flat, v));
   modal(`<div class="tzhead"><div><span class="label" title="${esc(name)}">${esc(name)}, ${total}&nbsp;${plural(total, 'страница', 'страницы', 'страниц')}</span><h2 id="dlg-t">Какую страницу поставить</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
-    <div class="field"><label for="pdf-zone">Место на&nbsp;изделии</label><select class="input" id="pdf-zone">${zones.map((z) => `<option value="${z.id}"${z.id === zone ? ' selected' : ''}>${zoneName(it, z.id)}</option>`).join('')}</select><span class="hint">На&nbsp;другом месте с&nbsp;макетом страница встанет новым слоем.</span></div>
+    <div class="field"><label for="pdf-zone">Место на&nbsp;изделии</label>${selectBox('id="pdf-zone"', zones.map((z) => `<option value="${z.id}"${z.id === zone ? ' selected' : ''}>${zoneName(it, z.id)}</option>`).join(''))}<span class="hint">На&nbsp;другом месте с&nbsp;макетом страница встанет новым слоем.</span></div>
     <ul class="pdfpages" role="list">${pages.map((pg) => `<li><button type="button" class="pdfpage" data-act="pdfpage" data-n="${pg.n}" aria-label="Страница ${pg.n}"><span class="pdfthumb" style="background:${colorHex(it)}"><img src="${pg.thumb}" alt=""></span><span>Страница ${pg.n}</span></button></li>`).join('')}</ul>
     ${total > pages.length ? `<p class="hint">Показаны первые ${pages.length} из&nbsp;${total} страниц.</p>` : ''}`, 'pdfpick');
 }
-async function placePdfPage(o, n, zoneId) {
+async function placePdfPage(o, it, print, n, zoneId) {
   /* Второе нажатие, пока страница рисуется, поставило бы её ещё одним слоем */
   if (ui.pdfBusy) return;
   ui.pdfBusy = true;
   document.querySelectorAll('.pdfpage').forEach((b) => b.setAttribute('aria-disabled', 'true'));
-  const { it } = cur();
-  const src = await pageImage(ui.pdf.doc, n, PDF_SIDE).finally(() => { ui.pdfBusy = false; document.querySelectorAll('.pdfpage').forEach((b) => b.removeAttribute('aria-disabled')); });
+  const { doc, name } = ui.pdf;
+  const src = await pageImage(doc, n, PDF_SIDE).finally(() => { ui.pdfBusy = false; document.querySelectorAll('.pdfpage').forEach((b) => b.removeAttribute('aria-disabled')); });
   const img = new Image();
   await new Promise((ok) => { img.onload = ok; img.onerror = ok; img.src = src; });
   /* Страница встаёт в выбранное нанесение; на другом месте — в пустое нанесение там, иначе новым слоем */
-  const here = it.prints[ui.sel]?.zone === zoneId ? ui.sel : it.prints.findIndex((x) => x.zone === zoneId && !x.logo);
+  if (!canPlace(o, it, print)) { closeModal(); toast(PDF_LOST); return; }
+  const here = print.zone === zoneId ? it.prints.indexOf(print) : it.prints.findIndex((x) => x.zone === zoneId && !x.logo);
   const i = here >= 0 ? here : it.prints.push(clampPrint(it, { zone: zoneId, tech: R.DEFAULT_PRINT_METHOD, ...ZONE(zoneId).def, logo: null })) - 1;
   const p = it.prints[i];
-  p.logo = { kind: 'img', src, name: `${ui.pdf.name}, стр. ${n}`, ...trimImage(img) };
+  p.logo = { kind: 'img', src, name: `${name}, стр. ${n}`, ...trimImage(img) };
   p.w = Math.min(p.w, sizeLimit(it, p).maxW);
   clampPrint(it, p);
-  ui.sel = i; ui.zoneView = viewOf(p.zone); ui.zoomAt = null; ui.focusAfter = `pr-${i}`;
+  const shown = cur().it === it;
+  if (shown) { ui.sel = i; ui.zoneView = viewOf(p.zone); ui.zoomAt = null; ui.focusAfter = `pr-${i}`; }
   closeModal(); commit(o);
-  toast(`Страница ${n}: ${lowerFirst(zoneName(it, p.zone))}`);
+  toast(`${shown ? `Страница ${n}` : `Макет поставлен на «${modelName(it)}»`}: ${lowerFirst(zoneName(it, p.zone))}`);
 }
 /* Перетаскивание файла на зону макета: подсветка, пока файл над зоной */
 document.addEventListener('dragover', (e) => {

@@ -1682,7 +1682,11 @@ html.theme-vt :is(*, #theme-vt-all):not(.track){transition:none}
 .unitin{position:relative;display:flex;align-items:center}
 .unitin .input{width:100%;padding-right:var(--sp-2xl)}
 .unitin span{position:absolute;right:var(--sp-md-lg);color:var(--dim);font-size:var(--fs-sm);pointer-events:none}
-select.input{padding-right:var(--sp-md)}
+/* Выпадающий список: системная стрелка прижата к рамке, поэтому своя, с тем же отступом, что у текста */
+.selbox{position:relative;display:flex;align-items:center;min-width:0}
+.selbox .input{flex:1;min-width:0;width:100%;padding-right:calc(var(--sp-md-lg) * 2 + var(--icon-sm));appearance:none;-webkit-appearance:none;text-overflow:ellipsis;cursor:pointer}
+.selbox .input:disabled{cursor:default}
+.selbox>svg{position:absolute;right:var(--sp-md-lg);width:var(--icon-sm);height:var(--icon-sm);color:var(--dim);pointer-events:none}
 .tscroll{overflow-x:auto;margin-top:var(--sp-md)}
 .ttable{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
 .ttable th,.ttable td{padding:var(--sp-sm) var(--sp-md) var(--sp-sm) 0;border-bottom:var(--hair) solid var(--line);text-align:left;vertical-align:top}
