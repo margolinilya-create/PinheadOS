@@ -15,9 +15,9 @@ const mFmt = (n, d = 1) => n.toLocaleString('ru-RU', { maximumFractionDigits: d 
 function calcState() {
   ui.calc ??= {
     tech: 'screen', qty: 100, fmt: 'A4', col: 1, textile: 'white', futer: false, fx: 'none',
-    w: 80, h: 60, mode: 'garment', embx: [], dtgFmt: 'A4',
+    w: 80, h: 60, mode: 'garment', embx: [], embDop: '', dtgFmt: 'A4',
     sku: '', works: [], wqty: 100,
-    sup: 0, fsku: '', fab: '', run: 100,
+    sup: 0, fsku: '', fab: '', run: 100, n3XL: 0, n4XL: 0, n5XL: 0,
   };
   return ui.calc;
 }
@@ -44,13 +44,14 @@ function printForm() {
   const body = {
     screen: () => `${segBtns('fmt', P.screenFormats.map((f) => [f, f]), c.fmt, 'Формат')}
       <div class="fields">
-        <div class="field"><label for="c-col">Цветов</label><select class="input" id="c-col" data-calc="col">${Array.from({ length: P.screenMaxColors || 8 }, (_, i) => `<option${c.col === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></div>
+        <div class="field"><label for="c-col">Цветов</label><select class="input" id="c-col" data-calc="col">${Array.from({ length: screenCols(c.fmt) }, (_, i) => `<option${c.col === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></div>
         <div class="field"><label for="c-fx">Эффект</label><select class="input" id="c-fx" data-calc="fx">${R.SCREEN_FX.map((f) => `<option value="${f.key}"${c.fx === f.key ? ' selected' : ''}>${f.key === 'none' ? 'Без эффекта' : f.label}</option>`).join('')}</select></div>
       </div>
       ${segBtns('textile', [['white', 'Белая ткань'], ['color', 'Цветная ткань']], c.textile, 'Цвет ткани')}
       <button type="button" class="opt" data-tool="toggle" data-k="futer" aria-pressed="${c.futer}"><span class="box">${c.futer ? I.tick : ''}</span><span><b>Футер</b><small>надбавка за&nbsp;печать по&nbsp;футеру</small></span></button>`,
     embroidery: () => `<div class="fields">${numField('w', 'Ширина', c.w, '', 'мм')}${numField('h', 'Высота', c.h, '', 'мм')}</div>
       ${segBtns('mode', Object.entries(R.EMB_MODE_LABELS), c.mode, 'Где вышиваем')}
+      <p class="label">Доп: велкро или&nbsp;клеевая основа</p>${segBtns('embDop', EMB_DOP, c.embDop, 'Доп к вышивке')}
       <div class="opts">${EMB_EXTRAS.map(([k, n]) => `<button type="button" class="opt" data-tool="embx" data-k="${k}" aria-pressed="${c.embx.includes(k)}"><span class="box">${c.embx.includes(k) ? I.tick : ''}</span><span><b>${n}</b><small>+${Math.round((P.embSurcharges?.[k] ?? 0) * 100)}%</small></span></button>`).join('')}</div>`,
     dtf: () => `<div class="fields">${numField('w', 'Ширина', c.w, '', 'мм')}${numField('h', 'Высота', c.h, '', 'мм')}</div>`,
     dtg: () => `${segBtns('dtgFmt', R.DTG_SIZES.map((s) => [s.key, s.label]), c.dtgFmt, 'Формат')}
@@ -60,9 +61,12 @@ function printForm() {
     <div class="fields">${numField('qty', 'Тираж', c.qty, '', 'шт')}</div>
     <h2 class="th">Параметры</h2>${body}`;
 }
+/* «Ручник 47х65» в таблице — только 1–2 цвета */
+const screenCols = (fmt) => Object.keys(PRICES.screenMatrix[fmt] ?? {}).length || PRICES.screenMaxColors || 8;
 function printPrice(c) {
+  if (c.tech === 'embroidery') return embUnit({ width_mm: c.w, height_mm: c.h, mode: c.mode, extras: c.embx }, c.qty, c.embDop);
   const params = {
-    screen: { fmt: c.fmt, col: c.col, textile: c.textile, fx: c.fx },
+    screen: { fmt: c.fmt, col: Math.min(c.col, screenCols(c.fmt)), textile: c.textile, fx: c.fx },
     embroidery: { width_mm: c.w, height_mm: c.h, mode: c.mode, extras: c.embx },
     dtf: { width_mm: c.w, height_mm: c.h },
     dtg: { fmt: c.dtgFmt, textile: c.textile },
@@ -77,7 +81,9 @@ function printOut(c) {
   if (!unit) return `<p class="note warn">${c.tech === 'dtf' ? 'Макет не&nbsp;помещается на&nbsp;плёнку: уменьшите размер.' : 'Для этих параметров цены в&nbsp;прайсе нет.'}</p>`;
   const notes = [
     c.tech === 'screen' && c.qty < R.SCREEN_MIN_QTY && `Шелкография — от&nbsp;${R.SCREEN_MIN_QTY}&nbsp;шт: на&nbsp;меньший тираж цена первой ступени.`,
+    c.tech === 'embroidery' && `Минимум за&nbsp;вышивку — ${rub(EMB_MIN[c.mode])}.${c.embDop ? ` «Доп» прибавляет ${rub(EMB_DOP_RUB)} до&nbsp;сравнения с&nbsp;минимумом.` : ''}`,
     c.tech === 'embroidery' && 'Стежки — по&nbsp;площади макета при полном заполнении. Точное число даст программа вышивки.',
+    c.tech === 'screen' && c.fmt === 'Ручник' && 'Ручник 47 × 65&nbsp;см — больше рамки нашего цеха (40 × 50&nbsp;см): печать на&nbsp;подряде.',
   ].filter(Boolean);
   return `<h2 class="th">Нанесение</h2>
     <dl class="price">
@@ -93,7 +99,7 @@ function worksForm() {
   const c = calcState();
   const s = skuOf(c.sku);
   const works = s ? extrasFor({ sku: s.code }) : [];
-  const list = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" data-tool="work" data-k="${esc(e.code)}" aria-pressed="${c.works.includes(e.code)}"><span class="box">${c.works.includes(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${rubK(e.price)} ${isHardwareExtra(e.code) ? 'по&nbsp;закупке' : 'в&nbsp;себестоимость'}</small></span></button>`).join('')}</div>`
+  const list = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" data-tool="work" data-k="${esc(e.code)}" aria-pressed="${c.works.includes(e.code)}"><span class="box">${c.works.includes(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${hwNote(e)}</small></span></button>`).join('')}</div>`
     : `<p class="note">${s ? 'У этой модели обработок в&nbsp;калькуляторе нет.' : 'Обработки у&nbsp;каждого изделия свои: сначала модель.'}</p>`;
   return `<div class="fields"><div class="field"><label for="c-sku">Модель</label>${skuSelect('sku', c.sku)}</div>${numField('wqty', 'Тираж', c.wqty, 'От тиража зависит наценка', 'шт')}</div>
     <h2 class="th">Обработки</h2>${list}`;
@@ -104,22 +110,23 @@ function worksOut(c) {
   const picked = extrasFor({ sku: s.code }).filter((e) => c.works.includes(e.code));
   if (!picked.length) return '<p class="note">Отметьте обработки слева.</p>';
   const sum = (list) => list.reduce((a, e) => a + e.price, 0);
+  const hwSum = (list) => list.reduce((a, e) => a + hwPrice(e), 0);
   const works = picked.filter((e) => !isHardwareExtra(e.code));
   const hw = picked.filter((e) => isHardwareExtra(e.code));
   const q = c.wqty || 1;
   const markup = R.markupFor(PRICES, q, s.category, s);
   const sell = R.garmentSellPrice(PRICES, sum(works), markup, 0);
-  const unit = sell + sum(hw);
+  const unit = sell + hwSum(hw);
   return `<h2 class="th">${esc(s.name)}</h2>
     <dl class="price">
       ${works.length ? `<dt>Работы швей, в&nbsp;себестоимость</dt><dd>${rubK(sum(works))}</dd>
       <dt>С&nbsp;накладными ${Math.round(PRICES.overhead * 100)}% и&nbsp;наценкой ${Math.round(markup * 100)}%</dt><dd>${rubK(sell)}</dd>` : ''}
-      ${hw.length ? `<dt>Фурнитура по&nbsp;закупке: ${hw.map((e) => e.name.toLowerCase()).join(', ')}</dt><dd>+${rubK(sum(hw))}</dd>` : ''}
+      ${hw.length ? `<dt>Фурнитура без наценки: ${hw.map((e) => e.name.toLowerCase()).join(', ')}</dt><dd>+${rubK(hwSum(hw))}</dd>` : ''}
       <dt class="sub">К&nbsp;цене изделия, за&nbsp;штуку</dt><dd class="sub">+${rubK(Math.round(unit * 100) / 100)}</dd>
       <dt>Тираж</dt><dd>× ${q}&nbsp;шт</dd>
       <dt class="tot">За тираж</dt><dd class="tot">${rub(unit * q)}</dd>
     </dl>
-    <p class="pnote">Работы идут в&nbsp;себестоимость изделия, на&nbsp;них ложатся накладные и&nbsp;наценка ступени тиража. Шнур и&nbsp;люверсы — фурнитура: по&nbsp;закупке, без наценки.</p>`;
+    <p class="pnote">Работы идут в&nbsp;себестоимость изделия, на&nbsp;них ложатся накладные и&nbsp;наценка ступени тиража. Шнур и&nbsp;люверсы — фурнитура, без наценки: люверсы по&nbsp;закупке, шнур — закупка × 1,5 (лист «Допы»).</p>`;
 }
 
 /* Ткань на тираж: поставщик → модель → только ткани её видов полотна → метры и килограммы */
@@ -140,6 +147,10 @@ function fabricForm() {
     <div class="fields">
       <div class="field"><label for="c-fsku">Модель</label>${skuSelect('fsku', c.fsku, (s) => !!CALC.models[s.name])}</div>
       ${numField('run', 'Тираж', c.run, '', 'шт')}
+    </div>
+    <p class="label">Из них больших размеров — на&nbsp;них уходит больше ткани</p>
+    <div class="fields">${Object.entries(BIG_SIZE_M).map(([sz, m]) => numField(`n${sz}`, sz, c[`n${sz}`], `+${mFmt(m, 2)}&nbsp;м на&nbsp;штуку`, 'шт')).join('')}</div>
+    <div class="fields">
       <div class="field wide"><label for="c-fab">Ткань</label><select class="input" id="c-fab" data-calc="fab" data-full="1"${norm && list.length ? '' : ' disabled'}><option value="">${!norm ? 'Сначала модель' : list.length ? 'Выберите ткань' : 'Подходящих тканей нет'}</option>${list.map((f, i) => `<option value="${i}"${fab === f ? ' selected' : ''}>${fabLabel(f)}</option>`).join('')}</select>
       <span class="hint">${norm ? `Только ${norm.cats.join(', ')}: виды полотна этой модели.` : 'Список тканей — по&nbsp;виду полотна модели.'}</span></div>
     </div>`;
@@ -150,15 +161,16 @@ function fabricOut(c) {
   const norm = modelNorm(s);
   if (!norm) return '<p class="note">Выберите модель — покажем расход на&nbsp;тираж.</p>';
   if (!c.run) return '<p class="note">Укажите тираж.</p>';
-  const fab = calcFabrics(sup, norm)[Number(c.fab)];
-  const m = norm.buyM * FABRIC_RESERVE * c.run;
+  const fab = c.fab === '' ? null : calcFabrics(sup, norm)[Number(c.fab)];
+  const big = Object.entries(BIG_SIZE_M).reduce((a, [sz, add]) => a + Math.min(c[`n${sz}`], c.run) * add, 0);
+  const m = (norm.buyM * c.run + big) * FABRIC_RESERVE;
   const rib = norm.ribM ? ribOf(sup, norm) : null;
   const ribM = norm.ribM * c.run;
   const kg = (metres, f) => (f?.mkg ? `${mFmt(metres / f.mkg)}&nbsp;кг` : '—');
   const row = (name, metres, f, note) => `<tr><th scope="row">${name}${note ? `<small>${note}</small>` : ''}</th><td>${mFmt(metres)}&nbsp;м</td><td>${kg(metres, f)}</td><td>${f?.rubM ? rub(metres * f.rubM) : '—'}</td></tr>`;
   return `<h2 class="th">${esc(s.name)}, ${c.run}&nbsp;шт</h2>
     <div class="tscroll"><table class="ttable"><thead><tr><th scope="col">Полотно</th><th scope="col">Метры</th><th scope="col">Килограммы</th><th scope="col">Закупка</th></tr></thead><tbody>
-      ${row(fab ? fabLabel(fab) : 'Основное полотно', m, fab, `${mFmt(norm.buyM, 2)}&nbsp;м на&nbsp;штуку, запас 5%`)}
+      ${row(fab ? fabLabel(fab) : 'Основное полотно', m, fab, `${mFmt(norm.buyM, 2)}&nbsp;м на&nbsp;штуку${big ? `, большие размеры +${mFmt(big, 2)}&nbsp;м` : ''}, запас 5%`)}
       ${norm.ribM ? row(rib ? trimName(rib) : 'Доп. полотно', ribM, rib, `${mFmt(norm.ribM, 2)}&nbsp;м на&nbsp;штуку${rib ? '' : `, у&nbsp;${sup.name} нет в&nbsp;справочнике`}`) : ''}
     </tbody></table></div>
     ${fab ? '' : calcFabrics(sup, norm).length ? '<p class="pnote">Выберите ткань — посчитаем килограммы и&nbsp;закупку.</p>' : `<p class="note warn">У&nbsp;${sup.name} нет тканей вида «${norm.cats.join('», «')}». Выберите другого поставщика.</p>`}
@@ -195,12 +207,13 @@ function refFabrics(qs) {
     </div>`;
 }
 function refHardware() {
-  return `<div class="card block"><p class="note warn">Поставщики фурнитуры в&nbsp;справочнике не&nbsp;заведены. Ниже — позиции и&nbsp;цены закупки из&nbsp;каталога заказа.</p>
-    <div class="tscroll"><table class="ttable"><thead><tr><th scope="col">Позиция</th><th scope="col">Цена закупки</th><th scope="col">Поставщик</th></tr></thead>
-    ${R.HARDWARE_GROUPS.map((g) => { const list = R.HARDWARE_CATALOG_DEFAULT.filter((h) => h.group === g.id); return list.length ? `<tbody><tr class="tgroup"><th scope="colgroup" colspan="3">${g.name}</th></tr>${list.map((h) => `<tr><th scope="row">${esc(h.name)}</th><td>${rubK(h.price)}</td><td>не&nbsp;указан</td></tr>`).join('')}</tbody>` : ''; }).join('')}
+  return `<div class="card block"><p class="note warn">Поставщики фурнитуры в&nbsp;справочнике не&nbsp;заведены. Ниже — позиции и&nbsp;цены закупки из&nbsp;каталога заказа. Шнурки и&nbsp;молнии идут в&nbsp;цену с&nbsp;коэффициентом 1,5 к&nbsp;закупке (лист «Допы» калькулятора), остальное — по&nbsp;закупке.</p>
+    <div class="tscroll"><table class="ttable"><thead><tr><th scope="col">Позиция</th><th scope="col">Цена закупки</th><th scope="col">В&nbsp;цену</th><th scope="col">Поставщик</th></tr></thead>
+    ${R.HARDWARE_GROUPS.map((g) => { const list = R.HARDWARE_CATALOG_DEFAULT.filter((h) => h.group === g.id); return list.length ? `<tbody><tr class="tgroup"><th scope="colgroup" colspan="4">${g.name}</th></tr>${list.map((h) => `<tr><th scope="row">${esc(h.name)}</th><td>${rubK(h.price)}</td><td>${BUY_K_GROUPS.includes(g.id) ? `${rubK(Math.round(h.price * BUY_K * 100) / 100)}, ×&nbsp;1,5` : rubK(h.price)}</td><td>не&nbsp;указан</td></tr>`).join('')}</tbody>` : ''; }).join('')}
     </table></div>
   </div>`;
 }
+const BUY_K_GROUPS = ['zippers', 'cords'];
 const refCustom = () => '<div class="card empty"><b>Поставщиков кастомной печати пока нет</b>Ни&nbsp;в&nbsp;калькуляторе стоимости, ни&nbsp;в&nbsp;справочниках заказа их&nbsp;нет. Список заведём, когда пришлют контакты и&nbsp;виды работ.</div>';
 
 /* ── События ───────────────────────────────────────────────────────── */
@@ -216,6 +229,7 @@ document.addEventListener('click', (e) => {
       const v = t.dataset.v;
       c[k] = typeof c[k] === 'number' ? Number(v) : v;
       if (k === 'sup') c.fab = '';
+      if (k === 'fmt') c.col = Math.min(c.col, screenCols(v));
       break;
     }
     case 'toggle': c[k] = !c[k]; break;

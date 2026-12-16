@@ -20,7 +20,9 @@ const LAYERS = [
 const CAT_ORDER = LAYERS.flatMap(([, ids]) => ids);
 const CAT_NAMES = { polo: 'Поло и регбийки', ziphoodies: 'Зип-худи и олимпийки' };
 const CATS = [...R.SKU_CATEGORIES].sort((a, b) => CAT_ORDER.indexOf(a.id) - CAT_ORDER.indexOf(b.id)).map((c) => ({ ...c, name: CAT_NAMES[c.id] ?? c.name }));
-const SKUS = R.SKU_CATALOG_DEFAULT.map((s) => (s.code === 'OL-001' ? { ...s, category: 'ziphoodies' } : s))
+/* Пошив — по калькулятору стоимости (лист «Справочник_расчет», «Стоимость сборки базовая»): решение 16.12, бой пока не трогаем */
+const sewOf = (s) => window.PH_CALC?.models[s.name]?.sew ?? s.sewingPrice;
+const SKUS = R.SKU_CATALOG_DEFAULT.map((s) => ({ ...s, sewingPrice: sewOf(s), ...(s.code === 'OL-001' ? { category: 'ziphoodies' } : {}) }))
   .sort((a, b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category));
 const skuOf = (code) => SKUS.find((s) => s.code === code) ?? null;
 const catOf = (it) => skuOf(it.sku)?.category ?? null;
@@ -141,8 +143,13 @@ const extrasFor = (it) => (DOP_WORKS[DOP_BY_SKU[it.sku] ?? DOP_BY_CAT[catOf(it)]
    люверсы ставим только круглые, выбирают цвет */
 const LACE = 'Шнур';
 const isGrommet = (code) => /^Люверсы/.test(code);
-/* Шнур и люверсы — фурнитура: в цену по закупке, без накладных и наценки (в калькуляторе стоимости наценка ложилась и на неё) */
+/* Шнур и люверсы — фурнитура: в цену по закупке, без накладных и наценки (в калькуляторе стоимости наценка ложилась и на неё);
+   у шнура — коэффициент 1,5 к закупке из листа «Допы» */
 const isHardwareExtra = (code) => code === LACE || isGrommet(code);
+/* Шнур — шнурки: закупка × 1,5 (лист «Допы»); люверсы — по закупке */
+const hwPrice = (e) => (e.code === LACE ? Math.round(e.price * BUY_K * 100) / 100 : e.price);
+const hwNote = (e) => (!isHardwareExtra(e.code) ? `${rubK(e.price)} в&nbsp;себестоимость`
+  : e.code === LACE ? `${rubK(hwPrice(e))}: закупка ${rubK(e.price)} × 1,5, без наценки` : `${rubK(e.price)} по&nbsp;закупке, без наценки`);
 const GROMMET_COLORS = [{ id: 'black', name: 'Чёрные' }, { id: 'white', name: 'Белые' }, { id: 'other', name: 'Другой цвет' }];
 const grommetText = (it) => (it.grommet === 'other' ? (it.grommetOther?.trim() || 'цвет не указан') : GROMMET_COLORS.find((c) => c.id === (it.grommet ?? 'black')).name.toLowerCase());
 function extraText(it, code) {
@@ -195,7 +202,9 @@ function labelText(l) {
 /* ── Упаковка ──────────────────────────────────────────────────────
    БОПП и ЗИП — из справочника упаковки. Брендированный ЗИП — пакет с печатью шелкографией: цена — как в калькуляторе,
    ЗИП × «Печать на пакете» 1,5. Кастомная упаковка (тубусы, коробки) — по описанию, цены нет */
-const PACK_PRINT_K = 1.5;
+/* Коэффициент к цене закупки 1,5 — лист «Допы»: печать на пакете, шнурки, молнии */
+const BUY_K = 1.5;
+const PACK_PRINT_K = BUY_K;
 const ZIP_PRICE = R.PACK_OPTIONS_SEED.find((p) => p.key === 'zip').price;
 const PACKS = [
   ...R.PACK_OPTIONS_SEED.filter((p) => p.key !== 'other'),
@@ -205,7 +214,28 @@ const PACKS = [
 const packName = (key) => PACKS.find((p) => p.key === key)?.name ?? key;
 /* Отступы печати на ЗИП пакете — шелкография: 20 мм слева, справа и снизу, 50 мм от клапана */
 const ZIP_GAP = { side: 20, bottom: 20, flap: 50 };
-const PRICES = { ...R.PRICES, packOptions: PACKS.map((p) => ({ ...p, price: p.price ?? 0 })) };
+/* По калькулятору стоимости (решения 16.12): минимум вышивки 100 ₽ на крое и полотне, 160 ₽ на готовом изделии и шевронах;
+   шелкография формата «Ручник 47х65» — 1–2 цвета, ступени тиража те же */
+const EMB_MIN = { cut: 100, garment: 160, patch: 160 };
+const PRICES = {
+  ...R.PRICES,
+  packOptions: PACKS.map((p) => ({ ...p, price: p.price ?? 0 })),
+  embMinByMode: EMB_MIN,
+  screenFormats: [...R.PRICES.screenFormats, 'Ручник'],
+  screenMatrix: { ...R.PRICES.screenMatrix, 'Ручник': { 1: [275, 247, 234, 220, 172, 163], 2: [357, 322, 304, 286, 223, 212] } },
+};
+/* «Доп» к вышивке — велкро или клеевая основа: +80 ₽ к вышивке до минимума (лист «Калькулятор Вышивка») */
+const EMB_DOP = [['', 'Нет'], ['velcro', 'Велкро'], ['glue', 'Клеевая основа']];
+const EMB_DOP_RUB = 80;
+/* Вышивка с «Доп»: max(стежки + 80, минимум) — минимум вычитаем на 80 и прибавляем 80 после */
+function embUnit(params, qty, dop) {
+  if (!dop) return R.calcZonePriceDirect(PRICES, 'embroidery', params, qty);
+  const min = EMB_MIN[params.mode] ?? 0;
+  const P = { ...PRICES, embMinByMode: { ...EMB_MIN, [params.mode]: Math.max(0, min - EMB_DOP_RUB) } };
+  return R.calcZonePriceDirect(P, 'embroidery', params, qty) + EMB_DOP_RUB;
+}
+/* Надбавка расхода ткани на большие размеры, м на штуку (лист «Справочник_технический») */
+const BIG_SIZE_M = { '3XL': 0.05, '4XL': 0.1, '5XL': 0.15 };
 /* ── Геометрия силуэтов ─────────────────────────────────────────────
    Единица SVG-флэта ≈ 1 мм изделия размера M — сверено по полуобхвату груди, значения примерные.
    Ориентиры — доли viewBox: шов горловины по центру, края корпуса на груди, середина втачки рукава
@@ -804,9 +834,24 @@ function priceOf(it, atQty) {
   /* Обработки и брендовая бирка — свои у позиции: справочники для формулы собираются на позицию */
   const works = extrasFor(it);
   const cat = { ...PRICE_CAT, extrasCatalog: works.map((e) => (isHardwareExtra(e.code) ? { ...e, price: 0 } : e)), labelLibrary: libFor(it) };
-  const pr = R.priceItem(salesItem(it, atQty), PRICES, cat, R.DEFAULT_PRICE_RULES, 0, 'none');
-  const hw = works.filter((e) => isHardwareExtra(e.code) && it.extras.includes(e.code)).reduce((a, e) => a + e.price, 0);
-  return hw && pr?.unit ? { ...pr, hw_unit: hw, unit: pr.unit + hw, total: pr.total + hw * (atQty || qtyOf(it)) } : pr;
+  /* Большие размеры берут больше ткани: средняя надбавка на штуку позиции идёт в норму расхода модели */
+  const q = atQty || qtyOf(it);
+  const bigM = atQty ? 0 : Object.entries(BIG_SIZE_M).reduce((a, [sz, m]) => a + (it.sizes[sz] || 0) * m, 0) / q;
+  const skus = bigM ? SKUS.map((s) => (s.code === it.sku ? { ...s, mainFabricUsage: (s.mainFabricUsage || 0) + bigM } : s)) : SKUS;
+  /* Без округления: фурнитуру и «Доп» вышивки добавляем сами, потом — вверх до 5 ₽, как в бою */
+  const rules = R.DEFAULT_PRICE_RULES;
+  const pr = R.priceItem(salesItem(it, atQty), PRICES, { ...cat, skuCatalog: skus }, { ...rules, roundTo: 0.01 }, 0, 'none');
+  if (!pr) return pr;
+  const hw = works.filter((e) => isHardwareExtra(e.code) && it.extras.includes(e.code)).reduce((a, e) => a + hwPrice(e), 0);
+  const prints = pr.prints.map((x, i) => {
+    const p = it.prints[i];
+    if (x.method !== 'embroidery' || !p?.embDop) return x;
+    return { ...x, unit: embUnit({ width_mm: p.w, height_mm: hOf(p), fill: 1, extras: [], mode: 'garment' }, x.qty || 1, p.embDop) };
+  });
+  const dop = prints.reduce((a, x, i) => a + (x.unit - pr.prints[i].unit) * x.qty, 0) / q;
+  if (!pr.unit) return { ...pr, prints };
+  const unit = Math.ceil((pr.unit + hw + dop) / rules.roundTo - 1e-9) * rules.roundTo;
+  return { ...pr, prints, big_m: bigM, ...(hw ? { hw_unit: hw } : {}), calc_unit: unit, unit, total: Math.round(unit * q) };
 }
 const unitOf = (it, atQty) => priceOf(it, atQty)?.unit || null;
 const totalOf = (it) => priceOf(it)?.total ?? 0;
@@ -1379,10 +1424,13 @@ function techFields(it, p, i) {
     <p class="hint">${subbed(p) ? `${tn} у&nbsp;подрядчика: предела размера нет, прототип его не&nbsp;проверяет.` : `${tn} в&nbsp;нашем цехе: до&nbsp;${techOf(p.tech).size.maxW}&nbsp;×&nbsp;${techOf(p.tech).size.maxH}&nbsp;мм.`}</p>` : '';
   const field = (k, label, hint) => `<div class="field"><label for="pf-${k}">${label}</label><input class="input" type="text" id="pf-${k}" data-act="pfield" data-k="${k}" value="${esc(p[k] || '')}" autocomplete="off" spellcheck="false" aria-describedby="pf-${k}-h"><span class="hint" id="pf-${k}-h">${hint}</span></div>`;
   const pantone = hasPantone(p.tech) ? field('pantone', 'Pantone', 'Номера цветов через запятую.') : '';
+  const dop = p.tech === 'embroidery' ? `<div class="pfrow"><span class="pk" id="pdop-l">Доп</span>
+    <div class="groups wrap pseg" role="group" aria-labelledby="pdop-l" data-pill="dop${i}"><span class="gpill" aria-hidden="true"></span>${EMB_DOP.map(([v, n]) => `<button type="button" class="group" id="pdop-${v || 'none'}" aria-pressed="${(p.embDop || '') === v}" data-act="pdop" data-v="${v}">${n}</button>`).join('')}</div></div>
+    <p class="hint">Велкро или&nbsp;клеевая основа — плюс ${EMB_DOP_RUB}&nbsp;₽ к&nbsp;вышивке. Минимум за&nbsp;вышивку на&nbsp;готовом изделии — ${EMB_MIN.garment}&nbsp;₽.</p>` : '';
   const threads = p.tech === 'embroidery' ? field('threads', 'Нитки', 'Номера по&nbsp;каталогу ниток подбирает менеджер. Каталог подключим позже.') : '';
   const open = !!p.note || ui.noteOpen === p;
   const note = open ? `<div class="field"><label for="pf-note">Комментарий к&nbsp;нанесению</label><textarea class="input" id="pf-note" data-act="pfield" data-k="note" placeholder="${NOTE_HINT[p.tech] ?? 'Что важно цеху: отступ меньше 20 мм, особенности макета'}">${esc(p.note || '')}</textarea><span class="hint">Попадёт в&nbsp;ТЗ строкой этого нанесения.</span></div>` : '';
-  return `${seg}${pantone}${threads}${note}`;
+  return `${seg}${dop}${pantone}${threads}${note}`;
 }
 const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:var(--fs-thumb)` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
 /* Строка нанесения в разделе: что, где, сколько стоит и что не так. Нажатие открывает панель правки справа */
@@ -1701,7 +1749,7 @@ function itemTab(o, it, locked) {
   const grommet = grom ? `<div class="xsub"><p class="label" id="grom-l">${grom.name}: только круглые, цвет</p>
       <div class="seg" role="group" aria-labelledby="grom-l">${GROMMET_COLORS.map((c) => `<button type="button" aria-pressed="${(it.grommet ?? 'black') === c.id}" data-act="grommet" data-id="${c.id}">${c.name}</button>`).join('')}</div>
       ${it.grommet === 'other' ? `<div class="field"><label for="grom-c">Цвет люверсов</label><input class="input" id="grom-c" data-act="xnote" data-k="grommetOther" value="${esc(it.grommetOther)}" placeholder="Например, под цвет изделия"><span class="hint">Люверсы заказывают с&nbsp;покраской в&nbsp;нужный цвет.</span></div>` : ''}</div>` : '';
-  const extras = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" aria-pressed="${has(e.code)}" data-act="extra" data-id="${esc(e.code)}"><span class="box">${has(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${rubK(e.price)} ${isHardwareExtra(e.code) ? 'по&nbsp;закупке, без наценки' : 'в&nbsp;себестоимость'}</small></span></button>`).join('')}</div>${lace}${grommet}`
+  const extras = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" aria-pressed="${has(e.code)}" data-act="extra" data-id="${esc(e.code)}"><span class="box">${has(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${hwNote(e)}</small></span></button>`).join('')}</div>${lace}${grommet}`
     : `<p class="label">${sku ? 'У этой модели обработок в&nbsp;калькуляторе нет.' : 'Сначала выберите модель: обработки у&nbsp;каждого изделия свои.'}</p>`;
   /* Дополнительная кастомизация — варка, напыление, дистресс готового изделия */
   const looksList = customsFor(it);
@@ -2035,7 +2083,7 @@ function priceCard(it, bare = false) {
   return `${bare ? '' : '<div class="card block"><h3>Цена позиции</h3>'}
     <dl class="price">
       <dt>Изделие${it.extras.some((c) => !isHardwareExtra(c)) ? ' с обработками' : ''}</dt><dd>${rub(garment)}</dd>
-      ${pr.hw_unit ? `<dt>Фурнитура по&nbsp;закупке</dt><dd>+${rub(pr.hw_unit)}</dd>` : ''}
+      ${pr.hw_unit ? `<dt>Фурнитура, без наценки</dt><dd>+${rub(pr.hw_unit)}</dd>` : ''}
       ${pr.prints.length ? `<dt>${pr.prints.length} ${plural(pr.prints.length, 'нанесение', 'нанесения', 'нанесений')}</dt><dd>+${rub(printsUnit)}</dd>` : ''}
       ${pr.labels_unit ? `<dt>Бирки</dt><dd>+${rub(pr.labels_unit)}</dd>` : ''}
       ${pr.pack_unit ? `<dt>Упаковка</dt><dd>+${rub(pr.pack_unit)}</dd>` : ''}
@@ -2375,6 +2423,7 @@ function tzDoc(o, it) {
               ${row('Техника', `${techName(p.tech)}${SUB_TECHS.includes(p.tech) ? (subbed(p) ? ', на подряде' : ', наш цех') : ''}`)}
               ${hasPantone(p.tech) && p.pantone ? row('Pantone', esc(p.pantone)) : ''}
               ${p.tech === 'embroidery' && p.threads ? row('Нитки', esc(p.threads)) : ''}
+              ${p.tech === 'embroidery' && p.embDop ? row('Доп', EMB_DOP.find(([v]) => v === p.embDop)[1]) : ''}
               ${row('Размер макета', `${p.w} × ${hOf(p)}&nbsp;мм`)}
               ${row('Отступ', `${v.mm}&nbsp;мм ${v.name}`)}
               ${h ? row('По ширине', offText(h)) : ''}
@@ -2833,6 +2882,13 @@ document.addEventListener('click', (e) => {
       ui.groupFrom = pillFrom(t);
       p.sub = t.dataset.v === '1';
       if (!p.sub) clampPrint(it, p);
+      ui.focusAfter = t.id; break;
+    }
+    case 'pdop': {
+      const p = it.prints[ui.sel];
+      if ((p.embDop || '') === t.dataset.v) return;
+      ui.groupFrom = pillFrom(t);
+      p.embDop = t.dataset.v;
       ui.focusAfter = t.id; break;
     }
     case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone).catch(() => toast('Страница не прочиталась. Нажмите ещё раз')); return;

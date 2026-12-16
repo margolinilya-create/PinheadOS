@@ -556,7 +556,7 @@ html:has(#layer .modal){overflow:hidden}
   .sizes{grid-template-columns:repeat(4,minmax(0,1fr))}
   .chosen{flex-wrap:wrap}
   .chosen .btn{width:100%}
-  .fields{grid-template-columns:1fr}
+  .fields{grid-template-columns:minmax(0,1fr)}
   .work>.aside,.work.two>.aside{grid-template-columns:1fr}
   .panel{padding:var(--sp-lg)}
   .tz{grid-template-columns:var(--thumb-md) minmax(0,1fr)}
