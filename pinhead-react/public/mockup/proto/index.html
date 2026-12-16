@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Roboto+Condensed:wght@900&display=swap" rel="stylesheet">
 <!-- Тема до первой отрисовки: ?theme=dark|light на один заход сохраняется, иначе — выбор из браузера -->
 <script>(()=>{const q=new URLSearchParams(location.search).get('theme');let t=null;try{if(q)localStorage.setItem('pinhead-proto-theme',q);t=localStorage.getItem('pinhead-proto-theme')}catch{t=q}if(t==='dark')document.documentElement.dataset.theme='dark'})()</script>
-<link rel="stylesheet" href="style.css?v=375">
+<link rel="stylesheet" href="style.css?v=376">
 </head>
 <body>
 <div class="shell">
@@ -58,6 +58,6 @@
 <!-- crypto.randomUUID есть только в безопасном контексте; по адресу Tailscale (http) его нет, а factory.ts ждёт его -->
 <script>if (!crypto.randomUUID) crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));</script>
 <script src="real.js?v=1"></script>
-<script src="app.js?v=361"></script>
+<script src="app.js?v=362"></script>
 </body>
 </html>

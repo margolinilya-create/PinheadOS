@@ -3563,7 +3563,7 @@ function toast(msg, action) {
     toastT = setTimeout(hide, 3200);
     return;
   }
-  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button>`;
+  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button><button type="button" class="tx" aria-label="Закрыть уведомление" title="Закрыть">${I.close}</button>`;
   el.querySelector('.tmsg').textContent = msg;
   typograph(el.querySelector('.tmsg'));
   el.querySelector('.tact').textContent = action.label;
@@ -3586,6 +3586,8 @@ function toast(msg, action) {
   el.addEventListener('focusin', hold(true));
   el.addEventListener('focusout', hold(false));
   el.querySelector('.tact').addEventListener('click', () => { cancelAnimationFrame(toastRaf); el.remove(); action.run(); });
+  /* Крестик — закрыть сразу, не дожидаясь отсчёта; удаление остаётся в силе */
+  el.querySelector('.tx').addEventListener('click', () => { cancelAnimationFrame(toastRaf); hide(); });
   document.body.append(el);
   if (!calm()) M.animate(el, { opacity: [0, 1], y: [24, 0], scale: [0.96, 1] }, SPRING);
   toastRaf = requestAnimationFrame(tick);

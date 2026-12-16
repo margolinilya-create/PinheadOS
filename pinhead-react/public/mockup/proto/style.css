@@ -511,7 +511,11 @@ html:has(#layer .modal){overflow:hidden}
 .tact{flex:none;height:var(--ctl-lg);padding:0 var(--sp-lg-xl);border:0;border-radius:var(--r-ctl);background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer;transition:background var(--t-fast) var(--ease)}
 .tact:hover{background:var(--accent-hover)}
 .tact:focus-visible{outline:var(--bar-xs) solid var(--on-toast);outline-offset:var(--bar-2xs)}
-@media (pointer:coarse){.tact{height:var(--ctl-xl)}}
+.tx{flex:none;display:grid;place-items:center;width:var(--ctl-lg);height:var(--ctl-lg);margin-left:calc(-1 * var(--sp-xs));border:0;border-radius:var(--r-ctl);background:none;color:var(--on-toast);cursor:pointer;opacity:.7;transition:opacity var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.tx:hover{opacity:1;background:color-mix(in srgb,var(--on-toast) 12%,transparent)}
+.tx:focus-visible{opacity:1;outline:var(--bar-xs) solid var(--on-toast);outline-offset:var(--bar-2xs)}
+.tx svg{width:var(--icon-md);height:var(--icon-md)}
+@media (pointer:coarse){.tact,.tx{height:var(--ctl-xl)}.tx{width:var(--ctl-xl)}}
 
 /* Ширины */
 @media (max-width:1439px){
