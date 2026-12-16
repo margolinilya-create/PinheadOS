@@ -913,6 +913,30 @@ button.user:hover svg{opacity:1}
 .lkind{display:grid;gap:var(--sp-sm)}
 .lkind+.lkind{margin-top:var(--sp-md)}
 .lmat{justify-self:start}
+/* Поля под выбранной обработкой, биркой или упаковкой: описание, цвет, картинка — блоком с линией слева */
+.xsub{display:grid;gap:var(--sp-md);margin-top:var(--sp-md);padding-left:var(--sp-md-lg);border-left:var(--bar-xs) solid var(--accent-line)}
+.xsub .seg{justify-self:start;flex-wrap:wrap}
+.req{margin-left:var(--sp-xs-sm);color:var(--err);font-size:var(--fs-xs);font-weight:500}
+.mdrop.sm{padding:var(--sp-md)}
+.attach{display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-sm);border:var(--border-ctl) solid var(--line);border-radius:var(--r-md);background:var(--card);min-width:0}
+.attach img{width:var(--thumb-md);height:var(--thumb-md);flex:none;object-fit:contain;border-radius:var(--r-sm);background:var(--soft)}
+.attach .aname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
+/* Брендированный ЗИП пакет: размер, шаблон с полем печати, макет */
+.zipin{display:flex;align-items:center;gap:var(--sp-sm);color:var(--dim)}
+.zipin .input{width:var(--w-xs);min-width:0}
+.zipfig{display:grid;gap:var(--sp-sm);margin:0;justify-items:start}
+.zipfig figcaption{font-size:var(--fs-sm);color:var(--mid);text-wrap:pretty}
+.zipfig figcaption.err{color:var(--err)}
+.zipbag{width:100%;max-width:var(--w-xl);height:auto;display:block}
+.zipbag .bag{fill:var(--soft);stroke:var(--line-strong);stroke-width:var(--hair);vector-effect:non-scaling-stroke}
+.zipbag .flap{fill:var(--line)}
+.zipbag .safe{fill:var(--card);stroke:var(--accent);stroke-dasharray:4 3;stroke-width:var(--hair);vector-effect:non-scaling-stroke}
+.zipbag text{fill:var(--mid);font-family:var(--font)}
+.tzatts{display:flex;flex-wrap:wrap;gap:var(--sp-md);margin-top:var(--sp-md)}
+.tzatt{display:grid;gap:var(--sp-xs);margin:0;width:var(--w-3xs)}
+.tzatt img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:var(--r-md);background:var(--soft)}
+.tzatt figcaption{font-size:var(--fs-sm);font-weight:600}
+.tzatt small{display:block;font-weight:400;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Нанесения на вкладке «Изделие»: плитки зон, карточки нанесений, техника чипами с ценой */
 .sr{position:absolute;width:var(--hair);height:var(--hair);overflow:hidden;clip-path:inset(50%);white-space:nowrap}

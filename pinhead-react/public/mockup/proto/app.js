@@ -111,21 +111,98 @@ const SUB_TECHS = ['embroidery', 'dtg'];
 const subbed = (p) => !!p.sub && SUB_TECHS.includes(p.tech);
 const techName = (id) => R.METHOD_LABELS[id] ?? id;
 
-/* Картонная навесная бирка — бирка, а не обработка: дубль «Хэнг-тег (картон)» из обработок убран */
-const EXTRAS = R.EXTRAS_CATALOG_DEFAULT.filter((e) => e.code !== 'hang-tag');
-const extraOf = (code) => EXTRAS.find((e) => e.code === code);
-const extrasFor = (it) => EXTRAS.filter((e) => e.active !== false && (!e.forCategories?.length || e.forCategories.includes(catOf(it))));
-const LABEL_NAMES = { hangtag: 'Навесная картонная бирка' };
-const LIB = { ...R.LABEL_LIBRARY_SEED, kinds: R.LABEL_LIBRARY_SEED.kinds.map((k) => ({ ...k, name: LABEL_NAMES[k.type] ?? k.name })) };
-const labelPrice = (l) => R.salesLabelPrice(R.newSalesLabel({ label_type: l.type, variant_id: R.joinLabelVariant(l.variant ?? '', l.material) }), LIB);
+/* ── Обработки — у каждого изделия свои ─────────────────────────────
+   Список и цены — из калькулятора заказа (лист «Допы», доп. работы швей): цена идёт в себестоимость изделия, на неё
+   ложатся накладные и наценка — как обработки боевой формулы. В боевом справочнике extrasCatalog список общий
+   и короче: при переезде в React — перенести сюда расклад по изделиям. Ключ обработки — её название */
+const DOP_WORKS = {
+  'Футболка': [['Отстрочка по горловине', 12.88], ['Распошив по горловине', 12.91], ['Распошив по плечу', 9.89], ['Распошив по пройме', 12.91], ['Закрытие киперной лентой', 26.26], ['Закрытие из основной ткани', 30.82], ['Карман на груди', 21.2], ['Настрачивание доп бирки на изделие', 20]],
+  'Лонгслив': [['Отстрочка по горловине', 12.88], ['Распошив по горловине', 12.91], ['Распошив по плечу', 9.89], ['Распошив по пройме', 12.91], ['Закрытие киперной лентой', 26.26], ['Закрытие из основной ткани', 30.82], ['Карман на груди', 21.2], ['Манжета из полотна горловины', 61], ['Настрачивание доп бирки на изделие', 20]],
+  'Поло': [['Закрытие киперной тесьмой', 26.26], ['Карман на груди', 21.2], ['Настрачивание доп бирки на изделие', 20]],
+  'Регбийка': [['Закрытие киперной лентой', 26.26], ['Карман на груди', 21.2], ['Манжета из воротника', 61], ['Настрачивание доп бирки на изделие', 20]],
+  'Свитшот': [['Закрытие киперной лентой', 22.54], ['Отстрочка горловины', 12.88], ['Отстрочка по поясу', 12.91], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Распошив горловины', 12.91], ['Распошив по манжете', 13.92], ['Распошив по поясу', 12.91], ['Распошив проймы', 12.91], ['Распошив по плечу', 9.89], ['Обтачка спинки', 15], ['Настрачивание доп бирки на изделие', 20]],
+  'Свитшот-халф-зип': [['Закрытие киперной лентой', 22.54], ['Отстрочка горловины', 12.88], ['Отстрочка по поясу', 12.91], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Распошив по манжете', 13.92], ['Распошив по поясу', 12.91], ['Распошив проймы', 12.91], ['Распошив по плечу', 9.89], ['Обтачка спинки', 15], ['Обтачка молнии', 75], ['Настрачивание доп бирки на изделие', 20], ['Карман накладной', 95], ['Карманы в боковых швах', 95]],
+  'Худи': [['Закрытие киперной лентой', 22.54], ['Отстрочка по горловине', 12.88], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Отстрочка по поясу', 12.91], ['Распошив по манжете', 13.92], ['Распошив проймы', 12.91], ['Распошив по плечу', 9.89], ['Распошив по поясу', 12.91], ['Обтачка спинки', 15], ['Карман накладной', 69.71], ['Карманы в боковых швах', 95], ['Капюшон с контрастным подкладом', 91], ['Петли в капюшоне', 10.87], ['Люверсы в капюшоне', 40], ['Шнур', 110], ['Настрачивание доп бирки на изделие', 20]],
+  'Худи-зип': [['Закрытие киперной лентой', 22.54], ['Отстрочка по горловине', 12.88], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Отстрочка по поясу', 12.91], ['Распошив по манжете', 13.92], ['Распошив проймы', 12.91], ['Распошив по плечу', 9.89], ['Распошив по поясу', 12.91], ['Обтачка спинки', 15], ['Подборт', 80], ['Закрытие молнии киперной лентой', 60], ['Карманы в боковых швах', 95], ['Карманы с листочкой', 200], ['Капюшон с контрастным подкладом', 91], ['Петли в капюшоне', 10.87], ['Люверсы в капюшоне', 40], ['Шнур', 110], ['Настрачивание доп бирки на изделие', 20]],
+  'Олимпийка': [['Закрытие киперной лентой', 22.54], ['Отстрочка по горловине', 12.88], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Отстрочка по поясу', 12.91], ['Распошив по манжете', 13.92], ['Распошив проймы', 12.91], ['Распошив по плечу', 9.89], ['Распошив по поясу', 12.91], ['Обтачка спинки', 15], ['Подборт', 100], ['Закрытие молнии киперной лентой', 60], ['Карманы в боковых швах', 95], ['Карманы с листочкой', 200], ['Настрачивание доп бирки на изделие', 20]],
+  'Бомбер-basic': [['Закрытие киперной лентой', 22.54], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Отстрочка по поясу', 12.91], ['Обтачка спинки', 15], ['Настрачивание доп бирки на изделие', 20]],
+  'Бомбер-zipped': [['Закрытие киперной лентой', 22.54], ['Отстрочка по манжете', 13.92], ['Отстрочка проймы', 17.25], ['Отстрочка плеча', 9.89], ['Отстрочка по поясу', 12.91], ['Обтачка спинки', 15], ['Подборт', 100], ['Закрытие молнии киперной лентой', 60], ['Настрачивание доп бирки на изделие', 20]],
+  'Штаны': [['Задний карман', 25], ['Настрачивание доп бирки на изделие', 20], ['Люверсы', 40]],
+  'Штаны-отрезные': [['Задний карман', 25], ['Люверсы', 40], ['Настрачивание доп бирки на изделие', 20]],
+  'Шоппер': [['Внутренний подвесной карман', 60], ['Наружний накладной карман', 40]],
+};
+/* Изделие каталога → лист калькулятора: по категории, а поло, регбийка, олимпийка, бомберы и отрезные штаны — по модели.
+   У шорт своего листа в калькуляторе нет — обработок не предлагаем */
+const DOP_BY_CAT = { tshirts: 'Футболка', longsleeves: 'Лонгслив', sweatshirts: 'Свитшот', halfzips: 'Свитшот-халф-зип', hoodies: 'Худи', ziphoodies: 'Худи-зип', polo: 'Поло', bombers: 'Бомбер-basic', pants: 'Штаны', accessories: 'Шоппер' };
+const DOP_BY_SKU = { 'RG-001': 'Регбийка', 'RG-002': 'Регбийка', 'OL-001': 'Олимпийка', 'BM-002': 'Бомбер-zipped', 'P-002': 'Штаны-отрезные', 'P-004': 'Штаны-отрезные', 'P-006': 'Штаны-отрезные' };
+const extrasFor = (it) => (DOP_WORKS[DOP_BY_SKU[it.sku] ?? DOP_BY_CAT[catOf(it)]] ?? []).map(([name, price]) => ({ code: name, name, price }));
+/* Шнур и люверсы — обработки калькулятора со своими полями: шнур описывают словами и картинкой (справочника видов нет),
+   люверсы ставим только круглые, выбирают цвет */
+const LACE = 'Шнур';
+const isGrommet = (code) => /^Люверсы/.test(code);
+const GROMMET_COLORS = [{ id: 'black', name: 'Чёрные' }, { id: 'white', name: 'Белые' }, { id: 'other', name: 'Другой цвет' }];
+const grommetText = (it) => (it.grommet === 'other' ? (it.grommetOther?.trim() || 'цвет не указан') : GROMMET_COLORS.find((c) => c.id === (it.grommet ?? 'black')).name.toLowerCase());
+function extraText(it, code) {
+  if (isGrommet(code)) return `${code}, круглые, ${grommetText(it)}`;
+  if (code === LACE && it.laceNote?.trim()) return `${code}: ${it.laceNote.trim()}`;
+  return code;
+}
+/* Копейки калькулятора видны: 12,88 ₽ не округляем до 13 */
+const rubK = (n) => `${Number.isInteger(n) ? n : n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+
+/* ── Дополнительная кастомизация — обработка готового изделия ───────
+   Для всех изделий, кроме штанов и шорт; бомберов пока нет. Цены нет ни в калькуляторе, ни в справочниках —
+   в цену позиции не идёт, пока её не зададут */
+const CUSTOMS = [{ id: 'wash', name: 'Варка' }, { id: 'spray', name: 'Напыление' }, { id: 'distress', name: 'Дистресс' }];
+const customsFor = (it) => (it.sku && !['pants', 'shorts', 'bombers'].includes(catOf(it)) ? CUSTOMS : []);
+const customName = (id) => CUSTOMS.find((c) => c.id === id)?.name ?? id;
+
+/* ── Бирки ─────────────────────────────────────────────────────────
+   Брендовая бирка — пять видов с фиксированной ценой и «Кастом» с ручной ценой. Цены пяти видов ещё не заданы —
+   до этого в цену позиции не идут. Бирка по уходу — это составник: отдельного вида нет. Прочие виды — библиотека
+   бирок (seeds.ts) */
+const BRAND_KINDS = [
+  { id: 'silicone', name: 'Силиконовая' }, { id: 'satin', name: 'Сатиновая' }, { id: 'jacquard', name: 'Жаккардовая' },
+  { id: 'cotton', name: 'Хлопковая' }, { id: 'leather', name: 'Кожа или кожзам' }, { id: 'custom', name: 'Кастом' },
+];
+const BRAND_PRICE = {}; // вид → ₽ за штуку; пусто — цена не задана
+const brandPrice = (l) => (l.mat === 'custom' ? (Number(l.price) > 0 ? Number(l.price) : null) : BRAND_PRICE[l.mat] ?? null);
+const LABEL_NAMES = { hangtag: 'Навесная картонная бирка', composition: 'Составник (бирка по уходу)', brand: 'Брендовая бирка' };
+const LIB = {
+  ...R.LABEL_LIBRARY_SEED,
+  kinds: R.LABEL_LIBRARY_SEED.kinds.filter((k) => !['care', 'extra'].includes(k.type)).map((k) => ({ ...k, name: LABEL_NAMES[k.type] ?? k.name })),
+};
+/* Библиотека для формулы цены позиции: брендовая бирка — вид без материала, цена — заданная или ручная у «Кастома» */
+const libFor = (it) => ({
+  ...LIB,
+  kinds: LIB.kinds.map((k) => (k.type !== 'brand' ? k : {
+    ...k, materials: [],
+    variants: BRAND_KINDS.map((b) => ({ id: b.id, name: b.name, withMaterial: false, active: true, price: brandPrice({ mat: b.id, price: it.labels.find((l) => l.type === 'brand')?.price }) ?? 0 })),
+  })),
+});
+const toSalesLabel = (l) => R.newSalesLabel({ label_type: l.type, variant_id: l.type === 'brand' ? l.mat : R.joinLabelVariant(l.variant ?? '', l.material) });
+const labelPrice = (l) => (l.type === 'brand' ? brandPrice(l) : R.salesLabelPrice(toSalesLabel(l), LIB));
 function labelText(l) {
+  if (l.type === 'brand') return `Брендовая бирка, ${BRAND_KINDS.find((b) => b.id === l.mat)?.name.toLowerCase() ?? 'вид не выбран'}`;
   const k = R.findLabelKind(LIB, l.type);
   const v = k?.variants.find((x) => x.id === l.variant);
-  const m = k?.materials.find((x) => x.key === l.material);
-  return [k?.name ?? l.type, v && v.name.toLowerCase(), m && m.name.toLowerCase()].filter(Boolean).join(', ');
+  return [k?.name ?? l.type, v && v.name.toLowerCase()].filter(Boolean).join(', ');
 }
-const PACKS = R.PACK_OPTIONS_SEED;
+
+/* ── Упаковка ──────────────────────────────────────────────────────
+   БОПП и ЗИП — из справочника упаковки. Брендированный ЗИП — пакет с печатью шелкографией: цена — как в калькуляторе,
+   ЗИП × «Печать на пакете» 1,5. Кастомная упаковка (тубусы, коробки) — по описанию, цены нет */
+const PACK_PRINT_K = 1.5;
+const ZIP_PRICE = R.PACK_OPTIONS_SEED.find((p) => p.key === 'zip').price;
+const PACKS = [
+  ...R.PACK_OPTIONS_SEED.filter((p) => p.key !== 'other'),
+  { key: 'zip-print', name: 'Брендированный ЗИП пакет', price: ZIP_PRICE * PACK_PRINT_K },
+  { key: 'other', name: 'Кастомная упаковка', price: null },
+];
 const packName = (key) => PACKS.find((p) => p.key === key)?.name ?? key;
+/* Отступы печати на ЗИП пакете — шелкография: 20 мм слева, справа и снизу, 50 мм от клапана */
+const ZIP_GAP = { side: 20, bottom: 20, flap: 50 };
+const PRICES = { ...R.PRICES, packOptions: PACKS.map((p) => ({ ...p, price: p.price ?? 0 })) };
 /* ── Геометрия силуэтов ─────────────────────────────────────────────
    Единица SVG-флэта ≈ 1 мм изделия размера M — сверено по полуобхвату груди, значения примерные.
    Ориентиры — доли viewBox: шов горловины по центру, края корпуса на груди, середина втачки рукава
@@ -477,7 +554,7 @@ const PAY = {
 /* ── Данные ─────────────────────────────────────────────────────────── */
 const KEY = 'pinhead-proto-v3'; // v3 — заказы из фикстур образцов ТЗ
 let uid = 100;
-const mkItem = (o = {}) => ({ key: `i${uid++}`, sku: null, flat: null, tier: null, fabric: null, color: null, sizes: {}, prints: [], extras: [], labels: [], pack: 'none', custom: false, notes: '', ...o });
+const mkItem = (o = {}) => ({ key: `i${uid++}`, sku: null, flat: null, tier: null, fabric: null, color: null, sizes: {}, prints: [], extras: [], labels: [], pack: 'none', looks: [], notes: '', ...o });
 const txt = (t, color) => ({ kind: 'text', text: t, color });
 
 /* Заказы — по фикстурам образцов ТЗ (pinhead-react/src/orderstudio/fixtures): клиенты, модели, цвета, сетки, техники,
@@ -506,13 +583,13 @@ function seed() {
       /* 63886 «Эквилент Олд Мани»: tee-oversize → T-005; кулирка 240 в каталоге нет — ближайшая 250 Медас.
          Обработки neck-tape в каталоге нет — не перенесена */
       o(6388, 'a', 'ready', 'ООО «Эквилент»', day(9), 'prepay', [
-        mkItem({ sku: 'T-005', flat: 'tshirt-oversize', fabric: 'medas-kulirnaya-100-250', color: '40-01', sizes: { XS: 5, S: 15, M: 25, L: 25, XL: 10 }, pack: 'bopp', prints: [{ zone: 'chest', tech: 'embroidery', w: 90, logo: txt('OLD MONEY', '#E9DFC9') }], labels: [{ type: 'brand', variant: 'custom', material: 'woven' }, { type: 'size' }, { type: 'composition', variant: 'standard' }] }),
-        mkItem({ sku: 'T-005', flat: 'tshirt-oversize', fabric: 'medas-kulirnaya-100-250', color: '01-02', sizes: { S: 10, M: 20, L: 15 }, pack: 'bopp', prints: [{ zone: 'chest', tech: 'embroidery', w: 90, logo: txt('OLD MONEY', '#3C3F45') }], labels: [{ type: 'brand', variant: 'custom', material: 'woven' }, { type: 'size' }, { type: 'composition', variant: 'standard' }] }),
+        mkItem({ sku: 'T-005', flat: 'tshirt-oversize', fabric: 'medas-kulirnaya-100-250', color: '40-01', sizes: { XS: 5, S: 15, M: 25, L: 25, XL: 10 }, pack: 'bopp', prints: [{ zone: 'chest', tech: 'embroidery', w: 90, logo: txt('OLD MONEY', '#E9DFC9') }], labels: [{ type: 'brand', mat: 'jacquard' }, { type: 'size' }, { type: 'composition', variant: 'standard' }] }),
+        mkItem({ sku: 'T-005', flat: 'tshirt-oversize', fabric: 'medas-kulirnaya-100-250', color: '01-02', sizes: { S: 10, M: 20, L: 15 }, pack: 'bopp', prints: [{ zone: 'chest', tech: 'embroidery', w: 90, logo: txt('OLD MONEY', '#3C3F45') }], labels: [{ type: 'brand', mat: 'jacquard' }, { type: 'size' }, { type: 'composition', variant: 'standard' }] }),
       ], { sentAt: Date.now() - 864e5 }),
       /* 67108 «Фертоинг» (образец, 2 шт): tee-regular → T-003, кулирка 180 Медас. Из шести нанесений фикстуры — три
          по разным зонам; DTF и DTG на спине поверх шелкографии и эмбоссинг у подрядчика в прототипе не показаны */
       o(6710, 'k', 'production', 'Фертоинг', day(5), 'full', [
-        mkItem({ sku: 'T-003', flat: 'tshirt-regular', fabric: 'medas-kulirnaya-100-180', color: '40-01', sizes: { M: 1, L: 1 }, extras: ['double-stitch'], prints: [{ zone: 'chest', tech: 'dtf', w: 250, logo: txt('FERTOING', '#F7F7F5') }, { zone: 'back', tech: 'silkscreen', w: 300, logo: txt('FERTOING', '#F7F7F5') }, { zone: 'sleeve-l', tech: 'embroidery', w: 60, logo: txt('F', '#F7F7F5') }] }),
+        mkItem({ sku: 'T-003', flat: 'tshirt-regular', fabric: 'medas-kulirnaya-100-180', color: '40-01', sizes: { M: 1, L: 1 }, extras: ['Отстрочка по горловине'], prints: [{ zone: 'chest', tech: 'dtf', w: 250, logo: txt('FERTOING', '#F7F7F5') }, { zone: 'back', tech: 'silkscreen', w: 300, logo: txt('FERTOING', '#F7F7F5') }, { zone: 'sleeve-l', tech: 'embroidery', w: 60, logo: txt('F', '#F7F7F5') }] }),
       ], { sentAt: Date.now() - 4 * 864e5 }),
     ],
   };
@@ -550,6 +627,13 @@ const norm = (s) => {
         it.extras = it.extras.filter((c) => c !== 'hang-tag');
         if (!it.labels.some((l) => l.type === 'hangtag')) it.labels.push({ type: 'hangtag' });
       }
+      /* Обработки теперь из калькулятора по изделию: коды прежнего справочника не узнаются — снимаем */
+      it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
+      if (!Array.isArray(it.looks)) it.looks = [];
+      /* Бирка по уходу — это составник; прежняя брендовая бирка (стандартная, своя) и «дополнительная» — без вида, снимаем */
+      it.labels = it.labels.map((l) => (l.type === 'care' ? { type: 'composition' } : l))
+        .filter((l, i, a) => !['extra'].includes(l.type) && !(l.type === 'brand' && !l.mat) && a.findIndex((x) => x.type === l.type) === i);
+      it.pack ??= 'none';
     });
   });
   return s;
@@ -578,7 +662,9 @@ async function idbTx(mode, run) {
 }
 /* Ключи картинок, которые уже лежат в IndexedDB: сохранение дописывает только новые */
 const imgStored = new Set();
-const allPrints = () => S.orders.flatMap((o) => (o.items || []).flatMap((it) => it.prints || []));
+/* Картинки позиции: макеты нанесений, фото шнура, макет бирки, макет упаковки */
+const itemImgs = (it) => [...(it.prints || []).map((p) => p.logo), it.laceImg, it.packArt, ...(it.labels || []).map((l) => l.img)].filter(isImgLogo);
+const allImgs = () => S.orders.flatMap((o) => (o.items || []).flatMap(itemImgs));
 async function hydrateImages() {
   try {
     const old = JSON.parse(localStorage.getItem(IMG_KEY) || 'null');
@@ -591,7 +677,7 @@ async function hydrateImages() {
     Object.keys(imgs).forEach((k) => imgStored.add(k));
     /* Картинки нет в хранилище — ключ остаётся в pending: сохранение не затрёт ссылку, а чек-лист покажет макет
        незагруженным (hasArt) */
-    allPrints().forEach((p) => { const src = imgPending.has(p.logo) && imgs[imgPending.get(p.logo)]; if (src) { p.logo.src = src; imgPending.delete(p.logo); } });
+    allImgs().forEach((v) => { const src = imgPending.has(v) && imgs[imgPending.get(v)]; if (src) { v.src = src; imgPending.delete(v); } });
   } catch { toast('Картинки макетов не загрузились: браузер не дал хранилище'); }
 }
 /* До подстановки картинок src пуст, ключ — в pending: ранняя отрисовка (например, после загрузки шрифтов)
@@ -601,8 +687,8 @@ const imgPending = new WeakMap();
 const hasArt = (p) => !!p.logo && !(isImgLogo(p.logo) && !p.logo.src);
 function readState() {
   const raw = JSON.parse(localStorage.getItem(KEY));
-  raw?.orders.forEach((o) => o.items?.forEach((it) => it.prints?.forEach((p) => {
-    if (isImgLogo(p.logo) && p.logo.src.startsWith('img:')) { imgPending.set(p.logo, p.logo.src.slice(4)); p.logo.src = ''; }
+  raw?.orders.forEach((o) => o.items?.forEach((it) => itemImgs(it).forEach((v) => {
+    if (v.src.startsWith('img:')) { imgPending.set(v, v.src.slice(4)); v.src = ''; }
   })));
   return raw;
 }
@@ -695,8 +781,8 @@ const round5 = (n) => Math.round(n / 5) * 5;
 const tierIdx = (q) => MARKUP_TIERS.reduce((a, t, i) => (q >= t ? i : a), 0);
 /* Позиция прототипа → позиция Order v4 (factory.ts) для боевой формулы priceItem */
 const PRICE_CAT = {
-  skuCatalog: SKUS, fabricsCatalog: FABRICS, trimCatalog: R.TRIM_CATALOG_DEFAULT, extrasCatalog: EXTRAS,
-  usdRate: R.DEFAULT_USD_RATE, labelLibrary: LIB, zonesCatalog: R.ZONES_CATALOG_DEFAULT,
+  skuCatalog: SKUS, fabricsCatalog: FABRICS, trimCatalog: R.TRIM_CATALOG_DEFAULT,
+  usdRate: R.DEFAULT_USD_RATE, zonesCatalog: R.ZONES_CATALOG_DEFAULT,
 };
 const TEXTILE_CAT = { suppliers: R.SUPPLIERS_SEED, fabricsCatalog: FABRICS };
 function salesItem(it, atQty) {
@@ -706,13 +792,15 @@ function salesItem(it, atQty) {
     kind: 'sku', sku_code: it.sku, fabric_code: it.fabric ?? '', extras: it.extras, packaging: it.pack,
     size_grid: { sizes: SIZES, rows: [{ color, sizes: atQty ? { M: atQty } : it.sizes }] },
     prints: it.prints.map((p) => R.newSalesPrint({ method: p.tech, zone: zoneName(it, p.zone), zone_id: zoneOf(it, p.zone).zid, width_mm: p.w, height_mm: hOf(p), textile })),
-    labels: it.labels.map((l) => R.newSalesLabel({ label_type: l.type, variant_id: R.joinLabelVariant(l.variant ?? '', l.material) })),
+    labels: it.labels.map(toSalesLabel),
   });
 }
 /* Разбор цены позиции; `atQty` — посчитать для другого тиража (шкала «от 200 шт — …») */
 function priceOf(it, atQty) {
   if (!it.sku || it.fabric == null || it.color == null || !qtyOf(it)) return null;
-  return R.priceItem(salesItem(it, atQty), R.PRICES, PRICE_CAT, R.DEFAULT_PRICE_RULES, 0, 'none');
+  /* Обработки и брендовая бирка — свои у позиции: справочники для формулы собираются на позицию */
+  const cat = { ...PRICE_CAT, extrasCatalog: extrasFor(it), labelLibrary: libFor(it) };
+  return R.priceItem(salesItem(it, atQty), PRICES, cat, R.DEFAULT_PRICE_RULES, 0, 'none');
 }
 const unitOf = (it, atQty) => priceOf(it, atQty)?.unit || null;
 const totalOf = (it) => priceOf(it)?.total ?? 0;
@@ -730,6 +818,11 @@ function checklist(o) {
   list.push({ ok: !noLogo, text: 'Макеты загружены для всех нанесений', go: noLogo ? `#/o/${o.id}/item?item=${noLogo.key}&p=${noLogo.prints.findIndex((p) => !hasArt(p))}` : `#/o/${o.id}/item` });
   const bad = o.items.flatMap((it) => it.prints.map((p, i) => ({ it, i, issues: printIssues(it, p) }))).filter((x) => x.issues.length);
   list.push({ ok: !bad.length, text: bad.length ? `Размер и тираж нанесений: ${bad.length}&nbsp;${plural(bad.length, 'нарушение', 'нарушения', 'нарушений')}` : 'Нанесения в пределах техники', detail: bad[0]?.issues[0], go: bad.length ? `#/o/${o.id}/item?item=${bad[0].it.key}&p=${bad[0].i}` : `#/o/${o.id}/item` });
+  /* Упаковка и кастомная бирка — только у тех, кто их выбрал */
+  const noPack = o.items.find((it) => !packReady(it));
+  if (o.items.some((it) => ['zip-print', 'other'].includes(it.pack))) list.push({ ok: !noPack, text: noPack ? (noPack.pack === 'other' ? 'Кастомная упаковка: нужно описание' : 'Брендированный ЗИП пакет: размер и макет') : 'Упаковка описана', go: `#/o/${o.id}/item${noPack ? `?item=${noPack.key}` : ''}` });
+  const noPrice = o.items.find((it) => it.labels.some((l) => l.type === 'brand' && l.mat === 'custom' && brandPrice(l) == null));
+  if (o.items.some((it) => it.labels.some((l) => l.type === 'brand' && l.mat === 'custom'))) list.push({ ok: !noPrice, text: noPrice ? 'Кастомная бирка: нужна цена' : 'Цена кастомной бирки указана', go: `#/o/${o.id}/item${noPrice ? `?item=${noPrice.key}` : ''}` });
   list.push({ ok: !!(c.company && c.contact && phoneFull(c.phone)), text: 'Клиент: компания, контакт и телефон', go: `#/o/${o.id}/client` });
   list.push({ ok: !!o.delivery.due && (o.delivery.method === 'pickup' || !!o.delivery.address), text: 'Срок сдачи и адрес доставки', go: `#/o/${o.id}/client` });
   list.push({ ok: o.pay !== 'none', text: 'Оплата отмечена', go: '#pay' });
@@ -802,6 +895,7 @@ const IC = {
   /* «Крой и пошив»: ножницы по пунктиру — Lucide scissors-line-dashed */
   cut: '<path d="M5.42 9.42 8 12"/><circle cx="4" cy="8" r="2"/><path d="m14 6-8.58 8.58"/><circle cx="4" cy="16" r="2"/><path d="M10.8 14.8 14 18"/><path d="M16 12h-2"/><path d="M22 12h-2"/>',
   /* «Обработки»: не ножницы, чтобы не путать с «Кроем» — Lucide sparkles */
+  paintbrush: '<path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/>',
   sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
   tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
   checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
@@ -824,7 +918,7 @@ document.querySelectorAll('i[data-ic]').forEach((el) => {
   t.innerHTML = icon(el.dataset.ic, el.className);
   el.replaceWith(t.content);
 });
-const SEC_IC = { model: 'shirt', fabric: 'swatch', sizes: 'ruler', prints: 'printer', extras: 'sparkles', labels: 'tag', tz: 'cut', pack: 'box' };
+const SEC_IC = { model: 'shirt', fabric: 'swatch', sizes: 'ruler', prints: 'printer', extras: 'sparkles', looks: 'paintbrush', labels: 'tag', tz: 'cut', pack: 'box' };
 
 /* «Точные размеры» помнят, открыты ли, через перерисовки; раскрытие — мягкое появление */
 document.addEventListener('toggle', (e) => {
@@ -1151,6 +1245,58 @@ function itemsList(o, cur) {
 
 const REQUIRED_SECS = ['model', 'fabric', 'sizes'];
 const statLabel = (state) => (state === 'ok' ? `${I.tick}Готово` : state === 'todo' ? 'Заполнить' : 'По&nbsp;желанию');
+/* Картинка к обработке, бирке или упаковке: фото или макет. `to` — куда положить (lace, label, pack) */
+function attachBox(to, v, title) {
+  if (v?.src) return `<div class="attach"><img src="${v.src}" alt="${esc(title)}"><span class="aname" title="${esc(v.name)}">${esc(v.name || title)}</span>
+    <span class="macts"><label class="iconbtn upl" title="Заменить">${I.swap}<input type="file" aria-label="Заменить: ${esc(title)}" accept="${ART_ACCEPT}" data-act="attach" data-to="${to}"></label><button type="button" class="iconbtn mdel" data-act="attach-del" data-to="${to}" aria-label="Убрать: ${esc(title)}" title="Убрать">${I.trash}</button></span></div>`;
+  return `<label class="mdrop sm">${I.upload}<b>${title}</b><small>PNG, JPG, SVG или PDF до&nbsp;15&nbsp;МБ</small><input type="file" accept="${ART_ACCEPT}" data-act="attach" data-to="${to}"></label>`;
+}
+const zipArea = (it) => {
+  const w = Number(it.packW) || 0;
+  const h = Number(it.packH) || 0;
+  return w && h ? { w: w - 2 * ZIP_GAP.side, h: h - ZIP_GAP.flap - ZIP_GAP.bottom } : null;
+};
+/* Брендированный ЗИП пакет: размер пакета → шаблон с полем печати; макет вписан в поле */
+function zipBagBox(it) {
+  const area = zipArea(it);
+  /* Без размера рисуем шаблон в условной пропорции, без чисел */
+  const W = Number(it.packW) || 200;
+  const H = Number(it.packH) || 260;
+  const fs = Math.max(W, H) / 22;
+  const fx = ZIP_GAP.side; const fy = ZIP_GAP.flap;
+  const fw = Math.max(0, W - 2 * ZIP_GAP.side); const fh = Math.max(0, H - ZIP_GAP.flap - ZIP_GAP.bottom);
+  const art = it.packArt?.src ? `<image href="${it.packArt.src}" x="${fx}" y="${fy}" width="${fw}" height="${fh}" preserveAspectRatio="xMidYMid meet"/>` : '';
+  const bad = area && (area.w <= 0 || area.h <= 0);
+  const pad = fs * 1.2;
+  return `<div class="xsub zip">
+    <div class="zipsize" role="group" aria-labelledby="zip-l"><p class="label" id="zip-l">Размер пакета, мм</p>
+      <div class="zipin"><label class="sr" for="zip-w">Ширина пакета, мм</label><input class="input" id="zip-w" inputmode="numeric" placeholder="Ширина" data-act="pack-size" data-k="packW" value="${esc(it.packW)}">
+      <span aria-hidden="true">×</span><label class="sr" for="zip-h">Высота пакета, мм</label><input class="input" id="zip-h" inputmode="numeric" placeholder="Высота" data-act="pack-size" data-k="packH" value="${esc(it.packH)}"></div></div>
+    <figure class="zipfig"><svg class="zipbag" viewBox="${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}" role="img" aria-label="Шаблон ЗИП пакета: поле печати с отступом 2 см слева, справа и снизу и 5 см от клапана">
+      <rect class="bag" x="0" y="0" width="${W}" height="${H}" rx="${fs / 2}"/>
+      <rect class="flap" x="0" y="0" width="${W}" height="${fs * 0.7}" rx="${fs / 2}"/>
+      <rect class="safe" x="${fx}" y="${fy}" width="${fw}" height="${fh}"/>
+      ${art}
+      <text x="${W / 2}" y="${fy / 2 + fs * 0.6}" font-size="${fs}" text-anchor="middle">5 см от клапана</text>
+      <text x="${fx / 2}" y="${fy + fh / 2}" font-size="${fs}" text-anchor="middle" transform="rotate(-90 ${fx / 2} ${fy + fh / 2})" dy="${fs * 0.35}">2 см</text>
+      <text x="${W - fx / 2}" y="${fy + fh / 2}" font-size="${fs}" text-anchor="middle" transform="rotate(90 ${W - fx / 2} ${fy + fh / 2})" dy="${fs * 0.35}">2 см</text>
+      <text x="${W / 2}" y="${H - ZIP_GAP.bottom / 2}" font-size="${fs}" text-anchor="middle" dy="${fs * 0.35}">2 см</text>
+    </svg>
+    <figcaption class="${bad ? 'err' : ''}">${!area ? 'Укажите размер пакета: посчитаем, какой макет поместится.' : bad ? 'Пакет меньше отступов: поле печати пустое. Проверьте размер.' : `Макет — до&nbsp;${area.w}&nbsp;×&nbsp;${area.h}&nbsp;мм. Печать шелкографией, отступы не&nbsp;нарушать.`}</figcaption></figure>
+    ${attachBox('pack', it.packArt, 'Макет на пакет')}</div>`;
+}
+/* Упаковка описана: у брендированного ЗИП — размер и макет, у кастомной — описание */
+const packReady = (it) => (it.pack === 'zip-print' ? !!(zipArea(it)?.w > 0 && zipArea(it)?.h > 0 && it.packArt?.src) : it.pack === 'other' ? !!it.packNote?.trim() : true);
+/* Что выбрано, а цены нет: в цену позиции не входит — менеджер видит это под ценой */
+function unpriced(it) {
+  const brand = it.labels.find((l) => l.type === 'brand');
+  return [
+    ...it.looks.map(customName),
+    ...(brand && brandPrice(brand) == null ? [labelText(brand).replace('Брендовая бирка', 'бирка')] : []),
+    ...(it.pack === 'other' ? ['кастомная упаковка'] : []),
+  ].map((x, i) => (i ? x.toLowerCase() : x));
+}
+
 function sec(id, n, title, chips, inner, opts = {}) {
   const open = ui.open[id] ?? opts.open ?? false;
   /* Статус раздела справа, у стрелки: «Готово», «Заполнить» (обязательный) или «По желанию».
@@ -1531,22 +1677,47 @@ function itemTab(o, it, locked) {
     </div>
     ${unitOf(it) ? `<details class="tdet ipc"><summary>Цена позиции: ${rub(unitOf(it))} за&nbsp;шт</summary>${priceCard(it, true)}</details>` : ''}`;
   const prints = printsSection(o, it, locked);
-  /* Обработки — каталог для категории модели; цена идёт в себестоимость изделия, на неё ложатся накладные и наценка */
-  const included = sku?.includedExtras ?? [];
-  const extras = `<div class="opts">${extrasFor(it).map((e) => `<button type="button" class="opt" aria-pressed="${it.extras.includes(e.code)}" data-act="extra" data-id="${e.code}"><span class="box">${it.extras.includes(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${included.includes(e.code) ? 'входит в модель' : `${rub(e.price)} в себестоимость`}</small></span></button>`).join('')}</div>`;
-  /* Бирки — библиотека бирок (seeds.ts): у вида с вариантами — выбор варианта, у брендовой — ещё материал */
+  /* Обработки — свои у изделия, из калькулятора; цена идёт в себестоимость изделия, на неё ложатся накладные и наценка */
+  const works = extrasFor(it);
+  const has = (c) => it.extras.includes(c);
+  const lace = has(LACE) ? `<div class="xsub"><p class="label">Шнур</p>
+      <div class="field"><label for="lace-n">Описание шнура</label><textarea class="input" id="lace-n" data-act="xnote" data-k="laceNote" placeholder="Форма, ширина, длина, цвет, наконечники">${esc(it.laceNote)}</textarea><span class="hint">Видов шнура в&nbsp;справочнике нет: опишите словами и&nbsp;приложите фото с&nbsp;сайта поставщика или с&nbsp;телефона.</span></div>
+      ${attachBox('lace', it.laceImg, 'Фото шнура')}</div>` : '';
+  const grom = works.find((e) => isGrommet(e.code) && has(e.code));
+  const grommet = grom ? `<div class="xsub"><p class="label" id="grom-l">${grom.name}: только круглые, цвет</p>
+      <div class="seg" role="group" aria-labelledby="grom-l">${GROMMET_COLORS.map((c) => `<button type="button" aria-pressed="${(it.grommet ?? 'black') === c.id}" data-act="grommet" data-id="${c.id}">${c.name}</button>`).join('')}</div>
+      ${it.grommet === 'other' ? `<div class="field"><label for="grom-c">Цвет люверсов</label><input class="input" id="grom-c" data-act="xnote" data-k="grommetOther" value="${esc(it.grommetOther)}" placeholder="Например, под цвет изделия"><span class="hint">Люверсы заказывают с&nbsp;покраской в&nbsp;нужный цвет.</span></div>` : ''}</div>` : '';
+  const extras = works.length ? `<div class="opts">${works.map((e) => `<button type="button" class="opt" aria-pressed="${has(e.code)}" data-act="extra" data-id="${esc(e.code)}"><span class="box">${has(e.code) ? I.tick : ''}</span><span><b>${e.name}</b><small>${rubK(e.price)} в&nbsp;себестоимость</small></span></button>`).join('')}</div>${lace}${grommet}`
+    : `<p class="label">${sku ? 'У этой модели обработок в&nbsp;калькуляторе нет.' : 'Сначала выберите модель: обработки у&nbsp;каждого изделия свои.'}</p>`;
+  /* Дополнительная кастомизация — варка, напыление, дистресс готового изделия */
+  const looksList = customsFor(it);
+  const looks = `<div class="opts">${looksList.map((c) => `<button type="button" class="opt" aria-pressed="${it.looks.includes(c.id)}" data-act="look" data-id="${c.id}"><span class="box">${it.looks.includes(c.id) ? I.tick : ''}</span><span><b>${c.name}</b><small>цена не&nbsp;задана</small></span></button>`).join('')}</div>
+    ${it.looks.length ? `<div class="field"><label for="looks-n">Как сделать</label><textarea class="input" id="looks-n" data-act="xnote" data-k="looksNote" placeholder="Цвет и степень варки, места напыления и дистресса">${esc(it.looksNote)}</textarea><span class="hint">Цены на&nbsp;эти работы пока нет: в&nbsp;цену позиции не&nbsp;входят, уточните у&nbsp;технолога.</span></div>` : ''}`;
+  /* Бирки: брендовая — вид с фиксированной ценой или «Кастом»; остальные — библиотека бирок (seeds.ts) */
   const labelOf = (type) => it.labels.find((l) => l.type === type);
-  const labelOpt = (type, variant, name, price, on) => `<button type="button" class="opt" aria-pressed="${on}" data-act="label" data-type="${type}" data-v="${variant}">${variant ? '<span class="radio"></span>' : `<span class="box">${on ? I.tick : ''}</span>`}<span><b>${name}</b><small>${price ? `+${rub(price)} за штуку` : 'без доплаты'}</small></span></button>`;
-  const labels = LIB.kinds.filter((k) => k.active !== false).map((k) => {
+  const priceNote = (price) => (price == null ? 'цена не&nbsp;задана' : price ? `+${rub(price)} за&nbsp;штуку` : 'без доплаты');
+  const labelOpt = (type, variant, name, price, on) => `<button type="button" class="opt" aria-pressed="${on}" data-act="label" data-type="${type}" data-v="${variant}">${variant ? '<span class="radio"></span>' : `<span class="box">${on ? I.tick : ''}</span>`}<span><b>${name}</b><small>${priceNote(price)}</small></span></button>`;
+  const brand = labelOf('brand');
+  const brandBox = `<div class="lkind"><p class="label">Брендовая бирка</p>
+    <div class="opts">${BRAND_KINDS.map((b) => `<button type="button" class="opt" aria-pressed="${brand?.mat === b.id}" data-act="brand" data-id="${b.id}"><span class="radio"></span><span><b>${b.name}</b><small>${b.id === 'custom' ? 'цена вручную' : priceNote(BRAND_PRICE[b.id])}</small></span></button>`).join('')}</div>
+    ${brand ? `<div class="xsub">
+      ${brand.mat === 'custom' ? `<div class="field"><label for="brand-p">Цена бирки, ₽ за&nbsp;штуку</label><input class="input" id="brand-p" inputmode="decimal" data-act="brand-price" value="${esc(brand.price)}" aria-describedby="brand-ph" ${brandPrice(brand) == null ? 'aria-invalid="true"' : ''}><span class="hint" id="brand-ph">${brandPrice(brand) == null ? 'Укажите цену: без неё бирка не&nbsp;войдёт в&nbsp;цену позиции.' : 'Войдёт в&nbsp;цену позиции.'}</span></div>`
+        : BRAND_PRICE[brand.mat] == null ? '<p class="hint">Цена этого вида ещё не&nbsp;задана: в&nbsp;цену позиции бирка пока не&nbsp;входит.</p>' : ''}
+      ${attachBox('label', brand.img, 'Макет или картинка бирки')}
+      <div class="field"><label for="brand-n">Комментарий к&nbsp;бирке</label><textarea class="input" id="brand-n" data-act="brand-note" placeholder="Размер, цвет, где пришить">${esc(brand.note)}</textarea></div>
+    </div>` : ''}</div>`;
+  const labels = brandBox + LIB.kinds.filter((k) => k.active !== false && k.type !== 'brand').map((k) => {
     const cur = labelOf(k.type);
     const vs = k.variants.filter((v) => v.active !== false);
     if (!vs.length) return `<div class="lkind">${labelOpt(k.type, '', k.name, labelPrice({ type: k.type }), !!cur)}</div>`;
-    const v = vs.find((x) => x.id === cur?.variant);
-    const mats = v?.withMaterial ? k.materials.filter((m) => m.active !== false) : [];
-    return `<div class="lkind"><p class="label">${k.name}</p><div class="opts">${vs.map((x) => labelOpt(k.type, x.id, x.name, labelPrice({ type: k.type, variant: x.id, material: cur?.material }), cur?.variant === x.id)).join('')}</div>
-      ${mats.length ? `<div class="seg lmat" role="group" aria-label="Материал: ${k.name}">${mats.map((m) => `<button type="button" aria-pressed="${(cur.material ?? 'woven') === m.key}" data-act="label-mat" data-type="${k.type}" data-m="${m.key}">${m.name}${m.priceDelta ? ` ${m.priceDelta > 0 ? '+' : '−'}${rub(Math.abs(m.priceDelta))}` : ''}</button>`).join('')}</div>` : ''}</div>`;
+    return `<div class="lkind"><p class="label">${k.name}</p><div class="opts">${vs.map((x) => labelOpt(k.type, x.id, x.name, labelPrice({ type: k.type, variant: x.id }), cur?.variant === x.id)).join('')}</div></div>`;
   }).join('');
-  const packs = `<div class="opts">${PACKS.map((p) => `<button type="button" class="opt" aria-pressed="${it.pack === p.key}" data-act="pack" data-id="${p.key}"><span class="radio"></span><span><b>${p.name}</b><small>${p.price ? `+${rub(p.price)} за штуку` : 'без доплаты'}</small></span></button>`).join('')}</div>`;
+  const packNote = (p) => (p.price ? `+${rub(p.price)} за&nbsp;штуку${p.key === 'zip-print' ? ', шелкография' : ''}` : p.price === 0 ? 'без доплаты' : 'цена не&nbsp;задана');
+  const packs = `<div class="opts">${PACKS.map((p) => `<button type="button" class="opt" aria-pressed="${it.pack === p.key}" data-act="pack" data-id="${p.key}"><span class="radio"></span><span><b>${p.name}</b><small>${packNote(p)}</small></span></button>`).join('')}</div>
+    ${it.pack === 'zip-print' ? zipBagBox(it) : ''}
+    ${it.pack === 'other' ? `<div class="xsub">
+      <div class="field"><label for="pack-n">Описание упаковки <span class="req">обязательно</span></label><textarea class="input" id="pack-n" data-act="xnote" data-k="packNote" aria-required="true" aria-describedby="pack-nh" placeholder="Что за упаковка, из чего, у кого заказываем">${esc(it.packNote)}</textarea><span class="hint" id="pack-nh">Тубусы, коробки и другая упаковка. Цены нет: её считают по&nbsp;описанию.</span></div>
+      ${attachBox('pack', it.packArt, 'Макет упаковки')}</div>` : ''}`;
   const tz = `<div class="field"><label for="tzn">Особенности кроя и пошива</label><textarea class="input" id="tzn" data-act="notes" placeholder="Например: удлинить рукав на 3 см, двойная строчка по низу">${esc(it.notes)}</textarea><span class="hint">Попадёт в ТЗ отдельной строкой для цеха.</span></div>`;
 
   return `<div class="work">
@@ -1558,10 +1729,11 @@ function itemTab(o, it, locked) {
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
       ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${sizeLabel(s)} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
       ${sec('prints', 4, 'Нанесения', it.prints.map((p) => `${zoneName(it, p.zone)}, ${techName(p.tech)}`), prints, { done: it.prints.length > 0, empty: 'Без нанесений' })}
-      ${sec('extras', 5, 'Обработки', it.extras.map((c) => extraOf(c)?.name ?? c), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
-      ${sec('labels', 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
-      ${sec('tz', 7, 'Крой и пошив для ТЗ', it.notes ? ['Есть особенности'] : [], tz, { done: !!it.notes, empty: 'Как в модели' })}
-      ${sec('pack', 8, 'Упаковка позиции', [packName(it.pack)], packs, { done: false })}
+      ${sec('extras', 5, 'Обработки', it.extras.map((c) => extraText(it, c)), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
+      ${looksList.length ? sec('looks', 6, 'Дополнительная кастомизация', it.looks.map(customName), looks, { done: it.looks.length > 0, empty: 'Без кастомизации' }) : ''}
+      ${sec('labels', looksList.length ? 7 : 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
+      ${sec('tz', looksList.length ? 8 : 7, 'Крой и пошив для ТЗ', it.notes ? ['Есть особенности'] : [], tz, { done: !!it.notes, empty: 'Как в модели' })}
+      ${sec('pack', looksList.length ? 9 : 8, 'Упаковка позиции', [packName(it.pack)], packs, { done: packReady(it) && it.pack !== 'none', empty: 'Без упаковки' })}
       </div>
     </div>
     ${orderSide(o, it, locked)}
@@ -1857,6 +2029,7 @@ function priceCard(it, bare = false) {
       <dt class="tot">Итого за тираж</dt><dd class="tot">${rub(pr.total)}</dd>
     </dl>
     <p class="pnote">Наценка — по&nbsp;ступени тиража ${q >= from ? `от&nbsp;${from}&nbsp;шт` : `до&nbsp;${from}&nbsp;шт`}, цена за штуку округлена вверх до&nbsp;5&nbsp;₽.</p>${notes}
+    ${unpriced(it).length ? `<p class="pnote">Без цены, в&nbsp;итог не&nbsp;вошло: ${unpriced(it).join(', ')}.</p>` : ''}
   ${bare ? '' : '</div>'}`;
 }
 
@@ -2143,6 +2316,12 @@ function closeModal() {
   M.animate(dialog, { opacity: 0, y: 8, scale: 0.97 }, SPRING_FAST);
   M.animate(m, { opacity: 0 }, { duration: 0.16 }).then(gone);
 }
+/* Картинки к обработкам, бирке и упаковке — в ТЗ рядом, с подписью */
+function tzAttach(it) {
+  const brand = it.labels.find((l) => l.type === 'brand');
+  const list = [[it.laceImg, 'Шнур'], [brand?.img, 'Брендовая бирка'], [it.packArt, packName(it.pack)]].filter(([v]) => v?.src);
+  return list.length ? `<div class="tzatts">${list.map(([v, t]) => `<figure class="tzatt"><img src="${v.src}" alt=""><figcaption>${t}<small title="${esc(v.name)}">${esc(v.name)}</small></figcaption></figure>`).join('')}</div>` : '';
+}
 /* Превью ТЗ по разделам настоящего PDF: шапка, изделие и полотно, лист размещения, лист на каждое нанесение, бирки и прочее */
 function tzDoc(o, it) {
   const n = o.items.indexOf(it) + 1;
@@ -2194,11 +2373,13 @@ function tzDoc(o, it) {
     </section>
     <section class="tzsec" aria-labelledby="tz-etc"><h3 id="tz-etc">Обработки, бирки, пошив</h3>
       <dl class="tzrows">
-        ${row('Обработки', it.extras.map((c) => extraOf(c)?.name ?? c).join(', ') || 'нет')}
-        ${row('Бирки', it.labels.map(labelText).join(', ') || 'нет')}
-        ${row('Упаковка', packName(it.pack))}
+        ${row('Обработки', it.extras.map((c) => esc(extraText(it, c))).join(', ') || 'нет')}
+        ${it.looks.length ? row('Доп. кастомизация', it.looks.map(customName).join(', '), esc(it.looksNote)) : ''}
+        ${row('Бирки', it.labels.map(labelText).join('; ') || 'нет', esc(it.labels.find((l) => l.type === 'brand')?.note))}
+        ${row('Упаковка', packName(it.pack), it.pack === 'zip-print' && zipArea(it) ? `Пакет ${it.packW}&nbsp;×&nbsp;${it.packH}&nbsp;мм, макет до&nbsp;${zipArea(it).w}&nbsp;×&nbsp;${zipArea(it).h}&nbsp;мм, шелкография` : it.pack === 'other' ? esc(it.packNote) : '')}
         ${it.notes ? row('Крой и пошив', esc(it.notes)) : ''}
       </dl>
+      ${tzAttach(it)}
     </section>
     <p class="note">В ТЗ для цеха нет цен. PDF собирается при&nbsp;отправке заказа в&nbsp;работу.</p>
     <div class="foot"><button type="button" class="btn primary" data-act="close">Понятно</button></div>`, 'tzdoc');
@@ -2541,6 +2722,7 @@ document.addEventListener('click', (e) => {
       /* Размеры вне сетки модели (S, M у шопера) скрыты, но шли бы в тираж и цену — снимаем */
       it.sizes = Object.fromEntries(Object.entries(it.sizes).filter(([k]) => sizesFor(it).includes(k)));
       it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
+      it.looks = it.looks.filter((c) => customsFor(it).some((x) => x.id === c));
       const gone = dropForeignPrints(it);
       it.prints.forEach((p) => clampPrint(it, p));
       if (gone.length) ui.sel = null;
@@ -2580,7 +2762,17 @@ document.addEventListener('click', (e) => {
       it.labels = off ? rest : [...rest, { type, ...(v ? { variant: v } : {}), ...(cur?.material ? { material: cur.material } : {}) }];
       break;
     }
-    case 'label-mat': it.labels = it.labels.map((l) => (l.type === t.dataset.type ? { ...l, material: t.dataset.m } : l)); break;
+    case 'look': it.looks = toggle(it.looks, t.dataset.id); break;
+    case 'grommet': it.grommet = t.dataset.id; if (it.grommet === 'other') ui.focusAfter = 'grom-c'; break;
+    /* Брендовая бирка — один вид; повторное нажатие снимает. Картинка и комментарий переходят к новому виду */
+    case 'brand': {
+      const cur = it.labels.find((l) => l.type === 'brand');
+      const rest = it.labels.filter((l) => l.type !== 'brand');
+      it.labels = cur?.mat === t.dataset.id ? rest : [{ ...cur, type: 'brand', mat: t.dataset.id }, ...rest];
+      if (t.dataset.id === 'custom' && cur?.mat !== 'custom') ui.focusAfter = 'brand-p';
+      break;
+    }
+    case 'attach-del': setAttach(it, t.dataset.to, null); ui.focusAfter = null; break;
     case 'pack': it.pack = t.dataset.id; break;
     /* Ещё макет на то же место: под текущим, той же техникой, ширина по стандарту места */
     case 'pmore': {
@@ -2777,6 +2969,16 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (a === 'notes') { it.notes = t.value; save(); return; }
+  if (a === 'xnote') { it[t.dataset.k] = t.value; save(); return; }
+  if (a === 'brand-note') { const l = it.labels.find((x) => x.type === 'brand'); if (l) l.note = t.value; save(); return; }
+  /* Цена кастомной бирки и размер пакета меняют цену и шаблон: перерисовка — когда менеджер перестал печатать */
+  if (a === 'brand-price' || a === 'pack-size') {
+    const v = a === 'brand-price' ? t.value.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 8) : t.value.replace(/\D/g, '').slice(0, 4);
+    t.value = a === 'brand-price' ? v.replace('.', ',') : v;
+    if (a === 'brand-price') { const l = it.labels.find((x) => x.type === 'brand'); if (l) l.price = v; } else it[t.dataset.k] = v;
+    clearTimeout(typing); typing = setTimeout(() => { ui.focusAfter = t.id; commit(o); }, 600);
+    return;
+  }
   if (a === 'pfield' && it.prints[ui.sel]) { it.prints[ui.sel][t.dataset.k] = t.value.trimStart(); save(); return; }
   if (a === 'order-notes') { o.notes = t.value; save(); return; }
   if (a === 'client') {
@@ -2818,7 +3020,25 @@ document.addEventListener('change', (e) => {
     }), { once: true });
   }
   if (t.dataset.act === 'upload' && o && t.files[0]) loadArt(o, t.files[0]);
+  if (t.dataset.act === 'attach' && o && t.files[0]) loadAttach(o, t.dataset.to, t.files[0]);
 });
+/* Картинка к шнуру, бирке или упаковке: PDF и AI — первая страница картинкой, остальное — как есть */
+function setAttach(it, to, v) {
+  if (to === 'lace') it.laceImg = v;
+  else if (to === 'pack') it.packArt = v;
+  else { const l = it.labels.find((x) => x.type === 'brand'); if (l) l.img = v; }
+}
+async function loadAttach(o, to, file) {
+  const { it } = cur();
+  if (file.size > 15 * 1024 * 1024) { toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
+  try {
+    const src = /\.(pdf|ai)$/i.test(file.name)
+      ? await pageImage(await (await pdfjs()).getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, 1, PDF_SIDE)
+      : await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => ok(r.result); img.onerror = bad; img.src = r.result; }; r.onerror = bad; r.readAsDataURL(file); });
+    setAttach(it, to, { kind: 'img', src, name: file.name });
+    commit(o); toast('Картинка загружена');
+  } catch { toast('Не получилось прочитать файл — нужен PDF, AI, SVG, PNG или JPG'); }
+}
 /* Макет из выбора файла или перетаскивания: имя файла сохраняется для строки «Макет» */
 function loadArt(o, file) {
   const { it } = cur();
