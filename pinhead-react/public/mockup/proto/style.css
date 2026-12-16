@@ -46,7 +46,7 @@
   --hair:1px; --border-ctl:1.5px; --bar-2xs:2px; --bar-xs:3px; --bar-sm:4px; --bar-md:6px; --bar-lg:8px;
   /* Ширины: меню, поля, плитки сетки, колонки и панели */
   --w-3xs:80px; --w-2xs:120px; --w-xs:140px; --w-sm:180px; --w-md:200px; --w-lg:220px; --w-xl:260px; --w-2xl:320px; --w-3xl:420px;
-  --w-rail:68px; --w-side:248px; --w-aside-sm:288px; --w-col:300px; --w-dialog:520px; --w-drawer:560px; --w-doc:960px; --w-drawer-wide:1120px;
+  --w-rail:68px; --w-side:248px; --w-aside-sm:288px; --w-col:300px; --w-dialog:520px; --w-drawer:560px; --w-doc:960px; --w-drawer-wide:1120px; --w-kppic:140px;
   /* Широкая панель оставляет слева место под меню и список */
   --w-drawer-gap:360px;
   /* Высоты: колонка доски, холст панели и всё, что вокруг него */
@@ -316,6 +316,7 @@ details[open]>summary .chev{transform:rotate(180deg)}
 .group small{color:var(--dim)}
 .group[aria-pressed=true]{border-color:transparent;background:none;color:var(--accent);transition:color var(--t-fast) var(--ease)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w-xs),1fr));gap:var(--sp-md)}
+.layer{margin:var(--sp-md) 0 0;font-size:var(--fs-xs);font-weight:600;color:var(--mid);text-wrap:balance}
 .tile{position:relative;display:flex;flex-direction:column;gap:var(--sp-sm);padding:var(--sp-md);border:var(--border-ctl) solid var(--line);border-radius:var(--r-lg);background:var(--card);cursor:pointer;text-align:left;transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease)}
 .tile:hover{border-color:var(--line-strong);box-shadow:var(--sh-raise);transform:translateY(-2px)}
 .tile .pic{aspect-ratio:1/1;border-radius:var(--r-md);background:var(--soft);display:grid;place-items:center;overflow:hidden;position:relative}
@@ -394,7 +395,7 @@ details[open]>summary .chev{transform:rotate(180deg)}
   .ftile .fmeta{flex-wrap:wrap;gap:var(--sp-xs) var(--sp-sm)}
   .ftile .picked{top:var(--sp-sm-md);right:var(--sp-sm-md);width:var(--mark-md);height:var(--mark-md)}
 }
-.sizes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--sp-sm)}
+.sizes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sp-sm)}
 .size{display:flex;flex-direction:column;gap:var(--sp-2xs);align-items:center;padding:var(--sp-sm-md) var(--sp-xs-sm) var(--sp-xs-sm);border:var(--border-ctl) solid var(--line);border-radius:var(--r-md);background:var(--card);transition:border-color var(--t-fast) var(--ease),background-color var(--t-fast) var(--ease)}
 .size:focus-within{border-color:var(--accent)}
 .size label{font-size:var(--fs-xs);font-weight:600;color:var(--mid)}
@@ -510,7 +511,11 @@ html:has(#layer .modal){overflow:hidden}
 .tact{flex:none;height:var(--ctl-lg);padding:0 var(--sp-lg-xl);border:0;border-radius:var(--r-ctl);background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer;transition:background var(--t-fast) var(--ease)}
 .tact:hover{background:var(--accent-hover)}
 .tact:focus-visible{outline:var(--bar-xs) solid var(--on-toast);outline-offset:var(--bar-2xs)}
-@media (pointer:coarse){.tact{height:var(--ctl-xl)}}
+.tx{flex:none;display:grid;place-items:center;width:var(--ctl-lg);height:var(--ctl-lg);margin-left:calc(-1 * var(--sp-xs));border:0;border-radius:var(--r-ctl);background:none;color:var(--on-toast);cursor:pointer;opacity:.7;transition:opacity var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.tx:hover{opacity:1;background:color-mix(in srgb,var(--on-toast) 12%,transparent)}
+.tx:focus-visible{opacity:1;outline:var(--bar-xs) solid var(--on-toast);outline-offset:var(--bar-2xs)}
+.tx svg{width:var(--icon-md);height:var(--icon-md)}
+@media (pointer:coarse){.tact,.tx{height:var(--ctl-xl)}.tx{width:var(--ctl-xl)}}
 
 /* Ширины */
 @media (max-width:1439px){
@@ -588,6 +593,9 @@ html:has(#layer .modal){overflow:hidden}
 .gsvg{overflow:visible;user-select:none;-webkit-user-select:none}
 .gsvg .lgt{font-family:var(--font);font-weight:800}
 .gsvg .pr{cursor:grab;touch-action:none}
+/* Под лупой пустое место холста тащит изделие */
+.gsvg.zoomed{cursor:grab;touch-action:none}
+.gsvg.panning,.gsvg.panning .pr{cursor:grabbing}
 .gsvg .pr:active{cursor:grabbing}
 .gsvg .hit{fill:transparent}
 .gsvg .selbox{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
@@ -640,7 +648,22 @@ html:has(#layer .modal){overflow:hidden}
 /* Окно ТЗ на одной сетке: 4 колонки фактов с зазором --tzg; коробки встают по колонкам,
    весь текст вне коробок — на одной линии с текстом внутри них (отступ --tzi от края колонки) */
 .dialog.tzdoc{--tzg:var(--sp-sm);--tzi:var(--sp-md);width:min(var(--w-doc),100%);gap:var(--sp-xl)}
+.dialog.kpdoc{width:min(var(--w-doc),100%)}
+.kpitem{display:flex;gap:var(--sp-md);align-items:flex-start}
+.kpviews{display:flex;gap:var(--sp-xs);flex:none}
+.kpviews .stage{width:var(--w-kppic);margin:0}
+@media (max-width:700px){.kpitem{flex-direction:column}}
 .tzhead{display:flex;justify-content:space-between;gap:var(--sp-md);align-items:flex-start}
+/* Выбор страницы многостраничного PDF: миниатюры на цвете изделия */
+.dialog.pdfpick{width:min(var(--w-doc),100%)}
+.pdfpick .tzhead>div{min-width:0}
+.pdfpick .tzhead .label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w-2xs),1fr));gap:var(--sp-md);margin:0;padding:0;list-style:none}
+.pdfpage{display:flex;flex-direction:column;align-items:center;gap:var(--sp-xs-sm);width:100%;padding:var(--sp-sm);border:var(--border-ctl) solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--mid);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.pdfpage:hover{border-color:var(--accent);color:var(--accent)}
+.pdfpage:focus-visible{outline:var(--bar-xs) solid var(--focus);outline-offset:var(--hair)}
+.pdfthumb{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden}
+.pdfthumb img{max-width:100%;max-height:100%;object-fit:contain}
 .tzhead>div{padding-left:var(--tzi)}
 .tzfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--tzg);margin:0}
 .tzfacts>div{padding:var(--sp-sm-md) var(--tzi);border-radius:var(--r-md);background:var(--soft)}
@@ -1111,7 +1134,7 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 
 /* Строка «Клиент и сроки», лента изделий внутри колонки, шапка изделия, карточка «Итог» */
 .col>.items h2{display:none}
-.col>.items{position:static;flex-direction:row;align-items:stretch;overflow-x:auto;scrollbar-width:none;--iw:var(--w-lg)}
+.col>.items{position:static;flex-direction:row;align-items:stretch;overflow-x:auto;scrollbar-width:none;--iw:var(--w-xs)}
 .col>.items .iw{flex:none;width:var(--iw)}
 /* Лента всегда 63 px: название в одну строку с «…» при любом числе изделий (полное — в подсказке).
    «+ Изделие» раскрыта, пока ей хватает места рядом с плитками ширины --iw; иначе — квадрат «+» (.packed ставит app.js, syncAddPack) */
@@ -1121,8 +1144,8 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 .col>.items .add.packed .addl{display:none}
 /* На широком экране изделия делят ширину ленты; от шести изделий и на телефоне — прокрутка вбок */
 @media (min-width:701px){
-  .col>.items .iw{flex:1 1 0;min-width:0;width:auto}
-  .col>.items:has(.iw:nth-child(6)) .iw{flex:none;width:var(--iw)}
+  .col>.items .iw{flex:1 1 0;min-width:0;width:auto;max-width:var(--w-sm)}
+  .col>.items:has(.iw:nth-of-type(6)) .iw{flex:none;width:var(--iw)}
 }
 /* Неактивная «Отправить в работу»: число оставшихся пунктов — заметным кружком на сером */
 .btn[aria-disabled=true] .count{background:var(--warn-soft);color:var(--warn)}
@@ -1153,8 +1176,8 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 .tgone .go{opacity:0}
 /* Изделия заказа строками: название с тиражом и сумма; строка ведёт к изделию */
 /* Переключатель оплаты с ползунком: ползунок — отдельный слой, его можно тянуть */
-.pswitch{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:var(--sp-xs);border-radius:var(--r-ctl);background:var(--soft);box-shadow:inset 0 0 0 var(--hair) var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.pthumb{position:absolute;top:var(--sp-xs);bottom:var(--sp-xs);left:var(--sp-xs);width:calc((100% - 2 * var(--sp-xs)) / 3);border-radius:var(--r-ctl-in);background:var(--accent);box-shadow:var(--sh-card);transform:translateX(calc(var(--i) * 100%));cursor:grab}
+.pswitch{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:var(--sp-xs);border-radius:var(--r-ctl);background:var(--soft);box-shadow:inset 0 0 0 var(--hair) var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pthumb{position:absolute;top:var(--sp-xs);bottom:var(--sp-xs);left:var(--sp-xs);width:calc((100% - 2 * var(--sp-xs)) / 6);border-radius:var(--r-ctl-in);background:var(--accent);box-shadow:var(--sh-card);transform:translateX(calc(var(--i) * 100%));cursor:grab}
 .pswitch:active .pthumb{cursor:grabbing}
 .pswitch button{position:relative;height:var(--ctl-md);min-width:0;padding:0 var(--sp-xs);border:0;border-radius:var(--r-ctl-in);background:none;color:var(--mid);font:inherit;font-size:var(--fs-sm);font-weight:500;white-space:nowrap;cursor:pointer;transition:color var(--t-fast) var(--ease)}
 .pswitch button:hover{color:var(--ink)}
@@ -1163,6 +1186,10 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 .pswitch[aria-disabled] button{cursor:default}
 .tpay .hint,.tbox .hint{margin:0;font-size:var(--fs-xs);color:var(--dim);text-wrap:pretty}
 /* Итого с кнопкой — серый блок внизу карточки */
+.titem{display:flex;flex-direction:column;gap:var(--sp-2xs);padding:var(--sp-md) 0;border-top:var(--hair) solid var(--line)}
+.titem .tival{font-size:var(--fs-body)}
+.titem .tival b{font-size:var(--fs-section);font-variant-numeric:tabular-nums}
+.titem small{color:var(--mid);font-size:var(--fs-xs);text-wrap:pretty}
 .tbox{display:flex;flex-direction:column;gap:var(--sp-md);margin:0 calc(-1 * var(--sp-sm)) calc(-1 * var(--sp-sm));padding:var(--sp-md);border-radius:var(--r-md);background:var(--soft);box-shadow:inset 0 0 0 var(--hair) var(--line)}
 .tsumrow small{display:block;margin-top:var(--sp-2xs);color:var(--mid);font-size:var(--fs-xs)}
 .tdet{border-top:var(--hair) solid var(--line);padding-top:var(--sp-sm)}
@@ -1189,7 +1216,7 @@ button.tview:hover .stage{box-shadow:inset 0 0 0 var(--border-ctl) var(--accent-
 .total .sent{gap:var(--sp-sm);border-top:var(--hair) solid var(--line);padding:var(--sp-md) 0 0}
 @media (pointer:coarse){.tdet summary{min-height:var(--ctl-xl)}.pswitch button{height:var(--ctl-xl)}}
 @media (max-width:700px){
-  .col>.items{--iw:var(--w-md)}
+  .col>.items{--iw:var(--w-xs)}
 }
 
 /* Верх заказа: «Заказ и клиент» слева, превью изделия справа — как техпак LabWear */
@@ -1278,6 +1305,16 @@ button.otiles>.otile:nth-child(4) .otl{padding-right:calc(var(--icon-btn) + var(
 
 /* Макет со слоями — одна карточка */
 .dstep .lcnt{margin-left:auto;font-size:var(--fs-xs);font-weight:600;color:var(--mid)}
+.dstep .pnotebtn{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:var(--ctl-sm);padding:0 var(--sp-sm);border:0;border-radius:var(--r-ctl);background:none;color:var(--accent);font:inherit;font-size:var(--fs-sm);font-weight:600;letter-spacing:0;cursor:pointer}
+.dstep .pnotebtn:hover{background:var(--accent-soft)}
+.dstep .pnotebtn:focus-visible{outline:var(--bar-xs) solid var(--focus);outline-offset:var(--hair)}
+@media (pointer:coarse){.dstep .pnotebtn{min-height:var(--ctl-lg)}}
+/* Поля техники и комментарий — под списком техник */
+.pfields{display:flex;flex-direction:column;gap:var(--sp-md)}
+.pfields:empty{display:none}
+.pfrow{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm-md);flex-wrap:wrap}
+.pfields .hint{margin-top:calc(-1 * var(--sp-xs))}
+.pfields .field .hint{margin-top:0}
 .lrow .macts{display:flex;flex:none;gap:var(--sp-2xs)}
 .lart{padding-top:var(--sp-md)}
 
@@ -1483,15 +1520,12 @@ html.theme-vt :is(*, #theme-vt-all):not(.track){transition:none}
 .oprog-bar i{display:block;height:100%;border-radius:inherit;background:var(--mid)}
 .oprog-n{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--mid)}
 /* Плитка изделия узкая: значок поменьше, третья колонка — только под точку «не заполнено», корзина — в углу */
-.col>.items .item{align-items:center;grid-template-columns:var(--ctl-lg) minmax(0,1fr);gap:var(--sp-sm)}
-.col>.items .item:has(.st){grid-template-columns:var(--ctl-lg) minmax(0,1fr) auto}
-.col>.items .item .th{width:var(--ctl-lg);height:var(--ctl-lg)}
+.col>.items .item{position:relative;align-items:start;grid-template-columns:minmax(0,1fr);gap:var(--sp-sm)}
+.col>.items .item .st{position:absolute;top:var(--sp-md);left:var(--sp-md)}
+.col>.items .item .th{width:100%;height:var(--w-3xs)}
 .col>.items .iw:has(.idel) .item{padding-right:var(--sp-sm)}
-/* Корзина — по центру справа, как была; появляется при наведении поверх конца строки, место под неё не держим,
-   иначе узкой плитке не хватает ширины на название */
-.col>.items .idel{top:0;bottom:0;right:var(--sp-sm);margin:auto 0}
-/* Без наведения корзина видна всегда — место под неё держим, иначе она закрывает конец названия */
-@media (pointer:coarse){.col>.items .iw:has(.idel) .item{padding-right:calc(var(--sp-sm) + var(--ctl-xs) + var(--sp-xs))}}
+/* Корзина — в правом верхнем углу картинки, метка «не заполнено» — в левом: не закрывают ни изделие, ни название */
+.col>.items .idel{top:var(--sp-sm-md);bottom:auto;right:var(--sp-sm-md);margin:0}
 .otable .client small{color:var(--dim);display:flex;align-items:center;gap:var(--sp-sm);margin-top:var(--sp-2xs);white-space:nowrap}
 .otable .client small .badge{flex:none}
 /* ── Плитки клиента, срока, доставки и комментария — одно место ──

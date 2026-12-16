@@ -10,8 +10,18 @@ const FLAT = (id, view = 'front') => `../flats-clean/${id}-${view === 'back' && 
    обработки, бирки, упаковка, техники и формула цены Order v4 — тот же код, что в проде.
    Это сиды кода: в живой базе справочники могли поправить */
 const R = window.PH;
-const SKUS = R.SKU_CATALOG_DEFAULT;
-const CATS = R.SKU_CATEGORIES;
+/* Каталог по слоям — сначала первый слой, потом второй. Олимпийка — кофта на молнии, второй слой,
+   ткани как у худи: в прототипе она в категории зип-худи (в боевом каталоге пока «Поло / Регбийка / Олимпийка») */
+const LAYERS = [
+  ['Первый слой', ['tshirts', 'longsleeves', 'polo']],
+  ['Второй слой', ['sweatshirts', 'halfzips', 'hoodies', 'ziphoodies']],
+  ['Верхняя одежда, низ и аксессуары', ['bombers', 'pants', 'shorts', 'accessories']],
+];
+const CAT_ORDER = LAYERS.flatMap(([, ids]) => ids);
+const CAT_NAMES = { polo: 'Поло и регбийки', ziphoodies: 'Зип-худи и олимпийки' };
+const CATS = [...R.SKU_CATEGORIES].sort((a, b) => CAT_ORDER.indexOf(a.id) - CAT_ORDER.indexOf(b.id)).map((c) => ({ ...c, name: CAT_NAMES[c.id] ?? c.name }));
+const SKUS = R.SKU_CATALOG_DEFAULT.map((s) => (s.code === 'OL-001' ? { ...s, category: 'ziphoodies' } : s))
+  .sort((a, b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category));
 const skuOf = (code) => SKUS.find((s) => s.code === code) ?? null;
 const catOf = (it) => skuOf(it.sku)?.category ?? null;
 /* Силуэт модели — тем же подбором, что вкладка «Дизайн»: точный по артикулу, иначе типовой по крою или категории */
@@ -65,7 +75,11 @@ function colorIssue(it) {
   const c = paletteOf(it).find((x) => x.code === it.color);
   return !c ? `нет в палитре «${supplierOf(it)?.name}»` : c.miss;
 }
-const SIZES = R.SIZES;
+/* Сетка до 6XL и отдельная клетка one size; у аксессуаров (шопер) — только one size */
+const ONE = 'ONE SIZE';
+const SIZES = [...R.SIZES, '4XL', '5XL', '6XL', ONE];
+const sizesFor = (it) => (catOf(it) === 'accessories' ? [ONE] : SIZES);
+const sizeLabel = (s) => (s === ONE ? 'One size' : s);
 /* Цена с тиражом падает ступенями наценки (costRules.ts): ступени одни, ставки — по группе модели */
 const MARKUP_TIERS = R.MARKUP_TIERS;
 /* На шкале — ступени до 500 шт: дальше тиражи редкие */
@@ -84,17 +98,25 @@ const TECH_FACTS = {
   embroidery: `от ${R.EMB_TIERS[0]} шт, меньше — по согласованию`,
   heat_transfer: `до ${R.FLEX_MAX_COLORS} цветов`,
 };
+/* Минимума по меньшей стороне нет ни у одной техники — мелкий макет менеджер согласует с цехом сам.
+   Боевой printMethods.ts пока с минимумами: правка переедет туда вместе с редизайном */
+Object.values(R.PRINT_METHOD_PROFILES).forEach((m) => { if (m.size) m.size.minMm = 0; });
 const TECHS = ['silkscreen', 'dtf', 'embroidery', 'dtg', 'heat_transfer'].map((id) => ({
   id, name: R.METHOD_LABELS[id], size: R.PRINT_METHOD_PROFILES[id].size,
   hint: [TECH_FACTS[id], `${R.METHOD_LEAD_DAYS[id]} раб. дн.`].filter(Boolean).join(', '),
 }));
 const techOf = (id) => TECHS.find((t) => t.id === id);
+/* Вышивку и DTG делают у нас или на подряде. У нас — пределы профиля техники, у подрядчика пределов размера нет */
+const SUB_TECHS = ['embroidery', 'dtg'];
+const subbed = (p) => !!p.sub && SUB_TECHS.includes(p.tech);
 const techName = (id) => R.METHOD_LABELS[id] ?? id;
 
-const EXTRAS = R.EXTRAS_CATALOG_DEFAULT;
+/* Картонная навесная бирка — бирка, а не обработка: дубль «Хэнг-тег (картон)» из обработок убран */
+const EXTRAS = R.EXTRAS_CATALOG_DEFAULT.filter((e) => e.code !== 'hang-tag');
 const extraOf = (code) => EXTRAS.find((e) => e.code === code);
 const extrasFor = (it) => EXTRAS.filter((e) => e.active !== false && (!e.forCategories?.length || e.forCategories.includes(catOf(it))));
-const LIB = R.LABEL_LIBRARY_SEED;
+const LABEL_NAMES = { hangtag: 'Навесная картонная бирка' };
+const LIB = { ...R.LABEL_LIBRARY_SEED, kinds: R.LABEL_LIBRARY_SEED.kinds.map((k) => ({ ...k, name: LABEL_NAMES[k.type] ?? k.name })) };
 const labelPrice = (l) => R.salesLabelPrice(R.newSalesLabel({ label_type: l.type, variant_id: R.joinLabelVariant(l.variant ?? '', l.material) }), LIB);
 function labelText(l) {
   const k = R.findLabelKind(LIB, l.type);
@@ -166,6 +188,8 @@ const GEO_FLAT = {
 /* Наклон низа рукава в градусах — левый рукав на картинке, правый зеркально. Снят с флэта: по строчке подгибки,
    у манжеты на резинке — по линии, где резинка пришита к рукаву. Принт на рукаве лежит параллельно низу. Нет записи — поперёк оси рукава */
 const HEM_DEG = { 'bomber-basic': 55, 'bomber-zip': 55, 'half-zip-freefit': 39, 'half-zip-regular': 39, 'hoodie-classic': 34, 'hoodie-freefit': 33, 'hoodie-regular': 32, 'longsleeve-classic-w': 29, 'longsleeve-freefit': 41, 'longsleeve-oversize': 41, 'longsleeve-regular': 28, 'olympic-freefit': 42, 'polo-oversize': 49, 'polo-regular': 48, 'sweatshirt-classic': 36, 'sweatshirt-oversize': 35, 'sweatshirt-regular': 35, 'tshirt-classic': 29, 'tshirt-freefit': 50, 'tshirt-oversize': 37, 'tshirt-oversizecrop': 37, 'tshirt-regular': 45, 'zip-hoodie-freefit': 34, 'zip-hoodie-regular': 33 };
+/* Полочки на молнии: отступ сбоку меряется от молнии до края макета */
+const ZIP_FRONT = ['zip-hoodie-freefit', 'zip-hoodie-oversize', 'zip-hoodie-regular', 'olympic-freefit', 'bomber-zip'];
 const flatFile = (flat, view) => FLAT(flat, view).split('/').pop().replace('.svg', '');
 /* Шов втачки берём из самого флэта: корпус — залитые контуры у центральной линии высотой от 40% листа.
    Они нарисованы поверх рукавов, поэтому их край и есть видимый шов. Пока файл грузится — грубый многоугольник G.body. */
@@ -202,8 +226,20 @@ function seamOf(file, neckGuess) {
       const ys = Array.from({ length: Math.ceil(len) + 1 }, (_, k) => path.getPointAtLength(Math.min(len, k))).filter((q) => Math.abs(q.x - W / 2) < 2).map((q) => q.y);
       return ys.length ? [Math.max(...ys)] : [];
     }).filter((y) => Math.abs(y - neckGuess) <= 40).sort((a, b) => Math.abs(a - neckGuess) - Math.abs(b - neckGuess))[0];
+    /* Шов горловины — нижний край бейки над отстрочкой: отстрочки может не быть, шов есть всегда.
+       Ищем по центральной линии край залитой детали не выше 15 единиц над строчкой; не нашли — шов на строчке */
+    const edges = stitchY == null ? [] : paths.flatMap((el) => {
+      const b = el.getBBox();
+      if (b.x > W / 2 || b.x + b.width < W / 2 || b.y > stitchY || b.y + b.height < stitchY - 15) return [];
+      const len = el.getTotalLength();
+      return Array.from({ length: Math.ceil(len) + 1 }, (_, k) => el.getPointAtLength(Math.min(len, k)))
+        .filter((q) => Math.abs(q.x - W / 2) < 1.5 && q.y < stitchY && q.y >= stitchY - 15).map((q) => q.y);
+    });
+    const seamY = stitchY == null ? null : edges.length ? Math.max(...edges) : stitchY;
+    /* Низ изделия — нижний край деталей, через которые проходит центральная линия */
+    const hemY = Math.max(...paths.map((el) => el.getBBox()).filter((b) => b.x < W / 2 && b.x + b.width > W / 2).map((b) => b.y + b.height), -Infinity);
     host.remove();
-    if (body.length || stitchY != null) { SEAM[file] = { d: body.map((el) => el.getAttribute('d')), pts, stitchY }; route(); }
+    if (body.length || stitchY != null) { SEAM[file] = { d: body.map((el) => el.getAttribute('d')), pts, stitchY, seamY, hemY: hemY > 0 ? hemY : null }; route(); }
   }).catch(() => {});
   return null;
 }
@@ -222,13 +258,17 @@ function geo(flat, view) {
   const mm = MM_PER_UNIT[kindOf(flat)] ?? 1;
   const neckGuess = back ? BACK_NECK[flat] ?? H * (back.neck ?? g.neck) : H * g.neck;
   const seam = g.pit ? seamOf(file, neckGuess) : null;
-  const neckY = seam?.stitchY ?? neckGuess;
+  const neckY = seam?.seamY ?? neckGuess;
   const below = (frac) => (frac * H - neckY) * mm;
   return {
     W, H, mm, cx: W / 2, neckY,
     half: ((g.body[1] - g.body[0]) / 2) * W * mm,
-    ref: g.ref || (seam?.stitchY != null ? 'строчки горловины' : 'горловины'),
+    ref: g.ref || 'шва горловины',
+    /* Верх с боковыми швами: для него правило «ниже середины — от низа», сдвиг вбок — от бокового шва */
+    top: !!g.pit,
+    zip: view === 'front' && ZIP_FRONT.includes(flat) ? 'молнии' : null,
     bottomMm: below(back?.bottom ?? g.bottom),
+    hemMm: seam?.hemY != null ? (seam.hemY - neckY) * mm : below(back?.bottom ?? g.bottom),
     minTopMm: back?.top ? below(back.top) + 20 : 0,
     placketMm: view === 'front' && g.placket ? below(g.placket) : null,
     placketName: g.placketName,
@@ -317,13 +357,13 @@ function sizeLimit(it, p) {
   const z = ZONE(p.zone);
   const ar = arOf(p.logo);
   const [zw, zh] = zoneMax(geo(it.flat, viewOf(p.zone)), z);
-  const { maxW: tw, maxH: th } = techOf(p.tech).size;
+  const { maxW: tw, maxH: th } = subbed(p) ? { maxW: Infinity, maxH: Infinity } : techOf(p.tech).size;
   return { tw, th, maxW: Math.max(30, Math.floor(Math.min(zw, tw, th * ar, zh * ar) / 10) * 10) };
 }
 /* Выход за рамку техники (printMethods.methodSizeIssue). Малый тираж шелкографии и вышивки — не ошибка нанесения,
    а пометка цены: её показывает карточка «Цена позиции» */
 function printIssues(it, p) {
-  const size = R.methodSizeIssue(p.tech, p.w, hOf(p));
+  const size = subbed(p) ? null : R.methodSizeIssue(p.tech, p.w, hOf(p));
   return size ? [`${size.text[0].toUpperCase()}${size.text.slice(1)}`] : [];
 }
 /* Мельче минимума техники: какая сторона мала и до какой ширины дорастить, чтобы меньшая сторона стала minMm.
@@ -343,6 +383,8 @@ const ISSUE_LABELS = {
   fabric_not_found: 'Ткань не найдена или без цены — выберите ткань из каталога',
   print_too_big: 'DTF: макет не помещается в плёнку 55 см — расчёт заблокирован',
 };
+/* Меньше 2 см от шва горловины не ставим: нужно ближе — пишут в комментарии к нанесению */
+const NECK_MIN = 20;
 const usesPlacket = (G, z, p) => z.id === 'chest' && G.placketMm != null && p.w > 100;
 function clampPrint(it, p) {
   const z = ZONE(p.zone);
@@ -352,13 +394,15 @@ function clampPrint(it, p) {
   const lim = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
   p.w = Math.min(p.w, Math.floor(Math.min(zw, zh * ar)));
   const h = p.w / ar;
+  /* Повёрнутый макет держим в границах по его рамке: верх и низ рамки отстоят от центра на hh */
+  const dh = rotExt(p).hh - h / 2;
   /* Со швами втачки центр макета доходит до шва, а остальное уходит под рукав */
   const room = G.body ? G.half : G.half - 25;
   const edge = (w) => (G.body ? room : room - w / 2);
   if (z.type === 'sleeve') {
     const s = sleeveAxis(G, z.side);
     p.x = 0;
-    p.y = lim(p.y, 10, s.lenMm - h - 10);
+    p.y = lim(p.y, 10 + dh, s.lenMm - h - dh - 10);
     return p;
   }
   /* Центр макета — не дальше шва на высоте центра макета: шов изогнут, у подмышки корпус уже */
@@ -366,22 +410,52 @@ function clampPrint(it, p) {
     const r = G.body && G.seam ? seamRoom(G.seam, G.cx, G.neckY + (p.y + h / 2) / G.mm) : null;
     return r != null ? Math.min(r * G.mm, room) : edge(p.w);
   };
-  if (z.id === 'lchest') { p.y = lim(p.y, 20, 200); p.x = lim(p.x, 20 + p.w / 2, edgeAt()); return p; }
+  if (z.id === 'lchest') { p.y = lim(p.y, NECK_MIN + dh, 200); p.x = lim(p.x, 20 + rotExt(p).hw, edgeAt()); return p; }
   if (z.id === 'neck') { p.x = lim(p.x, p.w / 2 - 60, 60 - p.w / 2); p.y = lim(p.y, 10, 90); return p; }
-  const top = Math.max(z.id === 'back' ? 20 : 30, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
-  p.y = lim(p.y, top, G.bottomMm - h - 10);
+  const top = Math.max(NECK_MIN, G.minTopMm, usesPlacket(G, z, p) ? G.placketMm + 15 : 0);
+  p.y = lim(p.y, top + dh, G.bottomMm - h - dh - 10);
   p.x = lim(p.x, -edgeAt(), edgeAt());
   return p;
 }
-function vertText(G, z, p) {
-  if (z.type === 'sleeve') return { name: 'от шва втачки', mm: Math.round(p.y) };
-  return usesPlacket(G, z, p) ? { name: `от ${G.placketName}`, mm: Math.round(p.y - G.placketMm) } : { name: `от ${G.ref}`, mm: Math.round(p.y) };
+/* Отступы для цеха — до края макета, не до его центра. По вертикали — от шва горловины (меньше 20 мм — в комментарии);
+   у верха с боковыми швами макет ниже середины изделия меряется от низа. По ширине: сдвинутый вбок — от бокового шва,
+   на полочке с молнией — от молнии. Рукав — от края рукава до нижнего края макета */
+/* Габарит повёрнутого макета: центр по высоте и половины ширины и высоты рамки, описанной вокруг него */
+function rotExt(p) {
+  const h = hOf(p);
+  const a = ((p.rot || 0) * Math.PI) / 180;
+  const [c, s] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  return { cy: p.y + h / 2, hw: (p.w * c + h * s) / 2, hh: (p.w * s + h * c) / 2 };
 }
-const horizText = (z, p) => (z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)} мм от центра` : Math.round(p.x) === 0 ? 'по центру' : `центр смещён на ${Math.abs(Math.round(p.x))} мм ${p.x > 0 ? 'вправо' : 'влево'}`);
+const seamRoomMm = (G, p) => {
+  const r = G.seam ? seamRoom(G.seam, G.cx, G.neckY + (p.y + hOf(p) / 2) / G.mm) : null;
+  return r != null ? Math.min(r * G.mm, G.half) : G.half;
+};
+function offsets(G, z, p) {
+  const { cy, hh } = rotExt(p);
+  const [top, bottom] = [cy - hh, cy + hh];
+  if (z.type === 'sleeve') return { v: { from: 'cuff', name: 'от края рукава', mm: Math.round(sleeveAxis(G, z.side).lenMm - bottom) }, h: null };
+  const low = G.top && z.type === 'big' && cy > G.hemMm / 2;
+  const v = usesPlacket(G, z, p) ? { from: 'placket', name: `от ${G.placketName}`, mm: Math.round(top - G.placketMm) }
+    : low ? { from: 'hem', name: 'от низа изделия', mm: Math.round(G.hemMm - bottom) }
+    : { from: 'neck', name: `от ${G.ref}`, mm: Math.round(top) };
+  return { v, h: sideOffset(G, z, p) };
+}
+function sideOffset(G, z, p) {
+  const side = Math.sign(Math.round(p.x));
+  const { hw } = rotExt(p);
+  const inner = Math.round(Math.abs(p.x) - hw);
+  if (G.zip && side) return { from: 'zip', name: `от ${G.zip}`, over: 'молнию', mm: inner, side };
+  if (z.id === 'lchest') return { from: 'center', name: 'от центра', over: 'центр', mm: Math.round(p.x - hw), side: 1 };
+  if (!side) return { from: 'mid', name: 'по центру', mm: 0, side };
+  if (G.top) return { from: 'side', name: `от бокового шва ${side > 0 ? 'справа' : 'слева'}`, over: 'боковой шов', mm: Math.round(seamRoomMm(G, p) - Math.abs(p.x) - hw), side };
+  return { from: 'shift', name: `центр смещён ${side > 0 ? 'вправо' : 'влево'}`, mm: Math.abs(Math.round(p.x)), side };
+}
+/* Отступ одной строкой: «40 мм от бокового шва справа», «по центру», «заходит за молнию на 10 мм» */
+const offText = (o) => (o.from === 'mid' ? 'по центру' : o.from === 'shift' ? `центр смещён на ${o.mm} мм ${o.side > 0 ? 'вправо' : 'влево'}` : o.mm < 0 ? `заходит за ${o.over} на ${-o.mm} мм` : `${o.mm} мм ${o.name}`);
 function placeText(it, p) {
-  const z = ZONE(p.zone);
-  const v = vertText(geo(it.flat, viewOf(p.zone)), z, p);
-  return `отступ ${v.name} ${v.mm} мм${z.type === 'sleeve' ? '' : `, ${horizText(z, p)}`}${p.rot ? `, поворот ${Math.round(p.rot)}°` : ''}${p.flip ? `, отражён ${p.flip === 'h' ? 'по горизонтали' : 'по вертикали'}` : ''}`;
+  const { v, h } = offsets(geo(it.flat, viewOf(p.zone)), ZONE(p.zone), p);
+  return `отступ ${v.mm} мм ${v.name}${h ? `, ${offText(h)}` : ''}${p.rot ? `, поворот ${Math.round(p.rot)}°` : ''}${p.flip ? `, отражён ${p.flip === 'h' ? 'по горизонтали' : 'по вертикали'}` : ''}`;
 }
 const STATUS = {
   draft: { name: 'Черновик', cls: '', group: 'Черновики' },
@@ -389,7 +463,16 @@ const STATUS = {
   production: { name: 'В производстве', cls: 'info', group: 'В производстве' },
   done: { name: 'Сдан', cls: 'ok', group: 'Сданы' },
 };
-const PAY = { none: { name: 'Не оплачен', cls: 'warn' }, prepay: { name: 'Предоплата 50%', cls: 'info' }, full: { name: 'Оплачен', cls: 'ok' } };
+/* Доли предоплаты 30, 50 и 70 % и постоплата отдельной категорией — она не требует
+   разрешения руководителя на каждый заказ. share — доля к оплате до запуска */
+const PAY = {
+  none: { name: 'Не оплачен', cls: 'warn', short: 'Нет' },
+  post: { name: 'Постоплата', cls: 'info', short: 'Пост' },
+  p30: { name: 'Предоплата 30%', cls: 'info', short: '30%', share: 0.3 },
+  prepay: { name: 'Предоплата 50%', cls: 'info', short: '50%', share: 0.5 },
+  p70: { name: 'Предоплата 70%', cls: 'info', short: '70%', share: 0.7 },
+  full: { name: 'Оплачен', cls: 'ok', short: '100%', share: 1 },
+};
 
 /* ── Данные ─────────────────────────────────────────────────────────── */
 const KEY = 'pinhead-proto-v3'; // v3 — заказы из фикстур образцов ТЗ
@@ -460,7 +543,14 @@ const norm = (s) => {
     o.items ??= [];
     o.client = { company: '', inn: '', contact: '', phone: '', email: '', ...o.client };
     o.delivery = { method: 'pickup', address: '', due: '', ...o.delivery };
-    o.items.forEach((it) => { it.sizes ??= {}; it.prints ??= []; it.extras ??= []; it.labels ??= []; });
+    o.items.forEach((it) => {
+      it.sizes ??= {}; it.prints ??= []; it.extras ??= []; it.labels ??= [];
+      /* Навесная бирка раньше была обработкой «hang-tag» — переносим в бирки, чтобы цена не потерялась */
+      if (it.extras.includes('hang-tag')) {
+        it.extras = it.extras.filter((c) => c !== 'hang-tag');
+        if (!it.labels.some((l) => l.type === 'hangtag')) it.labels.push({ type: 'hangtag' });
+      }
+    });
   });
   return s;
 };
@@ -686,6 +776,7 @@ const IC = {
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
@@ -696,6 +787,9 @@ const IC = {
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   chevronsUpDown: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   /* шапки плиток и разделов */
   user: '<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
   calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
@@ -721,7 +815,7 @@ const hic = (n) => `<span class="hic" aria-hidden="true">${icon(n)}</span>`;
 /* Короткие имена мест вызова — тот же словарь */
 const I = Object.fromEntries(Object.entries({
   tick: 'check', search: 'search', filter: 'filter', board: 'board', dots: 'more', list: 'list', eye: 'eye', eyeoff: 'eyeOff', plus: 'plus', minus: 'minus',
-  chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', help: 'help',
+  chev: 'chevronDown', menu: 'menu', doc: 'file', copy: 'copy', trash: 'trash', swap: 'refresh', upload: 'upload', download: 'download', help: 'help',
   edit: 'pencil', close: 'x', alert: 'alert',
 }).map(([k, n]) => [k, icon(n)]));
 /* Значки статичной разметки (index.html) — из того же словаря: <i data-ic="имя" class="…"> → svg с теми же классами */
@@ -1084,14 +1178,14 @@ function techChips(it, p, i) {
   const z = zoneOf(it, p.zone);
   const chip = (x) => {
     const alt = techPrice(it, p, x.id);
-    const fit = R.methodSizeIssue(x.id, p.w, hOf(p));
+    const on = x.id === p.tech;
+    const fit = on && subbed(p) ? null : R.methodSizeIssue(x.id, p.w, hOf(p));
     const small = fit?.kind === 'min' && minFix(p, x.id);
     const off = small ? `${small.side} ${small.now}&nbsp;мм, нужно от&nbsp;${small.min}` : fit || alt.notes.includes('print_too_big') ? `больше ${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм` : '';
     const low = alt.notes.some((n) => n.endsWith('_low_qty'));
     const sub = off ? '' : alt.unit ? `+${rub(alt.unit)}${low ? '<span class="warnt">, мал тираж</span>' : ''}` : '—';
     /* Условия техники — внутри выбранной строки, второй строкой под названием */
-    const on = x.id === p.tech;
-    const conds = on ? [x.hint, `размер от&nbsp;${x.size.minMm} до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
+    const conds = on ? [x.hint, subbed(p) ? 'на&nbsp;подряде, размер без предела' : `размер до&nbsp;${x.size.maxW}&nbsp;×&nbsp;${x.size.maxH}&nbsp;мм`] : [];
     const say = `${x.name}: ${off ? `не подходит по размеру, ${off.replace(/&nbsp;/g, ' ')}` : alt.unit ? `плюс ${rub(alt.unit)} за штуку${low ? ', тираж меньше порога' : ''}` : 'нет цены'}${on ? `. Условия: ${conds.join(', ').replace(/&nbsp;/g, ' ')}` : ''}`;
     return `<button type="button" class="group tch" id="pt-${i}-${x.id}" aria-pressed="${on}" aria-label="${say}" data-act="ptech" data-i="${i}" data-id="${x.id}"><span class="rdot" aria-hidden="true"></span><span class="tname"><b>${x.name}</b>${off ? `<span class="tcond errt">${off}</span>` : ''}${conds.map((c) => `<span class="tcond">${c}</span>`).join('')}</span><small>${sub}</small></button>`;
   };
@@ -1114,6 +1208,26 @@ function printNotes(it, p, i) {
     ...cur.notes.filter((n) => ISSUE_LABELS[n] && n !== 'print_too_big').map((n) => `<p class="pwarn">${ISSUE_LABELS[n]}</p>`),
   ].join('');
 }
+/* Под техникой — то, что нужно цеху именно для неё: где делаем (вышивка, DTG), Pantone (техники с плашечными цветами
+   по профилю), номера ниток (вышивка). Комментарий к нанесению — у любой техники, в ТЗ он есть всегда */
+/* Pantone — у плашечных техник профиля; у вышивки цвет задают номера ниток */
+const hasPantone = (tech) => !!R.PRINT_METHOD_PROFILES[tech]?.pantone && tech !== 'embroidery';
+const NOTE_HINT = {
+  dtf: 'Например: остальные макеты аналогично, размер меняется по размеру изделия',
+  heat_transfer: 'Вид флекса. Список видов появится в справочнике',
+};
+function techFields(it, p, i) {
+  const tn = techName(p.tech);
+  const seg = SUB_TECHS.includes(p.tech) ? `<div class="pfrow"><span class="pk" id="psub-l">Где делаем</span>
+    <div class="groups wrap pseg" role="group" aria-labelledby="psub-l" data-pill="sub${i}"><span class="gpill" aria-hidden="true"></span>${[['0', 'У нас'], ['1', 'На подряде']].map(([v, n]) => `<button type="button" class="group" id="psub-${v}" aria-pressed="${subbed(p) === (v === '1')}" data-act="psub" data-v="${v}">${n}</button>`).join('')}</div></div>
+    <p class="hint">${subbed(p) ? `${tn} у&nbsp;подрядчика: предела размера нет, прототип его не&nbsp;проверяет.` : `${tn} в&nbsp;нашем цехе: до&nbsp;${techOf(p.tech).size.maxW}&nbsp;×&nbsp;${techOf(p.tech).size.maxH}&nbsp;мм.`}</p>` : '';
+  const field = (k, label, hint) => `<div class="field"><label for="pf-${k}">${label}</label><input class="input" type="text" id="pf-${k}" data-act="pfield" data-k="${k}" value="${esc(p[k] || '')}" autocomplete="off" spellcheck="false" aria-describedby="pf-${k}-h"><span class="hint" id="pf-${k}-h">${hint}</span></div>`;
+  const pantone = hasPantone(p.tech) ? field('pantone', 'Pantone', 'Номера цветов через запятую.') : '';
+  const threads = p.tech === 'embroidery' ? field('threads', 'Нитки', 'Номера по&nbsp;каталогу ниток подбирает менеджер. Каталог подключим позже.') : '';
+  const open = !!p.note || ui.noteOpen === p;
+  const note = open ? `<div class="field"><label for="pf-note">Комментарий к&nbsp;нанесению</label><textarea class="input" id="pf-note" data-act="pfield" data-k="note" placeholder="${NOTE_HINT[p.tech] ?? 'Что важно цеху: отступ меньше 20 мм, особенности макета'}">${esc(p.note || '')}</textarea><span class="hint">Попадёт в&nbsp;ТЗ строкой этого нанесения.</span></div>` : '';
+  return `${seg}${pantone}${threads}${note}`;
+}
 const logoThumb = (it, p) => `<span class="lg ${p.logo ? '' : 'none'}" style="${p.logo ? `background:${colorHex(it)};${p.logo.kind === 'text' ? `color:${p.logo.color};font-size:var(--fs-thumb)` : ''}` : ''}">${p.logo ? logoInner(p.logo) : I.upload}</span>`;
 /* Строка нанесения в разделе: что, где, сколько стоит и что не так. Нажатие открывает панель правки справа */
 function printLine(it, p, i, locked) {
@@ -1127,7 +1241,7 @@ function printLine(it, p, i, locked) {
   const tag = locked ? 'div' : `button type="button" data-act="popen" data-i="${i}" aria-label="${z.name}: изменить нанесение"`;
   return `<${tag} class="pline" id="pc-${i}" data-zone="${p.zone}">
     ${logoThumb(it, p)}
-    <span class="pt"><b>${z.name}</b><small>${techName(p.tech)}, ${p.w}&nbsp;×&nbsp;${hOf(p)}&nbsp;мм</small>${flags ? `<span class="pflags">${flags}</span>` : ''}</span>
+    <span class="pt"><b>${z.name}</b><small>${techName(p.tech)}${subbed(p) ? ', подряд' : ''}, ${p.w}&nbsp;×&nbsp;${hOf(p)}&nbsp;мм</small>${flags ? `<span class="pflags">${flags}</span>` : ''}</span>
     <span class="pr"><b>${cur.unit ? `+${rub(cur.unit)}` : '—'}</b><small>за&nbsp;штуку</small></span>
     ${locked ? '' : `<span class="go" aria-hidden="true">${I.chev}</span>`}
   </${locked ? 'div' : 'button'}>`;
@@ -1155,7 +1269,7 @@ const ART_ACCEPT = '.pdf,.ai,.svg,.png,.jpg,.jpeg,.webp,application/pdf,image/*'
 /* Макет: пустой — зона «перетащите или выберите», загруженный — превью с кнопками-иконками «Заменить» и «Убрать» */
 function artBlock(it, p) {
   if (!p.logo) return `<label class="mdrop" data-drop="1">${I.upload}<b>Перетащите файл или выберите</b><small>PDF, AI, SVG, PNG от&nbsp;300&nbsp;dpi, шрифты в&nbsp;кривых</small><input type="file" id="pm-drop" accept="${ART_ACCEPT}" data-act="upload"></label>
-    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>`;
+    <button type="button" class="lnk" data-act="text-logo">Или логотип текстом</button>${ui.pdf?.total > 1 && ui.pdf.order === cur().o?.id ? `<button type="button" class="lnk" data-act="pdfpick">Или страница из&nbsp;«${esc(ui.pdf.name)}»</button>` : ''}`;
   const name = p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет');
   return `<div class="mfile" data-drop="1">${logoThumb(it, p)}<b class="mname" title="${esc(name)}">${esc(name)}</b>
     <span class="macts"><label class="iconbtn upl" title="Заменить макет">${I.swap}<input type="file" aria-label="Заменить макет" accept="${ART_ACCEPT}" data-act="upload"></label><button type="button" class="iconbtn" id="pm-dup" data-act="ldup" data-i="${it.prints.indexOf(p)}" aria-label="Дублировать макет на это место" title="Дублировать">${I.copy}</button><button type="button" class="iconbtn mdel" id="pm-del" data-act="logo-del" aria-label="Убрать макет" title="Убрать макет">${I.trash}</button></span></div>`;
@@ -1339,8 +1453,8 @@ function printDrawer(o, it) {
       <div class="dside">
       ${!p ? `<div class="dblock"><span class="label">Нанесение не выбрано</span><p class="hint">Отметьте место в&nbsp;строке сверху или нажмите «+» на&nbsp;изделии&nbsp;— появятся макет, техника и&nbsp;расположение. Мест можно выбрать сколько угодно.</p></div>` : `
       ${it.prints.filter((x) => x.zone === p.zone).length > 1 ? layersBlock(it, p) : `<div class="dblock">${stepLabel(1, 'Макет', !!p.logo)}${artBlock(it, p)}${p.logo ? `<button type="button" class="pmore" id="pm-more" data-act="pmore">${I.plus}Ещё макет на&nbsp;это место</button>` : ''}</div>`}
-      <div class="dblock">${stepLabel(2, 'Техника', !printIssues(it, p).length && !cur.notes.includes('print_too_big'))}
-        ${techChips(it, p, i)}${notes ? `<div class="pnotes">${notes}</div>` : ''}</div>
+      <div class="dblock">${stepLabel(2, 'Техника', !printIssues(it, p).length && !cur.notes.includes('print_too_big')).replace(/<\/span>$/, `${p.note || ui.noteOpen === p ? '' : `<button type="button" class="pnotebtn" id="pn-open" data-act="pnote" aria-label="Добавить комментарий к нанесению" title="Комментарий к нанесению">${icon('comment')}<span>Комментарий</span></button>`}</span>`)}
+        ${techChips(it, p, i)}${notes ? `<div class="pnotes">${notes}</div>` : ''}<div class="pfields">${techFields(it, p, i)}</div></div>
       <div class="dblock">${stepLabel(3, 'Расположение', !printIssues(it, p).length)}<div id="place">${placeBlock(it, p)}</div></div>`}
       </div>
     </div>
@@ -1375,7 +1489,7 @@ function itemTab(o, it, locked) {
   };
   const model = locked ? `<div class="chosen"><span class="pic"><img src="${FLAT(it.flat)}" alt=""></span><div><b>${modelName(it)}</b><p>${it.sku}, ${CATS.find((c) => c.id === sku.category)?.name}</p></div></div>`
     : `<div class="groups" role="group" aria-label="Группы изделий"><span class="gpill" aria-hidden="true"></span>${groups.map(([k, n, c]) => `<button type="button" class="group" aria-pressed="${ui.group === k}" data-act="group" data-k="${k ?? ''}">${n} <small>${c}</small></button>`).join('')}</div>
-       <div class="grid">${groupSkus.map(skuTile).join('')}</div>`;
+       ${ui.group ? `<div class="grid">${groupSkus.map(skuTile).join('')}</div>` : LAYERS.map(([name, ids]) => `<h4 class="layer">${name}</h4><div class="grid">${SKUS.filter((x) => ids.includes(x.category)).map(skuTile).join('')}</div>`).join('')}`;
   /* Ткань и цвет: ступени плотности — по категории модели (fabricDensity.ts), ткани — из каталога для категории,
      палитра — у поставщика ткани */
   const fab = fabricOf(it);
@@ -1406,10 +1520,10 @@ function itemTab(o, it, locked) {
     : !unitNow ? `Следующая ступень цены — от&nbsp;${nextStep}&nbsp;шт`
     : nextStep ? `Сейчас <span class="nw">${rub(unitNow)}/шт</span>, от&nbsp;${nextStep}&nbsp;шт&nbsp;— <span class="nw">${rub(unitNext)}/шт</span>, ещё&nbsp;${nextStep - q}&nbsp;шт`
     : `<span class="nw">${rub(unitNow)}/шт</span>&nbsp;— самая низкая ступень`;
-  const sizes = `<div class="sizes">${SIZES.map((s) => `<div class="size ${it.sizes[s] ? 'has' : ''}">
-      <label for="sz-${s}">${s}</label>
-      <input id="sz-${s}" inputmode="numeric" placeholder="0" value="${it.sizes[s] || ''}" data-act="size" data-s="${s}" aria-describedby="qty-total">
-      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${s}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>${I.minus}</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${s}: больше на 1">${I.plus}</button></span>
+  const sizes = `<div class="sizes">${sizesFor(it).map((s) => `<div class="size ${it.sizes[s] ? 'has' : ''}${s === ONE ? ' one' : ''}">
+      <label for="sz-${s.replace(' ', '')}">${sizeLabel(s)}</label>
+      <input id="sz-${s.replace(' ', '')}" inputmode="numeric" placeholder="0" value="${it.sizes[s] || ''}" data-act="size" data-s="${s}" aria-describedby="qty-total">
+      <span class="step"><button type="button" data-act="size-step" data-s="${s}" data-d="-1" aria-label="${sizeLabel(s)}: меньше на 1" ${it.sizes[s] ? '' : 'disabled'}>${I.minus}</button><button type="button" data-act="size-step" data-s="${s}" data-d="1" aria-label="${sizeLabel(s)}: больше на 1">${I.plus}</button></span>
     </div>`).join('')}</div>
     <div class="qtybar">
       <div class="qtyhead"><span id="qty-total">Тираж: <b>${q}&nbsp;шт</b></span><span class="qtydisc">${qtyNote}</span></div>
@@ -1442,7 +1556,7 @@ function itemTab(o, it, locked) {
       <div class="card secs">
       ${sec('model', 1, 'Модель', it.sku ? [modelName(it), it.sku] : [], model, { done: st[0].ok, open: def('model') || !it.sku, empty: 'Выберите модель' })}
       ${sec('fabric', 2, 'Ткань и цвет', [fab && `${fab.name}, ${fab.density} г/м²`, pickedColor].filter(Boolean), fabric + (sku ? stdHelp('fabric', 'Ткань и палитра') : ''), { done: st[1].ok, open: def('fabric'), empty: 'Не выбраны' })}
-      ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${s} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
+      ${sec('sizes', 3, 'Размеры и тираж', q ? [`${q} шт`, ...SIZES.filter((s) => it.sizes[s]).map((s) => `${sizeLabel(s)} ${it.sizes[s]}`)] : [], sizes, { done: st[2].ok, open: def('sizes'), empty: 'Тираж не задан' })}
       ${sec('prints', 4, 'Нанесения', it.prints.map((p) => `${zoneName(it, p.zone)}, ${techName(p.tech)}`), prints, { done: it.prints.length > 0, empty: 'Без нанесений' })}
       ${sec('extras', 5, 'Обработки', it.extras.map((c) => extraOf(c)?.name ?? c), extras, { done: it.extras.length > 0, empty: 'Без обработок' })}
       ${sec('labels', 6, 'Бирки', it.labels.map(labelText), labels, { done: it.labels.length > 0, empty: 'Без бирок' })}
@@ -1521,31 +1635,43 @@ const extLine = (x1, y1, x2, y2) => `<line class="ext" x1="${x1}" y1="${y1}" x2=
 /* clear — у макета кнопки правки: размерная линия отступа отходит дальше, мимо корзины */
 function marksSvg(it, G, p, fs, clear = false) {
   const z = ZONE(p.zone);
-  const b = printBox(G, z, p);
-  const v = vertText(G, z, p);
+  const pb = printBox(G, z, p);
+  const { v, h } = offsets(G, z, p);
+  /* Размерные линии — до краёв повёрнутого макета */
+  const e = rotExt(p);
+  const b = { ...pb, x: pb.cx - e.hw / G.mm, y: pb.cy - e.hh / G.mm, w: (2 * e.hw) / G.mm, h: (2 * e.hh) / G.mm };
   if (z.type === 'sleeve') {
-    const { A, u } = b.s;
+    /* От края рукава вдоль оси: от нижнего края макета до манжеты */
+    const { A, u, lenMm } = b.s;
     const out = z.side < 0 ? [-u[1], u[0]] : [u[1], -u[0]];
-    const d = p.y / G.mm;
-    const E = [A[0] + u[0] * d, A[1] + u[1] * d];
+    const at = (mm) => [A[0] + (u[0] * mm) / G.mm, A[1] + (u[1] * mm) / G.mm];
+    const E = at(e.cy + e.hh);
+    const C = at(lenMm);
     const k = fs * 1.6;
-    const seam = extLine(A[0] - out[0] * k * 1.3, A[1] - out[1] * k * 1.3, A[0] + out[0] * k, A[1] + out[1] * k);
-    const label = pill((A[0] + E[0]) / 2 + out[0] * fs * 2.2, (A[1] + E[1]) / 2 + out[1] * fs * 2.2, `${v.mm} мм`, fs);
-    return `${seam}${dimLine(A[0] + out[0] * fs * 0.6, A[1] + out[1] * fs * 0.6, E[0] + out[0] * fs * 0.6, E[1] + out[1] * fs * 0.6)}${label}`;
+    const cuff = extLine(C[0] - out[0] * k * 1.3, C[1] - out[1] * k * 1.3, C[0] + out[0] * k, C[1] + out[1] * k);
+    const label = pill((E[0] + C[0]) / 2 + out[0] * fs * 2.2, (E[1] + C[1]) / 2 + out[1] * fs * 2.2, `${v.mm} мм`, fs);
+    return `${cuff}${dimLine(E[0] + out[0] * fs * 0.6, E[1] + out[1] * fs * 0.6, C[0] + out[0] * fs * 0.6, C[1] + out[1] * fs * 0.6)}${label}`;
   }
-  const refY = usesPlacket(G, z, p) ? G.neckY + G.placketMm / G.mm : G.neckY;
-  const lch = z.id === 'lchest';
+  const hemY = G.neckY + G.hemMm / G.mm;
+  const refY = v.from === 'hem' ? hemY : v.from === 'placket' ? G.neckY + G.placketMm / G.mm : G.neckY;
+  const edgeY = v.from === 'hem' ? b.y + b.h : b.y;
   /* Вертикальная стрелка: у левой груди — снаружи, у сдвинутого влево макета — со стороны центра, не на рукаве */
-  const right = lch || p.x < -5;
+  const right = z.id === 'lchest' || p.x < -5;
   const gap = clear ? fs * 2.8 : fs * 0.9;
   const ax = right ? b.x + b.w + gap : b.x - gap;
-  const vert = `${extLine(G.cx, refY, ax + (right ? fs * 0.5 : -fs * 0.5), refY)}${extLine(b.x + (right ? b.w : 0), b.y, ax + (right ? fs * 0.5 : -fs * 0.5), b.y)}${dimLine(ax, refY, ax, b.y)}${pill(ax + (right ? fs * 0.5 : -fs * 0.5), (refY + b.y) / 2, `${v.mm} мм${usesPlacket(G, z, p) ? ` от ${G.placketName}` : ''}`, fs, right ? 'start' : 'end')}`;
-  const below = b.y + b.h + (clear ? fs * 3.4 : fs * 1.4);
-  const centered = Math.round(p.x) === 0 && !lch;
-  const horiz = centered
-    ? `${extLine(G.cx, refY, G.cx, below - fs * 0.8)}${pill(G.cx, below, 'по центру', fs * 0.86)}`
-    : `${extLine(G.cx, refY, G.cx, below + fs * 0.4)}${dimLine(G.cx, below, lch ? b.x : b.cx, below)}${pill((G.cx + (lch ? b.x : b.cx)) / 2, below + fs * 1.3, lch ? `${Math.round(p.x - p.w / 2)} мм` : `${Math.abs(Math.round(p.x))} мм`, fs)}`;
-  return vert + horiz;
+  const tip = ax + (right ? fs * 0.5 : -fs * 0.5);
+  const vert = `${extLine(G.cx, refY, tip, refY)}${extLine(b.x + (right ? b.w : 0), edgeY, tip, edgeY)}${dimLine(ax, refY, ax, edgeY)}${pill(tip, (refY + edgeY) / 2, `${v.mm} мм${v.from === 'neck' ? '' : ` ${v.name}`}`, fs, right ? 'start' : 'end')}`;
+  /* Горизонтальная — под макетом, а у макета, отмеренного от низа, — над ним: под ним стрелка до низа */
+  const below = v.from === 'hem' ? b.y - (clear ? fs * 3.4 : fs * 1.4) : b.y + b.h + (clear ? fs * 3.4 : fs * 1.4);
+  const up = v.from === 'hem' ? -1 : 1;
+  if (h.from === 'mid') return `${vert}${extLine(G.cx, refY, G.cx, below - up * fs * 0.8)}${pill(G.cx, below, 'по центру', fs * 0.86)}`;
+  /* От чего меряем по ширине и до какого края макета */
+  const [x0, x1] = h.from === 'side'
+    ? [G.cx + (h.side * seamRoomMm(G, p)) / G.mm, h.side > 0 ? b.x + b.w : b.x]
+    : [G.cx, h.from === 'shift' ? b.cx : h.side > 0 ? b.x : b.x + b.w];
+  const tick = h.from === 'side' ? extLine(x0, below - fs * 1.2, x0, below + fs * 0.4) : extLine(G.cx, refY, G.cx, below + fs * 0.4);
+  const text = h.mm < 0 ? `−${-h.mm} мм` : `${h.mm} мм${h.from === 'side' || h.from === 'zip' ? ` ${h.name.replace(/ (справа|слева)$/, '')}` : ''}`;
+  return `${vert}${tick}${dimLine(x0, below, x1, below)}${pill((x0 + x1) / 2, below + up * fs * 1.3, text, fs)}`;
 }
 /* Поворот в −180…180°, у 0, ±90 и 180 — магнит 4° */
 function snapRot(r) {
@@ -1555,7 +1681,7 @@ function snapRot(r) {
 }
 /* Ширина с шагом 10 мм в пределах техники и зоны. Левый верхний угол стоит на месте, у рукава — центр */
 function resizePrint(it, p, w) {
-  const nw = Math.min(Math.max(30, Math.round(w / 10) * 10), sizeLimit(it, p).maxW);
+  const nw = Math.min(Math.max(10, Math.round(w / 10) * 10), sizeLimit(it, p).maxW);
   if (ZONE(p.zone).type === 'sleeve') p.y += (p.w - nw) / arOf(p.logo) / 2;
   else p.x += (nw - p.w) / 2;
   p.w = nw;
@@ -1622,27 +1748,38 @@ function zoomBox(it, G, view, pad) {
   const full = { x: -pad, y: -pad, w: G.W + 2 * pad, h: G.H + 2 * pad, k: 1 };
   const k = ZOOMS[ui.zoom || 0];
   if (k === 1) return full;
+  const key = zoomKey(it, view, k);
+  if (ui.zoomAt?.key === key) return ui.zoomAt.vb;
   const p = it.prints[ui.sel];
   const on = p && viewOf(p.zone) === view;
-  const key = `${it.key}:${on ? ui.sel : '-'}:${view}:${k}`;
-  if (ui.zoomAt?.key === key) return ui.zoomAt.vb;
   if (ui.zoomAt?.view === view) ui.zoomFrom = app.querySelector('.drawer .canvas svg')?.getAttribute('viewBox');
   const b = on ? printBox(G, ZONE(p.zone), p) : { cx: G.W / 2, cy: G.H / 2 };
   const w = full.w / k;
   const h = full.h / k;
   const x = Math.min(Math.max(b.cx - w / 2, full.x), full.x + full.w - w);
   const y = Math.min(Math.max(b.cy - h / 2, full.y), full.y + full.h - h);
-  ui.zoomAt = { key, view, vb: { x, y, w, h, k } };
+  ui.zoomAt = { key, view, full, vb: { x, y, w, h, k } };
   return ui.zoomAt.vb;
 }
+/* Окно лупы помнится на ступень, нанесение и вид: перемещение и колесо правят именно его */
+function zoomKey(it, view, k) {
+  const p = it.prints[ui.sel];
+  return `${it.key}:${p && viewOf(p.zone) === view ? ui.sel : '-'}:${view}:${k}`;
+}
+/* Окно не выходит за изделие с полями */
+const clampVb = (vb, full) => ({ ...vb, x: Math.min(Math.max(vb.x, full.x), full.x + full.w - vb.w), y: Math.min(Math.max(vb.y, full.y), full.y + full.h - vb.h) });
 /* Фрагмент изделия вокруг одного нанесения для ТЗ: макет, линия отсчёта и подписи размеров. Кадр 4:3;
    подписи масштабируются вместе с кадром, поэтому запас под них заложен долей ширины кадра */
 function cropBox(G, p, fs0, full) {
   const z = ZONE(p.zone);
   const b = printBox(G, z, p);
   const [hw, hh] = b.rot ? [Math.max(b.w, b.h) / 2, Math.max(b.w, b.h) / 2] : [b.w / 2, b.h / 2];
-  const xs = [b.cx - hw, b.cx + hw, ...(z.type === 'sleeve' ? [b.s.A[0]] : [G.cx])];
-  const ys = [b.cy - hh, b.cy + hh, ...(z.type === 'sleeve' ? [b.s.A[1]] : [G.neckY])];
+  /* В кадре — и то, от чего отмерен отступ: шов горловины, низ изделия или край рукава */
+  const { v, h: side } = offsets(G, z, p);
+  const ref = z.type === 'sleeve' ? [b.s.A[0] + (b.s.u[0] * b.s.lenMm) / G.mm, b.s.A[1] + (b.s.u[1] * b.s.lenMm) / G.mm]
+    : [G.cx, v.from === 'hem' ? G.neckY + G.hemMm / G.mm : G.neckY];
+  const xs = [b.cx - hw, b.cx + hw, ref[0], ...(side?.from === 'side' ? [G.cx + (side.side * seamRoomMm(G, p)) / G.mm] : [])];
+  const ys = [b.cy - hh, b.cy + hh, ref[1]];
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const need = (Math.max(x1 - x0, ((y1 - y0) * 4) / 3) * 1.15) / (1 - (20 * fs0) / full.w);
   const w0 = Math.min(full.w, Math.max(full.w * 0.45, need));
@@ -1744,7 +1881,7 @@ function placeTemplates(it, p) {
   const z = ZONE(p.zone);
   const garment = !ZONE_OF_CAT[catOf(it)];
   const std = (name, pic, d, more) => ({ name, pic, x: d.x, y: d.y, w: d.w, note: `${d.w}&nbsp;мм`, full: `${d.w} мм, ${more}` });
-  const fromNeck = (d) => `${d.y} мм от горловины`;
+  const fromNeck = (d) => `${d.y} мм от шва горловины`;
   const heart = ZONE('lchest').def;
   const list = [
     ...(garment && z.id === 'chest' ? [std('Центр груди', 'chest', z.def, fromNeck(z.def)), std('На сердце', 'heart', heart, fromNeck(heart))] : []),
@@ -1758,28 +1895,32 @@ function placeTemplates(it, p) {
   return list.map((t) => ({ ...t, on: hit(t) && (t.y !== undefined || !exact) }));
 }
 /* Расположение: цифры правятся «−» и «+» (отступ и сдвиг — шаг 5 мм, ширина — 10 мм), тащить на холсте — по-прежнему */
+/* Расположение: отступ и сдвиг — стрелками (шаг 5 мм: стрелка двигает макет, а не число — отсчёт может идти от низа),
+   ширина — «−» и «+» по 10 мм, поворот — по 5°; тащить на холсте — по-прежнему */
 function placeBlock(it, p) {
   const z = ZONE(p.zone);
   const G = geo(it.flat, viewOf(p.zone));
-  const v = vertText(G, z, p);
+  const { v, h } = offsets(G, z, p);
   const lim = sizeLimit(it, p);
-  const row = (k, label, val, less, more) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
+  const sleeve = z.type === 'sleeve';
+  const row = (k, label, val, [less, more], [icLess, icMore] = ['minus', 'plus']) => `<div class="pstep"><span class="pk" id="pk-${k}">${label}</span>
     <span class="stepper" role="group" aria-labelledby="pk-${k}">
-      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">${I.minus}</button>
+      <button type="button" id="ps-${k}-m" data-act="pstep" data-k="${k}" data-d="-1" aria-label="${less}">${icon(icLess)}</button>
       <output aria-live="polite">${val}</output>
-      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">${I.plus}</button></span></div>`;
-  const hx = z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм` : Math.round(p.x) === 0 ? 'центр' : `${Math.abs(Math.round(p.x))}&nbsp;мм ${p.x > 0 ? 'вправо' : 'влево'}`;
+      <button type="button" id="ps-${k}-p" data-act="pstep" data-k="${k}" data-d="1" aria-label="${more}">${icon(icMore)}</button></span></div>`;
+  const hLabel = !h ? '' : { mid: 'Сдвиг от центра', shift: 'Сдвиг от центра', center: 'Край от центра', zip: 'От молнии', side: `От бокового шва ${h.side > 0 ? 'справа' : 'слева'}` }[h.from];
+  const hVal = !h ? '' : h.from === 'mid' ? 'центр' : h.from === 'shift' ? `${h.mm}&nbsp;мм ${h.side > 0 ? 'вправо' : 'влево'}` : h.mm < 0 ? `заходит на&nbsp;${-h.mm}&nbsp;мм` : `${h.mm}&nbsp;мм`;
   const tpls = placeTemplates(it, p);
   return `${tpls.length ? `<div class="tpls" role="group" aria-label="Шаблон места">${tpls.map((t, n) => `<button type="button" class="tpl" id="tpl-${n}" data-act="ptpl" data-n="${n}" aria-pressed="${t.on}" aria-label="${t.name}: ${t.full}" title="${t.full}">${tplPic(t.pic)}<span class="tplt"><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>` : ''}
   <details class="pexact" id="pexact"${ui.exactOpen || String(ui.focusAfter).startsWith('ps-') ? ' open' : ''}>
-    <summary><span class="pxh"><b>Точные размеры</b><small>${[`${v.mm}&nbsp;мм ${v.name}`, z.type === 'sleeve' ? '' : z.id === 'lchest' ? `${Math.round(p.x - p.w / 2)}&nbsp;мм от&nbsp;центра` : hx, `ширина ${p.w}&nbsp;мм`, Math.round(p.rot || 0) ? `поворот ${Math.round(p.rot)}°` : ''].filter(Boolean).join(', ')}</small></span>${I.chev}</summary>
+    <summary><span class="pxh"><b>Точные размеры</b><small>${[`${v.mm}&nbsp;мм ${v.name}`, h ? offText(h).replace(/ (мм|на) /g, '&nbsp;$1&nbsp;') : '', `ширина ${p.w}&nbsp;мм`, Math.round(p.rot || 0) ? `поворот ${Math.round(p.rot)}°` : ''].filter(Boolean).join(', ')}</small></span>${I.chev}</summary>
   <div class="psteps">
-    ${row('y', `Отступ ${v.name}`, `${v.mm}&nbsp;мм`, 'Выше на 5 мм', 'Ниже на 5 мм')}
-    ${z.type === 'sleeve' ? '' : row('x', z.id === 'lchest' ? 'Край от центра' : 'Сдвиг от центра', hx, 'Левее на 5 мм', 'Правее на 5 мм')}
-    ${row('w', 'Ширина', `${p.w}&nbsp;мм`, 'Уже на 10 мм', 'Шире на 10 мм')}
-    ${row('r', 'Поворот', `${Math.round(p.rot || 0)}°`, 'Против часовой на 5°', 'По часовой на 5°')}
+    ${row('y', `Отступ ${v.name}`, `${v.mm}&nbsp;мм`, sleeve ? ['Выше, к плечу, на 5 мм', 'Ниже, к краю рукава, на 5 мм'] : ['Выше на 5 мм', 'Ниже на 5 мм'], ['arrowUp', 'arrowDown'])}
+    ${h ? row('x', hLabel, hVal, ['Левее на 5 мм', 'Правее на 5 мм'], ['arrowLeft', 'arrowRight']) : ''}
+    ${row('w', 'Ширина', `${p.w}&nbsp;мм`, ['Уже на 10 мм', 'Шире на 10 мм'])}
+    ${row('r', 'Поворот', `${Math.round(p.rot || 0)}°`, ['Против часовой на 5°', 'По часовой на 5°'])}
     </div>
-    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}</p>
+    <p class="hint">Высота ${hOf(p)}&nbsp;мм&nbsp;— по пропорции макета, ширина до&nbsp;${lim.maxW}&nbsp;мм.${usesPlacket(G, z, p) ? ` Макет шире 100&nbsp;мм&nbsp;— отступ считаем от низа ${G.placketName}.` : ''}${v.from === 'neck' && G.top ? ` От шва горловины&nbsp;— не меньше ${NECK_MIN}&nbsp;мм; нужно ближе&nbsp;— напишите в&nbsp;комментарии к&nbsp;нанесению.` : ''}${v.from === 'hem' ? ' Макет ниже середины изделия&nbsp;— отступ считаем от&nbsp;низа до&nbsp;нижнего края макета.' : ''}</p>
   </details>`;
 }
 /* ── Заказ одним экраном ─────────────────────────────────────────── */
@@ -1835,7 +1976,10 @@ function orderSide(o, it, locked) {
   const todo = checklist(o).filter((c) => !c.ok);
   const total = totalOrder(o);
   const n = o.items.length;
-  const payNote = { none: 'Запуск без оплаты — только с разрешения руководителя', prepay: `К оплате сейчас ${rub(total / 2)}`, full: `Оплачено ${rub(total)}` }[o.pay];
+  const share = PAY[o.pay].share;
+  const payNote = o.pay === 'none' ? 'Запуск без оплаты — только с&nbsp;разрешения руководителя'
+    : o.pay === 'post' ? 'Оплата после сдачи заказа, разрешение руководителя не&nbsp;нужно'
+    : share === 1 ? `Оплачено ${rub(total)}` : `До запуска ${rub(total * share)}, после сдачи ${rub(total * (1 - share))}`;
   const send = locked ? `<div class="sent"><span class="big">${I.tick}</span><h2>${STATUS[o.status].name}</h2><p>${o.status === 'ready' ? (canLaunch() ? 'Проверьте ТЗ и оплату, затем запустите заказ в производство или верните менеджеру.' : 'ТЗ ушло менеджеру сопровождения. Он проверит заказ и запустит его в производство. Нужна правка — попросите его вернуть заказ в черновик.') : o.status === 'production' ? 'Заказ в цехах. Статусы этапов видны в разделе «Производство».' : 'Заказ сдан клиенту.'}</p>
       ${canLaunch() && o.status === 'ready' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="production">Запустить в производство</button><button type="button" class="btn ghost" data-act="move" data-id="${o.id}" data-to="draft">Вернуть менеджеру</button>` : canLaunch() && o.status === 'production' ? `<button type="button" class="btn primary" data-act="move" data-id="${o.id}" data-to="done">Отметить: заказ сдан</button>` : ''}<a class="btn ${canLaunch() && o.status !== 'done' ? 'ghost' : 'primary'}" href="#/orders">К списку заказов</a></div>`
     : '';
@@ -1853,10 +1997,13 @@ function orderSide(o, it, locked) {
       <div class="tpay" id="pay" data-pay="${o.pay}"><span class="phead2">${hic('wallet')}<span class="label" id="pay-l">Оплата</span><span class="pnow">${PAY[o.pay].name}</span></span>
         <div class="pswitch" role="radiogroup" aria-labelledby="pay-l" aria-describedby="pay-note" style="--i:${Object.keys(PAY).indexOf(o.pay)}" ${locked ? 'aria-disabled="true"' : ''}>
           <span class="pthumb" aria-hidden="true"></span>
-          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" aria-label="${v.name}" ${locked ? 'disabled' : ''}><span aria-hidden="true">${PAY_SHORT[k]}</span></button>`).join('')}
+          ${Object.entries(PAY).map(([k, v]) => `<button type="button" role="radio" aria-checked="${o.pay === k}" tabindex="${o.pay === k ? 0 : -1}" data-v="${k}" class="${o.pay === k ? 'on' : ''}" aria-label="${v.name}" ${locked ? 'disabled' : ''}><span aria-hidden="true">${v.short}</span></button>`).join('')}
         </div>
         <p class="hint" id="pay-note">${payNote}</p>
       </div>
+      ${it ? `<div class="titem"><span class="label">Цена изделия</span>${unitOf(it)
+        ? `<span class="tival"><b>${rub(unitOf(it))}</b>&nbsp;за&nbsp;шт</span><small>${modelName(it)}, ${qtyOf(it)}&nbsp;шт на&nbsp;${rub(totalOf(it))}</small>`
+        : '<small>Появится, когда будут модель, ткань, цвет и&nbsp;тираж</small>'}</div>` : ''}
       <div class="tbox">
         <div class="tsumrow"><span class="tkhead">${hic('receipt')}<span class="label">Итого</span></span><span class="tkval"><b class="tsum">${total ? rub(total) : '—'}</b><small>${n}&nbsp;${plural(n, 'изделие', 'изделия', 'изделий')}<br>${qtyOrder(o)}&nbsp;шт</small></span></div>
         ${locked ? '' : `<button type="button" class="btn primary block" data-act="send" ${todo.length ? 'aria-disabled="true"' : ''}>Отправить в работу</button>`}
@@ -1874,16 +2021,20 @@ function phoneMask(v) {
   return `+7${n && ` (${n.slice(0, 3)}`}${n.length > 3 ? `) ${n.slice(3, 6)}` : ''}${n.length > 6 ? `-${n.slice(6, 8)}` : ''}${n.length > 8 ? `-${n.slice(8, 10)}` : ''}`;
 }
 const phoneFull = (v) => phoneDigits(v).length === 11;
+const innErr = (v) => ([10, 12].includes(v.length) ? '' : 'ИНН: 10 цифр у&nbsp;организации или 12 у&nbsp;ИП');
+const emailErr = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Нужен адрес вида name@company.ru');
 /* Панель «Заказ и клиент» — та же оболочка, что у нанесения, в одну колонку */
 function clientDrawer(o) {
   const c = o.client;
   const d = o.delivery;
   const f = (id, label, val, opts = {}) => {
     const partial = opts.type === 'tel' && val && !phoneFull(val);
-    const bad = (ui.tried && opts.req && !val) || (ui.tried && partial);
+    /* Формат (ИНН, почта) проверяется, как только поле покинули: экран перерисовывается на change */
+    const fmt = (val && opts.check?.(val)) || '';
+    const bad = (ui.tried && opts.req && !val) || (ui.tried && partial) || !!fmt;
     return `<div class="field ${opts.wide ? 'wide' : ''}"><label for="${id}">${label}${opts.req ? ' *' : ''}</label>
-      <input class="input" id="${id}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.type === 'tel' ? 'inputmode="tel" autocomplete="tel" maxlength="18"' : ''} value="${esc(val)}" data-act="client" data-k="${id}" ${opts.ph ? `placeholder="${opts.ph}"` : ''} ${bad ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
-      ${bad ? `<span class="ferr" id="${id}-e">${partial ? 'Введите номер полностью' : 'Заполните поле'}</span>` : opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</div>`;
+      <input class="input" id="${id}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.type === 'tel' ? 'inputmode="tel" autocomplete="tel" maxlength="18"' : ''} ${opts.attrs ?? ''} value="${esc(val)}" data-act="client" data-k="${id}" ${opts.ph ? `placeholder="${opts.ph}"` : ''} ${bad ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
+      ${bad ? `<span class="ferr" id="${id}-e">${partial ? 'Введите номер полностью' : fmt || 'Заполните поле'}</span>` : opts.hint ? `<span class="hint">${opts.hint}</span>` : ''}</div>`;
   };
   return `<div class="dscrim" data-act="pclose"></div>
   <section class="drawer narrow" role="dialog" aria-modal="true" aria-labelledby="dr-t">
@@ -1895,8 +2046,8 @@ function clientDrawer(o) {
           ${f('company', 'Компания или имя', c.company, { req: true, wide: true, ph: 'ООО «Ромашка»' })}
           ${f('contact', 'Контактное лицо', c.contact, { req: true })}
           ${f('phone', 'Телефон', c.phone && phoneMask(c.phone), { req: true, type: 'tel', ph: '+7 (___) ___-__-__' })}
-          ${f('email', 'Почта', c.email, { type: 'email' })}
-          ${f('inn', 'ИНН', c.inn, { hint: 'Нужен для счёта и КП' })}
+          ${f('email', 'Почта', c.email, { type: 'email', check: emailErr })}
+          ${f('inn', 'ИНН', c.inn, { hint: 'Нужен для счёта и КП', check: innErr, attrs: 'inputmode="numeric" maxlength="12" autocomplete="off"' })}
         </div>
       </div>
       <div class="dblock"><h3 class="dsec">Сроки и доставка</h3>
@@ -1904,7 +2055,7 @@ function clientDrawer(o) {
         <div class="fields">
           ${f('due', 'Срок сдачи', d.due, { req: true, type: 'date', hint: leadHint(o) })}
           ${d.method === 'pickup' ? '<div class="field"><label>Адрес</label><span class="hint" style="padding-top:12px">Склад Pinhead, Москва</span></div>' : f('address', 'Адрес доставки', d.address, { req: true })}
-          <div class="field wide"><label for="notes">Комментарий для цехов</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями">${esc(o.notes)}</textarea></div>
+          <div class="field wide"><label for="notes">Комментарий к&nbsp;заказу и&nbsp;упаковке</label><textarea class="input" id="notes" data-act="order-notes" placeholder="Например: упаковать по размерам, клиент заберёт частями">${esc(o.notes)}</textarea></div>
         </div>
       </div>
     </div>
@@ -2011,7 +2162,7 @@ function tzDoc(o, it) {
         ${row('Модель', it.sku ? `${modelName(it)}, ${it.sku}` : '—')}
         ${row('Ткань', fabricName(it) || '—', fabricSpec(it))}
         ${row('Цвет', it.color != null ? `<span class="tzsw" style="background:${colorHex(it)}"></span>${colorName(it)}, ${it.color}` : '—')}
-        <dt>Размеры</dt><dd>${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${s}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}</dd>
+        <dt>Размеры</dt><dd>${sizes.length ? `<div class="tzsizes"><table><thead><tr>${sizes.map((s) => `<th scope="col">${sizeLabel(s)}</th>`).join('')}<th scope="col">Всего</th></tr></thead><tbody><tr>${sizes.map((s) => `<td>${it.sizes[s]}</td>`).join('')}<td><b>${qtyOf(it)}</b></td></tr></tbody></table></div>` : '<p class="tzempty">Размеры не&nbsp;заполнены</p>'}</dd>
       </dl>
     </section>
     <section class="tzsec" aria-labelledby="tz-pl"><h3 id="tz-pl">Лист размещения</h3>
@@ -2021,18 +2172,21 @@ function tzDoc(o, it) {
     <section class="tzsec" aria-labelledby="tz-pr"><h3 id="tz-pr">Нанесения${it.prints.length ? `, ${it.prints.length}` : ''}</h3>
       ${it.prints.length ? `<div class="tzps">${it.prints.map((p, i) => {
         const z = ZONE(p.zone);
-        const v = vertText(geo(it.flat, viewOf(p.zone)), z, p);
+        const { v, h } = offsets(geo(it.flat, viewOf(p.zone)), z, p);
         const name = p.logo ? p.logo.name || (p.logo.kind === 'text' ? `Текст «${p.logo.text}»` : 'Макет') : '';
         return `<article class="tzp" aria-labelledby="tz-p${i}">
           ${it.flat ? `<figure class="tzcrop">${garmentSvg(it, viewOf(p.zone), 'tz', { only: i })}</figure>` : ''}
           <div class="tzpi"><h4 id="tz-p${i}"><span class="tznum" aria-hidden="true">${i + 1}</span>${zoneName(it, p.zone)}</h4>
             <dl class="tzrows">
-              ${row('Техника', techName(p.tech))}
+              ${row('Техника', `${techName(p.tech)}${SUB_TECHS.includes(p.tech) ? (subbed(p) ? ', на подряде' : ', наш цех') : ''}`)}
+              ${hasPantone(p.tech) && p.pantone ? row('Pantone', esc(p.pantone)) : ''}
+              ${p.tech === 'embroidery' && p.threads ? row('Нитки', esc(p.threads)) : ''}
               ${row('Размер макета', `${p.w} × ${hOf(p)}&nbsp;мм`)}
               ${row('Отступ', `${v.mm}&nbsp;мм ${v.name}`)}
-              ${z.type === 'sleeve' ? '' : row('По ширине', horizText(z, p))}
+              ${h ? row('По ширине', offText(h)) : ''}
               ${p.rot ? row('Поворот', `${Math.round(p.rot)}°`) : ''}
               ${p.flip ? row('Отражение', p.flip === 'h' ? 'по горизонтали' : 'по вертикали') : ''}
+              ${row('Комментарий', p.note ? esc(p.note) : '—')}
             </dl>
             ${p.logo ? `<div class="tzart">${logoThumb(it, p)}<span title="${esc(name)}">${esc(name)}</span></div>` : '<p class="tzmiss">Макет не&nbsp;загружен</p>'}
           </div></article>`;
@@ -2051,12 +2205,77 @@ function tzDoc(o, it) {
 }
 function kpDoc(o) {
   modal(`<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="label">Коммерческое предложение, <span class="nobr">${o.num}</span></span><h2 id="dlg-t">${esc(o.client.company || 'Клиент')}</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
-    <div class="ocard" style="cursor:default;transform:none"><div class="pics">${o.items.slice(0, 3).map((it) => `<span>${mini(it)}</span>`).join('')}</div></div>
-    <table class="lines"><thead><tr><th>Изделие</th><th class="r">Тираж</th><th class="r">Сумма</th></tr></thead><tbody>
-    ${o.items.map((it) => `<tr><td>${it.sku ? modelName(it) : 'Новое изделие'}<small>${[colorName(it), ...it.prints.map((p) => techName(p.tech))].filter(Boolean).join(', ')}</small></td><td class="r">${qtyOf(it)}&nbsp;шт<small>${unitOf(it) ? `по ${rub(unitOf(it))}` : ''}</small></td><td class="r">${unitOf(it) ? rub(totalOf(it)) : '—'}</td></tr>`).join('')}
+    <table class="lines kplines"><thead><tr><th>Изделие</th><th class="r">Тираж</th><th class="r">Сумма</th></tr></thead><tbody>
+    ${o.items.map((it) => `<tr><td><div class="kpitem">${it.flat ? `<div class="kpviews">${['front', 'back'].filter((v) => v === 'front' || it.prints.some((p) => viewOf(p.zone) === v)).map((v) => `<div class="stage">${garmentSvg(it, v, 'plain')}</div>`).join('')}</div>` : ''}<div>${it.sku ? modelName(it) : 'Новое изделие'}${it.color != null ? `<small>${colorName(it)}</small>` : ''}${it.prints.length ? `<small>${it.prints.map((p) => `${techName(p.tech)}: ${lowerFirst(zoneName(it, p.zone))}`).join('; ')}</small>` : ''}</div></div></td><td class="r">${qtyOf(it)}&nbsp;шт<small>${unitOf(it) ? `по ${rub(unitOf(it))}` : ''}</small></td><td class="r">${unitOf(it) ? rub(totalOf(it)) : '—'}</td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="2">Итого</td><td class="r">${rub(totalOrder(o))}</td></tr></tfoot></table>
     ${R.leadDaysOf(o.items.flatMap((it) => it.prints.map((p) => p.tech))) ? `<p class="note">${leadHint(o)}.</p>` : ''}
-    <div class="foot"><button type="button" class="btn ghost" data-act="close">Закрыть</button><button type="button" class="btn primary" data-act="print">Сохранить в PDF</button></div>`);
+    <div class="foot"><button type="button" class="btn ghost" data-act="close">Закрыть</button><button type="button" class="btn primary" data-act="kp-pdf">${I.download} Скачать PDF</button></div>`, 'kpdoc');
+}
+/* КП файлом без окна печати: окно КП → картинка → страницы A4. jsPDF и html2canvas грузятся по первому нажатию.
+   Изделия рисуются отдельно: html2canvas не умеет маску SVG, которой красится ткань */
+let pdfLibs = null;
+const script = (src) => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src)); document.head.append(s); });
+const pdfReady = () => (pdfLibs ??= Promise.all(['vendor/jspdf.umd.min.js', 'vendor/html2canvas.min.js'].map(script)).catch((e) => { pdfLibs = null; throw e; }));
+const dataUrl = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+const SVG_STYLE = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'mix-blend-mode', 'font-family', 'font-size', 'font-weight', 'display', 'visibility'];
+async function svgPng(svg) {
+  const { width, height } = svg.getBoundingClientRect();
+  const copy = svg.cloneNode(true);
+  /* В SVG-картинке нет CSS страницы и внешних файлов: стили — в атрибуты, силуэт и макеты — внутрь data URL */
+  const from = [svg, ...svg.querySelectorAll('*')];
+  [copy, ...copy.querySelectorAll('*')].forEach((el, i) => { const cs = getComputedStyle(from[i]); el.setAttribute('style', SVG_STYLE.map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';')); });
+  await Promise.all([...copy.querySelectorAll('image')].map(async (im) => { const h = im.getAttribute('href'); if (h && !h.startsWith('data:')) im.setAttribute('href', await dataUrl(await (await fetch(h)).blob())); }));
+  copy.setAttribute('width', width); copy.setAttribute('height', height);
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = width * 2; c.height = height * 2;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const out = new Image();
+  out.src = c.toDataURL('image/png');
+  out.style.cssText = `width:${width}px;height:${height}px;display:block`;
+  return out;
+}
+async function kpPdf(btn, o) {
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1';
+  btn.setAttribute('aria-disabled', 'true');
+  const label = btn.innerHTML;
+  btn.textContent = 'Собираю PDF…';
+  const dialog = btn.closest('.dialog');
+  const host = document.createElement('div');
+  try {
+    await pdfReady();
+    const copy = dialog.cloneNode(true);
+    copy.querySelectorAll('.foot, [data-act=close]').forEach((x) => x.remove());
+    const pics = await Promise.all([...dialog.querySelectorAll('svg.gsvg')].map(svgPng));
+    copy.querySelectorAll('svg.gsvg').forEach((s, i) => s.replaceWith(pics[i]));
+    /* Ширина листа A4 при 96 dpi; вне экрана, без тени и ограничений окна */
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px';
+    copy.style.cssText = 'width:794px;max-width:none;max-height:none;overflow:visible;box-shadow:none;border-radius:0;transform:none;opacity:1';
+    host.append(copy);
+    document.body.append(host);
+    const canvas = await window.html2canvas(copy, { scale: 2, backgroundColor: getComputedStyle(dialog).backgroundColor, logging: false });
+    const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+    const [pw, ph] = [pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight()];
+    const slice = Math.floor((canvas.width * ph) / pw);
+    for (let y = 0; y < canvas.height; y += slice) {
+      const part = document.createElement('canvas');
+      part.width = canvas.width; part.height = Math.min(slice, canvas.height - y);
+      part.getContext('2d').drawImage(canvas, 0, -y);
+      if (y) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, (part.height * pw) / part.width);
+    }
+    pdf.save(`КП ${o.num}${o.client.company ? ` ${o.client.company.replace(/[\\/:*?"<>|«»]/g, '')}` : ''}.pdf`);
+  } catch {
+    toast('Не получилось собрать PDF. Нажмите ещё раз');
+  } finally {
+    host.remove();
+    delete btn.dataset.busy;
+    btn.removeAttribute('aria-disabled');
+    btn.innerHTML = label;
+  }
 }
 function roleDialog() {
   modal(`<h2 id="dlg-t">Кто смотрит прототип</h2>
@@ -2265,7 +2484,7 @@ document.addEventListener('click', (e) => {
     case 'close': closeModal(); return;
     /* Только щелчок, начатый на затемнении: выделение текста в поле, отпущенное за окном, окно не закрывает */
     case 'modal-bg': if (e.target === t && downOn === t) closeModal(); return;
-    case 'print': window.print(); return;
+    case 'kp-pdf': kpPdf(t, o); return;
     case 'kp': kpDoc(o); return;
     case 'to-send': {
       const box = document.getElementById('send');
@@ -2319,6 +2538,8 @@ document.addEventListener('click', (e) => {
       /* Другая категория — другие ткани: прежняя ткань и ступень сбрасываются */
       if (catOf(it) !== s.category) { it.fabric = null; it.tier = null; }
       it.sku = s.code; it.flat = flatOfSku(s); ui.groupItem = it.key;
+      /* Размеры вне сетки модели (S, M у шопера) скрыты, но шли бы в тираж и цену — снимаем */
+      it.sizes = Object.fromEntries(Object.entries(it.sizes).filter(([k]) => sizesFor(it).includes(k)));
       it.extras = it.extras.filter((c) => extrasFor(it).some((e) => e.code === c));
       const gone = dropForeignPrints(it);
       it.prints.forEach((p) => clampPrint(it, p));
@@ -2339,9 +2560,8 @@ document.addEventListener('click', (e) => {
       const r = ring.getBoundingClientRect();
       const box = t.parentElement.getBoundingClientRect();
       ui.ringFrom = getComputedStyle(ring).opacity === '1' ? { x: r.left - box.left, y: r.top - box.top } : null;
-      const first = it.color == null;
+      /* Секция не сворачивается: менеджер щёлкает цвета и сравнивает их на превью */
       it.color = t.dataset.i;
-      if (first && it.fabric != null) { ui.open.fabric = false; ui.open.sizes = true; commit(o); openSection('sizes'); return; }
       break;
     }
     case 'size-step': {
@@ -2399,9 +2619,21 @@ document.addEventListener('click', (e) => {
       const i = it.prints.findIndex((p) => viewOf(p.zone) === t.dataset.v);
       openDrawer(it, i, t.dataset.v); routeKeep(); return;
     }
+    case 'psub': {
+      const p = it.prints[ui.sel];
+      if (subbed(p) === (t.dataset.v === '1')) return;
+      ui.groupFrom = pillFrom(t);
+      p.sub = t.dataset.v === '1';
+      if (!p.sub) clampPrint(it, p);
+      ui.focusAfter = t.id; break;
+    }
+    case 'pdfpage': placePdfPage(o, Number(t.dataset.n), document.getElementById('pdf-zone')?.value ?? it.prints[ui.sel].zone).catch(() => toast('Страница не прочиталась. Нажмите ещё раз')); return;
+    case 'pdfpick': pdfDialog(); return;
+    case 'pnote': ui.noteOpen = it.prints[ui.sel]; ui.focusAfter = 'pf-note'; routeKeep(); return;
     case 'ptech': {
       const p = it.prints[Number(t.dataset.i)];
       if (p.tech === t.dataset.id) return;
+      delete p.sub;
       ui.groupFrom = pillFrom(t); ui.techPop = Number(t.dataset.i);
       ui.techFlip = { i: t.dataset.i, was: p.tech, h: Object.fromEntries([...t.parentElement.querySelectorAll('.tch')].map((r) => [r.dataset.id, r.offsetHeight])) };
       p.tech = t.dataset.id;
@@ -2410,7 +2642,7 @@ document.addEventListener('click', (e) => {
     case 'pstep': {
       const p = it.prints[ui.sel];
       const d = Number(t.dataset.d);
-      if (t.dataset.k === 'r') p.rot = snapRot((p.rot || 0) + d * 5);
+      if (t.dataset.k === 'r') { p.rot = snapRot((p.rot || 0) + d * 5); clampPrint(it, p); p.y = Math.round(p.y); }
       else if (t.dataset.k === 'w') resizePrint(it, p, p.w + d * 10);
       else {
         const sleeve = ZONE(p.zone).type === 'sleeve';
@@ -2447,7 +2679,7 @@ document.addEventListener('click', (e) => {
     case 'pcopy': {
       const src = it.prints[ui.sel];
       const z = ZONE(t.dataset.z);
-      const p = { ...z.def, zone: z.id, tech: src.tech, w: src.w, logo: src.logo, rot: src.rot, flip: src.flip };
+      const p = { ...z.def, zone: z.id, tech: src.tech, w: src.w, logo: src.logo, rot: src.rot, flip: src.flip, sub: src.sub, pantone: src.pantone, threads: src.threads };
       p.w = Math.min(p.w, sizeLimit(it, p).maxW);
       it.prints.push(clampPrint(it, p));
       ui.copyMenu = false;
@@ -2545,6 +2777,7 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (a === 'notes') { it.notes = t.value; save(); return; }
+  if (a === 'pfield' && it.prints[ui.sel]) { it.prints[ui.sel][t.dataset.k] = t.value.trimStart(); save(); return; }
   if (a === 'order-notes') { o.notes = t.value; save(); return; }
   if (a === 'client') {
     const k = t.dataset.k;
@@ -2564,9 +2797,11 @@ document.addEventListener('input', (e) => {
       t.setSelectionRange(pos, pos);
       t.dataset.prev = t.value;
     }
+    if (k === 'inn') t.value = t.value.replace(/\D/g, '').slice(0, 12);
     if (['due', 'address'].includes(k)) o.delivery[k] = t.value; else o.client[k] = t.value;
     save();
-    if (t.getAttribute('aria-invalid') && t.value && (k !== 'phone' || phoneFull(t.value))) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
+    const fixed = k === 'phone' ? phoneFull(t.value) : k === 'inn' ? !innErr(t.value) : k === 'email' ? !emailErr(t.value) : true;
+    if (t.getAttribute('aria-invalid') && t.value && fixed) { t.removeAttribute('aria-invalid'); t.nextElementSibling?.remove(); }
   }
 });
 document.addEventListener('change', (e) => {
@@ -2590,12 +2825,7 @@ function loadArt(o, file) {
   const p = it.prints[ui.sel];
   if (!p) return;
   ui.focusAfter = 'pm-del';
-  if (/\.(pdf|ai)$/i.test(file.name)) {
-    p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
-    clampPrint(it, p); commit(o);
-    toast('Файл принят. Превью PDF и AI в прототипе — подписью, в рабочей версии будет картинка');
-    return;
-  }
+  if (/\.(pdf|ai)$/i.test(file.name)) { readPdf(o, file); return; }
   if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
   const r = new FileReader();
   r.onload = () => {
@@ -2608,6 +2838,77 @@ function loadArt(o, file) {
     img.src = r.result;
   };
   r.readAsDataURL(file);
+}
+/* PDF и AI (с PDF-совместимостью): страницы рисует pdf.js — сборка legacy той же версии, что в рабочем проекте
+   (pdfjs-dist 4.10.38), грузится по первому файлу. Одна страница встаёт сразу, из нескольких менеджер выбирает
+   страницу и место. Прочитанный файл помнится до перезагрузки: со второй страницей не нужно грузить его заново */
+const PDF_THUMBS = 24;
+const PDF_SIDE = 1400;
+let pdfLib = null;
+const pdfjs = () => (pdfLib ??= import('./vendor/pdfjs/pdf.min.mjs').then((m) => {
+  m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href;
+  return m;
+}).catch((e) => { pdfLib = null; throw e; }));
+async function pageImage(doc, n, side) {
+  const page = await doc.getPage(n);
+  const one = page.getViewport({ scale: 1 });
+  const viewport = page.getViewport({ scale: side / Math.max(one.width, one.height) });
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(viewport.width); c.height = Math.ceil(viewport.height);
+  /* Фон прозрачный: пустые поля страницы срежет trimImage, на изделии видна только графика */
+  await page.render({ canvasContext: c.getContext('2d'), viewport, background: 'rgba(0,0,0,0)' }).promise;
+  return c.toDataURL('image/png');
+}
+async function readPdf(o, file) {
+  const { it } = cur();
+  const p = it.prints[ui.sel];
+  if (file.size > 15 * 1024 * 1024) { ui.focusAfter = null; toast('Файл больше 15 МБ — уменьшите или сохраните в PDF'); return; }
+  toast('Читаем страницы файла…');
+  try {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let n = 1; n <= Math.min(doc.numPages, PDF_THUMBS); n++) pages.push({ n, thumb: await pageImage(doc, n, 240) });
+    ui.pdf = { order: o.id, name: file.name, doc, total: doc.numPages, pages };
+  } catch {
+    /* Не прочитался (AI без PDF-совместимости, повреждённый файл) — как раньше: макет подписью с именем файла */
+    p.logo = { ...txt(file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 12), isDark(it) ? '#F7F7F5' : '#17181B'), name: file.name };
+    clampPrint(it, p); commit(o);
+    toast('Страницы файла не прочитались — макет принят подписью. AI сохраните с PDF-совместимостью');
+    return;
+  }
+  if (ui.pdf.total === 1) { placePdfPage(o, 1, p.zone); return; }
+  pdfDialog();
+}
+function pdfDialog() {
+  const { it } = cur();
+  const { name, total, pages } = ui.pdf;
+  const zone = it.prints[ui.sel]?.zone;
+  const zones = ['front', 'back'].flatMap((v) => zonesFor(it.flat, v));
+  modal(`<div class="tzhead"><div><span class="label" title="${esc(name)}">${esc(name)}, ${total}&nbsp;${plural(total, 'страница', 'страницы', 'страниц')}</span><h2 id="dlg-t">Какую страницу поставить</h2></div><button type="button" class="iconbtn" data-act="close" aria-label="Закрыть">${I.close}</button></div>
+    <div class="field"><label for="pdf-zone">Место на&nbsp;изделии</label><select class="input" id="pdf-zone">${zones.map((z) => `<option value="${z.id}"${z.id === zone ? ' selected' : ''}>${zoneName(it, z.id)}</option>`).join('')}</select><span class="hint">На&nbsp;другом месте с&nbsp;макетом страница встанет новым слоем.</span></div>
+    <ul class="pdfpages" role="list">${pages.map((pg) => `<li><button type="button" class="pdfpage" data-act="pdfpage" data-n="${pg.n}" aria-label="Страница ${pg.n}"><span class="pdfthumb" style="background:${colorHex(it)}"><img src="${pg.thumb}" alt=""></span><span>Страница ${pg.n}</span></button></li>`).join('')}</ul>
+    ${total > pages.length ? `<p class="hint">Показаны первые ${pages.length} из&nbsp;${total} страниц.</p>` : ''}`, 'pdfpick');
+}
+async function placePdfPage(o, n, zoneId) {
+  /* Второе нажатие, пока страница рисуется, поставило бы её ещё одним слоем */
+  if (ui.pdfBusy) return;
+  ui.pdfBusy = true;
+  document.querySelectorAll('.pdfpage').forEach((b) => b.setAttribute('aria-disabled', 'true'));
+  const { it } = cur();
+  const src = await pageImage(ui.pdf.doc, n, PDF_SIDE).finally(() => { ui.pdfBusy = false; document.querySelectorAll('.pdfpage').forEach((b) => b.removeAttribute('aria-disabled')); });
+  const img = new Image();
+  await new Promise((ok) => { img.onload = ok; img.onerror = ok; img.src = src; });
+  /* Страница встаёт в выбранное нанесение; на другом месте — в пустое нанесение там, иначе новым слоем */
+  const here = it.prints[ui.sel]?.zone === zoneId ? ui.sel : it.prints.findIndex((x) => x.zone === zoneId && !x.logo);
+  const i = here >= 0 ? here : it.prints.push(clampPrint(it, { zone: zoneId, tech: R.DEFAULT_PRINT_METHOD, ...ZONE(zoneId).def, logo: null })) - 1;
+  const p = it.prints[i];
+  p.logo = { kind: 'img', src, name: `${ui.pdf.name}, стр. ${n}`, ...trimImage(img) };
+  p.w = Math.min(p.w, sizeLimit(it, p).maxW);
+  clampPrint(it, p);
+  ui.sel = i; ui.zoneView = viewOf(p.zone); ui.zoomAt = null; ui.focusAfter = `pr-${i}`;
+  closeModal(); commit(o);
+  toast(`Страница ${n}: ${lowerFirst(zoneName(it, p.zone))}`);
 }
 /* Перетаскивание файла на зону макета: подсветка, пока файл над зоной */
 document.addEventListener('dragover', (e) => {
@@ -2682,7 +2983,8 @@ document.addEventListener('pointermove', (e) => {
   if (drag.mode === 'rot') {
     const { b } = drag;
     const r = drag.rot + ((Math.atan2(pt.y - b.cy, pt.x - b.cx) - drag.a0) * 180) / Math.PI;
-    p.rot = snapRot(r);
+    Object.assign(p, { x: drag.x, y: drag.y, rot: snapRot(r) });
+    clampPrint(it, p);
     drag.moved = true;
     paintCanvas();
     return;
@@ -2718,6 +3020,54 @@ function endDrag() {
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
+/* Под лупой изделие двигают зажатой кнопкой мыши или пальцем по пустому месту холста: макет и кнопки — свои жесты */
+let pan = null;
+document.addEventListener('pointerdown', (e) => {
+  const svg = e.target.closest?.('.drawer .canvas svg.zoomed');
+  if (!svg || e.button > 0 || e.target.closest('.pr, .zadd, .pbtn') || !ui.zoomAt?.full) return;
+  e.preventDefault();
+  svg.setPointerCapture(e.pointerId);
+  svg.classList.add('panning');
+  pan = { svg, id: e.pointerId, from: { x: e.clientX, y: e.clientY }, vb: { ...ui.zoomAt.vb } };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!pan || e.pointerId !== pan.id || !ui.zoomAt) return;
+  /* viewBox вписан с полями: масштаб — по стороне, которая упёрлась */
+  const k = Math.max(pan.vb.w / pan.svg.clientWidth, pan.vb.h / pan.svg.clientHeight);
+  const vb = clampVb({ ...pan.vb, x: pan.vb.x - (e.clientX - pan.from.x) * k, y: pan.vb.y - (e.clientY - pan.from.y) * k }, ui.zoomAt.full);
+  ui.zoomAt.vb = vb;
+  pan.svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+});
+['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, (e) => {
+  if (!pan || e.pointerId !== pan.id) return;
+  pan.svg.classList.remove('panning');
+  pan = null;
+}));
+/* Колесо (и щипок на тачпаде) меняет ступень лупы; точка под курсором остаётся на месте */
+let wheelAcc = 0;
+document.addEventListener('wheel', (e) => {
+  const box = e.target.closest?.('.drawer .canvas');
+  const svg = box?.querySelector('svg');
+  const { it } = cur();
+  if (!svg || !it) return;
+  e.preventDefault();
+  wheelAcc += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+  if (Math.abs(wheelAcc) < 60) return;
+  const d = wheelAcc < 0 ? 1 : -1;
+  wheelAcc = 0;
+  const next = Math.min(ZOOMS.length - 1, Math.max(0, (ui.zoom || 0) + d));
+  if (next === (ui.zoom || 0)) return;
+  const [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const pt = svgPoint(svg, e);
+  const full = ui.zoomAt?.full ?? { x, y, w, h };
+  const kk = ZOOMS[next];
+  const nw = full.w / kk;
+  const nh = full.h / kk;
+  ui.zoom = next;
+  ui.zoomFrom = null;
+  ui.zoomAt = next ? { key: zoomKey(it, ui.zoneView, kk), view: ui.zoneView, full, vb: clampVb({ x: pt.x - ((pt.x - x) * nw) / w, y: pt.y - ((pt.y - y) * nh) / h, w: nw, h: nh, k: kk }, full) } : null;
+  route();
+}, { passive: false });
 function nudge(i, key) {
   const { o, it } = cur();
   if (!o || o.status !== 'draft') return;
@@ -2758,7 +3108,8 @@ document.addEventListener('keydown', (e) => {
     if (!first) e.preventDefault();
     else if (!dr.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
-  if (e.key === 'Enter' && e.target.id === 'nc') document.querySelector('[data-act=create]').click();
+  /* preventDefault: фокус уходит на кнопку «Новый заказ», и без него тот же Enter открыл бы окно снова */
+  if (e.key === 'Enter' && (e.target.id === 'nc' || e.target.id === 'np')) { e.preventDefault(); document.querySelector('[data-act=create]').click(); }
   const g = e.target instanceof SVGElement ? e.target : null;
   if (g?.classList.contains('pr') && e.key.startsWith('Arrow')) { e.preventDefault(); nudge(Number(g.dataset.i), e.key); return; }
   if (g?.classList.contains('pr') && (e.key === 'Delete' || e.key === 'Backspace')) {
@@ -2844,7 +3195,6 @@ const SPRING_POP = { type: 'spring', stiffness: 520, damping: 18 };
 /* Переключатель оплаты: ползунок тянется мышью или пальцем и встаёт на ближайший вариант.
    Клик, Enter/пробел и стрелки — тоже. Сначала доезжает ползунок, потом заказ сохраняется и экран перерисовывается */
 const PAY_KEYS = Object.keys(PAY);
-const PAY_SHORT = { none: 'Нет', prepay: '50%', full: '100%' };
 function paySet(sw, i, focus) {
   const { o } = cur();
   const k = PAY_KEYS[Math.max(0, Math.min(PAY_KEYS.length - 1, i))];
@@ -3434,9 +3784,9 @@ function kEnd() {
   kd = null;
 }
 
-/* Плашка внизу. С действием («Вернуть») — 5 с с обратным отсчётом: кольцо убывает, рядом секунды.
+/* Плашка внизу. С действием («Вернуть») — 15 с с обратным отсчётом: кольцо убывает, рядом секунды.
    Пока на плашке мышь или фокус, отсчёт стоит */
-const UNDO_MS = 5000;
+const UNDO_MS = 15000;
 function toast(msg, action) {
   /* Простой тост не вытесняет тост с «Вернуть»: встаёт над ним, отмена остаётся доступной до конца отсчёта */
   const undo = !action && document.querySelector('.toast.undo');
@@ -3458,7 +3808,7 @@ function toast(msg, action) {
     toastT = setTimeout(hide, 3200);
     return;
   }
-  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button>`;
+  el.innerHTML = `<span class="tring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><circle class="tleft" cx="18" cy="18" r="16" pathLength="100"/></svg><b></b></span><span class="tmsg"></span><button type="button" class="tact"></button><button type="button" class="tx" aria-label="Закрыть уведомление" title="Закрыть">${I.close}</button>`;
   el.querySelector('.tmsg').textContent = msg;
   typograph(el.querySelector('.tmsg'));
   el.querySelector('.tact').textContent = action.label;
@@ -3481,6 +3831,8 @@ function toast(msg, action) {
   el.addEventListener('focusin', hold(true));
   el.addEventListener('focusout', hold(false));
   el.querySelector('.tact').addEventListener('click', () => { cancelAnimationFrame(toastRaf); el.remove(); action.run(); });
+  /* Крестик — закрыть сразу, не дожидаясь отсчёта; удаление остаётся в силе */
+  el.querySelector('.tx').addEventListener('click', () => { cancelAnimationFrame(toastRaf); hide(); });
   document.body.append(el);
   if (!calm()) M.animate(el, { opacity: [0, 1], y: [24, 0], scale: [0.96, 1] }, SPRING);
   toastRaf = requestAnimationFrame(tick);
