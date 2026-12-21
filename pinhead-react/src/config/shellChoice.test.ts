@@ -33,6 +33,11 @@ describe('isOrderOnlyPath', () => {
 });
 
 describe('chooseShell — порядок правил (К1)', () => {
+  it('адрес доски открывает её при любом профиле и выключателе раздела', () => {
+    expect(pick({ env: '0', path: '/dev-board', profile: DESIGNER })).toBe('board');
+    expect(pick({ path: '/dev-boards', profile: DESIGNER })).toBe('erp');
+  });
+
   // 1. Выключатель
   it('выключатель «0» бьёт ?studio=1, путь /sales/x и продавца', () => {
     expect(pick({ env: '0', search: '?studio=1', path: '/sales/x', profile: SELLER, stored: '1' })).toBe('erp');
