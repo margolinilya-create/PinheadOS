@@ -1,5 +1,6 @@
 /**
- * Какую оболочку открыть: «Оформление заказа» (`order`) или «Производство» (`erp`).
+ * Какую оболочку открыть: «Оформление заказа» (`order`), «Производство» (`erp`)
+ * или доску задач разработки (`board`, только адрес `/dev-board`; доступ решает база).
  *
  * Чистая функция, один вызывающий — `ShellGate` в `App.jsx`: решение
  * принимается ОДИН раз за загрузку страницы для данного `user.id`
@@ -26,7 +27,7 @@
  */
 import { canUseSales, type SalesProfile } from '../orderstudio/layout/salesAccess';
 
-export type Shell = 'order' | 'erp';
+export type Shell = 'order' | 'erp' | 'board';
 
 /**
  * Значение `VITE_FEATURE_ORDER_STUDIO` — тройка:
@@ -82,6 +83,8 @@ function fromUrl(search: string): Shell | null {
 }
 
 export function chooseShell({ search, path, stored, env, profile }: ShellInput): Shell {
+  if (path === '/dev-board' || path === '/dev-board/') return 'board';
+
   const mode = shellEnv(env);
   if (mode === 'off') return 'erp';
 
