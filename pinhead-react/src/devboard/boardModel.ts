@@ -70,11 +70,22 @@ export function isOverdue(task: BoardTask): boolean {
   return !!task.due_on && task.status !== 'done' && task.due_on < factoryToday();
 }
 
+/** Срок ближе этого числа дней — предупреждение, как у карточки канбана ERP */
+const SOON_DAYS = 3;
+
+/** Цвет точки у срока; у готовой задачи и без срока точки нет */
+export function dueTone(task: BoardTask): 'overdue' | 'soon' | 'later' | null {
+  if (!task.due_on || task.status === 'done') return null;
+  if (isOverdue(task)) return 'overdue';
+  const days = (Date.parse(task.due_on) - Date.parse(factoryToday())) / 86_400_000;
+  return days <= SOON_DAYS ? 'soon' : 'later';
+}
+
 export function formatDueOn(due: string): string {
   const sameYear = due.slice(0, 4) === factoryToday().slice(0, 4);
   return parseDateLocal(due)?.toLocaleDateString('ru-RU', {
     day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }),
-  }) ?? due;
+  }).replace('.', '').replace(' г.', '') ?? due;
 }
 
 /**

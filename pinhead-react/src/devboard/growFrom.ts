@@ -1,0 +1,51 @@
+interface Spring { stiffness: number; damping: number }
+
+/** Пружины окон — те же, что в прототипе: закрытие чуть спокойнее открытия */
+const GROW: Spring = { stiffness: 380, damping: 34 };
+const SHRINK: Spring = { stiffness: 300, damping: 32 };
+const STEPS = 40;
+
+/** Недодемпфированная пружина массой 1 как кривая Web Animations */
+function springTiming({ stiffness, damping }: Spring): { duration: number; easing: string } {
+  const decay = damping / 2;
+  const frequency = Math.sqrt(stiffness - decay * decay);
+  const seconds = 7 / decay;
+  const points = Array.from({ length: STEPS + 1 }, (_, i) => {
+    const t = (i / STEPS) * seconds;
+    const rest = Math.exp(-decay * t) * (Math.cos(frequency * t) + (decay / frequency) * Math.sin(frequency * t));
+    return i === STEPS ? 1 : Number((1 - rest).toFixed(4));
+  });
+  return { duration: seconds * 1000, easing: `linear(${points.join(',')})` };
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Положение окна, сжатого в кнопку; кнопки на экране нет — окно чуть меньше и ниже своего места */
+function atOpener(box: HTMLElement, opener: Element | null): string {
+  const b = opener?.isConnected ? opener.getBoundingClientRect() : null;
+  if (!b?.width || b.bottom < 0 || b.top > innerHeight) return 'translate(0, 12px) scale(.97)';
+  const d = box.getBoundingClientRect();
+  const x = b.left + b.width / 2 - (d.left + d.width / 2);
+  const y = b.top + b.height / 2 - (d.top + d.height / 2);
+  return `translate(${x}px, ${y}px) scale(${Math.max(b.width / d.width, b.height / d.height)})`;
+}
+
+/** Окно вырастает из кнопки, которой его открыли */
+export function growIn(box: HTMLElement, opener: Element | null): void {
+  if (reducedMotion()) return;
+  box.animate({ transform: [atOpener(box, opener), 'none'] }, springTiming(GROW));
+  box.animate({ opacity: [0, 1] }, { duration: 120 });
+  box.animate({ opacity: [0, 1] }, { duration: 200, pseudoElement: '::backdrop' });
+}
+
+/** …и сжимается обратно. Готово, когда окно погасло: хвост пружины не ждём */
+export async function shrinkOut(box: HTMLElement, opener: Element | null): Promise<void> {
+  if (reducedMotion()) return;
+  // Закрыли, пока окно росло: сжатие начинается с того места, где оно сейчас
+  const from = getComputedStyle(box).transform;
+  const to = atOpener(box, opener);
+  box.getAnimations().forEach((a) => a.cancel());
+  box.animate({ transform: [from, to] }, { ...springTiming(SHRINK), fill: 'forwards' });
+  box.animate({ opacity: 0 }, { duration: 300, fill: 'forwards', pseudoElement: '::backdrop' });
+  await box.animate({ opacity: 0 }, { duration: 220, delay: 80, fill: 'forwards' }).finished;
+}
