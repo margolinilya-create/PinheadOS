@@ -26,7 +26,7 @@ test('задача создаётся, перетаскивается и ост�
   test.skip(testInfo.project.name === 'mobile', 'на 375 px соседняя колонка за краем: карточку переносит список колонок, его проверяет следующий тест');
   await installDevBoardMock(page);
   await page.goto('/dev-board');
-  await expect(page.getByRole('heading', { name: 'Задач пока нет' })).toBeVisible();
+  await expect(page.getByText('Задач пока нет', { exact: true })).toBeVisible();
   await addTask(page, 'Первая');
   await addTask(page, 'Вторая');
 
@@ -81,7 +81,7 @@ test('фильтры живут в адресе, просроченное вид
   await expect(titles(page, 'Бэклог')).toHaveText(['Другая']);
   await page.getByRole('button', { name: 'Архив', exact: true }).click();
   await page.getByRole('button', { name: 'Вернуть' }).click();
-  await expect(page.getByRole('heading', { name: 'Архив пуст' })).toBeVisible();
+  await expect(page.getByText('Архив пуст', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'К доске' }).click();
   await expect(titles(page, 'Бэклог')).toHaveText(['Старая', 'Другая']);
 });
@@ -90,7 +90,7 @@ test('сбой не теряет ввод и не двигает карточк�
   const state = await installDevBoardMock(page);
   state.offline = true;
   await page.goto('/dev-board');
-  await expect(page.getByRole('heading', { name: 'Не удалось загрузить доску' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('alert').filter({ hasText: 'Не удалось загрузить доску' })).toBeVisible({ timeout: 15_000 });
   state.offline = false;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await addTask(page, 'Первая');
@@ -112,9 +112,28 @@ test('сбой не теряет ввод и не двигает карточк�
   await expect(titles(page, 'Бэклог')).toHaveText(['Новое имя']);
 });
 
+test('закрытое окно и меню возвращают фокус туда, откуда их открыли', async ({ page }, testInfo) => {
+  await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  await page.getByRole('button', { name: 'Первая', exact: true }).press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Задача' }).getByLabel('Название')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Первая', exact: true })).toBeFocused();
+
+  if (testInfo.project.name !== 'mobile') return;
+  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  await menu.press('Enter');
+  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
 test('не участник видит отказ, а не пустую доску', async ({ page }) => {
   await installDevBoardMock(page, { members: [] });
   await page.goto('/dev-board');
-  await expect(page.getByRole('heading', { name: 'Нет доступа к доске' })).toBeVisible();
+  await expect(page.getByText('Нет доступа к доске', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить задачу' })).toHaveCount(0);
 });

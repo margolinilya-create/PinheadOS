@@ -1,6 +1,10 @@
-import { Icon } from '../erp/components/Icon';
-import { COLUMNS, PRIORITY_LABELS, formatDueOn, isOverdue, keepShortWords } from './boardModel';
+import { Icon } from './Icon';
+import { COLUMNS, PRIORITY_LABELS, dueTone, formatDueOn, keepShortWords } from './boardModel';
 import styles from './DevBoard.module.css';
+import ui from './theme.module.css';
+
+const PRIORITY_CLASS = { high: ui.warn, low: '' };
+const DUE_CLASS = { overdue: `${ui.badge} ${ui.err}`, soon: `${ui.badge} ${ui.warn}` };
 
 /**
  * Карточка задачи. Перетаскивание — только один из способов: колонку меняет
@@ -10,11 +14,11 @@ export function TaskCard({
   task, assignee, canUp, canDown, dropBefore, dragging,
   onOpen, onStatus, onUp, onDown, onDragStart, onDragEnd,
 }) {
-  const overdue = isOverdue(task);
+  const tone = dueTone(task);
   return (
     <li
       data-task={task.id}
-      className={[styles.card, dropBefore && styles.dropBefore, dragging && styles.dragging].filter(Boolean).join(' ')}
+      className={[styles.card, dropBefore && styles.dropBefore, dragging && styles.lifted].filter(Boolean).join(' ')}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
@@ -29,40 +33,52 @@ export function TaskCard({
         tabIndex={0}
         className={styles.cardTitle}
         data-open={task.id}
-        onClick={onOpen}
+        onClick={(e) => onOpen(e.currentTarget.closest('li'))}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          onOpen();
+          onOpen(e.currentTarget.closest('li'));
         }}
       >
         {keepShortWords(task.title)}
       </span>
-      {(task.project || task.priority !== 'normal' || task.due_on || assignee) && (
+      {(task.project || task.due_on) && (
         <div className={styles.meta}>
-          {task.priority !== 'normal' && (
-            <span className={task.priority === 'high' ? styles.high : styles.low}>
-              {PRIORITY_LABELS[task.priority]} приоритет
-            </span>
-          )}
+          {task.project && <span>{task.project}</span>}
           {task.due_on && (
-            <span className={overdue ? styles.overdue : undefined}>
-              {overdue ? 'Просрочено: ' : 'Срок: '}{formatDueOn(task.due_on)}
+            <span className={`${styles.due} ${DUE_CLASS[tone] ?? ''}`}>
+              {tone === 'overdue' ? 'срок был' : 'до'}&nbsp;{formatDueOn(task.due_on)}
             </span>
           )}
-          {assignee && <span>{assignee}</span>}
-          {task.project && <span className={styles.project}>{task.project}</span>}
         </div>
       )}
-      <div className={styles.cardActions}>
-        <select aria-label={`Колонка задачи «${task.title}»`} value={task.status} onChange={(e) => onStatus(e.target.value)}>
-          {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
-        <button type="button" className={styles.iconBtn} aria-label={`Выше: «${task.title}»`} aria-disabled={!canUp} data-up={task.id} onClick={canUp ? onUp : undefined}>
-          <Icon name="arrowUp" size={16} />
+      {(assignee || task.priority !== 'normal') && (
+        <div className={styles.meta}>
+          {assignee && (
+            <span className={styles.person}>
+              <span className={styles.avatar} aria-hidden="true">{assignee.charAt(0)}</span>{assignee}
+            </span>
+          )}
+          {task.priority !== 'normal' && (
+            <span className={`${ui.badge} ${PRIORITY_CLASS[task.priority]}`}>
+              <Icon name="flag" />{PRIORITY_LABELS[task.priority]}<span className={styles.srOnly}> приоритет</span>
+            </span>
+          )}
+        </div>
+      )}
+      <div className={styles.cardFoot}>
+        <span className={styles.move}>
+          <select aria-label={`Колонка задачи «${task.title}»`} value={task.status} onChange={(e) => onStatus(e.target.value)}>
+            {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+        {/* `aria-disabled`, а не `disabled`: карточка дошла до края — фокус остаётся на стрелке */}
+        <button type="button" className={styles.arrow} aria-label={`Выше: «${task.title}»`} aria-disabled={!canUp} data-up={task.id} onClick={canUp ? onUp : undefined}>
+          <Icon name="arrowUp" />
         </button>
-        <button type="button" className={styles.iconBtn} aria-label={`Ниже: «${task.title}»`} aria-disabled={!canDown} data-down={task.id} onClick={canDown ? onDown : undefined}>
-          <Icon name="arrowDown" size={16} />
+        <button type="button" className={styles.arrow} aria-label={`Ниже: «${task.title}»`} aria-disabled={!canDown} data-down={task.id} onClick={canDown ? onDown : undefined}>
+          <Icon name="arrowDown" />
         </button>
       </div>
     </li>
