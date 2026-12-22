@@ -25,8 +25,12 @@
  *   ExpressCalc JS 3 832, CSS 0; `express.css` gzip 1 914.
  */
 
-/** Оболочка Order, JS: 282 993 × 1,02 */
-export const ORDER_SHELL_JS_BUDGET = 288_653;
+/**
+ * Оболочка Order, JS: было 282 993 × 1,02 = 288 653. ПОДНЯТ 22.12: 288 653 → 288 900
+ * (решение владельца, доска задач `/dev-board`): замер 288 771, на `main` 288 520.
+ * Разбор — `orderstudio/design/README.md`, «Замеры 22.12».
+ */
+export const ORDER_SHELL_JS_BUDGET = 288_900;
 /** Оболочка Order, CSS: 46 874 × 1,02 */
 export const ORDER_SHELL_CSS_BUDGET = 47_811;
 

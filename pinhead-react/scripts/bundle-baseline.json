@@ -1,14 +1,14 @@
 {
-  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; причины — design/README.md). Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
+  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 499959,
-      "gzip": 152083,
-      "sha256": "ccb954e41e7faa0d79c6242282468239e9823fbe4b56966e68e05ee2d7add304",
+      "raw": 500204,
+      "gzip": 152160,
+      "sha256": "f86f1a8f344418c05675292cfabca4499ece30ab3d36caa99fd8ecb8fd047aa3",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 41141,
-          "gzip": 14222
+          "raw": 41386,
+          "gzip": 14299
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287180,
@@ -21,29 +21,33 @@
       }
     },
     "shellJs": {
-      "raw": 619251,
-      "gzip": 194153,
-      "sha256": "ec615ffb207f36ff4c69c07d36a5ab50878a046bc070a5672e068043d80cd9e0",
+      "raw": 619610,
+      "gzip": 194317,
+      "sha256": "72efbdd4d455c5864ec40792fa2b2c38b839ba68b289f928de1d6c1c7295a17a",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
           "gzip": 837
         },
         "assets/ErpApp-HASH.js": {
-          "raw": 23536,
-          "gzip": 7920
+          "raw": 23602,
+          "gzip": 7923
         },
         "assets/ErpSkeletons-HASH.js": {
           "raw": 3713,
           "gzip": 1121
         },
         "assets/ErpStates-HASH.js": {
-          "raw": 19103,
-          "gzip": 6800
+          "raw": 19099,
+          "gzip": 6796
+        },
+        "assets/Icon-HASH.js": {
+          "raw": 6107,
+          "gzip": 2709
         },
         "assets/index-HASH.js": {
-          "raw": 41141,
-          "gzip": 14222
+          "raw": 41386,
+          "gzip": 14299
         },
         "assets/Skeleton-HASH.js": {
           "raw": 208,
@@ -66,8 +70,8 @@
           "gzip": 1022
         },
         "assets/useTheme-HASH.js": {
-          "raw": 6848,
-          "gzip": 3044
+          "raw": 793,
+          "gzip": 423
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287180,
