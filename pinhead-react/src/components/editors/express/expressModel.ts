@@ -13,6 +13,7 @@ import { calcZonePriceDirect, getMarkup, getPrices } from '../../../utils/pricin
 import { skuCost, garmentSellPrice, overheadOf } from '../../../utils/costRules';
 import { ceilToStep, UNIT_PRICE_STEP } from '../../../utils/quoteRules';
 import type { ExtraItem, Fabric, SkuItem, Trim } from '../../../types/catalog';
+import type { PrintForm } from './printModel';
 
 export type Tech = 'screen' | 'flex' | 'dtf' | 'dtg' | 'embroidery';
 
@@ -72,6 +73,26 @@ export function makeDefaultZoneEntry(active: boolean): ZoneEntry {
 export function zonesOf(sku: SkuItem | null): string[] {
   if (!sku) return [];
   return sku.zones && sku.zones.length > 0 ? sku.zones : DEFAULT_GARMENT_ZONES;
+}
+
+/** Пустой ввод режима «Изделие» */
+export const INITIAL_ITEM = { skuCode: '', fabricCode: '', qty: 100, zoneData: {} as ZoneData, selectedExtras: [] as string[] };
+
+/** Пустой ввод режима «Нанесение»; здесь, а не в `printModel`, чтобы тот грузился только со своим режимом */
+export const INITIAL_PRINT: PrintForm = {
+  qty: 100, entry: makeDefaultZoneEntry(true), futer: false, width: 80, height: 60, mode: 'cut', extras: [],
+};
+
+/** Обработки, доступные модели по её категории */
+export function extrasFor(sku: SkuItem | null, catalog: ExtraItem[]): ExtraItem[] {
+  if (!sku) return [];
+  return catalog.filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category));
+}
+
+/** Ткани, доступные модели по её категории; без модели — все */
+export function fabricsFor(sku: SkuItem | null, catalog: Fabric[]): Fabric[] {
+  if (!sku) return catalog;
+  return catalog.filter((f) => !f.forCategories?.length || f.forCategories.includes(sku.category));
 }
 
 /** Новая модель — первая зона включена, остальные выключены */

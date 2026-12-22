@@ -37,3 +37,9 @@
 .totalValue { margin-left: auto; font-size: var(--fs-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .emptyIcon { color: var(--dim); }
+
+/* Таблице расхода мало боковой колонки итога: на широком экране колонки равные */
+@media (min-width: 1025px) {
+  .even.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.rows td { white-space: nowrap; }

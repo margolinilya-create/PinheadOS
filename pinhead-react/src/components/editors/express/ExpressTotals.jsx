@@ -1,23 +1,18 @@
 import { Fragment } from 'react';
-import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
 import { pluralize } from '../../../utils/i18n';
 import { rub } from './expressModel';
-import s from '../ExpressCalc.module.css';
+import ExpressEmpty from './ExpressEmpty';
+import ExpressSum from './ExpressSum';
 
 /**
- * Итог экспресса. Сумма — в `<output aria-live="polite">`: при смене тиража,
- * зоны или техники читалка сообщает новый итог, не уводя фокус с кнопки.
+ * Итог расчёта изделия.
  * Склонение «зона/зоны/зон» — `pluralize` (было «5 зоны»).
  */
 export default function ExpressTotals({ calc, qty }) {
   if (!calc) {
     return (
-      <div className={`${kit.card} ${kit.empty}`}>
-        <Icon name="tag" className={s.emptyIcon} />
-        <b>Выберите изделие</b>
-        <span>Расчёт стоимости появится здесь.</span>
-      </div>
+      <ExpressEmpty title="Выберите изделие">Расчёт стоимости появится здесь.</ExpressEmpty>
     );
   }
   const print = calc.zoneCount > 0
@@ -42,10 +37,7 @@ export default function ExpressTotals({ calc, qty }) {
         <dt className={kit.total}>Цена за&nbsp;штуку</dt>
         <dd className={kit.total}>{rub(calc.unitPrice)}</dd>
       </dl>
-      <output className={s.total} aria-live="polite">
-        <span>Итого за&nbsp;{qty}&nbsp;шт</span>
-        <b className={s.totalValue}>{rub(calc.total)}</b>
-      </output>
+      <ExpressSum label={<>Итого за&nbsp;{qty}&nbsp;шт</>} value={rub(calc.total)} />
     </div>
   );
 }
