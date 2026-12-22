@@ -27,7 +27,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     const url = new URL(request.url());
     const name = url.pathname.split('/').pop();
     if (state.offline) return route.fulfill({ status: 503, json: { message: 'offline' } });
-    if (name === 'dev_board_members') return route.fulfill({ json: state.members });
+    if (name === 'dev_board_people') return route.fulfill({ json: state.members });
 
     const body = request.postDataJSON();
     if (name === 'dev_board_move') {

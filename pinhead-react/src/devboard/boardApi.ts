@@ -4,7 +4,7 @@ import type { BoardMember, BoardTask, TaskDraft, TaskStatus } from './boardModel
 /** Ошибки бросаются: экран сам решает, показать «Повторить» или сообщение */
 export async function fetchBoard(): Promise<{ members: BoardMember[]; tasks: BoardTask[] }> {
   const [members, tasks] = await Promise.all([
-    supabase.from('dev_board_members').select('user_id, name').order('name'),
+    supabase.rpc('dev_board_people'),
     supabase
       .from('dev_board_tasks')
       .select('id, title, description, status, priority, due_on, assignee_id, project, position, archived_at')
@@ -14,7 +14,7 @@ export async function fetchBoard(): Promise<{ members: BoardMember[]; tasks: Boa
   ]);
   if (members.error) throw members.error;
   if (tasks.error) throw tasks.error;
-  return { members: members.data, tasks: tasks.data as BoardTask[] };
+  return { members: members.data as BoardMember[], tasks: tasks.data as BoardTask[] };
 }
 
 export async function createTask(draft: TaskDraft): Promise<void> {

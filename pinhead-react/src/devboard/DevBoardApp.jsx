@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from '../store/useToastStore';
 import { pluralize } from '../utils/i18n';
@@ -26,8 +26,9 @@ function Columns({ tasks, names, onOpen, move }) {
   const [drop, setDrop] = useState(null);
   const [announcement, setAnnouncement] = useState('');
   // Карточка в новой колонке — новый элемент: фокус возвращаем на то же действие
+  // Layout-эффект: отложенный эффект прошлой перерисовки забрал бы цель до переноса
   const focusNext = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusNext.current) return;
     document.querySelector(focusNext.current)?.focus();
     focusNext.current = null;
@@ -173,7 +174,7 @@ function Filter({ label, value, onChange, children }) {
   );
 }
 
-/** Доска задач по разработке: `/dev-board`, доступ — по списку участников в базе */
+/** Доска задач по разработке: `/dev-board`, доступ — администратору и директору, проверяет база */
 export default function DevBoardApp({ user }) {
   const { board, failed, load, move } = useBoard();
   const [params, setParams] = useSearchParams();
@@ -213,7 +214,7 @@ export default function DevBoardApp({ user }) {
     }
     if (!board) return <Skeleton />;
     if (members.length === 0) {
-      return <State title={'Нет доступа к\u00A0доске'} text={'Доску видят только её участники. Попросите добавить вас в\u00A0список.'} />;
+      return <State title={'Нет доступа к\u00A0доске'} text={'Доску видят только администраторы и\u00A0директор.'} />;
     }
     if (current.length === 0) {
       return archive
