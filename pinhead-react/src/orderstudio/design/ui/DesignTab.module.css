@@ -137,6 +137,8 @@
 
 .foldBody { margin: 0; padding: var(--sp-xs) var(--sp-md) var(--sp-md); border: 0; }
 
+.row { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+
 .where { margin: 0; font-size: var(--fs-sm); font-weight: 600; text-wrap: pretty; }
 
 .block { display: flex; flex-direction: column; gap: var(--sp-sm); }

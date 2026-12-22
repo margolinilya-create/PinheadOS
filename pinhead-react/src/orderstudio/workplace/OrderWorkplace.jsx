@@ -11,6 +11,7 @@ import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { factoryDate } from '../../utils/date';
 import { isEditable } from '../model/editable';
+import { sectionId } from '../model/itemHref';
 import { rulesFromPrices, useOrderPrice } from '../screens/useOrderPrice';
 import { isTerminalSaveState, useSalesStore } from '../store/useSalesStore';
 import { APP_ORIGIN } from '../tz/appOrigin';
@@ -38,7 +39,8 @@ const TzGroupsPanel = lazy(() => import('../tz/ui/TzGroupsPanel'));
  *
  * Изделие и открытая панель живут в адресе: `item=<key>`, `tab=design` —
  * «Нанесения», `tab=client` — «Заказ и клиент», `tab=summary` — к «Итогу».
- * На эти адреса ведут чек-лист отправки и старые ссылки.
+ * На эти адреса ведут чек-лист отправки и старые ссылки. `sec=<раздел>` —
+ * разовая просьба показать раздел изделия (`itemHref`): выполнили — её в адресе нет.
  *
  * Открытие заказа ничего не пишет; уход с экрана сохраняет несохранённое сразу.
  */
@@ -70,8 +72,6 @@ export default function OrderWorkplace() {
   /** С чего открыть «Нанесения»: конкретное нанесение или вид изделия */
   const [designAt, setDesignAt] = useState({});
   const [tzOpen, setTzOpen] = useState(false);
-  /** Раздел изделия, который надо раскрыть; `n` отличает повторную просьбу */
-  const [openRequest, setOpenRequest] = useState(null);
 
   useEffect(() => {
     if (id) open(id);
@@ -89,6 +89,20 @@ export default function OrderWorkplace() {
       return p;
     }, { replace: true });
   }, [setParams]);
+
+  const section = params.get('sec');
+  const ready = !loading && !!order;
+  // Раздел уже раскрыт (`ItemTab`): показать его и забыть просьбу. Раздела нет — к началу изделия
+  useEffect(() => {
+    if (!section || !ready) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const el = document.getElementById(sectionId(section)) ?? document.getElementById(sectionId('item'));
+      el?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el?.querySelector('h2, summary, button')?.focus({ preventScroll: true });
+      go({ tab: null, sec: null });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [section, ready, go]);
 
   const items = order?.items ?? [];
   const ops = useItemOps(items, (key) => go({ tab: null, item: key }));
@@ -146,6 +160,7 @@ export default function OrderWorkplace() {
                 item={selected}
                 catalogs={catalogs}
                 readOnly={readOnly}
+                compact={compact}
                 onOpenDesign={openDesign}
                 onOpenTz={() => setTzOpen(true)}
                 onCopyColor={(color) => ops.copyColor(selected.key, color)}
@@ -161,11 +176,11 @@ export default function OrderWorkplace() {
                 onChange={(patch) => ops.setItem(selected.key, patch)}
                 onSplit={ops.split}
                 onOpenDesign={(print) => openDesign({ print })}
-                openRequest={openRequest}
+                section={section}
               />
             </>
           ) : (
-            <section className={`${kit.card} ${kit.block}`}>
+            <section id={sectionId('item')} className={`${kit.card} ${kit.block}`}>
               <Empty
                 title="В заказе пока нет изделий"
                 text={readOnly ? undefined : 'Добавьте первое изделие: модель, ткань, цвет и\u00a0размеры.'}
@@ -182,7 +197,6 @@ export default function OrderWorkplace() {
           item={selected}
           price={price}
           readOnly={readOnly || sending}
-          itemHref={(key) => `/sales/${id}?tab=item&item=${encodeURIComponent(key)}`}
           onDiscount={(discount) => set({ discount })}
           onItemChange={ops.setItem}
           user={user}
@@ -196,9 +210,17 @@ export default function OrderWorkplace() {
       </div>
 
       {tab === 'client' && (
-        <Suspense fallback={null}>
-          <ClientPanel order={order} readOnly={readOnly} disabled={sending} onChange={set} onClose={closePanel} />
-        </Suspense>
+        <ErrorBoundary
+          fallback={(
+            <Drawer title="Заказ и клиент" auto narrow onClose={closePanel}>
+              <p className={`${kit.note} ${kit.noteErr}`} role="alert">Панель не&nbsp;открылась. Обновите страницу</p>
+            </Drawer>
+          )}
+        >
+          <Suspense fallback={null}>
+            <ClientPanel order={order} readOnly={readOnly} disabled={sending} onChange={set} onClose={closePanel} />
+          </Suspense>
+        </ErrorBoundary>
       )}
       {tab === 'design' && selected && (
         <Drawer title="Нанесения" bodyClass={styles.designBody} onClose={closePanel}>
@@ -213,10 +235,7 @@ export default function OrderWorkplace() {
                 compact={compact}
                 selectPrint={designAt.print}
                 startView={designAt.view}
-                onOpenItem={() => {
-                  setOpenRequest((r) => ({ key: 'prints', n: (r?.n ?? 0) + 1 }));
-                  closePanel();
-                }}
+                onOpenItem={() => go({ tab: null, sec: 'prints' })}
                 onClose={close}
               />
             </Suspense>

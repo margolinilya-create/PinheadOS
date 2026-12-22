@@ -46,7 +46,7 @@ const order = (patch = {}) => newSalesOrder({
 async function renderTab(o, user = SELLER, extra = {}) {
   const checklist = extra.checklist ?? sendChecklist(o, catalogs, { marginPct: null, minMarginPct: null });
   const props = {
-    order: o, price: null, readOnly: false, itemHref: (k) => `?tab=item&item=${k}`, onDiscount: () => {},
+    order: o, price: null, readOnly: false, onDiscount: () => {},
     user, catalogs, catalogsFailed: false, checklist, today: '2026-10-18', focusHeading: false, onFocused: () => {},
     ...extra,
   };

@@ -44,6 +44,7 @@ const file = (name) => new File(['x'], name);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useSalesStore.setState({ sending: false, saveState: 'clean' });
   useStore.setState({ labelLibrary: LABEL_LIBRARY_SEED });
 });
 
@@ -112,6 +113,15 @@ describe('LabelCards', () => {
     finish({ path: ART });
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Бирку убрали, пока файл загружался, — макет не добавлен'));
     expect(labels()).toMatchObject([{ label_type: 'care', preview_paths: [] }]);
+  });
+
+  it('макет: заказ отправляется — новый файл не принят, и об этом сказано', async () => {
+    storeFile.mockResolvedValue({ path: ART });
+    show([{ label_type: 'size' }]);
+    useSalesStore.setState({ sending: true });
+    fireEvent.change(screen.getByLabelText('Макет бирки'), { target: { files: [file('birka.png')] } });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Макет бирки не сохранён: заказ отправляется или закрыт для правок'));
+    expect(labels()[0].preview_paths).toEqual([]);
   });
 
   it('«Бланк» — макет не нужен; заказ в работе — только то, что выбрано, без кнопок', () => {

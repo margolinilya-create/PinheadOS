@@ -147,7 +147,7 @@ admin/director — Производство. Подробно — корнево
   PageHead/Select/Seg/Section/Empty/PageSkeleton, `Drawer.jsx` — Drawer и Dialog, `ScrollBox.jsx`, `Icon.jsx` — Lucide,
   `growFrom.ts`); из `src/erp` не берёт ни деталей, ни вёрстки. Правила — `docs/DESIGN.md`, первый раздел.
   Веха 3 (17.10, экран переделан 23.12): `workplace/` — экран заказа `/sales/:id` без вкладок. OrderWorkplace держит
-  адрес (`item`, `tab=client|design|summary`), буфер и панели; OrderHead — шапка и плитки; ItemList — лента изделий;
+  адрес (`item`, `tab=client|design|summary`, разовая `sec=<раздел>` — `model/itemHref`), буфер и панели; OrderHead — шапка и плитки; ItemList — лента изделий;
   ItemPreview — перед и спина (ленивый `design/preview/FlatViews`), меню изделия; ItemTab — разделы на `Section`
   (GarmentPanel на панелях визарда, QtyScale — шкала тиража на `pricing/qtyScale`, PrintLine, `screens/LabelCards` —
   бирки карточками, `screens/LabelArt` — макет бирки, упаковка с ценами); OrderTotal — «Итог» справа (готовность, оплата,

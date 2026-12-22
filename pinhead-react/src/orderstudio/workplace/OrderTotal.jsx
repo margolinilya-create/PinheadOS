@@ -4,6 +4,7 @@ import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { Icon } from '../../ui/Icon';
 import { HeadIcon } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
+import { itemHref } from '../model/itemHref';
 import { itemTitle } from '../model/itemOps';
 import { itemPackaging } from '../pricing/priceOrder';
 import BufferedInput from '../screens/BufferedInput';
@@ -49,8 +50,11 @@ function ItemPrice({ item, price, readOnly, onChange }) {
   );
 }
 
+/** Раздел, где исправляют замечание цены; остальные замечания — о нанесениях */
+const ISSUE_SECTION = { no_qty: 'sizes', sku_not_found: 'model', kind_unpriced: 'model', fabric_not_found: 'fabric' };
+
 /** Из чего сложился итог: изделия, подготовка, скидка, маржа */
-function Breakdown({ order, price, readOnly, itemHref, onDiscount }) {
+function Breakdown({ order, price, readOnly, onDiscount }) {
   const packs = usePackagingOptions();
   return (
     <details className={styles.more}>
@@ -68,7 +72,7 @@ function Breakdown({ order, price, readOnly, itemHref, onDiscount }) {
                 <small>{p.qty}&nbsp;шт&nbsp;по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
                 {parts.length > 0 && <small>в&nbsp;том числе за&nbsp;штуку: {parts.join(', ')}</small>}
                 {pack !== 'none' && <small>Упаковка: {packagingLabel(packs, pack)}</small>}
-                {p.issues.map((i) => <Link key={i} className={styles.issue} to={itemHref(p.key)}>{ISSUE_LABELS[i]}</Link>)}
+                {p.issues.map((i) => <Link key={i} className={styles.issue} to={itemHref(p.key, ISSUE_SECTION[i] ?? 'prints')}>{ISSUE_LABELS[i]}</Link>)}
               </dt>
               <dd>{rub(p.total)}</dd>
             </div>
@@ -90,7 +94,7 @@ function Breakdown({ order, price, readOnly, itemHref, onDiscount }) {
  * Правая колонка заказа: готовность, оплата, цена изделия, итог и отправка.
  * Сумма видна сразу; остальное — ленивым чанком вокруг неё.
  */
-export default function OrderTotal({ order, item, price, readOnly, itemHref, onDiscount, onItemChange, ...send }) {
+export default function OrderTotal({ order, item, price, readOnly, onDiscount, onItemChange, ...send }) {
   const itemPrice = item && (
     <ItemPrice key={item.key} item={item} price={price?.items.find((p) => p.key === item.key)} readOnly={readOnly} onChange={(patch) => onItemChange(item.key, patch)} />
   );
@@ -104,7 +108,7 @@ export default function OrderTotal({ order, item, price, readOnly, itemHref, onD
       </div>
       {price?.below_threshold && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Маржа ниже порога. Проверьте скидку и&nbsp;ручные цены</p>}
       {price?.incomplete && order.items.length > 0 && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Не&nbsp;все изделия посчитаны. Заполните их&nbsp;или&nbsp;задайте ручную цену</p>}
-      {price && order.items.length > 0 && <Breakdown order={order} price={price} readOnly={readOnly} itemHref={itemHref} onDiscount={onDiscount} />}
+      {price && order.items.length > 0 && <Breakdown order={order} price={price} readOnly={readOnly} onDiscount={onDiscount} />}
     </>
   );
   const plain = (message) => <section className={`${kit.card} ${kit.block}`}>{message}{itemPrice}{sum}</section>;

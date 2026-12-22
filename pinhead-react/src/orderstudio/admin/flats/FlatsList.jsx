@@ -37,7 +37,7 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
   return (
     <ScrollBox label={`Флэтов в справочнике: ${rows.length}`}>
       <table className={`${kit.table} ${styles.table}`}>
-        <caption id="flats-caption" className={styles.caption}>{`Флэтов в справочнике: ${rows.length}`}</caption>
+        <caption id="flats-caption">{`Флэтов в справочнике: ${rows.length}`}</caption>
         <thead>
           <tr>
             <th scope="col">Название</th>

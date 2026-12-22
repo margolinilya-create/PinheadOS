@@ -81,7 +81,7 @@ export default function SkuItemsTab({
                         </td>
                         <td className={t.code}>{s.code}</td>
                         <td>
-                          <input type="text" className={`${t.input} ${t.name}`} value={s.name} aria-label={`Название: ${s.code}`}
+                          <input type="text" className={t.name} value={s.name} aria-label={`Название: ${s.code}`}
                             onChange={e => updateSku(realIdx, 'name', e.target.value)} />
                         </td>
                         <td>
@@ -93,17 +93,17 @@ export default function SkuItemsTab({
                           ) : <span className={t.dim}>—</span>}
                         </td>
                         <td>
-                          <input className={`${t.input} ${t.numInput}`} type="number" value={s.sewingPrice}
+                          <input className={t.numInput} type="number" value={s.sewingPrice}
                             aria-label={`Пошив, ₽: ${s.name}`}
                             onChange={e => updateSku(realIdx, 'sewingPrice', Number(e.target.value) || 0)} />
                         </td>
                         <td>
-                          <input className={`${t.input} ${t.numInput}`} type="number" step="0.1" value={s.mainFabricUsage}
+                          <input className={t.numInput} type="number" step="0.1" value={s.mainFabricUsage}
                             aria-label={`Расход основной ткани, м: ${s.name}`}
                             onChange={e => updateSku(realIdx, 'mainFabricUsage', Number(e.target.value) || 0)} />
                         </td>
                         <td>
-                          <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" value={s.trimUsage || 0}
+                          <input className={t.numInput} type="number" step="0.01" value={s.trimUsage || 0}
                             aria-label={`Расход отделки, м: ${s.name}`}
                             onChange={e => updateSku(realIdx, 'trimUsage', Number(e.target.value) || 0)} />
                         </td>

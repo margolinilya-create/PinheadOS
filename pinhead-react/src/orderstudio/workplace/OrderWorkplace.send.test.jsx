@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import OrderWorkplace from './OrderWorkplace';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
@@ -149,7 +149,11 @@ describe('OrderWorkplace — отправка закрывает правку', 
     expect(panel.querySelector('fieldset')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Закрыть' })).not.toBeDisabled();
     expect(screen.queryByRole('button', { name: /изменить клиента/ })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Повторить заказ' })).toBeDisabled();
+    const pay = screen.getByRole('heading', { name: 'Оплата' }).closest('section');
+    expect(within(pay).getAllByRole('button').every((b) => b.matches(':disabled'))).toBe(true);
     act(() => useSalesStore.setState({ sending: false }));
+    expect(screen.getByRole('button', { name: 'Повторить заказ' })).not.toBeDisabled();
     expect(main).not.toBeDisabled();
     expect(panel.querySelector('fieldset')).not.toBeDisabled();
   });

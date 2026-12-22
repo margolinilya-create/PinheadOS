@@ -8,7 +8,7 @@ import ModelSelect from './ModelSelect';
 import QtyField from './QtyField';
 import ExpressEmpty from './ExpressEmpty';
 import { fabricsFor, rub } from './expressModel';
-import { BIG_SIZE_M, fabricPlan } from './fabricModel';
+import { BIG_SIZE_M, bigTotal, fabricPlan } from './fabricModel';
 import s from '../ExpressCalc.module.css';
 
 const num = (v) => v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
@@ -56,6 +56,9 @@ export default function FabricMode({ form, onChange }) {
             />
           ))}
         </div>
+        {qty > 0 && bigTotal(big) > qty && (
+          <p className={`${kit.note} ${kit.noteWarn}`} role="status">Больших размеров {bigTotal(big)}, а&nbsp;тираж&nbsp;— {qty}. Проверьте числа</p>
+        )}
       </div>
 
       <FabricResult sku={sku} qty={qty} rows={sku && qty > 0 ? fabricPlan({ sku, fabric, qty, big, trimCatalog, usdRate }) : []} chosen={!!fabric} />

@@ -13,6 +13,7 @@ import { packPrice } from '../../utils/pricingCore';
 import { useSalesStore } from '../store/useSalesStore';
 import { labelTitle } from '../catalog/labels';
 import { newSalesPrint } from '../model/factory';
+import { sectionId } from '../model/itemHref';
 import { textileOfItem } from '../model/garmentTextile';
 import PrintLine from './PrintLine';
 import LabelCards from '../screens/LabelCards';
@@ -60,8 +61,6 @@ function useItemBuffer(key, bufferable, readOnly) {
   }, [key, bufferable, readOnly, cat]);
 }
 
-const sectionId = (key) => `item-sec-${key}`;
-
 /** Первый незаполненный обязательный раздел */
 const firstTodo = (item) => readySteps(item).find((s) => !s.done)?.key ?? null;
 
@@ -101,18 +100,18 @@ function PackOptions({ value, options, onChange }) {
 /**
  * Вкладка «Изделие» рабочего места (конструктор изделия, 10.12): одна карточка
  * с разделами-строками — свёрнутый показывает пометками, что внутри. Итог
- * заказа рисует родитель; пункт «Готовности» просит раскрыть раздел через
- * `openRequest` (`{ key, n }`: новое `n` — новая просьба).
+ * заказа рисует родитель. `section` — раздел, который просит раскрыть ссылка
+ * чек-листа или цены; показывает его тоже родитель.
  * Все правки — по `item.key` (`onChange(patch)` родителя).
  *
  * Нанесение, стоящее на холсте вкладки «Дизайн» (веха 5а), — строка
  * `placed`: зона и мм только для чтения, ссылка «Изменить на холсте»
  * (`onOpenDesign`). ≤ 760 px холст только смотрят: у строки на холсте
  * «Открыть на холсте», у остальных ссылки нет (`designViewOnly`). Заказ только
- * для чтения — ссылки нет вовсе: строки закрыты `fieldset disabled`, кнопка
- * в нём была бы мёртвой, а вкладка «Дизайн» рядом. Признак — без zod (`layoutMark`): zod в оболочку Order не идёт.
+ * для чтения — в строках ссылки нет: они закрыты `fieldset disabled`, смотреть
+ * нанесения ведёт кнопка под ними. Признак — без zod (`layoutMark`): zod в оболочку Order не идёт.
  */
-export default function ItemTab({ item, price, readOnly, compact = false, onChange, onSplit, onOpenDesign, openRequest = null }) {
+export default function ItemTab({ item, price, readOnly, compact = false, onChange, onSplit, onOpenDesign, section: asked = null }) {
   const bufferable = canLoadIntoBuffer(item);
   const packOptions = usePackagingOptions();
   useItemBuffer(item.key, bufferable, readOnly);
@@ -124,22 +123,11 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
     setSeenTodo(todo);
     if (todo) setOpen((prev) => new Set(prev).add(todo));
   }
-  const [seenRequest, setSeenRequest] = useState(null);
-  if (openRequest && openRequest.n !== seenRequest) {
-    setSeenRequest(openRequest.n);
-    setOpen((prev) => new Set(prev).add(openRequest.key));
+  const [seenAsked, setSeenAsked] = useState(null);
+  if (asked !== seenAsked) {
+    setSeenAsked(asked);
+    if (asked) setOpen((prev) => new Set(prev).add(asked));
   }
-  useEffect(() => {
-    if (!openRequest) return undefined;
-    const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(sectionId(openRequest.key));
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      el?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
-      el?.querySelector('summary')?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- просьбу различает только `n`
-  }, [openRequest?.n]);
   // Раскрытые строки нанесений (правка строки)
   const [openPrints, setOpenPrints] = useState(() => new Set());
 
@@ -276,18 +264,18 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
               </p>
             </div>
           )}
-          {!readOnly && (
-            <div className={styles.actions}>
+          <div className={styles.actions}>
+            {!readOnly && (
               <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addPrint}>
                 + Нанесение
               </button>
-              {onOpenDesign && (
-                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onOpenDesign()}>
-                  <Icon name="pencil" />Открыть редактор
-                </button>
-              )}
-            </div>
-          )}
+            )}
+            {onOpenDesign && (
+              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onOpenDesign()}>
+                {readOnly || compact ? <><Icon name="eye" />Посмотреть нанесения</> : <><Icon name="pencil" />Открыть редактор</>}
+              </button>
+            )}
+          </div>
         </Section>
 
         {bufferable && (

@@ -122,7 +122,7 @@ export default function AreaFields({ ctx, kind, area }) {
             </label>
           ))}
         </div>
-        {err('methods').length > 0 && <p className={styles.fieldError}>{err('methods').join('; ')}</p>}
+        {err('methods').length > 0 && <p className={kit.fieldError}>{err('methods').join('; ')}</p>}
       </fieldset>
 
       <div className={`${kit.card} ${kit.block}`}>

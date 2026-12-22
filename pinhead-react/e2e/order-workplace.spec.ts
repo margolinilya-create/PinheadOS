@@ -236,9 +236,15 @@ test.describe('рабочее место заказа', () => {
     await openSection(page, 'Размеры и тираж');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toBeDisabled();
 
-    // Шапка без кнопки правки; по старой ссылке панель открывается только для чтения
+    // Клиента и нанесения можно посмотреть: панели открываются, поля в них закрыты
     await expect(clientFacts(page)).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'Клиент и сроки' })).toBeVisible();
+    await page.getByRole('button', { name: /посмотреть клиента и\s+сроки/ }).click();
+    await expect(page.getByLabel('Компания или имя')).toBeDisabled();
+    await page.getByRole('button', { name: 'Готово', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openSection(page, 'Нанесения');
+    await page.getByRole('button', { name: 'Посмотреть нанесения' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.goto(`/sales/${id}?tab=client&studio=1`);
     await expect(page.getByLabel('Компания или имя')).toBeDisabled();
     await page.waitForTimeout(1500);

@@ -47,10 +47,13 @@ const SCREENS: Screen[] = [
   } },
   { name: '/sku', path: '/sku', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Каталог моделей и цен') },
   { name: '/express', path: '/express', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Экспресс-расчёт') },
-  ...['item', 'design', 'client', 'summary'].map((tab) => ({
-    name: `/sales/:id ?tab=${tab}`,
+  ...[['item'], ['design'], ['client'], ['summary'], ['client', ', заказ отправлен']].map(([tab, sent = '']) => ({
+    name: `/sales/:id ?tab=${tab}${sent}`,
     path: `/sales/${FLATS_ORDER}?tab=${tab}&item=${FLATS_ITEM}`,
-    extra: designExtras,
+    extra: (): MockExtras => {
+      const extras = designExtras();
+      return sent ? { ...extras, salesOrders: extras.salesOrders?.map((o) => ({ ...o, status: 'ready_to_launch' })) } : extras;
+    },
     ready: async (p: Page) => {
       // Заголовок ищется и под открытой панелью: она не прячет фон от дерева доступности
       await heading(p, 'ООО Тест PH-9100');

@@ -26,7 +26,7 @@ const priceOf = (order) => ({
 
 const renderSummary = (order, price = priceOf(order), extra = {}) => render(
   <MemoryRouter>
-    <OrderTotal order={order} price={price} readOnly={false} itemHref={(k) => `/sales/1?item=${k}`} onDiscount={() => {}} onItemChange={() => {}} {...extra} />
+    <OrderTotal order={order} price={price} readOnly={false} onDiscount={() => {}} onItemChange={() => {}} {...extra} />
   </MemoryRouter>,
 );
 

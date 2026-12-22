@@ -41,7 +41,7 @@ const contactText = (contact) => typograph(contact.trim()).split(PHONE)
 
 const Miss = ({ children }) => <span className={styles.miss}>{children}</span>;
 
-/** Клиент, срок, доставка и комментарий плитками; в черновике всё это — кнопка в панель «Заказ и клиент» */
+/** Клиент, срок, доставка и комментарий плитками — одна кнопка в панель «Заказ и клиент» */
 function OrderFacts({ order, readOnly, showNotes, onOpen }) {
   const due = parseDateLocal(order.due_date);
   const method = DELIVERY[order.delivery_method];
@@ -67,14 +67,15 @@ function OrderFacts({ order, readOnly, showNotes, onOpen }) {
       </span>
     </span>
   ));
-  return readOnly
-    ? <div className={styles.facts} role="group" aria-label="Клиент и сроки">{inner}</div>
-    : (
-      <button type="button" className={styles.facts} onClick={onOpen}>
-        {inner}
-        <span className={styles.factsPen}><Icon name="pencil" /><span className={kit.srOnly}>, изменить клиента и&nbsp;сроки</span></span>
-      </button>
-    );
+  return (
+    <button type="button" className={styles.facts} onClick={onOpen}>
+      {inner}
+      <span className={styles.factsPen}>
+        <Icon name={readOnly ? 'eye' : 'pencil'} />
+        <span className={kit.srOnly}>, {readOnly ? 'посмотреть' : 'изменить'} клиента и&nbsp;сроки</span>
+      </span>
+    </button>
+  );
 }
 
 /**

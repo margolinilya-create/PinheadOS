@@ -80,6 +80,8 @@ describe('Ткань на тираж', () => {
   it('большие размеры прибавляют метры, но не больше тиража', () => {
     expect(plan('T-003', 'medas-kulirnaya-100-160', 100, { '3XL': 10, '5XL': 4 })[0].amount).toBeCloseTo(85.155, 3);
     expect(plan('T-003', null, 10, { '6XL': 99 })[0].amount).toBeCloseTo(10.5, 3);
+    // Вместе — тоже: 100 + 100 при тираже 100 считаются как 50 + 50
+    expect(plan('T-003', null, 100, { '3XL': 100, '4XL': 100 })[0].amount).toBeCloseTo(91.875, 3);
   });
   it('без ткани или без метров в килограмме: прочерк, не ноль', () => {
     expect(plan('T-003', null, 100)[0]).toMatchObject({ kg: null, cost: null });

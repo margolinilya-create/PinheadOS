@@ -20,7 +20,7 @@ function Toggles({ label, options, value, onChange }) {
   const flip = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
     <div className={kit.groups} role="group" aria-label={label}>
-      <span className={styles.groupLabel} aria-hidden="true">{label}</span>
+      <span className={`${kit.label} ${styles.groupLabel}`} aria-hidden="true">{label}</span>
       {options.map(([id, name]) => (
         <button key={id} type="button" className={kit.group} aria-pressed={value.includes(id)} onClick={() => flip(id)}>{name}</button>
       ))}

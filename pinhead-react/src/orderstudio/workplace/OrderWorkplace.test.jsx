@@ -344,6 +344,53 @@ describe('OrderWorkplace — панель «Нанесения» (веха 5а)'
   });
 });
 
+describe('OrderWorkplace — ссылка на раздел изделия (`sec`)', () => {
+  const summaryOf = (key) => document.querySelector(`#item-sec-${key} > summary`);
+
+  it('раскрывает раздел, ставит на него фокус и уходит из адреса', async () => {
+    const a = itemA();
+    const b = itemA();
+    renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }), `?tab=item&item=${b.key}&sec=labels`);
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('labels')));
+    expect(document.getElementById('item-sec-labels')).toHaveAttribute('open');
+    await waitFor(() => expect(location()).toBe(`/sales/o-1?item=${b.key}`));
+  });
+
+  it('просьба выполняется один раз: другое изделие фокус к разделу не уводит', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), itemA()] }), '?sec=labels');
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('labels')));
+    const second = tiles()[1];
+    second.focus();
+    fireEvent.click(second);
+    await act(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+    expect(document.activeElement).toBe(second);
+    expect(document.getElementById('item-sec-labels')).not.toHaveAttribute('open');
+  });
+
+  it('замечание цены ведёт в раздел, где его исправляют', async () => {
+    const bad = itemA({ sku_code: 'NOPE', product_type: 'Нечто' });
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), bad] }));
+    fireEvent.click(screen.getByRole('link', { name: /нужна ручная цена/ }));
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('model')));
+    await waitFor(() => expect(location()).toBe(`/sales/o-1?item=${bad.key}`));
+  });
+
+  it('раздела нет (изделие в нескольких цветах) — к началу изделия; изделий нет — к кнопке «Добавить изделие»', async () => {
+    const many = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'A', sizes: { S: 1 } }, { color: 'B', sizes: { S: 1 } }] } });
+    const first = renderWp(newSalesOrder({ id: 'o-1', items: [many] }), '?sec=fabric');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: new RegExp(`^${SKU.name}`) })));
+    first.unmount();
+    renderWp(newSalesOrder({ id: 'o-2' }), '?tab=item&sec=item');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Добавить изделие' })));
+  });
+
+  it('обычное открытие заказа фокус не трогает', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }), '?tab=item');
+    await act(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('OrderWorkplace — «Итог»', () => {
   it('итог заказа и пометка «нужна ручная цена» ссылкой на изделие', () => {
     const bad = itemA({ sku_code: 'NOPE', product_type: 'Нечто' });
@@ -371,6 +418,25 @@ describe('OrderWorkplace — сохранение и только чтение',
     expect(screen.queryByRole('button', { name: 'Добавить изделие' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Действия с изделием/ })).toBeNull();
     expect(screen.getAllByLabelText('Увеличить M')[0]).toBeDisabled();
+  });
+
+  it('заказ в производстве: клиента и нанесения можно посмотреть', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', status: 'production', bitrix_id: '[777]', items: [itemA({ prints: [newSalesPrint({ zone: 'Грудь' })] })] }));
+    fireEvent.click(screen.getByRole('button', { name: /посмотреть клиента и\s+сроки/ }));
+    const client = await dialog('Заказ и клиент');
+    expect(within(client).getByLabelText('Сделка Bitrix')).toHaveValue('[777]');
+    expect(within(client).getByLabelText('Сделка Bitrix')).toBeDisabled();
+    fireEvent.click(within(client).getByRole('button', { name: 'Готово' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^(Изделие|Перед|Спина): посмотреть/ })[0]);
+    expect((await screen.findByTestId('design-tab')).textContent).toContain('только чтение: true');
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть нанесения' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Посмотреть нанесения' }));
+    expect(await screen.findByTestId('design-tab')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Нанесение' })).toBeNull();
   });
 
   it.each([

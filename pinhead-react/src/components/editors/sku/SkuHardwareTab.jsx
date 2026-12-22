@@ -44,11 +44,11 @@ export default function SkuHardwareTab({ hardwareCatalog, updateHardware, addHar
                         <td className={`${t.num} ${t.dim}`}>{realIdx + 1}</td>
                         <td className={t.code}>{h.code}</td>
                         <td>
-                          <input type="text" className={`${t.input} ${t.name}`} value={h.name} aria-label={`Название: ${h.code}`}
+                          <input type="text" className={t.name} value={h.name} aria-label={`Название: ${h.code}`}
                             onChange={(e) => updateHardware(realIdx, 'name', e.target.value)} />
                         </td>
                         <td>
-                          <input className={`${t.input} ${t.numInput}`} type="number" value={h.price} aria-label={`Цена, ₽: ${h.name}`}
+                          <input className={t.numInput} type="number" value={h.price} aria-label={`Цена, ₽: ${h.name}`}
                             onChange={(e) => updateHardware(realIdx, 'price', Number(e.target.value) || 0)} />
                         </td>
                         <td>

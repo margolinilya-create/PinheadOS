@@ -11,10 +11,12 @@ import kit from './kit.module.css';
  *
  * `auto` — высота по содержимому, а не во весь экран; `bar` — строка между шапкой и телом.
  * `form` — в панели набирают данные: щелчок мимо её не закрывает. `locked` — идёт запрос,
- * закрыть нельзя ничем. `foot` и `children` функцией получают `close` — закрытие с анимацией.
+ * закрыть нельзя ничем. `viewOnly` — в теле нечего нажимать: прокручивать его с клавиатуры
+ * можно, только если фокус встаёт на само тело (WCAG 2.1.1).
+ * `foot` и `children` функцией получают `close` — закрытие с анимацией.
  */
 export function Drawer({
-  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, bar, foot, bodyClass = '', children,
+  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, viewOnly = false, bar, foot, bodyClass = '', children,
 }) {
   const titleId = useId();
   const [opener] = useState(() => document.activeElement);
@@ -50,7 +52,7 @@ export function Drawer({
           <button type="button" className={kit.iconBtn} aria-label="Закрыть" disabled={locked} onClick={close}><Icon name="x" /></button>
         </header>
         {bar}
-        <div className={`${kit.drawerBody} ${bodyClass}`}>{typeof children === 'function' ? children(close) : children}</div>
+        <div className={`${kit.drawerBody} ${bodyClass}`} tabIndex={viewOnly ? 0 : undefined}>{typeof children === 'function' ? children(close) : children}</div>
         {foot && <footer className={kit.drawerFoot}>{typeof foot === 'function' ? foot(close) : foot}</footer>}
       </div>
     </>

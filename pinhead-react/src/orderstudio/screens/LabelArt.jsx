@@ -40,6 +40,8 @@ function setFirstPreview(orderId, labelKey, path) {
     ...o,
     items: o.items.map((it) => (it.key === itemKey ? { ...it, labels: it.labels.map((l) => (l.key === labelKey ? next(l) : l)) } : it)),
   }));
+  // Заказ отправляется или закрыт — стор правку не принял
+  if (useSalesStore.getState().current === current) toast.error('Макет бирки не сохранён: заказ отправляется или закрыт для правок');
 }
 
 /** Макет бирки: без него или отметки «Бланк» заказ не отправить в работу */

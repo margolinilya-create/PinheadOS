@@ -29,6 +29,7 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
     <Drawer
       title="Заказ и клиент"
       auto
+      viewOnly={readOnly}
       onClose={onClose}
       foot={(close) => <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={close}>Готово</button>}
     >

@@ -27,12 +27,11 @@
 /* Клиент, срок, доставка, комментарий */
 .facts {
   position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; box-sizing: border-box; width: 100%; margin: 0; padding: var(--sp-xs) var(--sp-sm);
-  border: 0; border-top: var(--hair) solid var(--line); background: none; color: var(--ink); text-align: left; transition: background var(--t-fast) var(--ease);
+  border: 0; border-top: var(--hair) solid var(--line); background: none; color: var(--ink); text-align: left; cursor: pointer; transition: background var(--t-fast) var(--ease);
 }
-button.facts { cursor: pointer; }
-button.facts:hover { background: var(--soft); }
-button.facts:hover .factLabel > span { background: var(--card); }
-button.facts:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); }
+.facts:hover { background: var(--soft); }
+.facts:hover .factLabel > span { background: var(--card); }
+.facts:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); }
 .fact { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-lg); min-width: 0; min-height: var(--tile-kpi); box-sizing: border-box; padding: var(--sp-lg); }
 .fact:not(:first-child)::before { content: ''; position: absolute; top: var(--sp-lg); bottom: var(--sp-lg); left: 0; width: var(--hair); background: var(--line-strong); }
 .factLabel { display: flex; align-items: center; gap: var(--sp-sm); font-size: var(--fs-body); white-space: nowrap; }
@@ -46,7 +45,7 @@ button.facts:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); }
 .fact[data-side] .factNote { max-width: 7em; margin-left: auto; text-align: right; }
 .clamp { display: -webkit-box; overflow: hidden; font-size: var(--fs-body); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .factsPen { position: absolute; top: calc(var(--sp-xl) + var(--sp-xs)); right: var(--sp-xl); display: grid; color: var(--dim); }
-button.facts:hover .factsPen { color: var(--accent); }
+.facts:hover .factsPen { color: var(--accent); }
 
 /* Лента изделий */
 .items { display: flex; gap: var(--sp-sm); padding: var(--sp-md); }
@@ -83,10 +82,10 @@ button.facts:hover .factsPen { color: var(--accent); }
 .previewHead small { color: var(--mid); font-size: var(--fs-sm); font-weight: 400; }
 .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 45%), 1fr)); gap: var(--sp-sm); }
 .view { display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; padding: 0; border: 0; border-radius: var(--r-lg); background: none; color: var(--ink); text-align: center; }
-button.view { cursor: pointer; }
+.view:enabled { cursor: pointer; }
 .stage { display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: var(--r-lg); background: var(--stage); color: var(--dim); overflow: hidden; transition: box-shadow var(--t-fast) var(--ease); }
 .stage img { width: 100%; height: 100%; box-sizing: border-box; padding: var(--sp-md); object-fit: contain; min-height: 0; }
-button.view:hover .stage { box-shadow: inset 0 0 0 var(--border-ctl) var(--accent-line); }
+.view:enabled:hover .stage { box-shadow: inset 0 0 0 var(--border-ctl) var(--accent-line); }
 .viewName { display: flex; flex-direction: column; color: var(--mid); }
 .viewName b { font-size: var(--fs-body); font-weight: 500; }
 .viewName small { font-size: var(--fs-xs); }

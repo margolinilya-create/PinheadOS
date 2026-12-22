@@ -74,7 +74,7 @@ export default function SkuFabricsTab({
                       </div>
                     </td>
                     <td>
-                      <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={f.priceRub ?? ''}
+                      <input className={t.numInput} type="number" step="0.01" min="0" value={f.priceRub ?? ''}
                         aria-label={`Цена за метр: ${f.name}`}
                         onChange={(e) => updateFabric(realIdx, 'priceRub', Number(e.target.value) || 0)} />
                       {!(f.priceRub > 0) && f.priceUSD > 0 && (
@@ -82,7 +82,7 @@ export default function SkuFabricsTab({
                       )}
                     </td>
                     <td>
-                      <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={f.mPerKg ?? ''}
+                      <input className={t.numInput} type="number" step="0.01" min="0" value={f.mPerKg ?? ''}
                         aria-label={`Метров в килограмме: ${f.name}`}
                         onChange={(e) => updateFabric(realIdx, 'mPerKg', Number(e.target.value) || null)} />
                     </td>

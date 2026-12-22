@@ -32,6 +32,8 @@ export interface FabricRow {
   cost: number | null;
 }
 
+export const bigTotal = (big: BigQty): number => Object.values(big).reduce((n, v) => n + (v || 0), 0);
+
 export function fabricPlan({ sku, fabric, qty, big, trimCatalog, usdRate }: FabricInput): FabricRow[] {
   const row = (kind: FabricRow['kind'], material: Fabric | Trim | null, unit: MaterialUnit, amount: number): FabricRow => {
     const price = materialPrice(material, usdRate);
@@ -45,7 +47,9 @@ export function fabricPlan({ sku, fabric, qty, big, trimCatalog, usdRate }: Fabr
       cost: price == null ? null : Math.round(amount * price),
     };
   };
-  const extra = Object.entries(BIG_SIZE_M).reduce((s, [size, m]) => s + Math.min(big[size as BigSize] || 0, qty) * m, 0);
+  // Больших размеров не бывает больше тиража: лишнее — ошибка ввода, считаем в тех же долях
+  const share = Math.min(1, qty / Math.max(1, bigTotal(big)));
+  const extra = Object.entries(BIG_SIZE_M).reduce((s, [size, m]) => s + (big[size as BigSize] || 0) * share * m, 0);
   const trim = resolveTrim(sku, fabric, trimCatalog);
   return [
     ...(sku.mainFabricUsage > 0 ? [row('main', fabric, 'm', (sku.mainFabricUsage * qty + extra) * FABRIC_RESERVE)] : []),

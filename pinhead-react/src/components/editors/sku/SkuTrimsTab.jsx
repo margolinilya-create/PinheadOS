@@ -46,7 +46,7 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                     </Select>
                   </td>
                   <td>
-                    <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={tr.priceRub ?? ''}
+                    <input className={t.numInput} type="number" step="0.01" min="0" value={tr.priceRub ?? ''}
                       aria-label={`Цена: ${tr.name}`}
                       onChange={(e) => updateTrim(i, 'priceRub', Number(e.target.value) || 0)} />
                     {!(tr.priceRub > 0) && tr.priceUSD > 0 && (
@@ -62,7 +62,7 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                   </td>
                   <td>
                     {tr.unit === 'pcs' ? <span className={t.dim}>—</span> : (
-                      <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={tr.mPerKg ?? ''}
+                      <input className={t.numInput} type="number" step="0.01" min="0" value={tr.mPerKg ?? ''}
                         aria-label={`Метров в килограмме: ${tr.name}`}
                         onChange={(e) => updateTrim(i, 'mPerKg', Number(e.target.value) || null)} />
                     )}

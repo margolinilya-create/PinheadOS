@@ -60,7 +60,7 @@ export async function closePanel(page: Page, name: 'Нанесения' | 'За�
 
 /** Кнопки кадров превью (перед, спина) — вход в «Нанесения» */
 export const viewTiles = (page: Page) => page.getByRole('region', { name: /^Превью: / })
-  .getByRole('button', { name: /: (править, |поставить нанесение)/ });
+  .getByRole('button', { name: /: (править, |поставить нанесение|посмотреть)/ });
 
 /** «Нанесения» с готовым холстом */
 export async function openDesign(page: Page) {

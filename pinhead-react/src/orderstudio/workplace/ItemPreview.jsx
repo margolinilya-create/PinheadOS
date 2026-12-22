@@ -2,11 +2,13 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { useStore } from '../../store/useStore';
+import { Dialog } from '../../ui/Drawer';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { pluralize } from '../../utils/i18n';
 import { itemPicture } from '../screens/orders/orderFacts';
+import { sectionId } from '../model/itemHref';
 import { itemTitle } from '../model/itemOps';
 import { unplacedCount } from '../design/model/layoutMark';
 import { itemColor, itemQty } from './itemSummary';
@@ -18,28 +20,28 @@ const ColorCopyDialog = lazy(() => import('./ColorCopyDialog'));
 
 const printsText = (n) => (n ? `${n}\u00a0${pluralize(n, 'нанесение', 'нанесения', 'нанесений')}` : '');
 
-/** Кадр вида: в черновике — кнопка в панель «Нанесения», иначе картинка с подписью */
-function ViewTile({ name, count, src, alt, readOnly, onOpen }) {
-  const inner = (
-    <>
+/** Кадр вида — кнопка в панель «Нанесения»: править, а где правки нет — посмотреть */
+function ViewTile({ name, count, src, alt, viewOnly, onOpen }) {
+  const action = count > 0 ? 'править' : 'поставить нанесение';
+  return (
+    <button
+      type="button"
+      className={styles.view}
+      aria-label={`${name}: ${[viewOnly ? 'посмотреть' : action, printsText(count)].filter(Boolean).join(', ')}`}
+      onClick={onOpen}
+    >
       <span className={styles.stage}>{src ? <img src={src} alt={alt} /> : <Icon name="shirt" />}</span>
       <span className={styles.viewName}><b>{name}</b>{count > 0 && <small>{printsText(count)}</small>}</span>
-    </>
+    </button>
   );
-  return readOnly
-    ? <div className={styles.view}>{inner}</div>
-    : (
-      <button type="button" className={styles.view} aria-label={`${name}: ${count ? `править, ${printsText(count)}` : 'поставить нанесение'}`} onClick={onOpen}>
-        {inner}
-      </button>
-    );
 }
 
 /**
  * Превью выбранного изделия: перед и спина с макетами, действия изделия.
  * Силуэтов в справочнике нет или они ещё грузятся — рисунок модели в цвете ткани.
+ * `compact` — телефон: нанесения там только смотрят.
  */
-export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDesign, onOpenTz, onCopyColor, onSplit, onRemove }) {
+export default function ItemPreview({ order, item, catalogs, readOnly, compact = false, onOpenDesign, onOpenTz, onCopyColor, onSplit, onRemove }) {
   const [menu, setMenu] = useState(false);
   const menuBtn = useRef(null);
   const [copying, setCopying] = useState(false);
@@ -58,7 +60,7 @@ export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDes
       src={src}
       count={count}
       alt={`${name}${color ? `, ${color}` : ''}: ${label.toLowerCase()}`}
-      readOnly={readOnly}
+      viewOnly={readOnly || compact}
       onOpen={() => onOpenDesign({ view })}
     />
   );
@@ -67,9 +69,9 @@ export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDes
   const act = (run) => { menuBtn.current.focus(); setMenu(false); run(); };
 
   return (
-    <section className={`${kit.card} ${styles.preview}`} aria-label={`Превью: ${name}`}>
+    <section id={sectionId('item')} className={`${kit.card} ${styles.preview}`} aria-label={`Превью: ${name}`}>
       <div className={styles.previewHead}>
-        <h2>
+        <h2 tabIndex={-1}>
           <span>{name}</span>
           <small>{[color, qty > 0 && `${qty.toLocaleString('ru-RU')}\u00a0шт`].filter(Boolean).join(', ') || 'не\u00a0заполнено'}</small>
         </h2>
@@ -113,13 +115,21 @@ export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDes
       </ErrorBoundary>
       {unplaced > 0 && <p className={`${kit.note} ${kit.noteWarn}`}>Не&nbsp;размещено на&nbsp;изделии: {unplaced}</p>}
       {copying && (
-        <Suspense fallback={null}>
-          <ColorCopyDialog
-            itemName={title}
-            onClose={() => setCopying(false)}
-            onSubmit={(next) => { setCopying(false); onCopyColor(next); }}
-          />
-        </Suspense>
+        <ErrorBoundary
+          fallback={(
+            <Dialog title="Копия в другом цвете" onClose={() => setCopying(false)}>
+              <p className={`${kit.note} ${kit.noteErr}`} role="alert">Окно не&nbsp;открылось. Обновите страницу</p>
+            </Dialog>
+          )}
+        >
+          <Suspense fallback={null}>
+            <ColorCopyDialog
+              itemName={title}
+              onClose={() => setCopying(false)}
+              onSubmit={(next) => { setCopying(false); onCopyColor(next); }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </section>
   );

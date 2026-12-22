@@ -39,6 +39,8 @@
 .group { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; margin: 0; padding: var(--sp-xl); border: 0; }
 .group > legend { float: left; width: 100%; padding: 0; font-size: var(--fs-section); font-weight: 600; }
 .group > legend + * { clear: left; }
+/* Подпись группы кнопок — своей строкой над ними */
+.groupLabel { width: 100%; }
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--w-tile), 1fr)); gap: 0 var(--sp-md); }
 
 /* ── Списки ── */
