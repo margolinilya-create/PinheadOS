@@ -151,7 +151,7 @@ export default function SendPanel({
             <p className={kit.srOnly} aria-live="polite">{step}</p>
           </>
         ) : (
-          <p className={kit.hint}>Отправить в&nbsp;работу может автор заказа или руководитель продаж</p>
+          <p className={kit.hint}>Отправить в&nbsp;работу может автор заказа или&nbsp;руководитель продаж</p>
         )}
         {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
       </div>

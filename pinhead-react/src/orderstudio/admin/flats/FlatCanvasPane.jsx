@@ -68,7 +68,7 @@ export default function FlatCanvasPane({ ctx, view }) {
       <div className={styles.canvasWrap} role="tabpanel" id="flat-canvas-panel" aria-labelledby={viewTabId(kind)}>
         {ctx.markup.state === 'error' && (
           <div className={styles.inlineNotice} role="alert">
-            <p>Силуэт вида не загрузился.</p>
+            <p>Силуэт вида не&nbsp;загрузился.</p>
             <button type="button" className={ui.btn} onClick={ctx.markup.retry}>Загрузить снова</button>
           </div>
         )}

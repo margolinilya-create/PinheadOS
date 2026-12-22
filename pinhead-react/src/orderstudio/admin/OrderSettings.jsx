@@ -111,7 +111,7 @@ export default function OrderSettings() {
 
       {readOnly && (
         <p className={kit.note} role="note">
-          На&nbsp;телефоне справочники только для просмотра. Править&nbsp;— с&nbsp;компьютера.
+          На&nbsp;телефоне справочники только для&nbsp;просмотра. Править&nbsp;— с&nbsp;компьютера.
         </p>
       )}
 

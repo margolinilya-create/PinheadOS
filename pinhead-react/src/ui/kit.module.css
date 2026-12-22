@@ -67,7 +67,7 @@ textarea.input.input { height: auto; min-height: calc(2 * var(--ctl-xl)); paddin
 .check input { flex: none; width: var(--mark-sm); height: var(--mark-sm); margin: 0; accent-color: var(--accent); }
 
 /* Переключатель */
-.seg { display: inline-flex; align-self: flex-start; flex-wrap: wrap; max-width: 100%; padding: var(--sp-xs); border-radius: var(--pill); background: var(--soft); }
+.seg { display: inline-flex; align-self: flex-start; flex-wrap: wrap; max-width: 100%; padding: var(--sp-xs); border-radius: calc(var(--ctl-xl) / 2 + var(--sp-xs)); background: var(--soft); }
 .seg > button, .seg > a {
   display: flex; align-items: center; justify-content: center; gap: var(--sp-xs-sm); height: var(--ctl-sm); padding: 0 var(--sp-md-lg);
   border: 0; border-radius: var(--pill); background: none; color: var(--mid); font-size: var(--fs-body); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;

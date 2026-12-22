@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { routeRows } from './launchView';
+import { typograph } from '../../utils/typograph';
 import kit from '../../ui/kit.module.css';
 import styles from './Launch.module.css';
 
@@ -26,7 +27,7 @@ export default function RouteView({ order, warnings }) {
       </ul>
       {warnings.length > 0 && (
         <ul className={styles.warnList} aria-label="Предупреждения моста">
-          {warnings.map((w) => <li key={w}>{w}</li>)}
+          {warnings.map((w) => <li key={w}>{typograph(w)}</li>)}
         </ul>
       )}
       <p className={kit.muted}>Точный маршрут построит производство при&nbsp;запуске</p>

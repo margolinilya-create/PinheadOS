@@ -94,7 +94,7 @@ export default function AreaFields({ ctx, kind, area }) {
         {poly ? (
           <>
             <AreaPoints ctx={ctx} kind={kind} area={area} errors={err('polygon_mm')} />
-            <p className={kit.muted}>На холсте заказа логотип проверяется по описывающему прямоугольнику зоны</p>
+            <p className={kit.muted}>На&nbsp;холсте заказа логотип проверяется по&nbsp;описывающему прямоугольнику зоны</p>
             <button type="button" className={ui.btn} onClick={() => { setRect('x', rect.x); setPoly(false); }}>Сделать прямоугольником</button>
           </>
         ) : (
@@ -113,7 +113,7 @@ export default function AreaFields({ ctx, kind, area }) {
 
       <fieldset className={`${kit.card} ${styles.group}`} id={id('methods')} tabIndex={-1}>
         <legend>Техники</legend>
-        <p className={kit.muted}>Ничего не отмечено — все. Итог — пересечение с правилами категорий</p>
+        <p className={kit.muted}>Ничего не&nbsp;отмечено&nbsp;— все. Итог&nbsp;— пересечение с&nbsp;правилами категорий</p>
         <div className={styles.checks}>
           {METHOD_ORDER.map((m) => (
             <label key={m} className={kit.check}>

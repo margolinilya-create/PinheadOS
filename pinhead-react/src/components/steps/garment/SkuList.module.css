@@ -31,7 +31,7 @@
 }
 .info { display: flex; flex: 1; flex-direction: column; gap: var(--sp-2xs); min-width: 0; }
 .name { font-size: var(--fs-section); font-weight: 600; text-wrap: balance; }
-.meta { color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.meta { color: var(--mid); font-size: var(--fs-sm); text-wrap: balance; }
 .change { flex: none; }
 
 /* Подробности модели — в панели */

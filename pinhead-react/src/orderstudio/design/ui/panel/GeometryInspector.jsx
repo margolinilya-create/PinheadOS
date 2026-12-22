@@ -75,7 +75,7 @@ export default function GeometryInspector({
           ))}
         </fieldset>
         {!allowed.includes(print.method) && (
-          <p className={`${styles.notice} ${styles.warn}`}>Техника «{profile.label}» не для зоны «{area.name}» — проверьте с{'\u00a0'}производством.</p>
+          <p className={`${styles.notice} ${styles.warn}`}>Техника «{profile.label}» не&nbsp;для&nbsp;зоны «{area.name}»&nbsp;— проверьте с{'\u00a0'}производством.</p>
         )}
         {extra}
       </Step>
@@ -94,7 +94,7 @@ export default function GeometryInspector({
           </div>
         )}
 
-        {pl.asset.size_estimated && <p className={`${styles.notice} ${styles.warn}`}>Размер файла оценочный — проверьте Ш{'\u00a0'}×{'\u00a0'}В.</p>}
+        {pl.asset.size_estimated && <p className={`${styles.notice} ${styles.warn}`}>Размер файла оценочный&nbsp;— проверьте Ш{'\u00a0'}×{'\u00a0'}В.</p>}
         {quality && (
           <p className={`${styles.muted}${quality.level === 'serious' ? ` ${styles.serious}` : quality.level ? ` ${styles.warnText}` : ''}`}>
             {quality.text}

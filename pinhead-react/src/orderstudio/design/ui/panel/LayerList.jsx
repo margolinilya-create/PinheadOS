@@ -19,7 +19,7 @@ export default function LayerList({ entries, selectedKey, readOnly, focusKey, on
     }
   }, [focusKey, entries, onFocused]);
 
-  if (entries.length === 0) return <p className={styles.muted}>На этом виде нанесений нет.</p>;
+  if (entries.length === 0) return <p className={styles.muted}>На&nbsp;этом виде нанесений нет.</p>;
   const top = [...entries].reverse();
   return (
     <ul className={styles.layers} aria-label="Нанесения на виде">

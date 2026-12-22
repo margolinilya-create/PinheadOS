@@ -31,7 +31,7 @@ export default function RepeatPanel({ order, user }) {
       <button type="button" className={ui.btn} disabled={busy} onClick={run}>
         <Icon name="copy" />{busy ? 'Создаю черновик…' : 'Повторить заказ'}
       </button>
-      <p className={kit.hint}>Новый черновик с&nbsp;теми&nbsp;же изделиями и&nbsp;файлами. Срок и&nbsp;оплату зададите заново</p>
+      <p className={kit.hint}>Новый черновик с&nbsp;теми&nbsp;же&nbsp;изделиями и&nbsp;файлами. Срок и&nbsp;оплату зададите заново</p>
     </div>
   );
 }

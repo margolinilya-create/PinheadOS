@@ -33,7 +33,7 @@ export default function ExtrasAccordion({ sku, extras, extrasCatalog, toggleExtr
   // Ограничение обработок у модели
   if (sku.allowedExtras?.length) available = available.filter((e) => sku.allowedExtras.includes(e.code));
 
-  if (available.length === 0) return <p className={kit.muted}>Для «{sku.name}» нет доступных обработок</p>;
+  if (available.length === 0) return <p className={kit.muted}>Для&nbsp;«{sku.name}» нет доступных обработок</p>;
 
   const list = (items) => (
     <div className={kit.opts}>

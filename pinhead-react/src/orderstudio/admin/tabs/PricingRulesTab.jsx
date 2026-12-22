@@ -62,7 +62,7 @@ export default function PricingRulesTab({ readOnly }) {
               />
             </label>
             <p id="margin-hint" className={kit.muted}>
-              Пусто — не предупреждать. Порог сравнивается с маржой заказа после скидки.
+              Пусто&nbsp;— не&nbsp;предупреждать. Порог сравнивается с&nbsp;маржой заказа после скидки.
             </p>
             {mErr && <p id="margin-error" className={styles.error}>{mErr}</p>}
           </div>
@@ -70,8 +70,8 @@ export default function PricingRulesTab({ readOnly }) {
           <div className={`${kit.card} ${kit.block}`}>
             <h3>Подготовка, ₽ на&nbsp;заказ</h3>
             <p className={`${kit.muted} ${styles.intro}`}>
-              Формы, программа вышивки и прочая подготовка — одна сумма на заказ за каждую
-              технику нанесения, которая в нём есть. Пусто — 0 ₽.
+              Формы, программа вышивки и&nbsp;прочая подготовка&nbsp;— одна сумма на&nbsp;заказ за&nbsp;каждую
+              технику нанесения, которая в&nbsp;нём есть. Пусто&nbsp;— 0&nbsp;₽.
             </p>
             <div className={kit.fields}>
               {SALES_PRINT_METHODS.map((m) => (

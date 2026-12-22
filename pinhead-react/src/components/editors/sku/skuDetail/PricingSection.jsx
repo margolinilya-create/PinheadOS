@@ -73,7 +73,7 @@ export default function PricingSection({ sku, skuIndex, onUpdate, categoryRules,
       <Economics sku={sku} fabricsCatalog={fabricsCatalog} trimCatalog={trimCatalog} usdRate={usdRate} />
       <section className={m.section} aria-labelledby="sku-detail-overrides">
         <h3 id="sku-detail-overrides" className={m.sectionHead}>Правила модели</h3>
-        <p className={m.hint}>Без отметки «своё» действуют правила категории. Правка здесь — только для этой модели.</p>
+        <p className={m.hint}>Без&nbsp;отметки «своё» действуют правила категории. Правка здесь&nbsp;— только для&nbsp;этой модели.</p>
 
         <div className={m.row} role="group" aria-label="Техники нанесения модели">
           <span className={m.rowLabel}>Техники{techOverride ? '' : ' (от категории)'}</span>
@@ -92,7 +92,7 @@ export default function PricingSection({ sku, skuIndex, onUpdate, categoryRules,
             value={overrides.moq ?? rules.moq} onChange={(e) => setMoq(e.target.value)} />
           {overrides.moq !== undefined
             ? <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => clear('moq')}>Сбросить</button>
-            : rules.moq > 1 && <span className={m.inherited}>от категории</span>}
+            : rules.moq > 1 && <span className={m.inherited}>от&nbsp;категории</span>}
         </div>
 
         <div className={m.row}>

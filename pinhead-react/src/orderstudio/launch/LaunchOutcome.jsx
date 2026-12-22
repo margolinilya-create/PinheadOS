@@ -9,6 +9,7 @@ import { toast } from '../../store/useToastStore';
 import { switchToProduction } from '../switchToProduction';
 import { nextInQueue } from './launchView';
 import { Icon } from '../../ui/Icon';
+import { typograph } from '../../utils/typograph';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import styles from './Launch.module.css';
@@ -65,7 +66,7 @@ export default function LaunchOutcome({ order, user, kind, warnings = [] }) {
       <h2 id="launch-outcome" ref={headRef} tabIndex={-1} className={styles.outcomeTitle}>{title}</h2>
       {warnings.length > 0 && (
         <ul className={styles.warnList} aria-label="Предупреждения запуска">
-          {warnings.map((w) => <li key={w}>{w}</li>)}
+          {warnings.map((w) => <li key={w}>{typograph(w)}</li>)}
         </ul>
       )}
       <div className={styles.outcomeActions}>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '../../../ui/Icon';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 import styles from './tz.module.css';
 
@@ -11,7 +12,7 @@ import styles from './tz.module.css';
 export default function ChecklistView({ items, firstRef }) {
   const open = items.filter((i) => !i.ok);
   const sorted = [...open.filter((i) => i.blocking), ...open.filter((i) => !i.blocking)];
-  if (sorted.length === 0) return <p className={`${kit.note} ${kit.noteOk}`}>Чек-лист пройден. ТЗ соберётся в&nbsp;PDF при&nbsp;отправке.</p>;
+  if (sorted.length === 0) return <p className={`${kit.note} ${kit.noteOk}`}>Чек-лист пройден. ТЗ&nbsp;соберётся в&nbsp;PDF при&nbsp;отправке.</p>;
   return (
     <ul className={styles.list} aria-label="Чек-лист отправки">
       {sorted.map((i, n) => {
@@ -19,7 +20,7 @@ export default function ChecklistView({ items, firstRef }) {
         const inner = (
           <>
             <span className={styles.dot} data-warn={!i.blocking || undefined} aria-hidden="true">{!i.blocking && <Icon name="alert" />}</span>
-            <span><span className={kit.srOnly}>{i.blocking ? 'Нужно заполнить: ' : 'Обратите внимание: '}</span>{i.text}</span>
+            <span><span className={kit.srOnly}>{i.blocking ? 'Нужно заполнить: ' : 'Обратите внимание: '}</span>{typograph(i.text)}</span>
           </>
         );
         return (

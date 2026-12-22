@@ -121,7 +121,7 @@ export default function TzFrame({ order }) {
           <Icon name="file" />
           <p className={styles.stageTitle}>ТЗ {g.index} из&nbsp;{g.total}, PDF</p>
           {!ready && <p className={kit.muted}>Получаем ссылку…</p>}
-          {ready && doc.pdf === false && <p className={`${kit.note} ${kit.noteWarn}`}>Файл не открывается как PDF — его можно только скачать</p>}
+          {ready && doc.pdf === false && <p className={`${kit.note} ${kit.noteWarn}`}>Файл не&nbsp;открывается как&nbsp;PDF&nbsp;— его можно только скачать</p>}
         </div>
       )}
       <div className={styles.row}>

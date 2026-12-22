@@ -1,5 +1,6 @@
 import { Icon } from '../../../ui/Icon';
 import { fmtPerUnit } from '../../../utils/displayNames';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 import s from '../ExpressCalc.module.css';
 
@@ -18,7 +19,7 @@ export default function ExpressExtras({ extras, selected, total, onToggle }) {
             <button type="button" key={e.code} aria-pressed={on} className={kit.opt} onClick={() => onToggle(e.code)}>
               <span className={kit.box}>{on && <Icon name="check" />}</span>
               <span>
-                <b>{e.name}</b>
+                <b>{typograph(e.name)}</b>
                 <small>{fmtPerUnit(e.price)}</small>
               </span>
             </button>

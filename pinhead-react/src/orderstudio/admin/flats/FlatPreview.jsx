@@ -59,7 +59,7 @@ export default function FlatPreview({ flat, flatId, onBack, onTabKeys }) {
         {markup.state === 'loading' && <p className={kit.muted} role="status">Загружаю силуэт…</p>}
         {markup.state === 'error' && (
           <div className={styles.inlineNotice} role="alert">
-            <p>Силуэт вида не загрузился.</p>
+            <p>Силуэт вида не&nbsp;загрузился.</p>
             <button type="button" className={ui.btn} onClick={markup.retry}>Загрузить снова</button>
           </div>
         )}

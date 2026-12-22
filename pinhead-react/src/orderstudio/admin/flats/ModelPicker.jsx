@@ -38,7 +38,7 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
           ))}
         </ul>
       )}
-      {q && hits.length === 0 && <p className={kit.muted}>Моделей не найдено</p>}
+      {q && hits.length === 0 && <p className={kit.muted}>Моделей не&nbsp;найдено</p>}
       {value.length > 0 && (
         <ul className={styles.chips} aria-label="Выбранные модели">
           {value.map((code) => (

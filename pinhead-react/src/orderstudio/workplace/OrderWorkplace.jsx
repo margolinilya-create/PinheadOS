@@ -225,7 +225,7 @@ export default function OrderWorkplace() {
       )}
       {tzOpen && (
         <Drawer title="ТЗ заказа" auto narrow onClose={() => setTzOpen(false)}>
-          <ErrorBoundary fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ не&nbsp;загрузилось. Обновите страницу</p>}>
+          <ErrorBoundary fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ&nbsp;не&nbsp;загрузилось. Обновите страницу</p>}>
             <Suspense fallback={<p className={kit.muted} role="status">Загружаем ТЗ…</p>}>
               <TzGroupsPanel order={order} catalogs={catalogs} today={today} appOrigin={APP_ORIGIN} loadEngine={loadTzEngineOrNull} />
             </Suspense>

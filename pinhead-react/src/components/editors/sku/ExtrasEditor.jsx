@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { confirm } from '../../../store/useConfirmStore';
 import { Icon } from '../../../ui/Icon';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import t from './skuTable.module.css';
@@ -14,7 +15,7 @@ function CatCheck({ checked, onChange, children, price }) {
   return (
     <label className={x.item}>
       <input type="checkbox" checked={checked} onChange={onChange} />
-      <span className={x.name}>{children}</span>
+      <span className={x.name}>{typeof children === 'string' ? typograph(children) : children}</span>
       {price !== undefined && <span className={x.price}>{price} ₽</span>}
     </label>
   );

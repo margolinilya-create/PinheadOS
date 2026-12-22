@@ -114,7 +114,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   const empty = (
     <>
       <Step n={2} title="Техника">
-        <p className={styles.muted}>Нанесение не выбрано. Выберите слой в{'\u00a0'}списке или на{'\u00a0'}изделии{'\u00a0'}— появятся техника и{'\u00a0'}размеры.</p>
+        <p className={styles.muted}>Нанесение не&nbsp;выбрано. Выберите слой в{'\u00a0'}списке или&nbsp;на{'\u00a0'}изделии{'\u00a0'}— появятся техника и{'\u00a0'}размеры.</p>
       </Step>
       {presets && <Step n={3} title="Расположение">{presets}</Step>}
     </>

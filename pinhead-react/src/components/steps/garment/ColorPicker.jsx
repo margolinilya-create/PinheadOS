@@ -199,13 +199,13 @@ export default function ColorPicker({ readOnly = false }) {
       )}
       {missingCount > 0 && (
         <p className={kit.muted}>
-          {missingCount} из&nbsp;{colors.length} цветов нет в&nbsp;{density}&nbsp;г/м² — они бледные; подсказка —
+          {missingCount} из&nbsp;{colors.length} цветов нет в&nbsp;{density}&nbsp;г/м²&nbsp;— они бледные; подсказка&nbsp;—
           на&nbsp;образце
         </p>
       )}
       {allowed && (
         <p className={kit.muted}>
-          Для этой модели доступно {colors.length} из&nbsp;{allColors.length} цветов «{supplier.name}»
+          Для&nbsp;этой модели доступно {colors.length} из&nbsp;{allColors.length} цветов «{supplier.name}»
         </p>
       )}
       {entry && !offered && <CurrentColor entry={entry} note={offNote(entry, suppliers, supplier)} />}
@@ -219,7 +219,7 @@ export default function ColorPicker({ readOnly = false }) {
             )),
           ])}
           {q && shown.length === 0 && (
-            <p className={`${kit.muted} ${styles.empty}`}>Такого цвета в&nbsp;палитре нет — впишите свой ниже</p>
+            <p className={`${kit.muted} ${styles.empty}`}>Такого цвета в&nbsp;палитре нет&nbsp;— впишите свой ниже</p>
           )}
         </div>
       )}

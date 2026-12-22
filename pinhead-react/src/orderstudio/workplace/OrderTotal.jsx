@@ -24,7 +24,7 @@ function ItemPrice({ item, price, readOnly, onChange }) {
     <div className={styles.itemPrice}>
       <span className={kit.label}>Цена изделия</span>
       {qty > 0 && price?.unit > 0
-        ? <><span className={styles.unit}><b>{rub(price.unit)}</b> за&nbsp;шт</span><small>{item.product_type.trim() || 'Изделие'}, {qty.toLocaleString('ru-RU')}&nbsp;шт на&nbsp;{rub(price.total)}</small></>
+        ? <><span className={styles.unit}><b>{rub(price.unit)}</b> за&nbsp;шт</span><small>{item.product_type.trim() || 'Изделие'}, {qty.toLocaleString('ru-RU')}&nbsp;шт&nbsp;на&nbsp;{rub(price.total)}</small></>
         : <small>Появится, когда будут модель, ткань, цвет и&nbsp;тираж</small>}
       {/* Пока модель не выбрана, замечания цены — шум: готовность и так ведёт к модели */}
       {readySteps(item)[0].done && (price?.issues ?? []).map((i) => <small key={i} className={styles.miss}>{ISSUE_LABELS[i]}</small>)}
@@ -65,7 +65,7 @@ function Breakdown({ order, price, readOnly, itemHref, onDiscount }) {
             <div key={p.key} className={styles.line}>
               <dt>
                 <Link to={itemHref(p.key)}>{itemTitle(item)}</Link>
-                <small>{p.qty}&nbsp;шт по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
+                <small>{p.qty}&nbsp;шт&nbsp;по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
                 {parts.length > 0 && <small>в&nbsp;том числе за&nbsp;штуку: {parts.join(', ')}</small>}
                 {pack !== 'none' && <small>Упаковка: {packagingLabel(packs, pack)}</small>}
                 {p.issues.map((i) => <Link key={i} className={styles.issue} to={itemHref(p.key)}>{ISSUE_LABELS[i]}</Link>)}
@@ -103,7 +103,7 @@ export default function OrderTotal({ order, item, price, readOnly, itemHref, onD
         <small>{itemsText(order.items.length)}<br />{qty.toLocaleString('ru-RU')}&nbsp;шт</small>
       </div>
       {price?.below_threshold && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Маржа ниже порога. Проверьте скидку и&nbsp;ручные цены</p>}
-      {price?.incomplete && order.items.length > 0 && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Не&nbsp;все изделия посчитаны. Заполните их или задайте ручную цену</p>}
+      {price?.incomplete && order.items.length > 0 && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Не&nbsp;все изделия посчитаны. Заполните их&nbsp;или&nbsp;задайте ручную цену</p>}
       {price && order.items.length > 0 && <Breakdown order={order} price={price} readOnly={readOnly} itemHref={itemHref} onDiscount={onDiscount} />}
     </>
   );

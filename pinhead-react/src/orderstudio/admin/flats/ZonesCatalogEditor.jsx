@@ -188,10 +188,10 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
     <section className={shared.stack} aria-label={NAME} data-readonly={locked ? 'true' : undefined}>
       <div className={`${kit.card} ${kit.block}`}>
       <p className={`${kit.muted} ${shared.intro}`}>
-        Справочник зон нанесения: где на изделии можно разместить нанесение и в какую строку ТЗ оно попадёт.
-        Зона не удаляется, а снимается — в старых заказах она остаётся.
+        Справочник зон нанесения: где на&nbsp;изделии можно разместить нанесение и&nbsp;в&nbsp;какую строку ТЗ&nbsp;оно попадёт.
+        Зона не&nbsp;удаляется, а&nbsp;снимается&nbsp;— в&nbsp;старых заказах она остаётся.
       </p>
-      {!isWriter && <p className={kit.note} role="note">Зоны меняет администратор или директор</p>}
+      {!isWriter && <p className={kit.note} role="note">Зоны меняет администратор или&nbsp;директор</p>}
       <CatalogNotice editor={editor} name={NAME} />
       {list && zones.length === 0 && (
         <p className={kit.muted}>{locked ? 'Зон нанесения пока нет' : 'Зон нанесения пока нет — добавьте первую'}</p>
@@ -201,8 +201,8 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
         <fieldset className={`${shared.plain} ${shared.stack}`} disabled={locked || editor.state === 'saving'}>
           <legend className={kit.srOnly}>{NAME}</legend>
           <p id="zones-name-hint" className={`${kit.muted} ${shared.intro}`}>
-            Название сохранённой зоны не меняется — оно стоит в заказах. Опечатку исправляют так: снимите зону и добавьте новую.
-            Снятая зона остаётся в старых заказах. Техники по зонам — в «Правилах категорий».
+            Название сохранённой зоны не&nbsp;меняется&nbsp;— оно стоит в&nbsp;заказах. Опечатку исправляют так: снимите зону и&nbsp;добавьте новую.
+            Снятая зона остаётся в&nbsp;старых заказах. Техники по&nbsp;зонам&nbsp;— в&nbsp;«Правилах категорий».
           </p>
           <ScrollBox label={`Зон в справочнике: ${zones.length}`}>
             <table className={`${kit.table} ${styles.table}`}>

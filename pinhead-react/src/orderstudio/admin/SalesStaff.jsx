@@ -98,7 +98,7 @@ export default function SalesStaff() {
           <>
             <span className={styles.sub}>«Ведёт заказы»&nbsp;— заводит и&nbsp;ведёт свои заказы.</span>
             <span className={styles.sub}>
-              «МС»&nbsp;— видит заказы в&nbsp;работе и&nbsp;запускает их в&nbsp;производство. Должность в&nbsp;ERP и&nbsp;роль «Менеджер» доступа не&nbsp;дают.
+              «МС»&nbsp;— видит заказы в&nbsp;работе и&nbsp;запускает их&nbsp;в&nbsp;производство. Должность в&nbsp;ERP и&nbsp;роль «Менеджер» доступа не&nbsp;дают.
             </span>
           </>
         )}

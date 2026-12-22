@@ -93,7 +93,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   } else if (flats.status === 'error') {
     notice = (
       <p className={`${styles.notice} ${styles.warn}`} role="alert">
-        Силуэты изделий не загрузились.
+        Силуэты изделий не&nbsp;загрузились.
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={flats.reload}>Повторить</button>
       </p>
     );
@@ -107,14 +107,14 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   } else if (!flat && choices.length === 0) {
     notice = (
       <p className={styles.notice}>
-        Типовых силуэтов пока нет. Загрузите 35 моделей одной кнопкой — «Справочники заказа», вкладка «Флэты и зоны».
+        Типовых силуэтов пока нет. Загрузите 35 моделей одной кнопкой&nbsp;— «Справочники заказа», вкладка «Флэты и&nbsp;зоны».
         Пока нанесения задаются строками в{'\u00a0'}разделе «Нанесения».
       </p>
     );
   } else if (!flat) {
     notice = (
       <p className={styles.notice}>
-        Для этой модели нет силуэта — задайте нанесения строками.
+        Для&nbsp;этой модели нет силуэта&nbsp;— задайте нанесения строками.
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
       </p>
     );

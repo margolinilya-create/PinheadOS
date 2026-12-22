@@ -54,7 +54,7 @@ export function GarmentExtras({ readOnly }) {
     extrasCatalog: s.extrasCatalog,
     toggleExtra: s.toggleExtra,
   })));
-  if (!sku) return <p className={kit.muted}>Сначала выберите модель — обработки зависят от&nbsp;неё.</p>;
+  if (!sku) return <p className={kit.muted}>Сначала выберите модель&nbsp;— обработки зависят от&nbsp;неё.</p>;
   return (
     <ExtrasAccordion
       sku={sku}

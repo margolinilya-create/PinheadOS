@@ -78,7 +78,7 @@ export default function SkuFabricsTab({
                         aria-label={`Цена за метр: ${f.name}`}
                         onChange={(e) => updateFabric(realIdx, 'priceRub', Number(e.target.value) || 0)} />
                       {!(f.priceRub > 0) && f.priceUSD > 0 && (
-                        <div className={t.legacy}>было {f.priceUSD} $ — проверить: цена за кг?</div>
+                        <div className={t.legacy}>было {f.priceUSD} $&nbsp;— проверить: цена за&nbsp;кг?</div>
                       )}
                     </td>
                     <td>
@@ -100,9 +100,9 @@ export default function SkuFabricsTab({
           </table>
         </ScrollTable>
       {filteredFabrics.length === 0 && (
-        <p className={t.hint} role="status">Ткань не найдена — уточните запрос: модель, поставщик, название или плотность.</p>
+        <p className={t.hint} role="status">Ткань не&nbsp;найдена&nbsp;— уточните запрос: модель, поставщик, название или&nbsp;плотность.</p>
       )}
-      <p className={t.hint}>Цена — за 1 погонный метр. «м/кг» нужен только для пересчёта при закупке в килограммах; цену за кг сюда не вписывать.</p>
+      <p className={t.hint}>Цена&nbsp;— за&nbsp;1 погонный метр. «м/кг» нужен только для&nbsp;пересчёта при&nbsp;закупке в&nbsp;килограммах; цену за&nbsp;кг&nbsp;сюда не&nbsp;вписывать.</p>
     </div>
     </div>
   );

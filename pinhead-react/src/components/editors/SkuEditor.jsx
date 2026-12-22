@@ -282,22 +282,22 @@ export default function SkuEditor() {
 
       {readOnly && (
         <p className={`${kit.card} ${styles.notice}`} role="note">
-          На телефоне каталог только для просмотра. Править — с компьютера.
+          На&nbsp;телефоне каталог только для&nbsp;просмотра. Править&nbsp;— с&nbsp;компьютера.
         </p>
       )}
 
       {blocked && (
         <div className={`${kit.card} ${styles.notice} ${styles.noticeWarn}`} role="status">
-          <p>Каталог не загрузился из базы — сохранение недоступно, чтобы не записать локальную копию поверх базы. Обновите страницу.</p>
+          <p>Каталог не&nbsp;загрузился из&nbsp;базы&nbsp;— сохранение недоступно, чтобы не&nbsp;записать локальную копию поверх базы. Обновите страницу.</p>
         </div>
       )}
 
       {failed.length > 0 && (
         <div className={`${kit.card} ${styles.notice} ${styles.noticeError}`} role="alert">
-          <p>Не сохранено: {failureText(failed)}. Правки на экране остались.</p>
+          <p>Не&nbsp;сохранено: {failureText(failed)}. Правки на&nbsp;экране остались.</p>
           {hasConflict && (
             <>
-              <p>Свежая версия заменит ваши правки в изменённых справочниках — внесите их снова поверх неё.</p>
+              <p>Свежая версия заменит ваши правки в&nbsp;изменённых справочниках&nbsp;— внесите их&nbsp;снова поверх неё.</p>
               <button type="button" className={ui.btn} onClick={reloadConflicts}>Загрузить свежую версию</button>
             </>
           )}

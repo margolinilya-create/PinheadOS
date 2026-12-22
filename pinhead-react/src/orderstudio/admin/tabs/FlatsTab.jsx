@@ -216,8 +216,8 @@ export default function FlatsTab({ readOnly }) {
   const list = (
     <div className={`${kit.card} ${kit.block}`}>
       <p className={`${kit.muted} ${shared.intro}`}>
-        Силуэты изделий для холста нанесений: виды, печатные зоны и&nbsp;подбор по&nbsp;модели.
-        Типовой силуэт подходит многим моделям одной категории, это не лекало модели.
+        Силуэты изделий для&nbsp;холста нанесений: виды, печатные зоны и&nbsp;подбор по&nbsp;модели.
+        Типовой силуэт подходит многим моделям одной категории, это не&nbsp;лекало модели.
       </p>
 
       {conflict && (
@@ -229,7 +229,7 @@ export default function FlatsTab({ readOnly }) {
       {data.state === 'loading' && <CatalogNotice editor={{ state: 'loading', reload }} name={NAME} />}
       {data.state === 'error' && (
         <div className={`${kit.note} ${kit.noteErr} ${shared.notice}`} role="status">
-          <p>Справочник флэтов не загрузился.</p>
+          <p>Справочник флэтов не&nbsp;загрузился.</p>
           <button type="button" className={ui.btn} onClick={reload}>Загрузить снова</button>
         </div>
       )}
@@ -250,7 +250,7 @@ export default function FlatsTab({ readOnly }) {
 
       {rows.length > 0 && <FlatsList rows={rows} compact={readOnly} focusId={returnTo} onFocused={focused} />}
 
-      {!isWriter && <p className={kit.muted}>Флэты меняет администратор или директор</p>}
+      {!isWriter && <p className={kit.muted}>Флэты меняет администратор или&nbsp;директор</p>}
 
       {canSeed && (
         <div className={styles.seed}>

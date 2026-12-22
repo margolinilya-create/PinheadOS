@@ -13,7 +13,7 @@ import styles from './Order.module.css';
 const METHODS = [
   { value: 'pickup', label: 'Самовывоз' },
   { value: 'courier', label: 'Курьер' },
-  { value: 'carrier', label: 'Транспортная компания' },
+  { value: 'carrier', label: 'ТК', full: 'Транспортная компания' },
 ];
 
 /**

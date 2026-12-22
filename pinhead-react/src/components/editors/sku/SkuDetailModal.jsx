@@ -49,7 +49,7 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
       title={`Модель: ${sku.name}`} onClose={onClose} wide bodyClass={m.body}
       foot={(close) => (
         <>
-          <span className={m.note}>Изменения применены — сохраните каталог</span>
+          <span className={m.note}>Изменения применены&nbsp;— сохраните каталог</span>
           <button type="button" className={ui.btn} onClick={close}>Готово</button>
         </>
       )}

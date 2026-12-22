@@ -68,7 +68,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   await expect(page.getByText('Продавцов: 2, МС: 0')).toBeVisible();
   await expect.poll(() => calls.filter((c) => c.kind === 'rpc' && c.name === 'sales_set_staff').map((c) => c.body))
     .toEqual([{ p_profile: 'p-oleg', p_kind: 'sales', p_on: true }]);
-  const journal = page.getByText(/^Кто и когда менял/);
+  const journal = page.getByText(/^Кто\sи\sкогда менял/);
   await journal.click();
   await expect(page.locator('details').filter({ hasText: 'Олег Петров' }).first()).toContainText('Ведёт заказы');
   await shot('sotrudniki-zhurnal');

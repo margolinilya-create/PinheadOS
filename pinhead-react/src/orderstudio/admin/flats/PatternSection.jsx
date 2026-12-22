@@ -121,8 +121,8 @@ export default function PatternSection({ ctx }) {
       <h3 id={`${id}-head`}>Лекала деталей</h3>
       <p className={styles.geoHint}>{GEOMETRY_HINT}</p>
       <p className={kit.muted}>
-        Файл конструктора DXF (AAMA/ASTM) или SVG. Деталь ставится по оси и опорам вида приблизительно —
-        проверьте контур поверх флэта на холсте и сдвиньте при необходимости.
+        Файл конструктора DXF (AAMA/ASTM) или&nbsp;SVG. Деталь ставится по&nbsp;оси и&nbsp;опорам вида приблизительно&nbsp;—
+        проверьте контур поверх флэта на&nbsp;холсте и&nbsp;сдвиньте при&nbsp;необходимости.
       </p>
 
       {withPattern.length > 0 && (

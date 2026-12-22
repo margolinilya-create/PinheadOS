@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Select } from '../../../../ui/kit';
+import { typograph } from '../../../../utils/typograph';
 import styles from '../DesignTab.module.css';
 
 const label = (f) => `${f.name}${f.typical ? ' — типовой' : ''}`;
@@ -13,7 +14,7 @@ export default function FlatPicker({ flats, current, readOnly, onPick }) {
   const id = useId();
   if (!current) return null;
   if (readOnly) {
-    return <p className={styles.muted}>Силуэт: {label(current)}</p>;
+    return <p className={styles.muted}>Силуэт: {typograph(label(current))}</p>;
   }
   const list = flats.some((f) => f.id === current.id) ? flats : [current, ...flats];
   return (

@@ -97,7 +97,7 @@ describe('LaunchScreen', () => {
     const btn = await screen.findByRole('button', { name: 'Запустить в производство' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).not.toBeDisabled();
-    expect(btn).toHaveAccessibleDescription(/Нет отметки оплаты — отметьте оплату или попросите руководителя/);
+    expect(btn).toHaveAccessibleDescription(/Нет отметки оплаты\s— отметьте оплату или\sпопросите руководителя/);
     fireEvent.click(btn);
     expect(bridge.launchToErp).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Оплата' }));

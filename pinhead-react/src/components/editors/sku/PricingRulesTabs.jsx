@@ -52,7 +52,7 @@ export function OverheadUrgencyBlock({ prices, setAt }) {
             onChange={v => setAt(['urgentByDays', d], v / 100)} />
         ))}
       </div>
-      <p className={p.hint}>Цена изделия без нанесений = (ткань + отделка + пошив + доп. материалы + обработки) × (1 + накладные) × (1 + наценка) × (1 + срочность). Срочность к нанесениям не применяется.</p>
+      <p className={p.hint}>Цена изделия без&nbsp;нанесений = (ткань + отделка + пошив + доп. материалы + обработки) × (1 + накладные) × (1 + наценка) × (1 + срочность). Срочность к&nbsp;нанесениям не&nbsp;применяется.</p>
     </>
   );
 }
@@ -66,7 +66,7 @@ export function MarkupGroupsTab({ prices, setAt }) {
   return (
     <div className={p.section}>
       <h3 className={p.title}>Наценка по группам и тиражу</h3>
-      <p className={p.hint}>В % к себестоимости с накладными. Ниже первой ступени — её ставка. Олимпийка в группе А полем модели.</p>
+      <p className={p.hint}>В&nbsp;% к&nbsp;себестоимости с&nbsp;накладными. Ниже первой ступени&nbsp;— её&nbsp;ставка. Олимпийка в&nbsp;группе А&nbsp;полем модели.</p>
       <ScrollTable label="Наценка по группам и тиражу">
       <table className={`${kit.table} ${p.matrix}`} aria-label="Наценка по группам и тиражу">
         <thead>
@@ -126,7 +126,7 @@ export function EmbroideryTab({ prices, setAt }) {
         <Num label="Стежков на 1 см² (оценка)" value={prices.embStitchesPerCm2 ?? 300} onChange={v => setAt(['embStitchesPerCm2'], v)} />
       </div>
       <h3 className={p.title}>Минимум за нанесение</h3>
-      <p className={p.hint}>Не согласован (13.10) — 0 значит «без минимума». Ниже 50 шт. тариф согласуется отдельно.</p>
+      <p className={p.hint}>Не&nbsp;согласован (13.10)&nbsp;— 0 значит «без&nbsp;минимума». Ниже 50&nbsp;шт. тариф согласуется отдельно.</p>
       <div className={p.grid}>
         {Object.keys(EMB_MODE_LABELS).map(m => (
           <Num key={m} label={EMB_MODE_LABELS[m]} unit="₽" value={prices.embMinByMode?.[m] ?? 0}
@@ -160,7 +160,7 @@ export function DtfTab({ prices, setAt }) {
         <Num label="Ширина плёнки" unit="мм" value={prices.dtfFilmWidth ?? 550} onChange={v => setAt(['dtfFilmWidth'], v)} />
         <Num label="Припуск к ширине и высоте макета" unit="мм" value={prices.dtfPad ?? 10} onChange={v => setAt(['dtfPad'], v)} />
       </div>
-      <p className={p.hint}>Тираж раскладывается на плёнке (обе ориентации): макетов на 1 пог. м → оплачиваемые метры вверх до целого; ступень — по непрерывному метражу. Макет шире плёнки блокирует расчёт.</p>
+      <p className={p.hint}>Тираж раскладывается на&nbsp;плёнке (обе ориентации): макетов на&nbsp;1 пог. м&nbsp;→ оплачиваемые метры вверх до&nbsp;целого; ступень&nbsp;— по&nbsp;непрерывному метражу. Макет шире плёнки блокирует расчёт.</p>
     </div>
   );
 }

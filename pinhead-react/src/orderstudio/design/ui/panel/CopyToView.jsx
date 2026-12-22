@@ -34,7 +34,7 @@ export default function CopyToView({ d, entry }) {
   };
   return (
     <div className={styles.copyRow} role="group" aria-label={`Копировать нанесение ${n} на вид`}>
-      <span className={styles.muted} aria-hidden="true">Копировать на вид:</span>
+      <span className={styles.muted} aria-hidden="true">Копировать на&nbsp;вид:</span>
       {targets.map((t) => (
         <button
           key={t}

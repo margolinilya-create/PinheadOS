@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useDeferredValue } from 'react';
 import { skuDescription } from '../../../utils/skuDescription';
+import { typograph } from '../../../utils/typograph';
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { SKU_CATEGORIES } from '../../../data';
@@ -195,7 +196,7 @@ function ChosenSku({ s, desc, readOnly, onChange }) {
       <div className={styles.info}>
         <span className={styles.name}>{s.name}</span>
         <span className={styles.meta}>{s.code}, {categoryName(s.category)}</span>
-        {desc && <span className={styles.meta}>{desc}</span>}
+        {desc && <span className={styles.meta}>{typograph(desc)}</span>}
       </div>
       {!readOnly && (
         <button type="button" className={`${ui.btn} ${ui.sm} ${styles.change}`} onClick={onChange}>Сменить модель</button>

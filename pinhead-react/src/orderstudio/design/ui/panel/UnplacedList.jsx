@@ -25,7 +25,7 @@ export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onR
           return (
             <li key={print.key}>
               Нанесение {index + 1}, {print.zone || 'без зоны'}, {printMethodProfile(print.method).label}
-              {stuck && <span className={styles.warnText}>, раскладка для силуэта, которого здесь нет</span>}
+              {stuck && <span className={styles.warnText}>, раскладка для&nbsp;силуэта, которого здесь нет</span>}
               {stuck && !readOnly && (
                 <button
                   type="button"
@@ -40,7 +40,7 @@ export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onR
           );
         })}
       </ul>
-      <p className={styles.muted}>Эти нанесения задаются строками: размер, зона и{'\u00a0'}отступ — в{'\u00a0'}разделе «Нанесения».</p>
+      <p className={styles.muted}>Эти нанесения задаются строками: размер, зона и{'\u00a0'}отступ&nbsp;— в{'\u00a0'}разделе «Нанесения».</p>
       <div className={styles.row}>
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
       </div>

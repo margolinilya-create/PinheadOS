@@ -23,11 +23,11 @@ export default function SalesStaffJournal({ events, rows, onRetry }) {
           <p className={kit.muted}>Загрузка…</p>
         ) : events === null ? (
           <div className={styles.journalEmpty}>
-            <p>Журнал не загрузился.</p>
+            <p>Журнал не&nbsp;загрузился.</p>
             <button type="button" className={ui.btn} onClick={onRetry}>Загрузить журнал снова</button>
           </div>
         ) : events.length === 0 ? (
-          <p className={kit.muted}>Отметок ещё не меняли</p>
+          <p className={kit.muted}>Отметок ещё не&nbsp;меняли</p>
         ) : (
           <ol className={styles.journalList}>
             {events.map((ev) => <li key={ev.id} className={styles.journalItem}>{eventText(ev, nameOf)}</li>)}

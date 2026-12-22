@@ -1,6 +1,7 @@
 import BufferedInput from '../../screens/BufferedInput';
 import { errorTextId, fieldAria, hintTextId } from './flatEditorView';
 import { parseMm } from './flatParse';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 
 /**
@@ -24,7 +25,7 @@ export function Field({ id, label, hint, errors, children }) {
     <div className={kit.field}>
       <label htmlFor={id}>{label}</label>
       {children}
-      {hint && <span id={hintTextId(id)} className={kit.hint}>{hint}</span>}
+      {hint && <span id={hintTextId(id)} className={kit.hint}>{typeof hint === 'string' ? typograph(hint) : hint}</span>}
       <FieldErrors id={id} errors={errors} />
     </div>
   );

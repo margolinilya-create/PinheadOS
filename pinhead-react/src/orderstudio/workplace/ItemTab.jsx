@@ -253,7 +253,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
           {item.prints.length === 0 && (
             <p className={styles.emptyPrints}>
               <b>Нанесений пока нет</b>
-              <span>Бланк без принта&nbsp;— тоже нормальный заказ.</span>
+              <span>Бланк без&nbsp;принта&nbsp;— тоже нормальный заказ.</span>
             </p>
           )}
           {item.prints.length > 0 && (
@@ -306,7 +306,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
         {/* Строки v4 сами про «только чтение» не знают — их закрывает fieldset */}
         <Section {...section('labels', 'tag', 'Бирки', 'Без бирок', item.labels.length > 0)} chips={sectionChips('labels', item, names)}>
           <fieldset className={kit.fieldset} disabled={readOnly}>
-            {item.labels.length === 0 && readOnly && <p className={kit.muted}>Без бирок.</p>}
+            {item.labels.length === 0 && readOnly && <p className={kit.muted}>Без&nbsp;бирок.</p>}
             {item.labels.map((l, i) => (
               <LabelRow
                 key={l.key}

@@ -4,6 +4,7 @@ import { confirm } from '../../store/useConfirmStore';
 import { toast } from '../../store/useToastStore';
 import { Icon } from '../../ui/Icon';
 import { HeadIcon } from '../../ui/kit';
+import { typograph } from '../../utils/typograph';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { diffDays, factoryDate, parseDateLocal } from '../../utils/date';
@@ -40,16 +41,16 @@ function OrderFacts({ order, readOnly, showNotes, onOpen }) {
   const method = DELIVERY[order.delivery_method];
   const needsAddress = method && order.delivery_method !== 'pickup' && !order.delivery_address.trim();
   const tiles = [
-    { icon: 'user', label: 'Клиент', value: order.contact.trim() || <Miss>Контакт не&nbsp;указан</Miss>, note: order.title.trim() },
+    { icon: 'user', label: 'Клиент', value: typograph(order.contact.trim()) || <Miss>Контакт не&nbsp;указан</Miss>, note: typograph(order.title.trim()) },
     {
       icon: 'calendar', label: 'Срок сдачи', side: true, note: dueNote(order),
       value: due ? due.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0') : <Miss>Не&nbsp;указан</Miss>,
     },
     {
       icon: 'truck', label: 'Доставка', value: method ?? <span className={styles.none}>Не&nbsp;выбрана</span>,
-      note: needsAddress ? <Miss>адрес не&nbsp;указан</Miss> : order.delivery_address.trim(),
+      note: needsAddress ? <Miss>адрес не&nbsp;указан</Miss> : typograph(order.delivery_address.trim()),
     },
-    ...(showNotes ? [{ icon: 'comment', label: 'Комментарий', value: order.notes?.trim() ? <span className={styles.clamp}>{order.notes}</span> : <span className={styles.none}>Нет</span> }] : []),
+    ...(showNotes ? [{ icon: 'comment', label: 'Комментарий', value: order.notes?.trim() ? <span className={styles.clamp}>{typograph(order.notes)}</span> : <span className={styles.none}>Нет</span> }] : []),
   ];
   const inner = tiles.map((t) => (
     <span key={t.label} className={styles.fact} data-side={t.side}>

@@ -31,7 +31,7 @@ export default function ZonesCatalogTab({ zonesCatalog }) {
   return (
     <div className={`${kit.card} ${kit.block}`}>
       <p className={r.hint}>
-        Справочник зон нанесения — только просмотр. Зоны нанесения правятся в{' '}
+        Справочник зон нанесения&nbsp;— только просмотр. Зоны нанесения правятся в&nbsp;
         <Link to={ZONES_EDIT_HREF}>«Справочниках заказа» → «Флэты и зоны»</Link>.
       </p>
 

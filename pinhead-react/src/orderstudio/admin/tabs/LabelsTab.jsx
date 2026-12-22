@@ -117,7 +117,7 @@ function KindSection({ kind, edit }) {
       </div>
 
       <h4 className={shared.subhead}>Варианты <span className={kit.muted}>(цена за&nbsp;штуку, ₽)</span></h4>
-      {kind.variants.length === 0 && <p className={kit.muted}>Вариантов нет — бирка этого вида стоит 0 ₽.</p>}
+      {kind.variants.length === 0 && <p className={kit.muted}>Вариантов нет&nbsp;— бирка этого вида стоит 0&nbsp;₽.</p>}
       <ul className={styles.list}>
         {kind.variants.map((v, i) => <VariantRow key={v.id} kind={kind} v={v} i={i} edit={edit} />)}
       </ul>
@@ -180,8 +180,8 @@ export default function LabelsTab({ readOnly }) {
   return (
     <div className={shared.stack} data-readonly={readOnly ? 'true' : undefined}>
       <p className={`${kit.muted} ${shared.intro}`}>
-        Справочник «{NAME}»: виды бирок, их варианты с ценой и материалы с надбавкой, схемы притачивания.
-        Значение не удаляется, а снимается с продажи — в заказах, где оно уже стоит, остаётся с пометкой.
+        Справочник «{NAME}»: виды бирок, их&nbsp;варианты с&nbsp;ценой и&nbsp;материалы с&nbsp;надбавкой, схемы притачивания.
+        Значение не&nbsp;удаляется, а&nbsp;снимается с&nbsp;продажи&nbsp;— в&nbsp;заказах, где оно уже стоит, остаётся с&nbsp;пометкой.
       </p>
       <CatalogNotice editor={editor} name={NAME} />
       {ready && (

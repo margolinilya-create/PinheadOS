@@ -69,7 +69,7 @@ async function selectItem(page: Page, index: number) {
 /** Строки «Из чего сложилась цена» — по одной на изделие */
 async function expectPriceRows(page: Page, n: number) {
   const breakdown = await openBreakdown(page);
-  await expect(breakdown.locator('dt small').filter({ hasText: /^\d+\sшт по/ })).toHaveCount(n);
+  await expect(breakdown.locator('dt small').filter({ hasText: /^\d+\sшт\sпо/ })).toHaveCount(n);
 }
 
 /** Открытая панель дорастает из кнопки: axe мерит контраст после анимации */
@@ -351,8 +351,8 @@ test.describe('рабочее место заказа', () => {
     await openSection(page, 'Нанесения');
     // Нанесение — свёрнутая строка: нажатие раскрывает поля
     await page.locator('#item-sec-prints').getByRole('button', { name: /^Грудь \(перед\)/ }).click();
-    await expect(page.getByText(/^Зона, размер и отступ заданы на холсте · отступ/)).toBeVisible();
-    const row = page.getByText(/^Зона, размер и отступ заданы на холсте/).locator('..');
+    await expect(page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте:\s+отступ/)).toBeVisible();
+    const row = page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте/).locator('..');
     await expect(row.getByLabel('Зона', { exact: true })).toHaveAttribute('readonly', '');
     await expect(row.getByLabel('Ширина, мм', { exact: true })).toHaveAttribute('readonly', '');
     await expect(row.getByLabel('Ширина, мм', { exact: true })).toHaveValue('200');

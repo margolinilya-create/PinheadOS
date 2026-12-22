@@ -49,7 +49,7 @@ export default function PatternSheet({ orderId, item, flat, colorHex, onEdit }) 
   return (
     <section className={styles.sheet} aria-label="Выкройка">
       {url === undefined && <p className={styles.hint} role="status">Собираю выкройку…</p>}
-      {url === null && <p className={styles.hint} role="alert">Выкройку не удалось собрать — переключитесь на «Разметку».</p>}
+      {url === null && <p className={styles.hint} role="alert">Выкройку не&nbsp;удалось собрать&nbsp;— переключитесь на&nbsp;«Разметку».</p>}
       {url && (
         <div className={styles.sheetScroll}>
           <img className={styles.sheetImg} src={url} alt={`Выкройка: ${names}; нанесений ${count}`} />

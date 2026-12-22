@@ -35,9 +35,9 @@ export default function PackagingTab({ readOnly }) {
       <h2 id="packaging-head">Упаковка</h2>
       <CatalogNotice editor={editor} name={NAME} />
       <p className={`${kit.muted} ${styles.intro}`}>
-        Подпись видит менеджер в заказе, цена за штуку входит в цену позиции. Виды упаковки
-        совпадают с производством — их набор не меняется. «Другая» — по договорённости,
-        её описывают в требованиях к заказу.
+        Подпись видит менеджер в&nbsp;заказе, цена за&nbsp;штуку входит в&nbsp;цену позиции. Виды упаковки
+        совпадают с&nbsp;производством&nbsp;— их&nbsp;набор не&nbsp;меняется. «Другая»&nbsp;— по&nbsp;договорённости,
+        её&nbsp;описывают в&nbsp;требованиях к&nbsp;заказу.
       </p>
       {editor.state !== 'loading' && (
         <ScrollBox label="Виды упаковки и цены">

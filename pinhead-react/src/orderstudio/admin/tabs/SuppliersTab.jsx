@@ -7,6 +7,7 @@ import {
   addSupplier, bindFabricName, defaultSupplier, fabricSupplierNamesOf, offeredColors,
   setDefaultSupplier, updateSupplier, validateSuppliers,
 } from '../../catalog/suppliers';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import InHead from '../headSave';
@@ -62,12 +63,12 @@ function SupplierCard({ list, supplier, names, editable, onChange }) {
           )}
         </div>
         <p id="supplier-default-hint" className={kit.muted}>
-          Палитру по&nbsp;умолчанию получают ткани без привязки. Она ровно одна&nbsp;— отметьте другую, чтобы сменить.
+          Палитру по&nbsp;умолчанию получают ткани без&nbsp;привязки. Она ровно одна&nbsp;— отметьте другую, чтобы сменить.
         </p>
 
         <fieldset className={shared.group}>
           <legend>Ткани каких поставщиков получают эту палитру</legend>
-          {names.length === 0 && <p className={kit.muted}>В каталоге тканей нет поставщиков.</p>}
+          {names.length === 0 && <p className={kit.muted}>В&nbsp;каталоге тканей нет поставщиков.</p>}
           <div className={styles.bindList}>
             {names.map((n) => {
               const owner = ownerOf(n);
@@ -176,7 +177,7 @@ export default function SuppliersTab({ readOnly }) {
 
         {check.unbound.length > 0 && (
           <p className={`${kit.note} ${kit.noteWarn}`} role="note">
-            Без привязки&nbsp;— получают палитру по&nbsp;умолчанию{fallbackPalette ? ` «${fallbackPalette.name}»` : ''}: {check.unbound.join(', ')}
+            Без&nbsp;привязки&nbsp;— получают палитру по&nbsp;умолчанию{fallbackPalette ? ` «${fallbackPalette.name}»` : ''}: {typograph(check.unbound.join(', '))}
           </p>
         )}
       </div>

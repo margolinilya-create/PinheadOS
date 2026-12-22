@@ -45,7 +45,7 @@ export default function ArtworkPicker({ order, art, onAdded }) {
       >
         <DesignIcon name="upload" />
         <b>{art.busy ? 'Загружаю логотип…' : 'Загрузить логотип'}</b>
-        <small id={formatsId}>{'PNG, JPEG, WEBP, SVG, PDF или\u00a0AI (PDF-совместимый) до\u00a025\u00a0МБ. Можно перетащить на\u00a0холст или вставить Ctrl+V.'}</small>
+        <small id={formatsId}>{'PNG, JPEG, WEBP, SVG, PDF или\u00a0AI\u00a0(PDF-совместимый) до\u00a025\u00a0МБ. Можно перетащить на\u00a0холст или\u00a0вставить Ctrl+V.'}</small>
       </button>
       {blocked && <p id={reasonId} className={`${styles.notice} ${styles.warn}`}>{blocked}</p>}
       {known.length > 0 && (

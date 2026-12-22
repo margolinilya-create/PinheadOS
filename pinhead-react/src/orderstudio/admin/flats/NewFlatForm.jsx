@@ -83,7 +83,7 @@ export default function NewFlatForm({ reservedIds, zones, skus, copyFrom, onRead
         {copyFrom ? `Точный силуэт из «${copyFrom.name}»` : 'Новый флэт из SVG'}
       </h3>
       {copyFrom ? (
-        <p className={kit.muted}>Виды, зоны и якоря скопируются; модели выберите после создания. Прежний флэт не меняется</p>
+        <p className={kit.muted}>Виды, зоны и&nbsp;якоря скопируются; модели выберите после создания. Прежний флэт не&nbsp;меняется</p>
       ) : (
         <>
           <label className={kit.field} htmlFor="flat-new-file">
@@ -99,7 +99,7 @@ export default function NewFlatForm({ reservedIds, zones, skus, copyFrom, onRead
           </label>
           {svg?.removed.length > 0 && (
             <div className={styles.removed}>
-              <p>Из файла убрано:</p>
+              <p>Из&nbsp;файла убрано:</p>
               <ul>{svg.removed.map((r) => <li key={r.label}>{removedText(r)}</li>)}</ul>
             </div>
           )}
@@ -112,7 +112,7 @@ export default function NewFlatForm({ reservedIds, zones, skus, copyFrom, onRead
         Название флэта
         <input id={flatFieldId('name')} className={kit.input} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!!copyFrom} />
       </label>
-      <Field id={flatFieldId('id')} label="id флэта" hint="Латиница, цифры и дефис; после создания не меняется" errors={idErr ? [idErr] : null}>
+      <Field id={flatFieldId('id')} label="id флэта" hint="Латиница, цифры и&nbsp;дефис; после создания не&nbsp;меняется" errors={idErr ? [idErr] : null}>
         <input {...fieldAria(flatFieldId('id'), idErr ? [idErr] : null, true)} className={kit.input} value={id} onChange={(e) => setOwnId(e.target.value)} />
       </Field>
       {!copyFrom && (

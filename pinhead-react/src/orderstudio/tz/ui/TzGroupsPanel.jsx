@@ -4,6 +4,7 @@ import { ddmm } from '../../payment/paymentText';
 import { tzGroups } from '../model/tzGroups';
 import { groupTitle } from './tzUiText';
 import TzPreviewButton from './TzPreviewButton';
+import { typograph } from '../../../utils/typograph';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import { Icon } from '../../../ui/Icon';
@@ -55,7 +56,7 @@ export default function TzGroupsPanel({ order, catalogs, today, appOrigin, loadE
 
   return (
     <div className={styles.docs}>
-      {groups.length === 0 && <p className={kit.muted}>Добавьте изделие — ТЗ собирается по&nbsp;изделиям заказа.</p>}
+      {groups.length === 0 && <p className={kit.muted}>Добавьте изделие&nbsp;— ТЗ&nbsp;собирается по&nbsp;изделиям заказа.</p>}
       {draft && groups.length > 0 && !catalogs && <p className={kit.muted} role="status">Загружаем справочники ТЗ…</p>}
       {groups.length > 0 && (
         <ul className={styles.groups}>
@@ -63,7 +64,7 @@ export default function TzGroupsPanel({ order, catalogs, today, appOrigin, loadE
             const path = g.items[0].tz_pdf_path;
             return (
               <li key={g.key} className={styles.group}>
-                <p className={styles.groupName}>{groupTitle(g, catalogs)}</p>
+                <p className={styles.groupName}>{typograph(groupTitle(g, catalogs))}</p>
                 {draft && catalogs && (
                   <TzPreviewButton
                     label={`ТЗ ${g.index} из ${g.total}`}
@@ -74,7 +75,7 @@ export default function TzGroupsPanel({ order, catalogs, today, appOrigin, loadE
                   />
                 )}
                 {!draft && path && <SentLink path={path} text={`Скачать ТЗ ${g.index} из ${g.total} (отправлено ${ddmm(order.sent_at)})`} />}
-                {!draft && !path && <p className={kit.muted}>PDF не записан</p>}
+                {!draft && !path && <p className={kit.muted}>PDF не&nbsp;записан</p>}
               </li>
             );
           })}

@@ -20,6 +20,7 @@ import LaunchCheck from './LaunchCheck';
 import RouteView from './RouteView';
 import ReturnDialog from './ReturnDialog';
 import TzFrame from './TzFrame';
+import { typograph } from '../../utils/typograph';
 import styles from './Launch.module.css';
 import { Empty, HeadIcon, PageHead, PageSkeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -146,9 +147,9 @@ export default function LaunchScreen() {
         <div className={`${kit.card} ${kit.block} ${styles.aside}`}>
           <section className={styles.part} aria-label="Сводка запуска">
             <div className={styles.partHead}><HeadIcon name="checkCircle" /><span className={kit.label}>Запуск</span></div>
-            <p id={`${uid}-summary`} className={styles.summary}>{launchSummary(order, date, warnings.length)}</p>
+            <p id={`${uid}-summary`} className={styles.summary}>{typograph(launchSummary(order, date, warnings.length))}</p>
             {margin && <p className={margin.low ? `${kit.note} ${kit.noteWarn}` : kit.muted}>{margin.low && <Icon name="alert" className={styles.warnIcon} />}{margin.text}{margin.low && ' — ниже порога'}</p>}
-            {tzState.ok === false && <p ref={tzRef} tabIndex={-1} role="status" className={`${kit.note} ${kit.noteWarn}`}>{tzState.reason}</p>}
+            {tzState.ok === false && <p ref={tzRef} tabIndex={-1} role="status" className={`${kit.note} ${kit.noteWarn}`}>{typograph(tzState.reason ?? '')}</p>}
           </section>
           <div ref={payRef} className={styles.part}><PaymentPanel order={order} user={user} /></div>
           <div className={`${styles.part} ${kit.field}`}>
@@ -158,7 +159,7 @@ export default function LaunchScreen() {
               aria-describedby={`${uid}-date-hint${dateError ? ` ${uid}-date-err` : ''}`} onChange={(e) => setDate(e.target.value)} />
             <p id={`${uid}-date-hint`} className={kit.hint}>По&nbsp;умолчанию&nbsp;— следующий рабочий день</p>
             {dateError && <p id={`${uid}-date-err`} className={kit.fieldError}>{dateError}</p>}
-            {dateWarnings.map((w) => <p key={w} className={`${kit.note} ${kit.noteWarn}`}>{w}</p>)}
+            {dateWarnings.map((w) => <p key={w} className={`${kit.note} ${kit.noteWarn}`}>{typograph(w)}</p>)}
           </div>
           <div className={styles.actions}>
             {canLaunch(user, order) && (
@@ -173,9 +174,9 @@ export default function LaunchScreen() {
               </button>
             )}
           </div>
-          {blocked && <p id={`${uid}-why`} className={kit.muted}>{blocked}</p>}
+          {blocked && <p id={`${uid}-why`} className={kit.muted}>{typograph(blocked)}</p>}
           <p className={kit.srOnly} aria-live="polite">{busy ? (STAGE_TEXT[stage] ?? 'Запускаем…') : ''}</p>
-          {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
+          {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{typograph(error)}</p>}
         </div>
         <div className={styles.main}>
           <LaunchCheck order={order} catalogs={catalogs} />

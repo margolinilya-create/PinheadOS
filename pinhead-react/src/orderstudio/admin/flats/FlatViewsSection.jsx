@@ -59,7 +59,7 @@ export default function FlatViewsSection({ ctx, view }) {
       <SvgInput id={viewFieldId(kind, 'svg_path')} label={`Заменить SVG вида «${VIEW_LABELS[kind]}»`} onFile={(f) => ctx.actions.replaceFile(kind, f)} />
       {removed.length > 0 && (
         <div className={styles.removed}>
-          <p>Из файла убрано:</p>
+          <p>Из&nbsp;файла убрано:</p>
           <ul>{removed.map((r) => <li key={r.label}>{removedText(r)}</li>)}</ul>
         </div>
       )}

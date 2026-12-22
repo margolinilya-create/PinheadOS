@@ -96,7 +96,7 @@ export default function FabricGrid({ readOnly = false }) {
         </div>
       )}
       {query.trim() && fabrics.length === 0 && (
-        <p className={`${kit.note} ${kit.noteWarn}`} role="alert">Ткань не&nbsp;найдена — уточните запрос. Без ткани цена не&nbsp;считается.</p>
+        <p className={`${kit.note} ${kit.noteWarn}`} role="alert">Ткань не&nbsp;найдена&nbsp;— уточните запрос. Без&nbsp;ткани цена не&nbsp;считается.</p>
       )}
       {groups && (
         <div className={kit.groups} role="group" aria-label="Плотность ткани">

@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { typograph } from '../utils/typograph';
 import kit from './kit.module.css';
 
 /** Шапка страницы карточкой: заголовок, пояснение, действия справа */
@@ -30,12 +31,12 @@ export function Select({ children, ...props }) {
   );
 }
 
-/** Переключатель: `options` — `[{ value, label }]`, выбран один */
+/** Переключатель: `options` — `[{ value, label, full? }]`, выбран один; `full` — полное название при сокращённой подписи */
 export function Seg({ label, value, options, onChange, disabled = false }) {
   return (
     <div className={kit.seg} role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={String(o.value)} type="button" aria-pressed={o.value === value} disabled={disabled} onClick={() => onChange(o.value)}>
+        <button key={String(o.value)} type="button" aria-pressed={o.value === value} aria-label={o.full} title={o.full} disabled={disabled} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -82,8 +83,8 @@ export function Section({ id, icon, title, chips = [], empty, state = 'later', o
 export function Empty({ title, text, alert = false, children }) {
   return (
     <div className={kit.empty} role={alert ? 'alert' : undefined}>
-      <b>{title}</b>
-      {text && <p>{text}</p>}
+      <b>{typeof title === 'string' ? typograph(title) : title}</b>
+      {text && <p>{typeof text === 'string' ? typograph(text) : text}</p>}
       {children}
     </div>
   );

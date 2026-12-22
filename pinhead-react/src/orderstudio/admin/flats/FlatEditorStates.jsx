@@ -79,7 +79,7 @@ export function FlatNotice({ ed }) {
     };
     return (
       <div id="flat-notice" className={warnNote} role="status" tabIndex={-1}>
-        <p>Загружена свежая версия флэта. Выбранные SVG остались — примените их к свежей записи или уберите.</p>
+        <p>Загружена свежая версия флэта. Выбранные SVG остались&nbsp;— примените их&nbsp;к&nbsp;свежей записи или&nbsp;уберите.</p>
         <button type="button" className={ui.btn} onClick={apply}>Применить выбранные файлы к свежей записи</button>
         <button type="button" className={ui.btn} onClick={drop}>Убрать выбранные файлы</button>
       </div>

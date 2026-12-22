@@ -36,7 +36,7 @@ export default function TzTab({ readOnly }) {
             />
           </label>
           <p id="tz-footer-hint" className={kit.muted}>
-            Печатается внизу каждой страницы ТЗ, в три строки; что не влезет, уйдёт на страницу «Продолжение». До {FOOTER_MAX.toLocaleString('ru-RU')} знаков, сейчас {text.length.toLocaleString('ru-RU')}.
+            Печатается внизу каждой страницы ТЗ, в&nbsp;три строки; что&nbsp;не&nbsp;влезет, уйдёт на&nbsp;страницу «Продолжение». До {FOOTER_MAX.toLocaleString('ru-RU')} знаков, сейчас {text.length.toLocaleString('ru-RU')}.
           </p>
         </>
       )}

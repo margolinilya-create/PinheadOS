@@ -169,7 +169,7 @@ export default function PrintRow({
       <p id={`${id}-size`} role="status" data-size-hint className={`${kit.muted}`}>{sizeHint}</p>
       {retired && !embedded && (
         <p id={`${id}-retired`} className={kit.muted}>
-          Зона «{retired.name}» снята — новым изделиям не предлагается, в этом заказе остаётся
+          Зона «{retired.name}» снята&nbsp;— новым изделиям не&nbsp;предлагается, в&nbsp;этом заказе остаётся
         </p>
       )}
       {itemSizes.length > 0 && (

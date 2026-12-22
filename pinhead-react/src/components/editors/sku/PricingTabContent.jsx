@@ -250,13 +250,13 @@ export default function PricingTabContent({ onDirtyChange, readOnly = false }) {
     <div className={p.root}>
       {loaded.state === 'conflict' && (
         <div className={`${kit.card} ${p.notice} ${p.noticeWarn}`} role="alert">
-          <p>Прайс уже изменили — в&nbsp;другой вкладке, другой администратор или ERP. Ваши правки не&nbsp;сохранены. Загрузите свежую версию и&nbsp;внесите их снова.</p>
+          <p>Прайс уже изменили&nbsp;— в&nbsp;другой вкладке, другой администратор или&nbsp;ERP. Ваши правки не&nbsp;сохранены. Загрузите свежую версию и&nbsp;внесите их&nbsp;снова.</p>
           <button type="button" className={ui.btn} onClick={reload}>Загрузить свежую версию</button>
         </div>
       )}
       {loaded.state === 'fallback' && (
         <div className={`${kit.card} ${p.notice} ${p.noticeWarn}`} role="status">
-          <p>Прайс не&nbsp;загрузился — сохранение недоступно, чтобы не&nbsp;записать встроенные значения поверх базы.</p>
+          <p>Прайс не&nbsp;загрузился&nbsp;— сохранение недоступно, чтобы не&nbsp;записать встроенные значения поверх базы.</p>
           <button type="button" className={ui.btn} onClick={reload}>Загрузить снова</button>
         </div>
       )}

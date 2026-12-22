@@ -213,7 +213,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
       </div>
 
       {colors.length === 0 ? (
-        <p className={kit.muted}>В палитре нет цветов — в заказе менеджер впишет свой цвет текстом, как в накладной.</p>
+        <p className={kit.muted}>В&nbsp;палитре нет цветов&nbsp;— в&nbsp;заказе менеджер впишет свой цвет текстом, как&nbsp;в&nbsp;накладной.</p>
       ) : (
         <ScrollBox label={`Цвета палитры ${supplier.name}`}>
           <table className={`${kit.table} ${styles.table}`}>
@@ -252,7 +252,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
               )))}
             </tbody>
           </table>
-          {rows.length === 0 && <p className={kit.muted}>Ничего не найдено.</p>}
+          {rows.length === 0 && <p className={kit.muted}>Ничего не&nbsp;найдено.</p>}
         </ScrollBox>
       )}
     </div>

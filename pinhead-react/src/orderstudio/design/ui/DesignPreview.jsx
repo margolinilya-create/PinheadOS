@@ -54,13 +54,13 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
 
   return (
     <div className={styles.stack}>
-      <p className={styles.muted}>На телефоне холст только для просмотра — правка на компьютере или планшете.</p>
+      <p className={styles.muted}>На&nbsp;телефоне холст только для&nbsp;просмотра&nbsp;— правка на&nbsp;компьютере или&nbsp;планшете.</p>
       <div className={styles.preview}>
         {groups.map(({ view, placements }) => {
           const url = urls[view.kind];
           const alt = `${flat.name}, вид ${VIEW_NAMES[view.kind]}: нанесений ${placements.length}`;
           if (url === undefined) return <p key={view.kind} className={styles.muted}>Готовлю превью: {VIEW_NAMES[view.kind]}…</p>;
-          if (url === null) return <p key={view.kind} className={styles.muted}>Превью вида «{VIEW_NAMES[view.kind]}» не собрано.</p>;
+          if (url === null) return <p key={view.kind} className={styles.muted}>Превью вида «{VIEW_NAMES[view.kind]}» не&nbsp;собрано.</p>;
           return <img key={view.kind} className={styles.previewImg} src={url} alt={alt} />;
         })}
       </div>

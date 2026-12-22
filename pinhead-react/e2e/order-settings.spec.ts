@@ -57,7 +57,7 @@ test.describe('справочники заказа: правка доходит 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказы отдела');
 
     // rop: справочники заказа есть, каталог моделей и админка — нет
-    await expect(nav(page).getByRole('link', { name: 'Каталог моделей и цен' })).toHaveCount(0);
+    await expect(nav(page).getByRole('link', { name: 'Каталог моделей' })).toHaveCount(0);
     await nav(page).getByRole('link', { name: 'Справочники заказа' }).click();
     await expect(page).toHaveURL(/\/order-settings/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Справочники заказа');
@@ -86,6 +86,8 @@ test.describe('справочники заказа: правка доходит 
     await page.goto(`/sales/${ORDER_ID}?tab=item&studio=1`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
     await openSection(page, 'Ткань и цвет');
+    // Палитра открыта на группе выбранного цвета; новый цвет без группы — под «Все»
+    await page.getByRole('group', { name: 'Группы цветов' }).getByRole('button', { name: /^Все/ }).click();
     const lime = page.getByRole('button', { name: 'Лаймовый (E2E-01)', exact: true });
     await expect(lime).toBeVisible();
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');

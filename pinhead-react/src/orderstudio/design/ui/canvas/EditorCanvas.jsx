@@ -331,7 +331,7 @@ export function EditorCanvas({
             {readOnly ? 'На этом виде нанесений нет' : 'Перетащите логотип сюда или нажмите «Загрузить логотип»'}
           </p>
         )}
-        {dropActive && <p className={styles.drop}>Отпустите, чтобы поставить логотип на изделие</p>}
+        {dropActive && <p className={styles.drop}>Отпустите, чтобы поставить логотип на&nbsp;изделие</p>}
         {markup && gridArea && gridZone && (
           <p className={styles.status}>
             {gridArea.name}: {Math.round(gridZone.zw)} × {Math.round(gridZone.zh)} мм

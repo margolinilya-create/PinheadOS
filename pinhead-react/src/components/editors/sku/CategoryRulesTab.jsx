@@ -77,7 +77,7 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
   return (
     <div className={`${kit.card} ${r.rules}`}>
       <p className={`${r.hint} ${r.intro}`}>
-        Ограничения и умолчания для каждой категории. Не заданное правило — ограничений нет.
+        Ограничения и&nbsp;умолчания для&nbsp;каждой категории. Не&nbsp;заданное правило&nbsp;— ограничений нет.
       </p>
 
       <ul className={r.list}>
@@ -199,7 +199,7 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
                         </label>
                       ))}
                       {(!extrasCatalog || extrasCatalog.length === 0) && (
-                        <span className={r.hint}>Нет обработок в каталоге</span>
+                        <span className={r.hint}>Нет обработок в&nbsp;каталоге</span>
                       )}
                     </div>
                   </div>

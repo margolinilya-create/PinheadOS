@@ -50,7 +50,7 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                       aria-label={`Цена: ${tr.name}`}
                       onChange={(e) => updateTrim(i, 'priceRub', Number(e.target.value) || 0)} />
                     {!(tr.priceRub > 0) && tr.priceUSD > 0 && (
-                      <div className={t.legacy}>было {tr.priceUSD} $ — проверить: цена за кг?</div>
+                      <div className={t.legacy}>было {tr.priceUSD} $&nbsp;— проверить: цена за&nbsp;кг?</div>
                     )}
                   </td>
                   <td>
@@ -76,7 +76,7 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
             </tbody>
           </table>
         </ScrollTable>
-      <p className={t.hint}>Рибана — футболкам и лонгам, кашкорсе — худи и свитшотам, воротник — поло и регбийкам (в&nbsp;штуках). Отделка берётся у&nbsp;поставщика выбранной ткани.</p>
+      <p className={t.hint}>Рибана&nbsp;— футболкам и&nbsp;лонгам, кашкорсе&nbsp;— худи и&nbsp;свитшотам, воротник&nbsp;— поло и&nbsp;регбийкам (в&nbsp;штуках). Отделка берётся у&nbsp;поставщика выбранной ткани.</p>
     </div>
     </div>
   );

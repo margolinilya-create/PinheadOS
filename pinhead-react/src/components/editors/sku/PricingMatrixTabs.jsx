@@ -82,7 +82,7 @@ export function ScreenTab({ prices, onMatrix, onScalar }) {
           onChange={(f, c, ti, v) => onMatrix('screenMatrix', f, c, ti, v)} />
       ))}
       <h3 className={p.title}>Наценки шелкографии</h3>
-      <p className={p.hint}>Надбавки «цветной» и «футер» не складываются — берётся большая, затем коэффициент эффекта.</p>
+      <p className={p.hint}>Надбавки «цветной» и&nbsp;«футер» не&nbsp;складываются&nbsp;— берётся большая, затем коэффициент эффекта.</p>
       <div className={p.grid}>
         {SCREEN_MULTS.map(([key, label, def, step]) => (
           <Scalar key={key} label={label} step={step} value={prices[key] ?? def} onChange={(v) => onScalar(key, v)} />
