@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openOrderMenu } from './support/orderMenu';
 
 test.use({ actionTimeout: 10000 });
 
@@ -20,10 +21,11 @@ test.describe('Dark mode', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
 
-    // Кнопка темы ищется по роли и подписи: класс уехал в CSS-модуль
-    // (`styles['theme-toggle']` → хэш), и селектор по классу перестал совпадать.
-    const toggle = page.getByRole('button', { name: /тема/i });
+    // Переключатель темы живёт в меню раздела, на телефоне меню открывают кнопкой
+    await openOrderMenu(page);
+    const toggle = page.getByRole('switch', { name: 'Тёмная тема' });
     await toggle.click();
+    await expect(toggle).toBeChecked();
 
     // HTML should have data-theme="dark"
     const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
@@ -37,7 +39,8 @@ test.describe('Dark mode', () => {
 
   test('dark mode persists across navigation', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /тема/i }).click();
+    await openOrderMenu(page);
+    await page.getByRole('switch', { name: 'Тёмная тема' }).click();
 
     // Navigate to orders. Тему навешивает эффект после монтирования, поэтому
     // ждём атрибут, а не читаем его сразу после goto — иначе гонка.
