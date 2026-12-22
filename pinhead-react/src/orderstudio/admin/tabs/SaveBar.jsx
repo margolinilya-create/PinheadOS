@@ -6,12 +6,13 @@ import styles from '../admin.module.css';
 
 /**
  * Сохранение вкладки справочника (в шапке страницы): кнопка, называющая
- * результат («Сохранить упаковку»), и строка состояния. Закрыта на телефоне,
- * без правок, с ошибкой в полях и пока справочник не прочитан из базы
- * (запасной путь, конфликт).
+ * результат («Сохранить упаковку»), и строка состояния. Закрыта без правок,
+ * с ошибкой в полях и пока справочник не прочитан из базы (запасной путь,
+ * конфликт). Когда правки нет вовсе — на телефоне, — её нет.
  */
 export default function SaveBar({ editor, label, done, invalid = false, readOnly = false }) {
-  const disabled = readOnly || invalid || !editor.dirty || !SAVABLE.includes(editor.state);
+  if (readOnly) return null;
+  const disabled = invalid || !editor.dirty || !SAVABLE.includes(editor.state);
   const save = async () => {
     if (await editor.save()) toast.success(done);
   };

@@ -110,7 +110,7 @@ export async function placeLogo(page: Page, file = FLOW_LOGO) {
   await uploadLogo(page, file);
   const layers = page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem');
   await expect(layers).toHaveCount(1);
-  await expect(layers.first()).toContainText('Грудь (перед)');
+  await expect(layers.getByRole('button', { name: /^Нанесение 1, Грудь \(перед\)/ })).toBeVisible();
   await settled(page);
   await closePanel(page, 'Нанесения');
 }

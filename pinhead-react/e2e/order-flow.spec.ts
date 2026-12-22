@@ -316,24 +316,29 @@ test.describe('отказы потока', () => {
 /** Ширины проверки доступности: телефон, граница раскладки, планшет, десктоп */
 const WIDTHS = [375, 760, 768, 1280] as const;
 
-test('доступность «Итога» заказа и «К запуску» (375, 760, 768, 1280): axe serious/critical = 0, тач-цели «К запуску» ≥ 44 px', async ({ page }) => {
-  const calls: MockCall[] = [];
-  const extra = flowMock(calls);
-  await buildOrder(page, extra);
-  await markPrepaid(page);
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator('#send')).toBeVisible();
-    expect(await axeSerious(page), `«Итог», ${width} px`).toEqual([]);
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await sendToWork(page);
-  await openLaunchAsMs(page, extra);
-  await expect(launchButton(page)).not.toHaveAttribute('aria-disabled', 'true');
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(launchButton(page)).toBeVisible();
-    expect(await axeSerious(page), `«К запуску», ${width} px`).toEqual([]);
-    expect(await smallTargets(page), `тач-цели «К запуску», ${width} px`).toEqual([]);
-  }
+test.describe('на касании', () => {
+  // Высота 44 px у мелких кнопок включается только при `pointer: coarse`
+  test.use({ hasTouch: true });
+
+  test('доступность «Итога» заказа и «К запуску» (375, 760, 768, 1280): axe serious/critical = 0, тач-цели «К запуску» ≥ 44 px', async ({ page }) => {
+    const calls: MockCall[] = [];
+    const extra = flowMock(calls);
+    await buildOrder(page, extra);
+    await markPrepaid(page);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator('#send')).toBeVisible();
+      expect(await axeSerious(page), `«Итог», ${width} px`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await sendToWork(page);
+    await openLaunchAsMs(page, extra);
+    await expect(launchButton(page)).not.toHaveAttribute('aria-disabled', 'true');
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(launchButton(page)).toBeVisible();
+      expect(await axeSerious(page), `«К запуску», ${width} px`).toEqual([]);
+      expect(await smallTargets(page), `тач-цели «К запуску», ${width} px`).toEqual([]);
+    }
+  });
 });

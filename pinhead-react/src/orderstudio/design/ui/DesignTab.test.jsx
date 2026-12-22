@@ -268,7 +268,7 @@ describe('DesignTab — правка', () => {
     const free = screen.getByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).getByText(/Нанесение 2, Рукав левый/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
-    expect(await screen.findByText('Цвета, Pantone, эффект')).toBeInTheDocument();
+    expect(await screen.findByText('Цвета, Pantone, комментарий')).toBeInTheDocument();
     expect(await screen.findAllByRole('group', { name: 'Техника' })).toHaveLength(1);
   });
 });

@@ -99,7 +99,7 @@ export default function FabricGrid({ readOnly = false }) {
         <p className={`${kit.note} ${kit.noteWarn}`} role="alert">Ткань не&nbsp;найдена&nbsp;— уточните запрос. Без&nbsp;ткани цена не&nbsp;считается.</p>
       )}
       {groups && (
-        <div className={kit.groups} role="group" aria-label="Плотность ткани">
+        <div className={`${kit.groups} ${styles.tiers}`} role="group" aria-label="Плотность ткани">
           {groups.map(g => (
             <button
               key={g.tier}

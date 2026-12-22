@@ -31,6 +31,7 @@
 }
 
 @media (max-width: 760px) {
-  .wrap { align-items: flex-start; }
-  .hint { text-align: left; }
+  .wrap { align-items: stretch; }
+  .wrap > button { height: var(--ctl-xl); }
+  .hint { max-width: none; text-align: center; text-wrap: balance; }
 }

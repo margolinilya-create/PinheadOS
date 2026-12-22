@@ -56,8 +56,6 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
 
   return (
     <div className={styles.stack}>
-      <p className={styles.muted}>На&nbsp;телефоне холст только для&nbsp;просмотра&nbsp;— правка на&nbsp;компьютере или&nbsp;планшете.</p>
-      <p className={styles.muted}>Силуэт: {typograph(flatLabel(flat))}</p>
       <div className={styles.preview}>
         {groups.map(({ view, placements }) => {
           const url = urls[view.kind];
@@ -67,6 +65,8 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
           return <img key={view.kind} className={styles.previewImg} src={url} alt={alt} />;
         })}
       </div>
+      <p className={styles.muted}>Силуэт: {typograph(flatLabel(flat))}</p>
+      <p className={styles.muted}>На&nbsp;телефоне холст только для&nbsp;просмотра&nbsp;— правка на&nbsp;компьютере или&nbsp;планшете.</p>
     </div>
   );
 }

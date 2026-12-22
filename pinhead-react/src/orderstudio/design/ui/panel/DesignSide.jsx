@@ -113,7 +113,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   const copy = d.studio && !readOnly && selected ? <CopyToView d={d} entry={selected} /> : null;
   const extra = selected && (
     <details className={styles.exact}>
-      <summary><span><b>Цвета, Pantone, эффект</b></span><Icon name="chevronDown" /></summary>
+      <summary><span><b>Цвета, Pantone, комментарий</b></span><Icon name="chevronDown" /></summary>
       <fieldset className={styles.foldBody} disabled={readOnly}>
         <PrintRow
           print={selected.print}

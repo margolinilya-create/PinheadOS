@@ -118,24 +118,28 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     );
   }
 
+  const pdf = <ExportPdfButton order={order} item={item} flat={flat} disabled={flats.status === 'loading'} />;
+
   return (
     <section className={styles.tab} data-design-canvas="" aria-label="Дизайн изделия">
-      <div className={styles.head}>
-        <div className={styles.places}>{flat && !compact && later(<Places d={d} item={item} readOnly={ro} />)}</div>
-        {flat && !ro && (
-          <div className={styles.history} role="group" aria-label="История правок">
-            <button type="button" className={kit.iconBtn} onClick={undo} disabled={!d.undoLabel}
-              aria-label={d.undoLabel ? `Отменить: ${d.undoLabel}` : 'Отменить — нечего'}>
-              <DesignIcon name="undo" />
-            </button>
-            <button type="button" className={kit.iconBtn} onClick={redo} disabled={!d.redoLabel}
-              aria-label={d.redoLabel ? `Вернуть: ${d.redoLabel}` : 'Вернуть — нечего'}>
-              <DesignIcon name="redo" />
-            </button>
-          </div>
-        )}
-        <ExportPdfButton order={order} item={item} flat={flat} disabled={flats.status === 'loading'} />
-      </div>
+      {!compact && (
+        <div className={styles.head}>
+          <div className={styles.places}>{flat && later(<Places d={d} item={item} readOnly={ro} />)}</div>
+          {flat && !ro && (
+            <div className={styles.history} role="group" aria-label="История правок">
+              <button type="button" className={kit.iconBtn} onClick={undo} disabled={!d.undoLabel}
+                aria-label={d.undoLabel ? `Отменить: ${d.undoLabel}` : 'Отменить — нечего'}>
+                <DesignIcon name="undo" />
+              </button>
+              <button type="button" className={kit.iconBtn} onClick={redo} disabled={!d.redoLabel}
+                aria-label={d.redoLabel ? `Вернуть: ${d.redoLabel}` : 'Вернуть — нечего'}>
+                <DesignIcon name="redo" />
+              </button>
+            </div>
+          )}
+          {pdf}
+        </div>
+      )}
 
       {notice}
       {/* Силуэта нет (снят, не подобрался), а раскладка осталась — строка нанесения заперта: освободить здесь */}
@@ -155,6 +159,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
           <DesignPreview orderId={order.id} item={item} flat={flat} colorHex={d.colorHex} />
         </Suspense>
       )}
+      {compact && pdf}
       {flat && !compact && (
         <div className={styles.body}>
           <div className={styles.stageCol}>

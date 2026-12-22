@@ -33,6 +33,12 @@ function dueNote(order) {
     : <><b>{days}</b> до&nbsp;сдачи</>;
 }
 
+const PHONE = /(\+?\d[\d\s()-]{8,}\d)/;
+
+/** Контакт одной строкой из заказа: номер телефона внутри него не переносится по дефисам */
+const contactText = (contact) => typograph(contact.trim()).split(PHONE)
+  .map((part, i) => (i % 2 ? <span key={i} className={styles.phone}>{part}</span> : part));
+
 const Miss = ({ children }) => <span className={styles.miss}>{children}</span>;
 
 /** Клиент, срок, доставка и комментарий плитками; в черновике всё это — кнопка в панель «Заказ и клиент» */
@@ -41,7 +47,7 @@ function OrderFacts({ order, readOnly, showNotes, onOpen }) {
   const method = DELIVERY[order.delivery_method];
   const needsAddress = method && order.delivery_method !== 'pickup' && !order.delivery_address.trim();
   const tiles = [
-    { icon: 'user', label: 'Клиент', value: typograph(order.contact.trim()) || <Miss>Контакт не&nbsp;указан</Miss>, note: typograph(order.title.trim()) },
+    { icon: 'user', label: 'Клиент', value: order.contact.trim() ? contactText(order.contact) : <Miss>Контакт не&nbsp;указан</Miss>, note: typograph(order.title.trim()) },
     {
       icon: 'calendar', label: 'Срок сдачи', side: true, note: dueNote(order),
       value: due ? due.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0') : <Miss>Не&nbsp;указан</Miss>,

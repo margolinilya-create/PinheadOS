@@ -75,7 +75,7 @@ describe('«Упаковка»', () => {
   it('на телефоне — только просмотр', async () => {
     render(<PackagingTab readOnly />);
     expect(await screen.findByLabelText('Подпись: ЗИП пакет')).toBeDisabled();
-    expect(button('Сохранить упаковку')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Сохранить упаковку' })).not.toBeInTheDocument();
   });
 
   it('прайс не загрузился — встроенные значения видны, сохранить нельзя', async () => {

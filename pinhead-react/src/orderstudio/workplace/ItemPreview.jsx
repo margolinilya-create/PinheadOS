@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { useStore } from '../../store/useStore';
@@ -41,6 +41,7 @@ function ViewTile({ name, count, src, alt, readOnly, onOpen }) {
  */
 export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDesign, onOpenTz, onCopyColor, onSplit, onRemove }) {
   const [menu, setMenu] = useState(false);
+  const menuBtn = useRef(null);
   const [copying, setCopying] = useState(false);
   const pictures = useStore(useShallow((s) => ({
     skuCatalog: s.skuCatalog ?? [], suppliers: s.suppliers ?? [], fabricsCatalog: s.fabricsCatalog ?? [],
@@ -62,7 +63,8 @@ export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDes
     />
   );
   const plain = <div className={styles.views}>{tile('front', 'Изделие', itemPicture(item, pictures), item.prints.length)}</div>;
-  const act = (run) => { setMenu(false); run(); };
+  // Нажатый пункт исчезает вместе с меню, а окно по закрытии возвращает фокус туда, где он был
+  const act = (run) => { menuBtn.current.focus(); setMenu(false); run(); };
 
   return (
     <section className={`${kit.card} ${styles.preview}`} aria-label={`Превью: ${name}`}>
@@ -81,6 +83,7 @@ export default function ItemPreview({ order, item, catalogs, readOnly, onOpenDes
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false); }}
           >
             <button
+              ref={menuBtn}
               type="button"
               className={kit.iconBtn}
               aria-label={`Действия с изделием «${title}»`}

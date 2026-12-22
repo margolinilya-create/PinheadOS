@@ -148,8 +148,16 @@ test.describe('рабочее место заказа', () => {
     ]);
 
     // «Копия в другом цвете»: новая позиция с нулём штук, ей — свои размеры
-    await page.getByRole('button', { name: /^Действия с изделием/ }).first().click();
-    await page.getByRole('button', { name: /^Копия в другом цвете…/ }).click();
+    const actions = page.getByRole('button', { name: /^Действия с изделием/ }).first();
+    const copy = page.getByRole('button', { name: /^Копия в другом цвете…/ });
+    // Передумал — фокус возвращается на кнопку меню: сам пункт к этому времени исчез
+    await actions.click();
+    await copy.click();
+    await expect(page.getByLabel('Цвет нового изделия')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeFocused();
+    await actions.click();
+    await copy.click();
     await page.getByLabel('Цвет нового изделия').fill('Белый (01-01)');
     await page.getByRole('button', { name: 'Создать изделие' }).click();
     await expect(listRows(page)).toHaveCount(2);
