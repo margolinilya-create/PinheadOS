@@ -29,8 +29,9 @@
  * Оболочка Order, JS: было 282 993 × 1,02 = 288 653. ПОДНЯТ 22.12: 288 653 → 288 900
  * (решение владельца, доска задач `/dev-board`): замер 288 771, на `main` 288 520.
  * Разбор — `orderstudio/design/README.md`, «Замеры 22.12».
+ * ПОДНЯТ 23.12: 288 900 → 293 000 (решение владельца, слияние `os-next`): замер 292 821, «Замеры 23.12».
  */
-export const ORDER_SHELL_JS_BUDGET = 288_900;
+export const ORDER_SHELL_JS_BUDGET = 293_000;
 /** Оболочка Order, CSS: 46 874 × 1,02 */
 export const ORDER_SHELL_CSS_BUDGET = 47_811;
 

@@ -8,6 +8,7 @@ import {
   codeOwner, defaultSupplier, findPaletteColor, offeredColors, supplierForFabric,
 } from '../../../orderstudio/catalog/suppliers';
 import { allowedFor } from '../../../orderstudio/catalog/allowedColors';
+import { colorDensitiesText, colorInDensity } from '../../../orderstudio/catalog/fabricDensity';
 import { Icon } from '../../../erp/components/Icon';
 import panel from './panel.module.css';
 import styles from './ColorPicker.module.css';
@@ -82,17 +83,21 @@ function CurrentColor({ entry, note }) {
   );
 }
 
-/** Образец палитры: кнопка с `aria-pressed`, галочка выбранного — одна, в кружке */
-function Swatch({ color, selected, readOnly, onPick }) {
+/**
+ * Образец палитры: кнопка с `aria-pressed`, галочка выбранного — одна, в кружке.
+ * `missing` — цвета нет в плотности ткани: образец бледный, не выбирается, причина в подписи.
+ */
+function Swatch({ color, selected, readOnly, missing, onPick }) {
+  const label = `${color.name} (${color.code})${missing ? ` — ${missing}` : ''}`;
   return (
     <button
       type="button"
-      className={`${styles.swatch}${selected ? ` ${styles.selected}` : ''}`}
-      title={`${color.name} (${color.code})`}
+      className={`${styles.swatch}${selected ? ` ${styles.selected}` : ''}${missing ? ` ${styles.missing}` : ''}`}
+      title={label}
       aria-pressed={selected}
-      aria-label={`${color.name} (${color.code})`}
-      aria-disabled={readOnly || undefined}
-      onClick={() => onPick(color.code)}
+      aria-label={label}
+      aria-disabled={readOnly || Boolean(missing) || undefined}
+      onClick={() => { if (!missing) onPick(color.code); }}
     >
       <span className={styles.circle} style={swatchColor(color.hex)} data-swatch-circle="" aria-hidden="true">
         {selected && <span className={styles.check}><Icon name="check" size={12} /></span>}
@@ -133,6 +138,8 @@ export default function ColorPicker({ readOnly = false }) {
   if (isAccessory(type)) return null;
 
   const supplier = paletteSupplier(fabric, fabricsCatalog, suppliers, colorSupplier);
+  const density = (fabricsCatalog || []).find((f) => f.code === fabric)?.density;
+  const missingOf = (c) => (colorInDensity(c, density) ? '' : `нет в ${density} г/м², ${colorDensitiesText(c)}`);
   const allColors = offeredColors(supplier);
   const allowed = allowedFor(rules, allColors);
   const colors = allowed ?? allColors;
@@ -144,6 +151,7 @@ export default function ColorPicker({ readOnly = false }) {
 
   const entry = color ? findPaletteColor(color, suppliers, supplier) : null;
   const offered = !!entry && colors.some((c) => c.code === entry.code);
+  const missingCount = colors.filter((c) => missingOf(c)).length;
   const ownText = color && !entry ? color : '';
   const pick = (code) => { if (!readOnly) selectColor(code); };
 
@@ -161,6 +169,11 @@ export default function ColorPicker({ readOnly = false }) {
             onChange={(e) => setColorSearch(e.target.value)}
           />
           {offered && <p className={styles.selectedInfo}>Выбран: {entry.name}</p>}
+          {missingCount > 0 && (
+            <p className={panel.hint}>
+              {missingCount} из {colors.length} цветов нет в {density} г/м² — они бледные; подсказка — на образце
+            </p>
+          )}
           {allowed && (
             <p className={panel.hint}>
               Для этой модели доступно {colors.length} из {allColors.length} цветов «{supplier.name}»
@@ -169,12 +182,13 @@ export default function ColorPicker({ readOnly = false }) {
         </div>
       )}
       {entry && !offered && <CurrentColor entry={entry} note={offNote(entry, suppliers, supplier)} />}
+      {entry && offered && missingOf(entry) && <CurrentColor entry={entry} note={missingOf(entry)} />}
       {colors.length > 0 && (
         <div className={styles.swatches} role="group" aria-label={`Палитра ${supplier?.name ?? ''}`}>
           {grouped(supplier, shown).map((g) => [
             !q && <div key={`gl-${g.id || 'none'}`} className={styles.groupLabel}>{g.label}</div>,
             ...g.colors.map((c) => (
-              <Swatch key={c.code} color={c} selected={color === c.code} readOnly={readOnly} onPick={pick} />
+              <Swatch key={c.code} color={c} selected={color === c.code} readOnly={readOnly} missing={missingOf(c)} onPick={pick} />
             )),
           ])}
           {q && shown.length === 0 && (

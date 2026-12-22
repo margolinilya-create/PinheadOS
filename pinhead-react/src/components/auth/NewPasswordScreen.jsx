@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../store/useAuthStore';
 import { validatePassword } from '../../utils/validate';
+import { PasswordToggle } from './PasswordToggle';
 
 /**
  * Новый пароль по ссылке из письма.
@@ -52,9 +53,7 @@ export default function NewPasswordScreen() {
                 onChange={(e) => setPassword(e.target.value)} placeholder="мин. 6 символов"
                 autoComplete="new-password" autoFocus maxLength={128}
               />
-              <button type="button" className="auth-pass-toggle" onClick={() => setShowPass(!showPass)}>
-                {showPass ? '👁' : '👁‍🗨'}
-              </button>
+              <PasswordToggle shown={showPass} onToggle={() => setShowPass(!showPass)} />
             </div>
           </div>
           <div className="auth-field">

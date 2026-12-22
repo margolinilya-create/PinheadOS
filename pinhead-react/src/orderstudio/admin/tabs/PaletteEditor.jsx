@@ -20,6 +20,33 @@ function rowErrors(list, supplier, index) {
   return { codeErr, hexErr };
 }
 
+/** «320, 350» → [320, 350]; пусто — во всех плотностях (поле `densities` снимается) */
+function parseDensities(text) {
+  const list = [...new Set((text.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0))].sort((a, b) => a - b);
+  return list.length ? list : undefined;
+}
+
+const densitiesText = (c) => (c.densities?.length ? c.densities.join(', ') : '');
+
+/** Плотности цвета текстом: в справочник — при уходе с поля, как «Свой цвет» в заказе */
+function DensitiesInput({ color, onCommit }) {
+  const [text, setText] = useState(densitiesText(color));
+  return (
+    <input
+      className={styles.cellInput}
+      aria-label="Плотности, г/м²"
+      placeholder="все"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        const next = parseDensities(text);
+        setText(next ? next.join(', ') : '');
+        onCommit(next);
+      }}
+    />
+  );
+}
+
 function groupLabel(supplier, id) {
   return supplier.palette.groups.find((g) => g.id === id)?.label ?? 'Без группы';
 }
@@ -70,6 +97,9 @@ function EditRow({ list, supplier, index, savedCodes, onChange, onDone }) {
           {supplier.palette.groups.map((g) => <option key={g.id} value={g.id}>{g.label || g.id}</option>)}
         </select>
       </td>
+      <td>
+        <DensitiesInput color={c} onCommit={(densities) => set({ densities })} />
+      </td>
       <td>{c.active ? 'в продаже' : 'снят с продажи'}</td>
       <td>
         <button type="button" className="btn" onClick={onDone}>Готово</button>
@@ -92,6 +122,7 @@ function ViewRow({ supplier, index, editable, onEdit, onToggle }) {
       <td>{c.name}</td>
       <td className={styles.code}>{c.hex}</td>
       <td>{groupLabel(supplier, c.group)}</td>
+      <td className={styles.code}>{densitiesText(c) || 'все'}</td>
       <td>{c.active ? 'в продаже' : 'снят с продажи'}</td>
       <td className={styles.actions}>
         {editable && (
@@ -191,6 +222,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
                 <th scope="col">Название</th>
                 <th scope="col">Hex</th>
                 <th scope="col">Группа</th>
+                <th scope="col">Плотности, г/м²</th>
                 <th scope="col">Статус</th>
                 <th scope="col"><span className={styles.srOnly}>Действия</span></th>
               </tr>

@@ -310,6 +310,7 @@ export default function OrderWorkplace() {
                   onChange={(patch) => setItem(selected.key, patch)}
                   onSplit={splitFromNotice}
                   onOpenDesign={() => go({ tab: 'design' })}
+                  onOpenSummary={() => go({ tab: 'summary' })}
                 />
                 <div className={styles.next}>
                   <button type="button" className="btn btn-primary" onClick={() => { setFocusClient(true); go({ tab: 'client' }); }}>

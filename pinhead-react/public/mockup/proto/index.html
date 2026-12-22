@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinhead — оформление заказа, прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Roboto+Condensed:wght@900&display=swap" rel="stylesheet">
+<!-- Тема до первой отрисовки: ?theme=dark|light на один заход сохраняется, иначе — выбор из браузера -->
+<script>(()=>{const q=new URLSearchParams(location.search).get('theme');let t=null;try{if(q)localStorage.setItem('pinhead-proto-theme',q);t=localStorage.getItem('pinhead-proto-theme')}catch{t=q}if(t==='dark')document.documentElement.dataset.theme='dark'})()</script>
+<link rel="stylesheet" href="style.css?v=383">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" id="side" aria-label="Разделы">
+    <div class="sidehead">
+      <a class="brand" href="#/orders" aria-label="Pinhead Order"><i aria-hidden="true"></i><span class="lbl lgw" aria-hidden="true"></span></a>
+      <button type="button" class="fold" data-act="fold" aria-expanded="true" aria-label="Свернуть меню" title="Свернуть меню"><i data-ic="sidebar"></i></button>
+      <!-- Телефон и планшет: тот же бургер, что открыл меню, на том же месте — закрывает его -->
+      <button type="button" class="mclose" data-act="menu-close" aria-label="Закрыть меню"><i data-ic="menu"></i></button>
+    </div>
+    <div class="nav">
+      <button type="button" data-act="new-order"><i data-ic="plus"></i><span class="lbl">Новый заказ</span></button>
+      <a href="#/orders" data-nav="orders"><i data-ic="orders"></i><span class="lbl">Заказы</span> <span class="n" data-count="all"></span></a>
+      <a href="#/orders?status=ready" data-nav="ready"><i data-ic="play"></i><span class="lbl">К запуску</span> <span class="n" data-count="ready"></span></a>
+    </div>
+    <div class="sep"></div>
+    <div class="navlabel">Инструменты</div>
+    <div class="nav">
+      <a href="#/calc" data-nav="calc"><i data-ic="calculator"></i><span class="lbl">Экспресс-расчёт</span></a>
+      <button type="button" data-act="soon" data-what="Каталог моделей"><i data-ic="shirt"></i><span class="lbl">Каталог моделей</span></button>
+      <a href="#/refs" data-nav="refs"><i data-ic="box"></i><span class="lbl">Справочники</span></a>
+      <button type="button" class="themesw" role="switch" aria-checked="false" data-act="theme-toggle"><i data-ic="moon"></i><span class="lbl">Тёмная тема</span><span class="track lbl" aria-hidden="true"><i></i></span></button>
+    </div>
+    <button type="button" class="user" data-act="pmenu" aria-haspopup="menu" aria-expanded="false" aria-controls="pmenu"><b id="u-av">А</b><span class="lbl"><span id="u-name">Александра</span><small id="u-role">Менеджер продаж</small></span><i data-ic="chevronsUpDown" class="lbl"></i></button>
+  </nav>
+  <button type="button" class="scrim" id="scrim" aria-label="Закрыть меню" data-act="menu-close"></button>
+
+  <main class="main" id="app" tabindex="-1"></main>
+</div>
+
+<!-- Меню профиля: растёт из кнопки профиля; роль прототипа, примеры, выход -->
+<div class="pmenu" id="pmenu" popover="manual" role="menu" aria-label="Профиль">
+  <div class="pmhead"><b id="pm-av">А</b><span><span id="pm-name">Александра</span><small id="pm-role">Менеджер продаж</small></span></div>
+  <div class="pmsep" role="separator"></div>
+  <button type="button" role="menuitem" data-act="role"><i data-ic="users"></i><span>Сменить роль</span></button>
+  <button type="button" role="menuitem" data-act="reset"><i data-ic="refresh"></i><span>Вернуть примеры</span></button>
+  <div class="pmsep" role="separator"></div>
+  <button type="button" role="menuitem" data-act="soon" data-what="Выход" class="pmout"><i data-ic="power"></i><span>Выйти</span></button>
+</div>
+
+<div id="layer"></div>
+<!-- Объявления тостов для читалки: область живёт на странице с загрузки, текст в неё подставляет toast() -->
+<div id="live" class="live" role="status" aria-live="polite"></div>
+
+<script src="vendor/motion.js?v=15.0.2"></script>
+<!-- crypto.randomUUID есть только в безопасном контексте; по адресу Tailscale (http) его нет, а factory.ts ждёт его -->
+<script>if (!crypto.randomUUID) crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));</script>
+<script src="real.js?v=2"></script>
+<script src="calc-data.js?v=2"></script>
+<script src="tools.js?v=6"></script>
+<script src="app.js?v=373"></script>
+</body>
+</html>

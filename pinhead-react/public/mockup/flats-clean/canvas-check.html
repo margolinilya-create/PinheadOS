@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Холст рабочего кода — как рисует</title>
+<style>body{margin:12px;font:13px sans-serif;background:#f4f6fb;display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:12px}figure{margin:0;background:#fff;border:1px solid #dde}canvas{width:100%;display:block}</style>
+<script type="module">
+// Повтор пути холста «Дизайн»: flatMarkup.recolorGarment → data URL → HTMLImageElement → drawImage (Konva Image)
+const recolorGarment=(svg,hex)=>svg.replace(/(<[^>]*\bid="garment"[^>]*?)fill="[^"]*"/i,`$1fill="${hex}"`);
+const hex=new URLSearchParams(location.search).get('c')||'#12306f';
+const f=new URLSearchParams(location.search).get('f')||'sweatshirt-classic';
+document.body.style.setProperty("--cols",new URLSearchParams(location.search).get("cols")||2);const dir=new URLSearchParams(location.search).get('dir')||'flats';const names=(await (await fetch('list.json')).json()).filter(n=>n.includes(f));
+for(const n of names){const svg=recolorGarment(await (await fetch('../'+dir+'/'+n)).text(),hex);
+const img=new Image();img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));await img.decode();
+const c=document.createElement('canvas');c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;const x=c.getContext('2d');x.fillStyle='#f7f8fd';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+const fig=document.createElement('figure');fig.append(c);fig.insertAdjacentHTML('beforeend',`<figcaption>${n}</figcaption>`);document.body.append(fig);}
+</script>

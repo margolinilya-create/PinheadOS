@@ -18,10 +18,18 @@ function docOf(name: (typeof FIXTURE_NAMES)[number]): TzDoc {
 const texts = (l: ReturnType<typeof layoutTz>, page?: number) =>
   l.boxes.filter((b) => (page === undefined || b.page === page) && b.lines).flatMap((b) => b.lines as string[]);
 
+/** Заголовок страницы стоит под шапкой с логотипом: 10 мм поле + 9 мм логотип + 2 мм зазор */
+const TITLE_Y = 21;
+
 /** Страницы, чей заголовок начинается с `title` */
 function pagesTitled(l: ReturnType<typeof layoutTz>, title: string): number[] {
-  return [...new Set(l.boxes.filter((b) => b.bold && b.y === MARGIN && (b.lines ?? [])[0]?.startsWith(title)).map((b) => b.page))];
+  return [...new Set(l.boxes.filter((b) => b.bold && b.y === TITLE_Y && (b.lines ?? [])[0]?.startsWith(title)).map((b) => b.page))];
 }
+
+/** Текст подвала с бланка «ТЗ на производство» Pinhead */
+const BLANK_FOOTER = 'Допускается погрешность в +- 2 цветовых тона, расхождение в расположении до 2 см, размытие до 0,1 мм, перекос '
+  + 'относительно оси, изменение итогового цвета в местах соприкосновения различных цветов. Ошибки, найденные в готовом '
+  + 'изделии после УТВЕРЖДЕНИЯ ТЗ, не являются основанием для претензии и переделки заказа!';
 
 describe('layoutTz — геометрия', () => {
   it.each(FIXTURE_NAMES)('%s: всё внутри полей A4, текст не мельче 8 pt, знаки — из шрифта', (name) => {
@@ -45,6 +53,27 @@ describe('layoutTz — геометрия', () => {
       expect(texts(l, page).join(' ')).toContain(`PH-6818 · ТЗ 2 из 3 · стр. ${page}/${l.pages}`);
       const link = l.boxes.find((b) => b.page === page && b.link);
       expect(link?.link).toBe('https://pinhead-os.vercel.app/sales/68180000-0000-4000-8000-000000068180');
+    }
+  });
+
+  it('каждая страница — шапка бланка: логотип Pinhead слева сверху, заголовок под ним', () => {
+    const l = layoutTz(docOf('67108'), mono);
+    for (let page = 1; page <= l.pages; page += 1) {
+      const brand = l.boxes.filter((b) => b.page === page && b.kind === 'brand');
+      expect(brand).toHaveLength(1);
+      expect(brand[0]).toMatchObject({ x: 10, y: 10, h: 9 });
+      expect(brand[0].w).toBeCloseTo(37, 0);
+      const title = l.boxes.find((b) => b.page === page && b.bold && b.y === TITLE_Y);
+      expect(title).toBeDefined();
+    }
+  });
+
+  it('подвал бланка (текст про погрешности) целиком на каждой странице, без страницы продолжения', () => {
+    const doc = { ...docOf('67108'), footer: { ...docOf('67108').footer, text: BLANK_FOOTER } };
+    const l = layoutTz(doc, mono);
+    expect(pagesTitled(l, 'Продолжение: Подвал ТЗ')).toEqual([]);
+    for (let page = 1; page <= l.pages; page += 1) {
+      expect(texts(l, page).join(' ').replace(/\s+/g, ' ')).toContain(BLANK_FOOTER);
     }
   });
 

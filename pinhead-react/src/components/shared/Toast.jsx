@@ -1,6 +1,9 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useToastStore } from '../../store/useToastStore';
 import styles from './Toast.module.css';
+import { Icon } from '../../erp/components/Icon';
+
+const TOAST_ICON = { success: 'check', error: 'x', warning: 'alert' };
 
 /**
  * Контейнер тостов.
@@ -41,7 +44,7 @@ export default function ToastContainer() {
     >
       {toasts.map(t => (
         <div key={t.id} className={`${styles.toast} ${styles[`toast-${t.type}`]}`} onClick={() => remove(t.id)}>
-          <span className={styles['toast-icon']}>{t.type === 'success' ? '✓' : t.type === 'error' ? '✕' : '!'}</span>
+          <span className={styles['toast-icon']}><Icon name={TOAST_ICON[t.type]} size={16} /></span>
           <span className={styles['toast-msg']}>{t.message}</span>
           {/* Повторы одного сообщения считаются, а не копятся отдельными полосами */}
           {t.count > 1 && <span className={styles['toast-count']}>×{t.count}</span>}

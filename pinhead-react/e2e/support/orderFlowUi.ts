@@ -11,11 +11,16 @@ import { MS, NOW, loginAs, newOrderGetsUuid, rpcCalls, settled, tzFixture } from
 export const CUSTOMER = 'ООО «Ромашка»';
 export const TITLE = 'Футболки для фестиваля «Ёлка»';
 
+/** Раздел вкладки «Изделие» (конструктор 10.12): заполненные свёрнуты — раскрыть, если закрыт */
+export async function openSection(page: Page, title: string) {
+  const section = page.locator('details').filter({ has: page.locator('summary', { hasText: title }) }).first();
+  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('summary').click();
+}
+
 /** Изделие на панелях визарда: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
 export async function addTee(page: Page) {
   await page.getByRole('button', { name: 'Добавить изделие' }).click();
   await page.getByRole('button', { name: /^Футболка Free Fit free/ }).click();
-  await page.getByRole('button', { name: 'Выбрать' }).click();
   await page.getByRole('button', { name: /^Кулирка 100% хб · 180 г\/м²/ }).first().click();
   await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
   for (const [size, n] of [['M', 20], ['L', 10]] as const) {

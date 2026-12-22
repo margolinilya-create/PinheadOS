@@ -63,6 +63,12 @@
 .muted { margin: var(--space-xs) 0 0; color: var(--text-dim); font-size: var(--type-body-sm); }
 .ok { margin: 0; color: var(--color-success-ink); font-size: var(--type-body-sm); }
 
+/* Значок «ниже порога» стоит в строке текста — опускаем к базовой линии */
+.warnIcon {
+  margin-right: var(--space-xs);
+  vertical-align: -2px;
+}
+
 .warn {
   margin: var(--space-sm) 0 0;
   padding: var(--space-xs) var(--space-sm);

@@ -1,0 +1,105 @@
+/* Раздел вкладки «Изделие»: карточка с пометками в свёрнутом виде */
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.section[open] { border-color: var(--border-mid); }
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  min-height: var(--control-h-lg);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-lg);
+}
+
+.head::-webkit-details-marker { display: none; }
+
+.head:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-xl);
+  height: var(--space-xl);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-pill);
+  color: var(--color-success-ink);
+}
+
+.section[data-done] .status {
+  background: var(--bg-success);
+  border-color: var(--color-success);
+}
+
+.titles { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--type-title);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.badge {
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--bg3);
+  color: var(--text-mid);
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+.chip {
+  max-width: 100%;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg1);
+  color: var(--text-mid);
+  font-size: var(--type-body-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ghost { background: none; padding: 0; color: var(--text-dim); }
+
+.chevron {
+  align-self: center;
+  color: var(--text-dim);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.section[open] .chevron { transform: rotate(180deg); }
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 0 var(--space-lg) var(--space-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .head { padding: var(--space-md); }
+  .body { padding: 0 var(--space-md) var(--space-md); }
+}

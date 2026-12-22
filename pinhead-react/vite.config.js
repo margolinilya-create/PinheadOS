@@ -1,4 +1,6 @@
 import process from 'node:process'
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -94,9 +96,25 @@ function konvaWithoutNodeGlobal() {
   };
 }
 
+/**
+ * Прототип (`public/mockup`) на сайт не выкладывается: он открывался бы без входа,
+ * а внутри цены поставщиков, себестоимость и наценки. На dev-сервере работает как раньше.
+ * Сторож — `scripts/bundle-budget.mjs`.
+ */
+function withoutMockup() {
+  let outDir;
+  return {
+    name: 'pinhead-without-mockup',
+    apply: 'build',
+    configResolved(config) { outDir = config.build.outDir; },
+    // Vite копирует `public` до записи чанков, поэтому к этому шагу папка уже на месте
+    async writeBundle() { await rm(join(outDir, 'mockup'), { recursive: true, force: true }); },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), buildVersionFile(), jspdfWithoutOptional(), konvaWithoutNodeGlobal(), ...(process.env.QA_SB_BRIDGE ? [qaSupabaseBridge()] : [])],
+  plugins: [react(), buildVersionFile(), jspdfWithoutOptional(), konvaWithoutNodeGlobal(), withoutMockup(), ...(process.env.QA_SB_BRIDGE ? [qaSupabaseBridge()] : [])],
   base: '/',
   resolve: {
     // Ядро konva без Tween/Animation/FastLayer (≈ 3 кБ gzip холста «Дизайн»):

@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { installSupabaseMock, FX_CREATED, type MockCall } from './support/mockSupabase';
 import { hoodieItem, orderCatalogs } from './support/orderCatalogFx';
 import { seedFlatObjects, seedFlatsCatalog } from './support/flatsFixture';
+import { openSection } from './support/orderFlowUi';
 
 /**
  * Рабочее место заказа v4 `/sales/:id` (веха 3, задача 7): настоящий
@@ -131,11 +132,11 @@ test.describe('рабочее место заказа', () => {
 
     // Модель → ткань → цвет → размеры 10 + 5 → обработка
     await page.getByRole('button', { name: /^Худи Regular regular/ }).click();
-    await page.getByRole('button', { name: 'Выбрать модель' }).click();
     await page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб/ }).first().click();
     await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
     await setSize(page, 'M', 10);
     await setSize(page, 'L', 5);
+    await openSection(page, 'Обработки');
     await page.getByRole('button', { name: /Доп\. обработки/ }).click();
     // Обработка — строка-флажок `role="checkbox"` (не `<input>` «Ткань клиента»)
     const extra = page.locator('[role="checkbox"]').first();
@@ -209,8 +210,11 @@ test.describe('рабочее место заказа', () => {
     await page.getByRole('tab', { name: /^Изделие/ }).click();
     await expectItemCount(page, 2);
     // В адресе осталась копия: её 3 шт; исходная — 10 + 5
+    await openSection(page, 'Размеры и тираж');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('3');
     await selectItem(page, 0);
+    await openSection(page, 'Размеры и тираж');
+    await openSection(page, 'Ткань и цвет');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
     await expect(page.getByRole('spinbutton', { name: 'Размер L', exact: true })).toHaveValue('5');
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -232,6 +236,7 @@ test.describe('рабочее место заказа', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Отправлен в работу — правка закрыта' })).toBeVisible();
     await expect(page.getByRole('button', { name: '+ Изделие' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Действия с изделием/ })).toHaveCount(0);
+    await openSection(page, 'Размеры и тираж');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toBeDisabled();
 
     await page.getByRole('tab', { name: /^Клиент/ }).click();
@@ -351,6 +356,7 @@ test.describe('рабочее место заказа', () => {
       storageObjects: seedFlatObjects(['tshirt-freefit']),
     });
     await page.goto(`/sales/${id}?tab=item&item=${itemId}&studio=1`);
+    await openSection(page, 'Нанесения');
     await expect(page.getByText(/^Зона, размер и отступ заданы на холсте · отступ/)).toBeVisible();
     const row = page.getByText(/^Зона, размер и отступ заданы на холсте/).locator('..');
     await expect(row.getByLabel('Зона', { exact: true })).toHaveAttribute('readonly', '');
@@ -410,6 +416,7 @@ test.describe('панели изделия на 375 px с тачем', () => {
     await page.goto(`/sales/${id}?tab=item&studio=1`);
 
     const panel = page.getByRole('tabpanel');
+    for (const title of ['Модель', 'Ткань и цвет', 'Размеры и тираж', 'Обработки']) await openSection(page, title);
     const palette = panel.getByRole('group', { name: /^Палитра/ });
     await expect(palette).toBeVisible();
 
@@ -421,15 +428,16 @@ test.describe('панели изделия на 375 px с тачем', () => {
     }));
     expect(scroll).toEqual({ overflowY: 'visible', maxHeight: 'none', clipped: false });
 
-    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, фильтры, обработки
+    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, обработки; модель выбрана —
+    // каталог свёрнут в строку с «Сменить модель», у ткани — ступени плотности (08.12)
     const targets = [
       palette.getByRole('button').first(),
       panel.getByRole('button', { name: /^Увеличить/ }).first(),
       panel.getByRole('button', { name: /^Уменьшить/ }).first(),
       panel.getByRole('spinbutton').first(),
       panel.getByLabel('Поиск цвета'),
-      panel.getByLabel('Поиск модели'),
-      panel.getByRole('group', { name: 'Категория' }).getByRole('button').first(),
+      panel.getByRole('button', { name: 'Сменить модель' }),
+      panel.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
       panel.getByRole('button', { name: /Доп\. обработки/ }),
     ];
     for (const t of targets) {
