@@ -44,6 +44,14 @@ function cssFiles(dir: string, out: string[] = []): string[] {
 }
 
 /**
+ * Все `@font-face`: общие из `index.css` и свои у доски задач (новый дизайн,
+ * `src/devboard/theme.module.css`). Шрифты доски едут её ленивым чанком: в общем
+ * CSS они раздули бы оболочку ERP, которой не нужны.
+ */
+const FACES = cssFiles(SRC).map((f) => withoutComments(readFileSync(f, 'utf8'))).join('\n');
+const withoutFaces = (css: string) => css.replace(/@font-face\s*\{[^}]*\}/g, '');
+
+/**
  * Семейства, реально загружаемые страницей.
  *
  * Раньше читалось из `index.html` — там стояла ссылка на Google Fonts.
@@ -53,7 +61,7 @@ function cssFiles(dir: string, out: string[] = []): string[] {
  */
 function loadedFamilies(): string[] {
   const families: string[] = [];
-  for (const m of TOKENS.matchAll(/@font-face\s*\{[^}]*?font-family:\s*'([^']+)'/g)) {
+  for (const m of FACES.matchAll(/@font-face\s*\{[^}]*?font-family:\s*'([^']+)'/g)) {
     families.push(m[1]);
   }
   return [...new Set(families)];
@@ -174,7 +182,7 @@ describe('шрифты', () => {
    */
   it('каждое семейство покрывает кириллицу — интерфейс русский', () => {
     const withCyrillic = new Set<string>();
-    for (const block of TOKENS.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    for (const block of FACES.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
       const body = block[1];
       const family = body.match(/font-family:\s*'([^']+)'/)?.[1];
       if (family && /unicode-range:[^;]*U\+0400-045F/i.test(body)) withCyrillic.add(family);
@@ -198,12 +206,10 @@ describe('шрифты', () => {
   it('в правилах CSS нет литералов шрифта — только var()', () => {
     const guilty: string[] = [];
     for (const file of cssFiles(SRC)) {
-      const src = readFileSync(file, 'utf8');
+      const src = withoutFaces(readFileSync(file, 'utf8'));
       for (const m of src.matchAll(/font-family:\s*([^;}]+)[;}]/g)) {
         const value = m[1].trim();
         if (value.startsWith('var(') || value === 'inherit') continue;
-        // Объявления самих токенов живут в index.css — им литерал и положен
-        if (file.endsWith('index.css') && /^'(Inter|Oswald|Roboto Mono)'/.test(value)) continue;
         guilty.push(`${file.slice(SRC.length + 1)}: ${value}`);
       }
     }

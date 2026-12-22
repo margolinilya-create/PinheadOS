@@ -17,6 +17,8 @@ import { JOIN_PATH } from './erp/utils/invite'
 const OrderStudioApp = React.lazy(() => import('./orderstudio/OrderStudioApp'))
 // Внутреннее ERP — новый корень приложения.
 const ErpApp = React.lazy(() => import('./erp/ErpApp'))
+/** Доска задач разработки: `/dev-board`, для участников доски */
+const DevBoardApp = React.lazy(() => import('./devboard/DevBoardApp'))
 /**
  * Приглашение по ссылке. Ленивый: экран открывают один раз в жизни сотрудника,
  * а тянет он словарь ролей ERP — во входном чанке ему делать нечего.
@@ -99,7 +101,7 @@ function ShellGate({ user }) {
     env: featureEnv('orderStudio'),
     profile: user,
   }));
-  const Shell = shell === 'order' ? OrderStudioApp : ErpApp;
+  const Shell = { order: OrderStudioApp, erp: ErpApp, board: DevBoardApp }[shell];
   return (
     <Suspense fallback={<LoadingScreen />}>
       <Shell user={user} />
