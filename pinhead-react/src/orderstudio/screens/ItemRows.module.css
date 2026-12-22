@@ -1,0 +1,9 @@
+/* Поля одного нанесения и одной бирки */
+
+.row { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
+.row + .row { padding-top: var(--sp-lg); border-top: var(--hair) solid var(--line); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-xs) var(--sp-sm); }
+.title { font-size: var(--fs-body); font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); }
+.sizes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs-sm); }
+.check { align-self: end; }

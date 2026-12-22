@@ -1,12 +1,13 @@
 import BufferedInput from '../screens/BufferedInput';
 import { formatMoney, parseMoney } from '../screens/fieldParse';
-import sales from '../screens/Sales.module.css';
+import { Select } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
+import styles from './Order.module.css';
 
 /**
- * Скидка на заказ: сумма и вид (% или ₽). Ставит менеджер сам (решение
- * владельца 17.10, п. 6); ниже порога маржи — предупреждение в цене.
- * Вид хранится и при нулевой сумме: `null` на пустом поле сбрасывал «₽»
- * обратно на «%», и набранные 1000 ₽ превращались в 1000 %.
+ * Скидка на заказ: размер и вид (% или ₽). Вид хранится и при нулевой сумме:
+ * `null` на пустом поле сбрасывал «₽» обратно на «%», и набранные 1000 ₽
+ * превращались в 1000 %.
  */
 export default function DiscountField({ discount, onChange }) {
   const d = discount ?? { mode: 'pct', value: 0 };
@@ -16,10 +17,10 @@ export default function DiscountField({ discount, onChange }) {
     onChange({ mode: next.mode, value: Math.min(cap, Math.max(0, next.value || 0)) });
   };
   return (
-    <div className={sales.field}>Скидка на заказ
-      <div className={sales.row}>
+    <div className={kit.field}>Скидка на&nbsp;заказ
+      <div className={styles.discount}>
         <BufferedInput
-          className={sales.input}
+          className={kit.input}
           aria-label="Размер скидки"
           inputMode="decimal"
           value={d.value || null}
@@ -27,10 +28,10 @@ export default function DiscountField({ discount, onChange }) {
           parse={parseMoney}
           onCommit={(v) => set({ value: v ?? 0 })}
         />
-        <select className={sales.select} aria-label="Вид скидки" value={d.mode} onChange={(e) => set({ mode: e.target.value })}>
+        <Select aria-label="Вид скидки" value={d.mode} onChange={(e) => set({ mode: e.target.value })}>
           <option value="pct">%</option>
           <option value="sum">₽</option>
-        </select>
+        </Select>
       </div>
     </div>
   );

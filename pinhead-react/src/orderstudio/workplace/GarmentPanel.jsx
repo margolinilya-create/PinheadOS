@@ -5,7 +5,8 @@ import FabricGrid from '../../components/steps/garment/FabricGrid';
 import ColorPicker from '../../components/steps/garment/ColorPicker';
 import SizeTable from '../../components/steps/garment/SizeTable';
 import ExtrasAccordion from '../../components/steps/garment/ExtrasAccordion';
-import styles from './Workplace.module.css';
+import kit from '../../ui/kit.module.css';
+import styles from './ItemTab.module.css';
 
 /**
  * «Изделие» позиции на панелях визарда (решение владельца 17.10, п. 1),
@@ -27,7 +28,7 @@ export function GarmentModel({ readOnly }) {
 export function GarmentFabric({ clientFabric, onClientFabric, readOnly }) {
   return (
     <div className={styles.garment}>
-      <label className={styles.checkRow}>
+      <label className={kit.check}>
         <input
           type="checkbox"
           checked={clientFabric}
@@ -53,7 +54,7 @@ export function GarmentExtras({ readOnly }) {
     extrasCatalog: s.extrasCatalog,
     toggleExtra: s.toggleExtra,
   })));
-  if (!sku) return <p className={styles.hint}>Сначала выберите модель — обработки зависят от&nbsp;неё.</p>;
+  if (!sku) return <p className={kit.muted}>Сначала выберите модель — обработки зависят от&nbsp;неё.</p>;
   return (
     <ExtrasAccordion
       sku={sku}

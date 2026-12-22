@@ -5,7 +5,10 @@ import {
 } from '../catalog/labels';
 import { salesLabelPrice } from '../pricing/priceOrder';
 import { rub } from './labels';
-import styles from './Sales.module.css';
+import { Select } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import styles from './ItemRows.module.css';
 
 /**
  * Бирка позиции v4 по библиотеке бирок (`app_config.labelLibrary`, веха 4):
@@ -30,49 +33,49 @@ export default function LabelRow({ label, index, onChange, onRemove }) {
   };
 
   return (
-    <div className={styles.subCard}>
-      <div className={styles.subHead}>
-        <span>Бирка {index + 1}{hasVariants ? ` · ${rub(price)}/шт` : ''}</span>
-        <button type="button" className={styles.remove} onClick={onRemove}>Удалить</button>
+    <div className={styles.row}>
+      <div className={styles.head}>
+        <span className={styles.title}>Бирка {index + 1}{hasVariants ? `, ${rub(price)}/шт` : ''}</span>
+        <button type="button" className={`${kit.iconBtn} ${kit.danger}`} aria-label="Удалить" title="Удалить" onClick={onRemove}><Icon name="trash" /></button>
       </div>
-      <div className={styles.grid2}>
-        <label className={styles.field}>Тип
-          <select className={styles.select} value={label.label_type} onChange={(e) => onChange({ label_type: e.target.value, variant_id: '' })}>
+      <div className={kit.fields}>
+        <label className={kit.field}>Тип
+          <Select value={label.label_type} onChange={(e) => onChange({ label_type: e.target.value, variant_id: '' })}>
             <option value="">—</option>
             {labelKindOptions(lib, label.label_type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          </Select>
         </label>
         {hasVariants && (
-          <label className={styles.field}>Вариант
-            <select className={styles.select} value={shownVariant} onChange={(e) => setVariant(e.target.value, material)}>
+          <label className={kit.field}>Вариант
+            <Select value={shownVariant} onChange={(e) => setVariant(e.target.value, material)}>
               {labelVariantOptions(kind, shownVariant).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         {takesMaterial && (
-          <label className={styles.field}>Материал
-            <select className={styles.select} value={shownMaterial} onChange={(e) => setVariant(shownVariant, e.target.value)}>
+          <label className={kit.field}>Материал
+            <Select value={shownMaterial} onChange={(e) => setVariant(shownVariant, e.target.value)}>
               {!shownMaterial && <option value="">Не выбран</option>}
               {labelMaterialOptions(kind, shownMaterial).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
-        <label className={styles.field}>Схема притачивания
-          <select className={styles.select} value={label.attach_scheme} onChange={(e) => onChange({ attach_scheme: e.target.value })}>
+        <label className={kit.field}>Схема притачивания
+          <Select value={label.attach_scheme} onChange={(e) => onChange({ attach_scheme: e.target.value })}>
             <option value="">—</option>
             {attachSchemeOptions(lib, label.attach_scheme).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          </Select>
         </label>
-        <label className={styles.field}>Где
-          <input className={styles.input} value={label.place} onChange={(e) => onChange({ place: e.target.value })} placeholder="Левый боковой шов" />
+        <label className={kit.field}>Где
+          <input className={kit.input} value={label.place} onChange={(e) => onChange({ place: e.target.value })} placeholder="Левый боковой шов" />
         </label>
-        <label className={styles.field}>Размер
-          <input className={styles.input} value={label.size} onChange={(e) => onChange({ size: e.target.value })} placeholder="30×60 мм" />
+        <label className={kit.field}>Размер
+          <input className={kit.input} value={label.size} onChange={(e) => onChange({ size: e.target.value })} placeholder="30×60 мм" />
         </label>
-        <label className={styles.field}>Комментарий
-          <input className={styles.input} value={label.comment} onChange={(e) => onChange({ comment: e.target.value })} />
+        <label className={kit.field}>Комментарий
+          <input className={kit.input} value={label.comment} onChange={(e) => onChange({ comment: e.target.value })} />
         </label>
-        <label className={styles.check}>
+        <label className={`${kit.check} ${styles.check}`}>
           <input type="checkbox" checked={!!label.blank} onChange={(e) => onChange({ blank: e.target.checked })} />
           Бланк — без печати
         </label>

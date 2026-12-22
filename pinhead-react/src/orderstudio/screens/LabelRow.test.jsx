@@ -33,7 +33,7 @@ describe('LabelRow — по библиотеке бирок', () => {
     expect(optionTexts('Тип')).toContain('Брендовая бирка');
     expect(select('Вариант')).toHaveValue('custom');
     expect(select('Материал')).toHaveValue('canvas');
-    expect(screen.getByText(/Бирка 1 · 55/)).toBeInTheDocument();
+    expect(screen.getByText(/Бирка 1, 55/)).toBeInTheDocument();
   });
 
   it('цена из правленной библиотеки', () => {
@@ -44,7 +44,7 @@ describe('LabelRow — по библиотеке бирок', () => {
       })),
     };
     row({ label_type: 'brand', variant_id: 'custom' }, lib);
-    expect(screen.getByText(/Бирка 1 · 70/)).toBeInTheDocument();
+    expect(screen.getByText(/Бирка 1, 70/)).toBeInTheDocument();
   });
 
   it('без варианта показан «Стандартный», материал — без надбавки; показ ничего не пишет', () => {
@@ -76,7 +76,7 @@ describe('LabelRow — снятое с продажи', () => {
     expect(optionTexts('Материал')).toContain('Хлопковый канвас (снят с продажи)');
     expect(select('Схема притачивания')).toHaveValue('inseam');
     expect(optionTexts('Схема притачивания')).toContain('Петля вшивная (шов) (снят с продажи)');
-    expect(screen.getByText(/Бирка 1 · 55/)).toBeInTheDocument();
+    expect(screen.getByText(/Бирка 1, 55/)).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
 

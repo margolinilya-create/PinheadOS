@@ -1,24 +1,33 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { newSalesOrder } from '../model/factory';
 import { useSalesStore } from '../store/useSalesStore';
-import ClientTab from './ClientTab';
+import ClientPanel from './ClientPanel';
 
 /**
- * Вкладка «Клиент» — «Комментарий для цехов» (веха 8, К5). Поле есть, только
+ * Панель «Заказ и клиент» — «Комментарий для цехов» (веха 8, К5). Поле есть, только
  * когда сервер знает `notes` (миграция K): иначе текст молча пропал бы после F5.
  */
 function setup({ notes = '', readOnly = false } = {}) {
   const onChange = vi.fn();
-  render(<ClientTab order={newSalesOrder({ notes })} readOnly={readOnly} onChange={onChange} />);
+  render(<ClientPanel order={newSalesOrder({ notes })} readOnly={readOnly} onChange={onChange} onClose={() => {}} />);
   return { onChange };
 }
 
 const field = () => screen.queryByRole('textbox', { name: 'Комментарий для цехов' });
 
-beforeEach(() => useSalesStore.setState({ serverHasNotes: false }));
+/** jsdom без matchMedia: панели (`Drawer`) читают его; «меньше движения» — без анимаций */
+const stubMedia = (compact = false) => vi.stubGlobal('matchMedia', (q) => ({
+  matches: q.includes('reduced-motion') || (compact && q.includes('760')), media: q, addEventListener() {}, removeEventListener() {},
+}));
 
-describe('ClientTab — комментарий для цехов', () => {
+beforeEach(() => {
+  stubMedia();
+  useSalesStore.setState({ serverHasNotes: false });
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('ClientPanel — комментарий для цехов', () => {
   it('сервер старше K (нет notes в ответе) — поля нет', () => {
     setup({ notes: 'было' });
     expect(field()).toBeNull();

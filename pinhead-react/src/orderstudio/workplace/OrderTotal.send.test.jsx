@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import SummaryTab from './SummaryTab';
+import OrderTotal from './OrderTotal';
+import TzGroupsPanel from '../tz/ui/TzGroupsPanel';
 import { newSalesItem, newSalesOrder } from '../model/factory';
 import { fixtureCatalogs } from '../fixtures/loadFixture.testutil';
 import { sendChecklist } from '../tz/model/sendChecklist';
 import { __resetSalesStoreForTests } from '../store/useSalesStore';
 
 /**
- * «ТЗ и цена» (веха 6+7, задача 5): оплата, ТЗ групп, чек-лист и единственная
- * точка «Отправить в работу». Цепочка отправки и движок PDF — заглушки
+ * «Итог» заказа (веха 6+7, задача 5): оплата, чек-лист и единственная точка
+ * «Отправить в работу»; ТЗ групп — панель «ТЗ заказа» (`TzGroupsPanel`).
+ * Цепочка отправки и движок PDF — заглушки
  * (их проверяют `sendToWork.test.ts` и `tzPdf.test.ts`).
  */
 const send = vi.hoisted(() => ({ sendToWork: vi.fn() }));
@@ -45,15 +47,22 @@ async function renderTab(o, user = SELLER, extra = {}) {
   const checklist = extra.checklist ?? sendChecklist(o, catalogs, { marginPct: null, minMarginPct: null });
   const props = {
     order: o, price: null, readOnly: false, itemHref: (k) => `?tab=item&item=${k}`, onDiscount: () => {},
-    user, catalogs, catalogsFailed: false, checklist, today: '2026-10-18', focusSend: false, onSendFocused: () => {},
+    user, catalogs, catalogsFailed: false, checklist, today: '2026-10-18', focusHeading: false, onFocused: () => {},
     ...extra,
   };
-  const view = render(<MemoryRouter><SummaryTab {...props} /></MemoryRouter>);
+  const view = render(<MemoryRouter><OrderTotal {...props} /></MemoryRouter>);
   await screen.findByRole('heading', { name: 'Оплата' });
-  return { ...view, rerenderWith: (next) => view.rerender(<MemoryRouter><SummaryTab {...props} {...next} /></MemoryRouter>) };
+  return { ...view, rerenderWith: (next) => view.rerender(<MemoryRouter><OrderTotal {...props} {...next} /></MemoryRouter>) };
 }
 
-const sendBtn = () => screen.getByRole('button', { name: 'Отправить в работу' });
+/** В подписи кнопки неразрывный пробел */
+const SEND = /^Отправить в\s+работу$/;
+const sendBtn = () => screen.getByRole('button', { name: SEND });
+
+/** Панель «ТЗ заказа» */
+const renderTz = (o) => render(
+  <TzGroupsPanel order={o} catalogs={catalogs} today="2026-10-18" appOrigin="https://os.example.test" loadEngine={async () => engine} />,
+);
 
 beforeEach(() => {
   __resetSalesStoreForTests();
@@ -69,7 +78,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 describe('«Отправить в работу» на «ТЗ и цена»', () => {
   it('продавец без is_sales кнопки не видит', async () => {
     await renderTab(order(), NOT_SALES);
-    expect(screen.queryByRole('button', { name: 'Отправить в работу' })).toBeNull();
+    expect(screen.queryByRole('button', { name: SEND })).toBeNull();
     expect(screen.getByText('Отправить в работу может автор заказа или руководитель продаж')).toBeInTheDocument();
   });
 
@@ -78,7 +87,7 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
     const btn = sendBtn();
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).not.toBeDisabled();
-    const why = screen.getByText('Исправьте 1 пункт чек-листа, чтобы отправить');
+    const why = screen.getByText('Заполните ещё 1 пункт, чтобы отправить');
     expect(btn.getAttribute('aria-describedby')).toBe(why.id);
     fireEvent.click(btn);
     expect(document.activeElement?.textContent).toContain('Укажите клиента');
@@ -92,15 +101,16 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
     expect(sendBtn()).not.toHaveAttribute('aria-disabled');
   });
 
-  it('успех: тост, затем фокус на заголовке «Отправлен в работу 18.10 — правка закрыта»', async () => {
+  it('успех: тост, затем фокус на заголовке статуса; дата отправки — под ним', async () => {
     send.sendToWork.mockResolvedValue({ ok: true });
     const { rerenderWith } = await renderTab(order());
     await act(async () => { fireEvent.click(sendBtn()); });
     expect(send.sendToWork).toHaveBeenCalledWith(ID, expect.objectContaining({ catalogs, today: '2026-10-18' }));
     expect(toast.success).toHaveBeenCalledWith('Заказ отправлен в работу');
     rerenderWith({ order: order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }) });
-    await waitFor(() => expect(document.activeElement).toHaveTextContent('Отправлен в работу 18.10 — правка закрыта'));
-    expect(document.activeElement?.tagName).toBe('H2');
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+    expect(document.activeElement).toHaveTextContent('К запуску');
+    expect(screen.getByText(/^Отправлен в работу 18 октября\./)).toBeInTheDocument();
   });
 
   it('отказ: текст шага в role=alert, фокус на нём', async () => {
@@ -114,17 +124,23 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
 
   it('не черновик: кнопки отправки нет, сборки всех ТЗ нет; оплату у МС в ready_to_launch видно', async () => {
     await renderTab(order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }), MS);
-    expect(screen.queryByRole('button', { name: 'Отправить в работу' })).toBeNull();
+    expect(screen.queryByRole('button', { name: SEND })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Отметить предоплату' })).toBeInTheDocument();
+  });
+
+  it('не черновик: в панели ТЗ нет ни предпросмотра, ни сборки всех', () => {
+    const two = order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z', items: [item(), item({ key: 'b', sku_code: 'HOOD', product_type: 'Худи' })] });
+    renderTz(two);
     expect(screen.queryByRole('button', { name: /Скачать черновик всех ТЗ/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Предпросмотр ТЗ' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Отметить предоплату' })).toBeInTheDocument();
+    expect(screen.getAllByText('PDF не записан')).toHaveLength(2);
     expect(engine.buildAllTzPdf).not.toHaveBeenCalled();
   });
 
   it('не черновик: продавец оплату не отмечает в production', async () => {
     await renderTab(order({ status: 'production', sent_at: '2026-10-18T09:00:00Z' }), SELLER);
     expect(screen.queryByRole('button', { name: 'Отметить предоплату' })).toBeNull();
-    expect(screen.getByText('Оплата: не отмечена')).toBeInTheDocument();
+    expect(screen.getByText('Не отмечена')).toBeInTheDocument();
   });
 });
 
@@ -132,7 +148,7 @@ describe('ТЗ: предпросмотр и черновик всех ТЗ', () 
   it('предпросмотр — ссылка с blob-URL на месте кнопки, без window.open', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     engine.buildTzPdf.mockResolvedValue({ blob: new Blob(['%PDF-1.4 x'.repeat(200)]), hash12: 'x', doc: {} });
-    await renderTab(order());
+    renderTz(order());
     expect(screen.getByText(/^ТЗ 1 из 1: Футболка, Кулирная гладь .* — 1 цвет, 10 шт\.$/)).toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр ТЗ' })); });
     const link = await screen.findByRole('link', { name: /^Открыть ТЗ 1 из 1 \(PDF, \d+ КБ\)$/ });
@@ -145,7 +161,7 @@ describe('ТЗ: предпросмотр и черновик всех ТЗ', () 
 
   it('новая сборка и уход со вкладки отзывают прежний URL', async () => {
     engine.buildTzPdf.mockResolvedValue({ blob: new Blob(['%PDF']), hash12: 'x', doc: {} });
-    const { unmount } = await renderTab(order());
+    const { unmount } = renderTz(order());
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр ТЗ' })); });
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Собрать заново' })); });
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
@@ -156,7 +172,7 @@ describe('ТЗ: предпросмотр и черновик всех ТЗ', () 
   it('в черновике с несколькими группами — «Скачать черновик всех ТЗ (не отправлено)» собирает все', async () => {
     engine.buildAllTzPdf.mockResolvedValue(new Blob(['%PDF']));
     const two = order({ items: [item(), item({ key: 'b', sku_code: 'HOOD', product_type: 'Худи' })] });
-    await renderTab(two);
+    renderTz(two);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Скачать черновик всех ТЗ (не отправлено)' })); });
     expect(engine.buildAllTzPdf).toHaveBeenCalledWith(expect.objectContaining({ groups: expect.arrayContaining([expect.anything(), expect.anything()]) }));
   });
@@ -165,7 +181,7 @@ describe('ТЗ: предпросмотр и черновик всех ТЗ', () 
     const err = new Error('шрифт не загрузился');
     err.name = 'TzPdfError';
     engine.buildTzPdf.mockRejectedValue(err);
-    await renderTab(order());
+    renderTz(order());
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр ТЗ' })); });
     expect(await screen.findByRole('alert')).toHaveTextContent('ТЗ не собрано: шрифт не загрузился');
   });

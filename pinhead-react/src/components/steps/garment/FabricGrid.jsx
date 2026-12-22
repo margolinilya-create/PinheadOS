@@ -8,7 +8,8 @@ import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { colorSupplierOf } from '../../../utils/colorSupplier';
 import { offeredColors, supplierForFabric } from '../../../orderstudio/catalog/suppliers';
 import { TIER_LABELS, densityTier, groupByDensity } from '../../../orderstudio/catalog/fabricDensity';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
 import panel from './panel.module.css';
 import styles from './FabricGrid.module.css';
 
@@ -48,8 +49,7 @@ export default function FabricGrid({ readOnly = false }) {
     if (catalogFabrics.length > 0 || total >= SEARCH_FROM) {
       fabrics = catalogFabrics.map(f => ({
         key: f.code, name: f.name, density: f.density,
-        meta: [f.composition, f.density ? f.density + ' г/м²' : null].filter(Boolean).join(' · '),
-        sub: f.supplier,
+        composition: f.composition,
         supplier: f.supplier,
       }));
     }
@@ -60,7 +60,7 @@ export default function FabricGrid({ readOnly = false }) {
       : ['hoodies','sweatshirts','halfzips','ziphoodies','pants','shorts','bombers'];
     const fallbackFabrics = FABRICS_CATALOG_DEFAULT.filter(f =>
       (f.forCategories || []).some(c => layerCats.includes(c)));
-    fabrics = fallbackFabrics.map(f => ({ key: f.code, name: f.name, meta: f.composition + (f.density ? ' ' + f.density + ' г/м²' : ''), sub: f.supplier, priceKey: f.code }));
+    fabrics = fallbackFabrics.map(f => ({ key: f.code, name: f.name, density: f.density, composition: f.composition, supplier: f.supplier }));
   }
 
   if (!fabrics.length && !query.trim()) return null;
@@ -87,51 +87,56 @@ export default function FabricGrid({ readOnly = false }) {
 
   return (
     <section className={panel.section} aria-labelledby="garment-fabric-title">
-      <div className={panel.sectionLabel} id="garment-fabric-title">Ткань</div>
+      <span className={panel.srOnly} id="garment-fabric-title">Ткань</span>
       {(fabrics.length >= SEARCH_FROM || query) && (
-        <input className={`${panel.search} ${styles.search}`} value={query} onChange={e => setQuery(e.target.value)}
-          placeholder="Поставщик, ткань, плотность: «тонитекс футер 380»" aria-label="Поиск ткани" />
+        <div className={panel.search}>
+          <Icon name="search" />
+          <input className={kit.input} value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Поставщик, ткань, плотность: «тонитекс футер 380»" aria-label="Поиск ткани" />
+        </div>
       )}
       {query.trim() && fabrics.length === 0 && (
-        <div className={styles.notFound} role="alert">Ткань не найдена — уточните запрос. Без ткани цена не считается.</div>
+        <p className={`${kit.note} ${kit.noteWarn}`} role="alert">Ткань не&nbsp;найдена — уточните запрос. Без ткани цена не&nbsp;считается.</p>
       )}
       {groups && (
-        <div className={styles.tiers} role="group" aria-label="Плотность ткани">
+        <div className={kit.groups} role="group" aria-label="Плотность ткани">
           {groups.map(g => (
             <button
               key={g.tier}
               type="button"
-              className={styles.tier}
+              className={kit.group}
               aria-pressed={g.tier === tier}
               onClick={() => setPickedTier(g.tier)}
             >
-              <span className={styles.tierName}>{TIER_LABELS[g.tier]}</span>
-              <span className={styles.tierRange}>{g.range}</span>
+              {TIER_LABELS[g.tier]}
+              <small>{g.range}</small>
             </button>
           ))}
         </div>
       )}
       <div className={styles.grid}>
         {shown.map(f => (
-          <div
+          <button
             key={f.key}
-            className={`${styles.option}${fabric === f.key ? ` ${styles.selected}` : ''}`}
-            role="button"
-            tabIndex={0}
+            type="button"
+            className={`${kit.tile} ${styles.option}`}
             aria-pressed={fabric === f.key}
             aria-disabled={readOnly || undefined}
+            // Имя одной строкой: по нему ткань ищут читалка и e2e
+            aria-label={`${f.name} ${[f.composition, f.density && `${f.density} г/м²`, f.supplier].filter(Boolean).join(' · ')}`}
             onClick={() => handleSelectFabric(f)}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectFabric(f); } }}
           >
-            <div className={styles.check}>{fabric === f.key && <Icon name="check" size={14} />}</div>
-            <div className={styles.info}>
-              <div className={styles.name}>{f.name}</div>
-              <div className={styles.desc}>{f.meta} · {f.sub}</div>
-            </div>
-          </div>
+            <b>{f.name}</b>
+            <span className={styles.mix}>{f.composition}</span>
+            <span className={styles.meta}>
+              {f.density ? <span className={styles.gsm}>{f.density} г/м²</span> : null}
+              <span className={styles.supplier}>{f.supplier}</span>
+            </span>
+            {fabric === f.key && <span className={kit.picked} aria-hidden="true"><Icon name="check" /></span>}
+          </button>
         ))}
       </div>
-      {fabric && fabricEntry && <div className={styles.colorCount}>Доступные цвета: {colorCount}</div>}
+      {fabric && fabricEntry && <p className={styles.colorCount}>Доступные цвета: {colorCount}</p>}
     </section>
   );
 }

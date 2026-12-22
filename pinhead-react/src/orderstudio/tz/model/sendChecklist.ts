@@ -90,27 +90,27 @@ function itemChecks(order: SalesOrder, item: SalesItem, cat: TzCatalogs, ctx: Ch
   const name = `«${itemName(item)}»`;
   const href = itemHref(item);
   const id = (s: string) => `${s}:${item.key}`;
-  if (!item.client_pattern.trim() && !item.product_type.trim()) push(id('model'), `Выберите модель или лекала у позиции ${name}`, `У позиции ${name} не выбрана модель`, href);
-  if (!item.fabric_code.trim() && !item.main_fabric.trim()) push(id('fabric'), `Выберите ткань у позиции ${name}`, `У позиции ${name} не выбрана ткань`, href);
-  if (item.size_grid.rows.length === 0 || item.size_grid.rows.some((r) => !r.color.trim())) push(id('color'), `Выберите цвет у позиции ${name}`, `У позиции ${name} не выбран цвет`, href);
-  if (gridQty(item.size_grid) === 0) push(id('grid'), `Заполните размерную сетку позиции ${name}`, `У позиции ${name} пустая размерная сетка`, href);
+  if (!item.client_pattern.trim() && !item.product_type.trim()) push(id('model'), `Выберите модель или лекала у изделия ${name}`, `У изделия ${name} не выбрана модель`, href);
+  if (!item.fabric_code.trim() && !item.main_fabric.trim()) push(id('fabric'), `Выберите ткань у изделия ${name}`, `У изделия ${name} не выбрана ткань`, href);
+  if (item.size_grid.rows.length === 0 || item.size_grid.rows.some((r) => !r.color.trim())) push(id('color'), `Выберите цвет у изделия ${name}`, `У изделия ${name} не выбран цвет`, href);
+  if (gridQty(item.size_grid) === 0) push(id('grid'), `Заполните размерную сетку изделия ${name}`, `У изделия ${name} пустая размерная сетка`, href);
   const foreign = foreignFlat(item, cat);
   if (foreign) {
-    push(id('flat'), `Нанесения позиции ${name} стоят на силуэте «${foreign.name}» — он от другой модели. Откройте «Дизайн» и перенесите их на силуэт модели`,
-      `У позиции ${name} нанесения на силуэте другой модели («${foreign.name}»)`, `?tab=design&item=${item.key}`);
+    push(id('flat'), `Нанесения изделия ${name} стоят на силуэте «${foreign.name}» — он от другой модели. Откройте «Нанесения» и перенесите их на силуэт модели`,
+      `У изделия ${name} нанесения на силуэте другой модели («${foreign.name}»)`, `?tab=design&item=${item.key}`);
   }
   item.prints.forEach((p, i) => {
     if (p.method === 'other') return;
     const n = i + 1;
-    if (!p.artwork_path) push(id(`artwork:${n}`), `Добавьте макет к нанесению ${n} позиции ${name}`, `У нанесения ${n} ${name} нет макета`, href, 'artwork_path_except_other');
-    if (!(Number(p.width_mm) > 0 && Number(p.height_mm) > 0)) push(id(`mm:${n}`), `Укажите размер в мм у нанесения ${n} позиции ${name}`, `У нанесения ${n} ${name} нет размера в мм`, href);
+    if (!p.artwork_path) push(id(`artwork:${n}`), `Добавьте макет к нанесению ${n} изделия ${name}`, `У нанесения ${n} ${name} нет макета`, href, 'artwork_path_except_other');
+    if (!(Number(p.width_mm) > 0 && Number(p.height_mm) > 0)) push(id(`mm:${n}`), `Укажите размер в мм у нанесения ${n} изделия ${name}`, `У нанесения ${n} ${name} нет размера в мм`, href);
     // Пределы техники (B3): цифры черновые, ждут технолога — подсказка. Блок — только явная
     // ошибка ввода (меньшая сторона меньше SIZE_TYPO_MM, как «2 × 1 мм»): сервер такого правила не знает,
     // и черновой порог не должен держать отправку на бою (ревью ветки 5в)
     const limit = methodSizeIssue(p.method, Number(p.width_mm), Number(p.height_mm));
     if (limit) {
       const typo = limit.kind === 'min' && Math.min(Number(p.width_mm), Number(p.height_mm)) < SIZE_TYPO_MM;
-      push(id(`mm-size:${n}`), `Нанесение ${n} позиции ${name}: ${limit.text}`, `У нанесения ${n} ${name}: ${limit.text}`,
+      push(id(`mm-size:${n}`), `Нанесение ${n} изделия ${name}: ${limit.text}`, `У нанесения ${n} ${name}: ${limit.text}`,
         href, undefined, typo);
     }
     const size = p.artwork_path ? ctx.fileSizes?.[p.artwork_path] : undefined;
@@ -121,11 +121,11 @@ function itemChecks(order: SalesOrder, item: SalesItem, cat: TzCatalogs, ctx: Ch
   });
   item.labels.forEach((l, i) => {
     if (!l.blank && l.preview_paths.filter(Boolean).length === 0) {
-      push(id(`label:${i + 1}`), `Добавьте превью бирки ${i + 1} позиции ${name} или отметьте её бланком`, `У бирки ${i + 1} ${name} нет превью`, href);
+      push(id(`label:${i + 1}`), `Добавьте превью бирки ${i + 1} изделия ${name} или отметьте её бланком`, `У бирки ${i + 1} ${name} нет превью`, href);
     }
   });
   const pdfOk = item.tz_pdf_path.startsWith(`orders/${order.id.toLowerCase()}/tz/`) && hashFromTzPath(item.tz_pdf_path) !== null;
-  if ((ctx.audience === 'ms' || ctx.withTzPdf) && !pdfOk) push(id('tzpdf'), `Сформируйте ТЗ позиции ${name}`, `У позиции ${name} нет PDF ТЗ`, href, 'tz_pdf_path');
+  if ((ctx.audience === 'ms' || ctx.withTzPdf) && !pdfOk) push(id('tzpdf'), `Сформируйте ТЗ изделия ${name}`, `У изделия ${name} нет PDF ТЗ`, href, 'tz_pdf_path');
 }
 
 export function sendChecklist(order: SalesOrder, cat: TzCatalogs, ctx: CheckCtx): CheckItem[] {

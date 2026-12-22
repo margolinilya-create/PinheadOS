@@ -6,31 +6,37 @@ import ChecklistView from './ChecklistView';
 const it_ = (id, blocking, text, href = null) => ({ id, ok: false, blocking, text, href });
 
 describe('ChecklistView', () => {
-  it('блокирующие сверху, со ссылкой «Исправить» на место правки; первый принимает фокус', () => {
+  const show = (items, ref) => render(<MemoryRouter><ChecklistView items={items} firstRef={ref} /></MemoryRouter>);
+
+  it('только незакрытые, обязательные сверху; пункт со ссылкой ведёт на место правки, первый принимает фокус', () => {
     const ref = { current: null };
-    render(
-      <MemoryRouter>
-        <ChecklistView
-          firstRef={ref}
-          items={[
-            it_('margin', false, 'Маржа 10 % ниже порога 25 %'),
-            it_('client', true, 'Укажите клиента', '?tab=client'),
-            it_('ok', true, 'Готово', null),
-          ].map((x) => (x.id === 'ok' ? { ...x, ok: true } : x))}
-        />
-      </MemoryRouter>,
-    );
+    show([
+      it_('margin', false, 'Маржа 10 % ниже порога 25 %'),
+      it_('client', true, 'Укажите клиента', '?tab=client'),
+      { ...it_('ok', true, 'Готово'), ok: true },
+    ], ref);
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent('Нужно исправить: Укажите клиента');
+    expect(rows[0]).toHaveTextContent('Нужно заполнить: Укажите клиента');
     expect(rows[1]).toHaveTextContent('Обратите внимание: Маржа 10 % ниже порога 25 %');
-    expect(screen.getByRole('link', { name: 'Исправить' })).toHaveAttribute('href', '/?tab=client');
-    expect(ref.current).toBe(rows[0]);
-    expect(rows[0]).toHaveAttribute('tabindex', '-1');
+    const link = screen.getByRole('link', { name: /Укажите клиента/ });
+    expect(link).toHaveAttribute('href', '/?tab=client');
+    expect(ref.current).toBe(link);
+    link.focus();
+    expect(link).toHaveFocus();
+  });
+
+  it('первый обязательный без ссылки (МС) тоже принимает фокус', () => {
+    const ref = { current: null };
+    show([it_('client', true, 'Не указан клиент — верните менеджеру')], ref);
+    expect(screen.queryByRole('link')).toBeNull();
+    ref.current.focus();
+    expect(document.activeElement).toHaveTextContent('Не указан клиент — верните менеджеру');
   });
 
   it('пусто — «Чек-лист пройден»', () => {
-    render(<MemoryRouter><ChecklistView items={[]} /></MemoryRouter>);
-    expect(screen.getByText('Чек-лист пройден — заказ готов к отправке')).toBeInTheDocument();
+    show([{ ...it_('ok', true, 'Готово'), ok: true }]);
+    expect(screen.getByText('Чек-лист пройден. ТЗ соберётся в PDF при отправке.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull();
   });
 });

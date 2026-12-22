@@ -1,76 +1,51 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { useAuthStore } from '../../store/useAuthStore';
-import { useStore } from '../../store/useStore';
-import { factoryDate } from '../../utils/date';
 import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { EmptyState } from '../../erp/components/ErpStates';
 /*
- * Скелет загрузки — тот же примитив, что у списка заказов. Импорт держит
- * ErpStates и ErpSkeletons в ОДНОМ общем чанке: с одним ErpStates сборка
- * выносила ErpSkeletons отдельным чанком, и оболочка ERP прибавляла ~270 Б.
+ * Скелет загрузки держит ErpStates и ErpSkeletons в ОДНОМ общем чанке: с одним
+ * ErpStates сборка выносила ErpSkeletons отдельно, и оболочка ERP росла.
  */
 import { ScreenSkeleton } from '../../erp/components/ErpSkeletons';
-import { useSalesStore, isTerminalSaveState } from '../store/useSalesStore';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useStore } from '../../store/useStore';
+import { Drawer } from '../../ui/Drawer';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import { factoryDate } from '../../utils/date';
 import { isEditable } from '../model/editable';
-import { newSalesItem } from '../model/factory';
-import { duplicateInColor, splitByColor } from '../model/itemOps';
 import { rulesFromPrices, useOrderPrice } from '../screens/useOrderPrice';
-import { STATUS_LABELS } from '../screens/labels';
+import { isTerminalSaveState, useSalesStore } from '../store/useSalesStore';
+import { APP_ORIGIN } from '../tz/appOrigin';
 import { useTzCatalogs } from '../tz/tzCatalogs';
-import { useSendChecklist } from '../tz/useSendChecklist';
 import ReturnBanner from '../tz/ui/ReturnBanner';
-import HeadActions from './HeadActions';
+import { loadTzEngineOrNull } from '../tz/ui/tzExport';
+import { useSendChecklist } from '../tz/useSendChecklist';
 import ItemList from './ItemList';
+import ItemPreview from './ItemPreview';
 import ItemTab from './ItemTab';
-import ClientTab from './ClientTab';
-import SummaryTab from './SummaryTab';
-import SaveIndicator from './SaveIndicator';
-import { TabMarker } from './TabMarker';
-import { revealTab } from './tabState';
-import { confirmSplit } from './confirmSplit';
-import sales from '../screens/Sales.module.css';
-import styles from './Workplace.module.css';
+import OrderHead from './OrderHead';
+import OrderTotal from './OrderTotal';
+import { useItemOps } from './useItemOps';
+import styles from './Order.module.css';
 
-/**
- * Вкладка «Дизайн» — ленивый чанк холста (konva, панель, стор дизайна):
- * в оболочку Order он не попадает (страж `bundle-budget`, маркер `data-design-canvas`)
- */
+/** Холст нанесений — ленивый чанк (konva): в оболочку раздела он не попадает (`bundle-budget`) */
 const DesignTab = lazy(() => import('../design/ui/DesignTab'));
-
-const TABS = [
-  { key: 'item', label: 'Изделие' },
-  { key: 'design', label: 'Дизайн' },
-  { key: 'client', label: 'Клиент' },
-  { key: 'summary', label: 'ТЗ и цена' },
-];
-const TAB_KEYS = TABS.map((t) => t.key);
+/** Панели и окна открывают по нажатию — первому показу их код не нужен */
+const ClientPanel = lazy(() => import('./ClientPanel'));
+const TzGroupsPanel = lazy(() => import('../tz/ui/TzGroupsPanel'));
 
 /**
- * Палитры и ткани на момент действия — подложка нанесений у копии в другом
- * цвете и у разнесения по цветам (обход H-2, раунд 1). Читаются в обработчике,
- * а не подпиской: экрану перерисовка по справочникам не нужна.
- */
-const textileCatalogs = () => {
-  const { suppliers, fabricsCatalog } = useStore.getState();
-  return { suppliers: suppliers ?? [], fabricsCatalog: fabricsCatalog ?? [] };
-};
-
-/**
- * Рабочее место заказа v4 `/sales/:id` (веха 3): список изделий и вкладки —
- * «Изделие», «Дизайн» (веха 5а: холст, ленивый чанк), «Клиент», «ТЗ и цена».
- * Вкладка и позиция — в адресе (`?tab=item|design|client|summary&item=<key>`).
+ * Заказ одним экраном `/sales/:id`: шапка с клиентом и сроками, лента изделий,
+ * превью и разделы выбранного изделия, справа — «Итог» с отправкой.
  *
- * Открытие заказа ничего не пишет: новая позиция — только по кнопке.
- * Уход с экрана сохраняет несохранённое сразу (`flush`).
+ * Изделие и открытая панель живут в адресе: `item=<key>`, `tab=design` —
+ * «Нанесения», `tab=client` — «Заказ и клиент», `tab=summary` — к «Итогу».
+ * На эти адреса ведут чек-лист отправки и старые ссылки.
  *
- * Веха 6+7 (задача 5): в шапке — бейдж оплаты, «Отправить в работу» (навигация
- * к разделу отправки «ТЗ и цена» с числом блокирующих пунктов) и «Отметить:
- * заказ сдан»; над вкладками — плашки «отправлен» и «вернули». Пока идёт
- * отправка, содержимое вкладок — в `fieldset disabled` (вкладки для просмотра
- * остаются), уход спрашивает `leaveGuard`.
+ * Открытие заказа ничего не пишет; уход с экрана сохраняет несохранённое сразу.
  */
 export default function OrderWorkplace() {
   const { id } = useParams();
@@ -90,36 +65,25 @@ export default function OrderWorkplace() {
   const prices = useStore((s) => s.prices);
   const price = useOrderPrice(order);
   const { catalogs, failed: catalogsFailed } = useTzCatalogs();
-  const minMarginPct = rulesFromPrices(prices ?? {}).minMarginPct;
-  const marginPct = price?.margin_pct ?? null;
-  /** Чек-лист отправки (T2, модель — ленивым чанком) — один на шапку и раздел «Отправить в работу» */
-  const checklist = useSendChecklist(order, catalogs, { marginPct, minMarginPct: minMarginPct ?? null });
-  const blocking = (checklist ?? []).filter((i) => i.blocking && !i.ok).length;
-  /** Фокус на заголовок раздела отправки — после кнопки шапки */
-  const [focusSend, setFocusSend] = useState(false);
+  const checklist = useSendChecklist(order, catalogs, {
+    marginPct: price?.margin_pct ?? null,
+    minMarginPct: rulesFromPrices(prices ?? {}).minMarginPct ?? null,
+  });
+  const tab = params.get('tab');
+  const [focusSend, setFocusSend] = useState(tab === 'summary');
   const onSendFocused = useCallback(() => setFocusSend(false), []);
-  const tabRefs = useRef(new Map());
-  /*
-   * Фокус в первое поле «Клиента» — только после «Далее: клиент и доставка».
-   * Переход стрелками или кликом по вкладке оставляет фокус на tablist
-   * (образец WAI-ARIA Tabs), поэтому `autoFocus` у поля нет.
-   */
-  const [focusClient, setFocusClient] = useState(false);
+  /** С чего открыть «Нанесения»: конкретное нанесение или вид изделия */
+  const [designAt, setDesignAt] = useState({});
+  const [tzOpen, setTzOpen] = useState(false);
+  /** Раздел изделия, который надо раскрыть; `n` отличает повторную просьбу */
+  const [openRequest, setOpenRequest] = useState(null);
 
   useEffect(() => {
     if (id) open(id);
   }, [id, open]);
-  // Уход с экрана сохраняет несохранённое, не дожидаясь паузы
   useEffect(() => () => { flush(); }, [flush]);
 
-  const tab = TAB_KEYS.includes(params.get('tab')) ? params.get('tab') : 'item';
-  const wantedItem = params.get('item');
-  // На ≤ 480 px ряд вкладок может прокручиваться: активная — всегда в видимой
-  // части; и после загрузки заказа (до неё вместо вкладок — скелет)
-  const hasOrder = !!order;
-  useEffect(() => { revealTab(tabRefs.current.get(tab)); }, [tab, hasOrder]);
-
-  /** Сменить вкладку и/или позицию в адресе; прочие параметры остаются */
+  /** Сменить панель и/или изделие в адресе; прочие параметры остаются */
   const go = useCallback((next) => {
     setParams((prev) => {
       const p = new URLSearchParams(prev);
@@ -131,7 +95,20 @@ export default function OrderWorkplace() {
     }, { replace: true });
   }, [setParams]);
 
-  /** Кнопка шапки: только навигация к разделу отправки (`?tab=summary#send`) */
+  const items = order?.items ?? [];
+  const ops = useItemOps(items, (key) => go({ tab: null, item: key }));
+
+  if (loading) return <ScreenSkeleton />;
+  if (!order) return id ? <p className={`${kit.card} ${kit.empty}`}>Заказ не&nbsp;найден</p> : null;
+
+  const readOnly = !isEditable(order) || isTerminalSaveState(saveState);
+  const selected = items.find((it) => it.key === params.get('item')) ?? items[0] ?? null;
+  const itemPrice = selected ? price?.items.find((p) => p.key === selected.key) ?? null : null;
+  const today = factoryDate(new Date());
+  const set = (patch) => edit((o) => ({ ...o, ...patch }));
+  const closePanel = () => go({ tab: null });
+  const openDesign = (at = {}) => { setDesignAt(at); go({ tab: 'design' }); };
+
   const goSend = () => {
     const p = new URLSearchParams(params);
     p.set('tab', 'summary');
@@ -139,214 +116,126 @@ export default function OrderWorkplace() {
     setFocusSend(true);
   };
 
-  if (loading) return <div className={sales.page}><ScreenSkeleton /></div>;
-  if (!order && id) {
-    return <div className={sales.page}><div className={sales.empty}>Заказ не найден</div></div>;
-  }
-  if (!order) return null;
-
-  const readOnly = !isEditable(order) || isTerminalSaveState(saveState);
-  const items = order.items;
-  const selected = items.find((it) => it.key === wantedItem) ?? items[0] ?? null;
-  const itemPrice = selected ? price?.items.find((p) => p.key === selected.key) ?? null : null;
-
-  const set = (patch) => edit((o) => ({ ...o, ...patch }));
-  const setItem = (key, patch) => edit((o) => ({
-    ...o,
-    items: o.items.map((it) => (it.key === key ? { ...it, ...patch } : it)),
-  }));
-  const addItem = () => {
-    const item = newSalesItem();
-    edit((o) => ({ ...o, items: [...o.items, item] }));
-    go({ tab: 'item', item: item.key });
-  };
-  const copyColor = (key, color) => {
-    const src = items.find((it) => it.key === key);
-    if (!src) return;
-    const copy = duplicateInColor(src, color, textileCatalogs());
-    edit((o) => {
-      const i = o.items.findIndex((it) => it.key === key);
-      return { ...o, items: [...o.items.slice(0, i + 1), copy, ...o.items.slice(i + 1)] };
-    });
-    go({ item: copy.key });
-  };
-  const split = (key) => edit((o) => ({
-    ...o,
-    items: o.items.flatMap((it) => (it.key === key ? splitByColor(it, textileCatalogs()) : [it])),
-  }));
-  const remove = (key) => {
-    const i = items.findIndex((it) => it.key === key);
-    const neighbour = items[i + 1] ?? items[i - 1];
-    edit((o) => ({ ...o, items: o.items.filter((it) => it.key !== key) }));
-    go({ item: neighbour?.key ?? null });
-  };
-  const splitFromNotice = async (key) => {
-    const it = items.find((x) => x.key === key);
-    if (it && await confirmSplit(it)) split(key);
-  };
-
-  const onTabKey = (e, index) => {
-    const last = TABS.length - 1;
-    const to = {
-      ArrowRight: index === last ? 0 : index + 1,
-      ArrowLeft: index === 0 ? last : index - 1,
-      Home: 0,
-      End: last,
-    }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    const key = TABS[to].key;
-    go({ tab: key });
-    tabRefs.current.get(key)?.focus();
-  };
-
-  const itemHref = (key) => `/sales/${id}?tab=item&item=${encodeURIComponent(key)}`;
-
   return (
-    <div className={`${sales.page} ${styles.workplace}`}>
-      <header className={styles.head}>
-        <button type="button" className={sales.back} onClick={() => navigate('/sales')}>← Заказы</button>
-        <h1 className={sales.title}>{order.number || 'Новый заказ'}{order.customer ? ` · ${order.customer}` : ''}</h1>
-        <div className={styles.headRow}>
-          <span className={sales.badge}>{STATUS_LABELS[order.status]}</span>
-          <SaveIndicator order={order} saveState={saveState} />
-          <HeadActions order={order} user={user} blocking={blocking} onGoSend={goSend} />
-        </div>
-      </header>
-
+    <div className={styles.page}>
+      <OrderHead
+        order={order}
+        user={user}
+        price={price}
+        catalogs={catalogs}
+        today={today}
+        saveState={saveState}
+        readOnly={readOnly || sending}
+        blocking={(checklist ?? []).filter((i) => i.blocking && !i.ok).length}
+        onGoSend={goSend}
+        onOpenClient={() => go({ tab: 'client' })}
+      />
       <ReturnBanner order={order} />
 
-      <div role="tablist" aria-label="Разделы заказа" className={styles.tabs}>
-        {TABS.map((t, i) => {
-          const active = t.key === tab;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              id={`wp-tab-${t.key}`}
-              ref={(el) => { if (el) tabRefs.current.set(t.key, el); else tabRefs.current.delete(t.key); }}
-              aria-selected={active}
-              aria-controls={`wp-panel-${t.key}`}
-              tabIndex={active ? 0 : -1}
-              className={`${styles.tab} ${active ? styles.tabActive : ''}`.trim()}
-              onClick={() => go({ tab: t.key })}
-              onKeyDown={(e) => onTabKey(e, i)}
-            >
-              {t.label}<TabMarker tabKey={t.key} order={order} />
-            </button>
-          );
-        })}
-      </div>
-
-      <div role="tabpanel" id={`wp-panel-${tab}`} aria-labelledby={`wp-tab-${tab}`} className={styles.panel}>
-        {/* Отправка в работу: правка закрыта и в интерфейсе, вкладки выше — для просмотра */}
-        <fieldset className={styles.fieldset} disabled={sending} aria-busy={sending || undefined}>
-          {(tab === 'item' || tab === 'design') && items.length === 0 && (
-            <EmptyState
-              icon="inbox"
-              title="В заказе пока нет изделий"
-              text={readOnly ? undefined : 'Добавьте первое изделие — модель, ткань, цвет и размеры.'}
-              action={!readOnly && (
-                <button type="button" className="btn btn-primary" onClick={addItem}>Добавить изделие</button>
-              )}
-            />
-          )}
-          {tab === 'design' && selected && (
-            <div className={styles.designLayout}>
+      <div className={kit.split}>
+        {/* Идёт отправка — правка закрыта и в интерфейсе */}
+        <fieldset className={styles.main} disabled={sending} aria-busy={sending || undefined}>
+          {selected ? (
+            <>
               <ItemList
-                order={order}
+                items={items}
                 selectedKey={selected.key}
-                onSelect={(key) => go({ item: key })}
-                onAdd={addItem}
-                onCopyColor={copyColor}
-                onRemove={remove}
-                onSplit={split}
+                onSelect={(key) => go({ tab: null, item: key })}
+                onAdd={ops.add}
+                onRemove={(key) => ops.remove(key, selected.key)}
                 readOnly={readOnly}
-                compact
               />
-              <ErrorBoundary
-                key={selected.key}
-                fallback={<p className={sales.empty}>Холст не открылся — обновите страницу. Нанесения можно править на вкладке «Изделие».</p>}
-              >
-                <Suspense fallback={<p className={sales.empty} role="status">Загружаю холст…</p>}>
-                  <DesignTab
-                    order={order}
-                    item={selected}
-                    price={itemPrice}
-                    readOnly={readOnly}
-                    compact={compact}
-                    onOpenItem={() => go({ tab: 'item' })}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-              <div className={styles.next}>
-                <button type="button" className="btn btn-primary" onClick={() => { setFocusClient(true); go({ tab: 'client' }); }}>
-                  Далее: клиент и доставка
-                </button>
-              </div>
-            </div>
-          )}
-          {tab === 'item' && selected && (
-            <div className={styles.itemLayout}>
-              <ItemList
+              <ItemPreview
+                key={`preview-${selected.key}`}
                 order={order}
-                selectedKey={selected?.key}
-                onSelect={(key) => go({ item: key })}
-                onAdd={addItem}
-                onCopyColor={copyColor}
-                onRemove={remove}
-                onSplit={split}
+                item={selected}
+                catalogs={catalogs}
+                readOnly={readOnly}
+                onOpenDesign={openDesign}
+                onOpenTz={() => setTzOpen(true)}
+                onCopyColor={(color) => ops.copyColor(selected.key, color)}
+                onSplit={() => ops.split(selected.key)}
+                onRemove={() => ops.remove(selected.key, selected.key)}
+              />
+              <ItemTab
+                key={selected.key}
+                item={selected}
+                price={itemPrice}
                 readOnly={readOnly}
                 compact={compact}
+                onChange={(patch) => ops.setItem(selected.key, patch)}
+                onSplit={ops.split}
+                onOpenDesign={(print) => openDesign({ print })}
+                openRequest={openRequest}
               />
-              <div className={styles.itemMain}>
-                <ItemTab
-                  key={selected.key}
-                  item={selected}
-                  price={itemPrice}
-                  readOnly={readOnly}
-                  compact={compact}
-                  onChange={(patch) => setItem(selected.key, patch)}
-                  onSplit={splitFromNotice}
-                  onOpenDesign={() => go({ tab: 'design' })}
-                  onOpenSummary={() => go({ tab: 'summary' })}
-                />
-                <div className={styles.next}>
-                  <button type="button" className="btn btn-primary" onClick={() => { setFocusClient(true); go({ tab: 'client' }); }}>
-                    Далее: клиент и доставка
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-          {tab === 'client' && (
-            <ClientTab
-              order={order}
-              readOnly={readOnly}
-              onChange={set}
-              focusFirst={focusClient}
-              onFocused={() => setFocusClient(false)}
-            />
-          )}
-          {tab === 'summary' && (
-            <SummaryTab
-              order={order}
-              price={price}
-              readOnly={readOnly}
-              itemHref={itemHref}
-              onDiscount={(discount) => set({ discount })}
-              user={user}
-              catalogs={catalogs}
-              catalogsFailed={catalogsFailed}
-              checklist={checklist}
-              today={factoryDate(new Date())}
-              focusSend={focusSend}
-              onSendFocused={onSendFocused}
-            />
+            </>
+          ) : (
+            <section className={`${kit.card} ${kit.block}`}>
+              <EmptyState
+                icon="inbox"
+                title="В заказе пока нет изделий"
+                text={readOnly ? undefined : 'Добавьте первое изделие: модель, ткань, цвет и\u00a0размеры.'}
+                action={!readOnly && (
+                  <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={ops.add}>Добавить изделие</button>
+                )}
+              />
+            </section>
           )}
         </fieldset>
+        <OrderTotal
+          order={order}
+          item={selected}
+          price={price}
+          readOnly={readOnly || sending}
+          itemHref={(key) => `/sales/${id}?tab=item&item=${encodeURIComponent(key)}`}
+          onDiscount={(discount) => set({ discount })}
+          onItemChange={ops.setItem}
+          user={user}
+          catalogs={catalogs}
+          catalogsFailed={catalogsFailed}
+          checklist={checklist}
+          today={today}
+          focusHeading={focusSend}
+          onFocused={onSendFocused}
+        />
       </div>
+
+      {tab === 'client' && (
+        <Suspense fallback={null}>
+          <ClientPanel order={order} readOnly={readOnly} disabled={sending} onChange={set} onClose={closePanel} />
+        </Suspense>
+      )}
+      {tab === 'design' && selected && (
+        <Drawer title="Нанесения" bodyClass={styles.designBody} onClose={closePanel}>
+          <ErrorBoundary fallback={<p className={kit.empty}>Холст не&nbsp;открылся. Обновите страницу; нанесения можно править в&nbsp;разделе изделия</p>}>
+            <Suspense fallback={<p className={kit.empty} role="status">Загружаю холст…</p>}>
+              <DesignTab
+                key={selected.key}
+                order={order}
+                item={selected}
+                price={itemPrice}
+                readOnly={readOnly || sending}
+                compact={compact}
+                selectPrint={designAt.print}
+                startView={designAt.view}
+                onOpenItem={() => {
+                  setOpenRequest((r) => ({ key: 'prints', n: (r?.n ?? 0) + 1 }));
+                  closePanel();
+                }}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        </Drawer>
+      )}
+      {tzOpen && (
+        <Drawer title="ТЗ заказа" auto narrow onClose={() => setTzOpen(false)}>
+          <ErrorBoundary fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ не&nbsp;загрузилось. Обновите страницу</p>}>
+            <Suspense fallback={<p className={kit.muted} role="status">Загружаем ТЗ…</p>}>
+              <TzGroupsPanel order={order} catalogs={catalogs} today={today} appOrigin={APP_ORIGIN} loadEngine={loadTzEngineOrNull} />
+            </Suspense>
+          </ErrorBoundary>
+        </Drawer>
+      )}
     </div>
   );
 }

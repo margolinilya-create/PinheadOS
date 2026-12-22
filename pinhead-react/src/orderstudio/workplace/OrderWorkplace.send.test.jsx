@@ -8,8 +8,8 @@ import { newSalesItem, newSalesOrder } from '../model/factory';
 import { isEditable } from '../model/editable';
 
 /**
- * Рабочее место, веха 6+7 (задача 5): шапка — бейдж оплаты, «Отправить в работу»
- * (только навигация к `#send`), «Отметить: заказ сдан» у `canFinish`; плашки
+ * Рабочее место, веха 6+7 (задача 5): статус оплаты, «Отправить в работу» в
+ * шапке (только навигация к `#send`), «Отметить: заказ сдан» у `canFinish`;
  * «отправлен» и «вернули»; на время отправки — `fieldset disabled`.
  */
 vi.mock('../api/salesOrders', async (orig) => ({ ...(await orig()), fetchSalesOrder: vi.fn(), saveSalesOrder: vi.fn() }));
@@ -51,8 +51,7 @@ function Probe() {
   return <div data-testid="location">{loc.pathname}{loc.search}{loc.hash}</div>;
 }
 
-/** Вкладка по умолчанию — «Клиент»: «Изделие» рисует каталог моделей и медленна в jsdom */
-function renderWp(o, user = SELLER, search = '?tab=client') {
+function renderWp(o, user = SELLER, search = '') {
   useAuthStore.setState({ user });
   useSalesStore.setState({ current: o, currentLoading: false, saveState: isEditable(o) ? 'clean' : 'locked' });
   return render(
@@ -64,22 +63,27 @@ function renderWp(o, user = SELLER, search = '?tab=client') {
 
 beforeEach(() => {
   __resetSalesStoreForTests();
+  /* jsdom без matchMedia: панели читают его; «меньше движения» — без анимаций */
+  vi.stubGlobal('matchMedia', (q) => ({
+    matches: q.includes('reduced-motion'), media: q, addEventListener() {}, removeEventListener() {},
+  }));
   tr.transitionOrder.mockReset();
   ev.lastReturn.mockReset().mockResolvedValue(null);
   ev.lastOverride.mockReset().mockResolvedValue(null);
   dlg.confirm.mockReset();
 });
-afterEach(() => { useAuthStore.setState({ user: null }); });
+afterEach(() => { useAuthStore.setState({ user: null }); vi.unstubAllGlobals(); });
 
 describe('OrderWorkplace — шапка отправки и оплаты', () => {
-  it('«Отправить в работу · 2 пункта» ведёт на ?tab=summary#send и фокусирует заголовок раздела', async () => {
-    renderWp(order(), SELLER, '?tab=client&item=a');
-    expect(screen.getByText('Оплата: не отмечена')).toBeInTheDocument();
+  it('кнопка шапки с числом незакрытых пунктов ведёт на ?tab=summary#send и фокусирует заголовок «Итога»', async () => {
+    renderWp(order(), SELLER, '?item=a');
+    expect(await screen.findByText('Не отмечена')).toBeInTheDocument();
     // Модель чек-листа — ленивый чанк: число пунктов появляется, когда он приехал
-    fireEvent.click(await screen.findByRole('button', { name: 'Отправить в работу · 2 пункта' }));
-    expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?tab=summary&item=a#send`);
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
-    expect(document.activeElement).toHaveTextContent('Отправить в работу');
+    const button = (await screen.findByLabelText('осталось 2 пункта')).closest('button');
+    expect(button).toHaveTextContent('Отправить в работу2');
+    fireEvent.click(button);
+    expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?item=a&tab=summary#send`);
+    await waitFor(() => expect(document.activeElement?.id).toBe('wp-send-head'));
   });
 
   it('«Отметить: заказ сдан» — только у canFinish; после подтверждения — переход done и applyServer', async () => {
@@ -105,9 +109,10 @@ describe('OrderWorkplace — шапка отправки и оплаты', () =>
 });
 
 describe('OrderWorkplace — плашки отправки и возврата', () => {
-  it('ready_to_launch — «Отправлен на запуск 18.10 · правка закрыта…»', () => {
+  it('ready_to_launch — когда отправлен, что правка закрыта и кого просить о возврате', async () => {
     renderWp(order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }), SELLER);
-    expect(screen.getByText('Отправлен на запуск 18.10 · правка закрыта. Нужна правка — попросите МС вернуть заказ')).toBeInTheDocument();
+    expect(screen.getByText('Отправлен 18 октября, правки закрыты')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText('Отправлен в работу 18 октября. ТЗ у менеджера сопровождения. Нужна правка — попросите его вернуть заказ.')).toBeInTheDocument();
     expect(ev.lastReturn).not.toHaveBeenCalled();
   });
 
@@ -128,15 +133,18 @@ describe('OrderWorkplace — плашки отправки и возврата',
 });
 
 describe('OrderWorkplace — отправка закрывает правку', () => {
-  it('sending — поля в fieldset disabled, вкладки доступны', () => {
+  it('sending — поля изделия и панели в fieldset disabled, панель можно закрыть', () => {
     renderWp(order(), SELLER, '?tab=client');
+    const main = screen.getByRole('list', { name: 'Изделия заказа' }).closest('fieldset');
+    const panel = screen.getByRole('dialog', { name: 'Заказ и клиент' });
     act(() => useSalesStore.setState({ sending: true }));
-    const panel = screen.getByRole('tabpanel');
-    const fieldset = panel.querySelector('fieldset');
-    expect(fieldset).toBeDisabled();
-    expect(fieldset).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('tab', { name: /ТЗ и цена/ })).not.toBeDisabled();
+    expect(main).toBeDisabled();
+    expect(main).toHaveAttribute('aria-busy', 'true');
+    expect(panel.querySelector('fieldset')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Закрыть' })).not.toBeDisabled();
+    expect(screen.queryByRole('button', { name: /изменить клиента/ })).toBeNull();
     act(() => useSalesStore.setState({ sending: false }));
+    expect(main).not.toBeDisabled();
     expect(panel.querySelector('fieldset')).not.toBeDisabled();
   });
 });

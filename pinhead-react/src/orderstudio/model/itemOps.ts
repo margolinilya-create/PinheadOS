@@ -117,11 +117,11 @@ function itemColors(item: SalesItem): string[] {
   return [...new Set(colors)];
 }
 
-/** Название позиции: «Худи · Чёрный · 45 шт» / «Худи · цвет не выбран» / «Новое изделие» */
+/** Название позиции: «Худи, Чёрный, 45 шт» / «Худи, цвет не выбран» / «Новое изделие» */
 export function itemTitle(item: SalesItem): string {
   const model = item.product_type.trim();
   if (!model) return 'Новое изделие';
   const colors = itemColors(item);
-  if (colors.length === 0) return `${model} · цвет не выбран`;
-  return `${model} · ${colors.join(', ')} · ${gridQty(item.size_grid)} шт`;
+  if (colors.length === 0) return `${model}, цвет не выбран`;
+  return `${model}, ${colors.join(', ')}, ${gridQty(item.size_grid)} шт`;
 }

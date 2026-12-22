@@ -63,7 +63,7 @@ export function sectionChips(
     return [`${qty}\u00a0шт`, ...bySize];
   }
   if (key === 'prints') {
-    return item.prints.map((p) => [p.zone, METHOD_LABELS[p.method]].filter(Boolean).join(' · ') || 'Нанесение');
+    return item.prints.map((p) => [p.zone, METHOD_LABELS[p.method]].filter(Boolean).join(', ') || 'Нанесение');
   }
   if (key === 'extras') return item.extras.map(names.extras);
   return item.labels.length ? [`Бирок: ${item.labels.length}`] : [];
