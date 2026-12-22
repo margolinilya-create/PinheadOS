@@ -44,7 +44,8 @@
 .factNote .miss b { color: inherit; }
 .fact[data-side] .factNote { max-width: 7em; margin-left: auto; text-align: right; }
 .clamp { display: -webkit-box; overflow: hidden; font-size: var(--fs-body); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.factsPen { position: absolute; top: calc(var(--sp-xl) + var(--sp-xs)); right: var(--sp-xl); display: grid; color: var(--dim); }
+/* По центру значка плитки: отступы полосы и плитки и половина разницы высот */
+.factsPen { position: absolute; top: calc(var(--sp-xs) + var(--sp-lg) + (var(--hic) - var(--icon-btn)) / 2); right: var(--sp-xl); display: grid; color: var(--dim); }
 .facts:hover .factsPen { color: var(--accent); }
 
 /* Лента изделий */
@@ -129,6 +130,9 @@
 @media (max-width: 1024px) {
   .page { gap: var(--sp-sm); }
   .main { gap: var(--sp-sm); }
+  /* Подпись плитки и карандаш не сходятся: значок мельче */
+  .facts { --hic: var(--ctl-sm); }
+  .factLabel { gap: var(--sp-xs-sm); }
 }
 @media (max-width: 760px) {
   .head > :first-child { gap: var(--sp-md) var(--sp-sm); padding: var(--sp-lg); }
@@ -139,7 +143,7 @@
   .fact:nth-child(odd)::before { display: none; }
   .fact:nth-child(n + 3) { border-top: var(--hair) solid var(--line); }
   .factValue { font-size: var(--fs-section); }
-  .factsPen { top: var(--sp-xl); right: var(--sp-lg); }
+  .factsPen { top: calc(var(--sp-lg) + (var(--hic) - var(--icon-btn)) / 2); right: var(--sp-lg); }
   .items li { width: 140px; }
   .itemAdd span { display: none; }
   .preview { padding: var(--sp-lg); }
