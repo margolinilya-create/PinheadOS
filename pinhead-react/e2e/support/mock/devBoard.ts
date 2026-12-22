@@ -43,14 +43,17 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     offline: false,
     /** Отправка комментария ждёт этого обещания */
     commentGate: Promise.resolve(),
+    /** …а ответ на загрузку файла — этого */
+    uploadGate: Promise.resolve(),
   };
 
-  await page.route('**/storage/v1/object/dev-board**', (route) => {
+  await page.route('**/storage/v1/object/dev-board**', async (route) => {
     const request = route.request();
     if (state.offline) return route.fulfill({ status: 503, json: { message: 'offline' } });
     const key = new URL(request.url()).pathname.split('/dev-board/')[1];
     if (request.method() === 'POST') {
       state.files.set(key, SHOT);
+      await state.uploadGate;
       return route.fulfill({ json: { Key: `dev-board/${key}` } });
     }
     if (request.method() === 'DELETE') {

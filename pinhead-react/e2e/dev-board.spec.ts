@@ -232,6 +232,26 @@ test('скриншот прикладывается к задаче и откр�
   await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
 });
 
+test('файл, догрузившийся во время закрытия окна, не остаётся в хранилище', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  let release = () => {};
+  state.uploadGate = new Promise((resolve) => { release = resolve; });
+  await page.getByRole('button', { name: 'Добавить задачу' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Новая задача' });
+  await dialog.locator('input[type=file]').setInputFiles(PNG);
+  await expect.poll(() => state.files.size).toBe(1);
+  // Окно сжимается дольше обычного: ответ гарантированно приходит до его исчезновения
+  await page.evaluate(() => {
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function slow(frames, options) { return animate.call(this, frames, { ...(options as object), duration: 1500 }); };
+  });
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  release();
+  await expect.poll(() => state.files.size).toBe(0);
+  await expect(dialog).toBeHidden();
+});
+
 test('ссылка открывает задачу, в том числе из архива', async ({ page }) => {
   const state = await installDevBoardMock(page);
   await page.goto('/dev-board');

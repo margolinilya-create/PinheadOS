@@ -6,9 +6,9 @@ import { MAX_SHOTS, shotProblem, shotType } from './boardModel';
  * Скриншоты формы: файл уходит в хранилище сразу при выборе, вставке или
  * перетаскивании. Убранный до сохранения файл удаляется; уже сохранённые
  * (`saved`) трогает только тот, кто сохраняет форму. `frozen` — форма уходит
- * на сервер: набор файлов в ней уже не меняется.
+ * на сервер: набор файлов в ней уже не меняется. `closing` — ref закрытия окна.
  */
-export function useShots(images, setImages, { saved = [], frozen = false } = {}) {
+export function useShots(images, setImages, { closing, saved = [], frozen = false }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const mounted = useRef(true);
@@ -35,8 +35,8 @@ export function useShots(images, setImages, { saved = [], frozen = false } = {})
     for (const { file, type } of checked.filter((item) => !item.problem).slice(0, room)) {
       try {
         const path = await uploadShot(file, type);
-        // Окно закрыли, пока файл грузился: прикладывать его уже некуда
-        if (mounted.current) setImages((prev) => [...prev, path]);
+        // Окно закрыли или закрывают, пока файл грузился: прикладывать его некуда
+        if (mounted.current && !closing.current) setImages((prev) => [...prev, path]);
         else void removeShots([path]);
       } catch {
         setError('Не\u00A0удалось загрузить скриншот. Попробуйте ещё раз.');

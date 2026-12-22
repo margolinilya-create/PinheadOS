@@ -56,8 +56,8 @@ export function TaskDialog({ task, me, opener, members, projects, onClose }) {
   const dirty = Object.keys(changed).length > 0;
   const set = (key) => (e) => setDraft((prev) => ({ ...prev, [key]: e.target.value }));
   const setNullable = (key, value) => setDraft((prev) => ({ ...prev, [key]: value || null }));
-  const shots = useShots(draft.images, (update) => setDraft((prev) => ({ ...prev, images: update(prev.images) })), { saved: initial.images, frozen: busy });
-  const commentShots = useShots(commentImages, setCommentImages, { frozen: sending });
+  const shots = useShots(draft.images, (update) => setDraft((prev) => ({ ...prev, images: update(prev.images) })), { closing, saved: initial.images, frozen: busy });
+  const commentShots = useShots(commentImages, setCommentImages, { closing, frozen: sending });
   const unsent = !!comment.trim() || commentImages.length > 0 || commentShots.uploading;
   const locked = dirty || unsent || shots.uploading;
   const names = new Map(members.map((m) => [m.user_id, m.name]));

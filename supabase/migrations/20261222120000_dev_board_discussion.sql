@@ -7,7 +7,8 @@
 --
 -- Скриншоты лежат в закрытом бакете `dev-board`, строки хранят их ключи —
 -- только вида `<uuid>.<png|jpg|webp>`: ключ с `../` увёл бы чтение в другой бакет.
--- Загружать и удалять файлы может тот же круг людей, удалять — только свои.
+-- Загружать и удалять файлы может тот же круг людей, удалять — только те,
+-- на которые не ссылается ни задача, ни комментарий.
 --
 -- ПРИМЕНЕНИЕ — до выкладки сайта: сухой прогон (`begin; … rollback;`),
 -- применение, `notify pgrst, 'reload schema'`. Прежний сайт с новой базой
@@ -70,7 +71,8 @@ create policy dev_board_files_insert on storage.objects
 create policy dev_board_files_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'dev-board' and (select public.dev_board_can_access())
-         and coalesce(owner_id, owner::text) = (select auth.uid())::text);
+         and not exists (select 1 from public.dev_board_tasks t where objects.name = any (t.images))
+         and not exists (select 1 from public.dev_board_comments c where objects.name = any (c.images)));
 
 -- Restrictive: разрешающие политики складываются через OR, и правило соседнего
 -- бакета «своё можно менять» позволило бы перенести файл отсюда в открытый бакет
