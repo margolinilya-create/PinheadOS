@@ -3,20 +3,18 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { SKU_CATEGORIES } from '../../data/skuCatalog';
 import { materialPrice } from '../../utils/costRules';
-import base from '../../orderstudio/screens/Sales.module.css';
+import { PageHead } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
 import ExpressField from './express/ExpressField';
 import ExpressZones from './express/ExpressZones';
 import ExpressExtras from './express/ExpressExtras';
 import ExpressTotals from './express/ExpressTotals';
 import { initZoneData, quote, toggleZone, withTech, zonesOf } from './express/expressModel';
-import s from './ExpressCalc.module.css';
 
 /**
  * Экспресс-расчёт `/express` — прикидка цены изделия с нанесением за минуту,
- * без заказа (веха 8, задача 4: на примитивах ERP `Button` и `EmptyState`, без
- * глобального `express.css`; шапка и поля — общими классами раздела `Sales.module.css`,
- * почему не `PageHead`/`Field` — `express/ExpressField.jsx`).
- * Формула и данные — `express/expressModel.ts`; суммы до и после рестайла равны.
+ * без заказа. Слева параметры, справа липкий итог; детали — `ui/kit`.
+ * Формула и данные — `express/expressModel.ts`.
  * Бирок здесь нет и не добавляется (К9): цена бирок v4 — по библиотеке.
  */
 const CAT_NAMES = Object.fromEntries(SKU_CATEGORIES.map((c) => [c.id, c.name]));
@@ -24,7 +22,7 @@ const CAT_NAMES = Object.fromEntries(SKU_CATEGORIES.map((c) => [c.id, c.name]));
 function fabricLabel(f, usdRate) {
   const density = f.density ? ` ${f.density} г` : '';
   const composition = f.composition ? ` (${f.composition})` : '';
-  return `${f.name}${density}${composition} — ${Math.round(materialPrice(f, usdRate) || 0)} ₽/м · ${f.supplier}`;
+  return `${f.name}${density}${composition}, ${Math.round(materialPrice(f, usdRate) || 0)} ₽/м, ${f.supplier}`;
 }
 
 export default function ExpressCalc() {
@@ -75,44 +73,42 @@ export default function ExpressCalc() {
   const catalogEmpty = Object.keys(categories).length === 0;
 
   return (
-    <div className={base.page}>
-      <div className={base.head}>
-        <div>
-          <h1 className={base.title}>Экспресс-расчёт</h1>
-          <p className={base.sub}>Прикидка цены изделия с нанесением — без заказа</p>
-        </div>
-      </div>
-      <div className={s.grid}>
-        <div className={s.form}>
-          <ExpressField as="select" label="Изделие" value={skuCode} onChange={(e) => changeSku(e.target.value)}>
-            <option value="">— Выберите —</option>
-            {catalogEmpty && <option disabled>Каталог загружается…</option>}
-            {Object.entries(categories).map(([cat, items]) => (
-              <optgroup key={cat} label={CAT_NAMES[cat] || cat}>
-                {items.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </optgroup>
-            ))}
-          </ExpressField>
+    <>
+      <PageHead title="Экспресс-расчёт" text={'Прикидка цены изделия с\u00a0нанесением\u00a0— без\u00a0заказа'} />
+      <div className={kit.split}>
+        <div className={`${kit.card} ${kit.block}`}>
+          <div className={kit.fields}>
+            <ExpressField as="select" label="Изделие" value={skuCode} onChange={(e) => changeSku(e.target.value)}>
+              <option value="">— Выберите —</option>
+              {catalogEmpty && <option disabled>Каталог загружается…</option>}
+              {Object.entries(categories).map(([cat, items]) => (
+                <optgroup key={cat} label={CAT_NAMES[cat] || cat}>
+                  {items.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+                </optgroup>
+              ))}
+            </ExpressField>
 
-          <ExpressField
-            as="select"
-            label="Ткань"
-            value={fabricCode}
-            hint={sku && !fabric ? 'Без ткани показана базовая цена пошива' : undefined}
-            onChange={(e) => setFabricCode(e.target.value)}
-          >
-            <option value="">— Выберите —</option>
-            {fabrics.map((f) => <option key={f.code} value={f.code}>{fabricLabel(f, usdRate)}</option>)}
-          </ExpressField>
+            <ExpressField
+              type="number"
+              inputMode="numeric"
+              min="1"
+              label="Тираж, шт"
+              value={qty}
+              onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+            />
 
-          <ExpressField
-            type="number"
-            inputMode="numeric"
-            min="1"
-            label="Тираж, шт"
-            value={qty}
-            onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-          />
+            <ExpressField
+              as="select"
+              wide
+              label="Ткань"
+              value={fabricCode}
+              hint={sku && !fabric ? 'Без ткани показана базовая цена пошива' : undefined}
+              onChange={(e) => setFabricCode(e.target.value)}
+            >
+              <option value="">— Выберите —</option>
+              {fabrics.map((f) => <option key={f.code} value={f.code}>{fabricLabel(f, usdRate)}</option>)}
+            </ExpressField>
+          </div>
 
           {sku && (
             <ExpressZones
@@ -133,6 +129,6 @@ export default function ExpressCalc() {
 
         <ExpressTotals calc={calc} qty={qty} />
       </div>
-    </div>
+    </>
   );
 }

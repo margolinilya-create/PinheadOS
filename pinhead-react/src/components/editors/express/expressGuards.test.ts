@@ -5,8 +5,7 @@ import { join } from 'node:path';
 import { readSource, sourceFiles, SRC_DIR } from '../../../testutil/sourceFiles';
 
 /**
- * Экспресс-расчёт на примитивах ERP (веха 8, задача 4). Сторож держит то, что
- * обещал рестайл, и то, что легко вернуть одной правкой:
+ * Экспресс-расчёт: сторож держит то, что легко вернуть одной правкой:
  *
  * - глобального `styles/express.css` нет и его никто не импортирует;
  * - модуль `ExpressCalc.module.css` — только токены: нет `:global`, `!important`,
@@ -36,7 +35,7 @@ function cssViolations(css: string): string[] {
   if (/var\(--[\w-]+\s*,/.test(text)) bad.push('фолбэк var(--x, X)');
   if (/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/.test(text)) bad.push('цвет литералом');
   for (const m of text.matchAll(/font-size:\s*([^;]+);/g)) {
-    if (!/^var\(--type-[\w-]+\)$/.test(m[1].trim())) bad.push(`кегль ${m[1].trim()}`);
+    if (!/^var\(--fs-[\w-]+\)$/.test(m[1].trim())) bad.push(`кегль ${m[1].trim()}`);
   }
   return bad;
 }
@@ -52,7 +51,7 @@ function viewViolations(code: string): string[] {
   return bad;
 }
 
-describe('экспресс на примитивах ERP', () => {
+describe('разметка и стили экспресса', () => {
   it('глобального express.css нет и его не импортируют', () => {
     expect(existsSync(join(SRC_DIR, 'styles/express.css'))).toBe(false);
     const importers = sourceFiles(SRC_DIR)
@@ -64,7 +63,7 @@ describe('экспресс на примитивах ERP', () => {
   it('сторож CSS видит нарушения (проверка самого сторожа)', () => {
     expect(cssViolations('.a { color: #fff; font-size: 13px; margin: var(--x, 4px) } :global(.b) { top: 0 !important }'))
       .toEqual([':global', '!important', 'фолбэк var(--x, X)', 'цвет литералом', 'кегль 13px']);
-    expect(cssViolations('/* #fff 13px */ .a { color: var(--text); font-size: var(--type-label) }')).toEqual([]);
+    expect(cssViolations('/* #fff 13px */ .a { color: var(--ink); font-size: var(--fs-xs) }')).toEqual([]);
   });
 
   it('модуль экрана — только токены и не длиннее 400 строк', () => {

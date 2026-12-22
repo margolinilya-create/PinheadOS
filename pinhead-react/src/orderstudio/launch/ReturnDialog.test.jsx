@@ -7,7 +7,7 @@ describe('ReturnDialog', () => {
     render(<ReturnDialog onSubmit={vi.fn()} onClose={vi.fn()} />);
     const field = screen.getByLabelText('Что исправить менеджеру');
     expect(document.activeElement).toBe(field);
-    expect(field).toHaveAccessibleDescription(`Причину увидит менеджер в заказе 0 / ${RETURN_MAX}`);
+    expect(field).toHaveAccessibleDescription(`Причину увидит менеджер в\u00a0заказе 0 / ${RETURN_MAX}`);
     const counter = screen.getByText(`0 / ${RETURN_MAX}`);
     expect(counter).toHaveAttribute('aria-live', 'off');
     fireEvent.change(field, { target: { value: 'а'.repeat(450) } });

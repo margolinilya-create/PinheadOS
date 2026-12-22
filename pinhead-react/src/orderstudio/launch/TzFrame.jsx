@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { artworkDownloadUrl, artworkSignedUrl } from '../api/artworks';
 import { tzGroups } from '../tz/model/tzGroups';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 import styles from './Launch.module.css';
 
 /** Ссылка живёт 10 минут; после 9 iframe пересоздаётся по возврату на вкладку */
@@ -68,7 +71,7 @@ export default function TzFrame({ order }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [doc.at]);
 
-  if (!g) return <p className={styles.muted}>У заказа нет ТЗ</p>;
+  if (!g) return <p className={`${kit.card} ${kit.empty}`}>У&nbsp;заказа нет ТЗ</p>;
 
   /** Окно — синхронно по клику (иначе браузер его заблокирует), ссылка — свежая */
   const openTab = async () => {
@@ -100,12 +103,13 @@ export default function TzFrame({ order }) {
   const ready = doc.path === path;
   const title = `ТЗ к заказу ${order.number} — группа ${g.index} из ${g.total}`;
   return (
-    <section className={styles.tz} aria-label="ТЗ заказа">
+    <section className={`${kit.card} ${kit.block}`} aria-label="ТЗ заказа">
+      <h2>Техническое задание</h2>
       {groups.length > 1 && (
-        <div className={styles.groups} role="group" aria-label="Группы ТЗ">
+        <div className={kit.groups} role="group" aria-label="Группы ТЗ">
           {groups.map((x, i) => (
-            <button key={x.index} type="button" className={styles.groupBtn} aria-pressed={x === g} onClick={() => setSel(i)}>
-              ТЗ {x.index} из {x.total}: {x.name}
+            <button key={x.index} type="button" className={`${kit.group} ${styles.groupBtn}`} aria-pressed={x === g} onClick={() => setSel(i)}>
+              ТЗ {x.index} из&nbsp;{x.total}: {x.name}
             </button>
           ))}
         </div>
@@ -113,17 +117,18 @@ export default function TzFrame({ order }) {
       {ready && doc.pdf && viewer ? (
         <iframe key={`${doc.url}`} className={styles.frame} title={title} src={doc.url} />
       ) : (
-        <div className={styles.tzCard}>
-          <p className={styles.tzCardTitle}>ТЗ {g.index} из {g.total} · PDF</p>
-          {!ready && <p className={styles.muted}>Получаем ссылку…</p>}
-          {ready && doc.pdf === false && <p className={styles.warn}>Файл не открывается как PDF — его можно только скачать</p>}
+        <div className={styles.stage}>
+          <Icon name="file" />
+          <p className={styles.stageTitle}>ТЗ {g.index} из&nbsp;{g.total}, PDF</p>
+          {!ready && <p className={kit.muted}>Получаем ссылку…</p>}
+          {ready && doc.pdf === false && <p className={`${kit.note} ${kit.noteWarn}`}>Файл не открывается как PDF — его можно только скачать</p>}
         </div>
       )}
-      <div className={styles.tzActions}>
-        {ready && doc.pdf && <button type="button" className="btn btn-ghost" onClick={openTab}>Открыть в новой вкладке</button>}
-        <button type="button" className="btn btn-ghost" onClick={download}>Скачать</button>
+      <div className={styles.row}>
+        {ready && doc.pdf && <button type="button" className={ui.btn} onClick={openTab}><Icon name="eye" />Открыть в новой вкладке</button>}
+        <button type="button" className={ui.btn} onClick={download}><Icon name="download" />Скачать</button>
       </div>
-      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {error && <p role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
     </section>
   );
 }

@@ -1,27 +1,26 @@
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
 import { fmtPerUnit } from '../../../utils/displayNames';
+import kit from '../../../ui/kit.module.css';
 import s from '../ExpressCalc.module.css';
 
-/**
- * Обработки модели — кнопки-переключатели (`aria-pressed`) в группе «Обработки».
- * До рестайла это были `<div onClick>` (с клавиатуры не выбрать, WCAG 2.1.1)
- * под несвязанной `<label>`; цена — «+N ₽» без единицы, теперь «+N ₽/шт».
- */
+/** Обработки модели — переключатели (`aria-pressed`) в группе «Обработки» */
 export default function ExpressExtras({ extras, selected, total, onToggle }) {
   return (
-    <div className={s.block}>
-      <p className={s.groupLabel}>
+    <div className={s.group}>
+      <p className={kit.label}>
         Обработки
         {selected.length > 0 && <span className={s.groupSum}>{fmtPerUnit(total)}</span>}
       </p>
-      <div role="group" aria-label="Обработки" className={s.options}>
+      <div role="group" aria-label="Обработки" className={kit.opts}>
         {extras.map((e) => {
           const on = selected.includes(e.code);
           return (
-            <button type="button" key={e.code} aria-pressed={on} className={s.opt} onClick={() => onToggle(e.code)}>
-              {on && <Icon name="check" size={15} />}
-              <span>{e.name}</span>
-              <span className={s.optPrice}>{fmtPerUnit(e.price)}</span>
+            <button type="button" key={e.code} aria-pressed={on} className={kit.opt} onClick={() => onToggle(e.code)}>
+              <span className={kit.box}>{on && <Icon name="check" />}</span>
+              <span>
+                <b>{e.name}</b>
+                <small>{fmtPerUnit(e.price)}</small>
+              </span>
             </button>
           );
         })}

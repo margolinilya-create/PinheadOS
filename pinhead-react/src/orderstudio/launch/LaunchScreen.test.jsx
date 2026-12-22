@@ -235,7 +235,7 @@ describe('LaunchScreen', () => {
     await waitFor(() => expect(launchBtn()).not.toHaveAttribute('aria-disabled'));
     fireEvent.click(launchBtn());
     api.fetchSalesOrder.mockResolvedValue(order({ id: 'n-2', number: 'PH-2' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Следующий к запуску (осталось 1)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Следующий к\u00a0запуску (осталось 1)' }));
     expect(await screen.findByRole('heading', { name: 'К запуску: PH-2' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Заказ запущен в производство' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Запустить в производство' })).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe('LaunchScreen', () => {
       { id: 'n-soon', status: 'ready_to_launch', due_date: '2026-11-01', updated_at: 'x' },
     ]);
     renderScreen(MS, order({ status: 'draft' }));
-    const next = await screen.findByRole('button', { name: 'Следующий к запуску (осталось 2)' });
+    const next = await screen.findByRole('button', { name: 'Следующий к\u00a0запуску (осталось 2)' });
     fireEvent.click(next);
     await waitFor(() => expect(api.fetchSalesOrder).toHaveBeenLastCalledWith('n-soon'));
   });
