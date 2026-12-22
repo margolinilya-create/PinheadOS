@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toast } from '../store/useToastStore';
 import { createTask, removeShots, updateTask } from './boardApi';
 import { COLUMNS, EMPTY_DRAFT, PRIORITY_LABELS, formatMoment } from './boardModel';
 import { Discussion } from './Discussion';
@@ -115,10 +116,15 @@ export function TaskDialog({ task, me, opener, members, projects, onClose }) {
     const trimmed = (fields) => Object.fromEntries(
       Object.entries(fields).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]),
     );
-    if (!task) void run(() => createTask(trimmed(draft)));
-    else if (dirty) {
+    if (!task) {
+      void run(async () => {
+        await createTask(trimmed(draft));
+        toast.success('Задача добавлена');
+      });
+    } else if (dirty) {
       void run(async () => {
         await updateTask(task.id, trimmed(changed));
+        toast.success('Задача сохранена');
         void removeShots(initial.images.filter((path) => !draft.images.includes(path)));
       });
     } else void leave();
@@ -217,6 +223,7 @@ export function TaskDialog({ task, me, opener, members, projects, onClose }) {
             </datalist>
           </div>
           <p className={styles.error} role="alert">{error}</p>
+          {task && <p className={styles.hint} role="status">{dirty ? 'Изменения ещё не\u00A0сохранены.' : 'Все изменения сохранены.'}</p>}
           <div className={styles.dialogFoot}>
             {task && (
               <button
@@ -228,7 +235,7 @@ export function TaskDialog({ task, me, opener, members, projects, onClose }) {
               </button>
             )}
             <button type="button" className={ui.btn} disabled={busy || sending} onClick={cancel}>{task && !locked ? 'Закрыть' : 'Отмена'}</button>
-            <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={busy || sending || shots.uploading}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>
+            <button type="submit" className={`${ui.btn} ${dirty || !task ? ui.primary : ''}`} disabled={busy || sending || shots.uploading}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>
           </div>
         </form>
         {task && (

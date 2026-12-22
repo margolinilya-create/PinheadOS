@@ -141,11 +141,11 @@ test('без нужной роли виден отказ, а не пустую �
 const PNG = { name: 'Снимок экрана.png', mimeType: 'image/png', buffer: SHOT };
 
 /** Вставка картинки из буфера обмена в поле */
-const pasteShot = (page: Page, label: string) => page.getByLabel(label).evaluate((field) => {
+const pasteShot = (page: Page, label: string) => page.getByLabel(label).evaluate((field, bytes) => {
   const data = new DataTransfer();
-  data.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'image.png', { type: 'image/png' }));
+  data.items.add(new File([new Uint8Array(bytes)], 'image.png', { type: 'image/png' }));
   field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-});
+}, [...SHOT]);
 
 test('комментарий со скриншотом и ссылкой остаётся в задаче, удалить можно только свой', async ({ page }) => {
   const state = await installDevBoardMock(page);
@@ -183,6 +183,40 @@ test('комментарий со скриншотом и ссылкой ост�
   await mine.getByRole('button', { name: 'Точно удалить' }).click();
   await expect(mine).toHaveCount(0);
   expect(state.files.size).toBe(0);
+});
+
+test('при медленной сети свой скриншот виден сразу, а окно говорит, что отправлено и что нет', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  let upload = () => {};
+  state.uploadGate = new Promise((resolve) => { upload = resolve; });
+  state.downloadGate = new Promise(() => {});
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  const talk = dialog.getByRole('region', { name: 'Обсуждение' });
+  await expect(dialog.getByText('Все изменения сохранены.')).toBeVisible();
+
+  await pasteShot(page, 'Новый комментарий');
+  await expect(talk.getByRole('img', { name: 'Скриншот загружается' })).toBeVisible();
+  upload();
+  await expect(talk.getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
+  // Сжат перед отправкой
+  expect([...state.files.keys()]).toEqual([expect.stringMatching(/\.webp$/)]);
+  await expect(talk.getByText('Комментарий ещё не отправлен.')).toBeVisible();
+  await talk.getByRole('button', { name: 'Отправить' }).click();
+  await expect(talk.getByText('Комментарий отправлен.')).toBeVisible();
+  await expect(talk.getByRole('listitem').getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
+
+  await dialog.getByLabel('Название').fill('Первая и вторая');
+  await expect(dialog.getByText('Изменения ещё не сохранены.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByText('Задача сохранена')).toBeVisible();
+
+  // Чужой или давний скриншот качается: вместо пустого места видно, что идёт загрузка
+  await page.reload();
+  await page.goto('/dev-board?task=task-1');
+  await expect(talk.getByText('Загрузка…')).toBeVisible();
 });
 
 test('скриншот прикладывается к задаче и открывается крупно', async ({ page }) => {

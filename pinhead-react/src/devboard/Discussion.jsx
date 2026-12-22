@@ -46,6 +46,7 @@ export function Discussion({ taskId, me, names, body, setBody, shots, busy, setB
   const [comments, setComments] = useState(null);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
+  const [sentNote, setSentNote] = useState(false);
   const listRef = useRef(null);
   // Ответ, запрошенный до отправки или удаления, вернул бы список без них
   const lastRequest = useRef(0);
@@ -75,6 +76,7 @@ export function Discussion({ taskId, me, names, body, setBody, shots, busy, setB
     if (busy || shots.uploading) return;
     if (empty) { fieldRef.current.focus(); return; }
     setBusy(true);
+    setSentNote(false);
     setError('');
     try {
       const sent = await addComment(taskId, body.trim(), shots.images);
@@ -83,6 +85,7 @@ export function Discussion({ taskId, me, names, body, setBody, shots, busy, setB
         setComments((prev) => [...prev, sent]);
       } else void load();
       onSent();
+      setSentNote(true);
       fieldRef.current?.focus();
     } catch {
       onFailed();
@@ -90,6 +93,8 @@ export function Discussion({ taskId, me, names, body, setBody, shots, busy, setB
     }
     setBusy(false);
   };
+
+  const note = !empty ? 'Комментарий ещё не\u00A0отправлен.' : sentNote && 'Комментарий отправлен.';
 
   return (
     <section className={styles.talk} aria-labelledby="dev-task-talk">
@@ -129,7 +134,8 @@ export function Discussion({ taskId, me, names, body, setBody, shots, busy, setB
         />
       </ShotZone>
       <p className={styles.error} role="alert">{error}</p>
-      <button type="button" className={ui.btn} disabled={busy || shots.uploading} aria-disabled={empty} onClick={send}>
+      <p className={styles.hint} role="status">{!busy && note}</p>
+      <button type="button" className={`${ui.btn} ${empty ? '' : ui.primary}`} disabled={busy || shots.uploading} aria-disabled={empty} onClick={send}>
         <Icon name="send" />{busy ? 'Отправляем…' : 'Отправить'}
       </button>
     </section>

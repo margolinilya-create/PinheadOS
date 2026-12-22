@@ -61,16 +61,48 @@ export async function deleteComment(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Файлы по ключу неизменны: приложенное и скачанное до перезагрузки страницы второй раз не качаем */
+const shotCache = new Map<string, Promise<Blob>>();
+
+const WEBP_QUALITY = 0.9;
+
+/** WEBP тех же размеров в несколько раз легче PNG; не вышло или не легче — исходный файл */
+async function shrinkShot(shot: Blob): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(shot);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const small = await new Promise<Blob | null>((resolve) => { canvas.toBlob(resolve, 'image/webp', WEBP_QUALITY); });
+    // Браузер без записи WEBP молча отдаёт PNG
+    return small?.type === 'image/webp' && small.size < shot.size ? small : shot;
+  } catch {
+    return shot;
+  }
+}
+
 export async function uploadShot(file: Blob, contentType: string): Promise<string> {
-  const path = `${crypto.randomUUID()}.${SHOT_TYPES[contentType]}`;
   // Тип формы загрузки клиент берёт у самого Blob, а не из `contentType`
-  const body = new Blob([file], { type: contentType });
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType });
+  const body = await shrinkShot(new Blob([file], { type: contentType }));
+  const path = `${crypto.randomUUID()}.${SHOT_TYPES[body.type]}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: body.type });
   if (error) throw error;
+  shotCache.set(path, Promise.resolve(body));
   return path;
 }
 
-export async function downloadShot(path: string): Promise<Blob> {
+export function downloadShot(path: string): Promise<Blob> {
+  const cached = shotCache.get(path);
+  if (cached) return cached;
+  const loading = fetchShot(path);
+  shotCache.set(path, loading);
+  loading.catch(() => shotCache.delete(path));
+  return loading;
+}
+
+async function fetchShot(path: string): Promise<Blob> {
   const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error) throw error;
   // Файл открывают и отдельной вкладкой нашего адреса: SVG или HTML выполнил бы там скрипт
@@ -81,5 +113,6 @@ export async function downloadShot(path: string): Promise<Blob> {
 
 /** Уборка за собой: сбой оставит лишний файл в закрытом бакете, человеку о нём знать незачем */
 export async function removeShots(paths: string[]): Promise<void> {
+  paths.forEach((path) => shotCache.delete(path));
   if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }
