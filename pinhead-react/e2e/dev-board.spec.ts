@@ -190,7 +190,8 @@ test('комментарий со скриншотом и ссылкой ост�
   await mine.getByRole('button', { name: 'Удалить' }).click();
   await mine.getByRole('button', { name: 'Точно удалить' }).click();
   await expect(mine).toHaveCount(0);
-  expect(state.files.size).toBe(0);
+  // Файл удаляется после строки, своим запросом
+  await expect.poll(() => state.files.size).toBe(0);
 });
 
 test('при медленной сети свой скриншот виден сразу, а окно говорит, что отправлено и что нет', async ({ page }) => {
