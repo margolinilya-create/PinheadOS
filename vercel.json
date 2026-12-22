@@ -34,9 +34,9 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "pinhead-os.vercel.app" }],
-      "destination": "https://os.pnhd.ru/:path*",
+      "destination": "https://os.pnhd.ru/$1",
       "permanent": false
     }
   ],
