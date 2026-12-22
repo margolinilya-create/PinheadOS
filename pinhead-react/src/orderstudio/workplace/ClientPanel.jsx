@@ -37,7 +37,7 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
           <section aria-labelledby="wp-client-head">
             <h3 id="wp-client-head">Клиент</h3>
             <div className={kit.fields}>
-              <label className={`${kit.field} ${kit.wide}`}>Компания или имя<input {...text('customer')} /></label>
+              <label className={`${kit.field} ${kit.wide}`}>Компания или имя<input {...text('customer')} autoFocus={!readOnly && matchMedia('(pointer: fine)').matches} /></label>
               <label className={`${kit.field} ${kit.wide}`}>Контакт<input {...text('contact')} placeholder="Имя, телефон" /></label>
               <label className={`${kit.field} ${kit.wide}`}>Название заказа<input {...text('title')} placeholder="Клиент, изделие" /></label>
               <label className={kit.field}>Сделка Bitrix<input {...text('bitrix_id')} placeholder="[12345]" /></label>

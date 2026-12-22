@@ -1,18 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-/*
- * БЮДЖЕТ ОБОЛОЧКИ ERP (замер 17.10): если в этом ленивом чанке нет `ErpStates`,
- * Rollup выносит `erp.module.css` из CSS-чанка `ErpStates` в отдельный — CSS
- * оболочки ERP +404 Б gzip, бюджет 16000 не проходит. `EmptyState` держит его
- * запасной панелью неизвестной вкладки. Убирая её, сверять `npm run bundle:budget`.
- */
-import { EmptyState } from '../../erp/components/ErpStates';
 import { useAuthStore } from '../../store/useAuthStore';
 import { confirm } from '../../store/useConfirmStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { catalogHasUnsaved, CATALOG_LEAVE_TEXT } from '../leaveGuard';
 import { ORDER_SETTINGS_TABS, tabFromSearch } from './orderSettingsTabs';
-import { PageHead } from '../../ui/kit';
+import { Empty, PageHead } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import { HeadSlot } from './headSlot';
 import { onTabKeys } from './tabKeys';
@@ -140,7 +133,7 @@ export default function OrderSettings() {
               <Panel readOnly={readOnly} />
             </Suspense>
           ) : (
-            <EmptyState icon="settings" title="Справочник не найден" text="Выберите вкладку выше." />
+            <Empty title="Справочник не найден" text="Выберите вкладку выше." />
           )}
         </HeadSlot.Provider>
       </div>

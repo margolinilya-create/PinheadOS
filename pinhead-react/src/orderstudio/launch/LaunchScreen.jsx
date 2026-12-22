@@ -4,14 +4,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
 import { toast } from '../../store/useToastStore';
-import { EmptyState } from '../../erp/components/ErpStates';
-/*
- * Скелетон и пустое состояние — примитивы ERP, как у списка заказов. Импорт
- * обоих держит ErpStates, ErpSkeletons и общий CSS в прежних чанках: без них
- * экран (Modal, Button, useMediaQuery) требовал часть общего чанка без
- * ErpStates, и Rollup перекраивал оболочку ERP (веха 6+7, задача 6, замер).
- */
-import { ScreenSkeleton } from '../../erp/components/ErpSkeletons';
 import { useSalesStore } from '../store/useSalesStore';
 import { transitionOrder } from '../api/salesTransitions';
 import { LAUNCH_QUEUE_PATH, canLaunch, canReturn, canSeeLaunchQueue } from '../layout/orderNav';
@@ -29,7 +21,7 @@ import RouteView from './RouteView';
 import ReturnDialog from './ReturnDialog';
 import TzFrame from './TzFrame';
 import styles from './Launch.module.css';
-import { PageHead, HeadIcon } from '../../ui/kit';
+import { Empty, HeadIcon, PageHead, PageSkeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
@@ -86,11 +78,11 @@ export default function LaunchScreen() {
   const warnings = useMemo(() => (order ? bridgeWarningTexts(order, tzToErpDraft(order).warnings) : []), [order]);
 
   if (!canSeeLaunchQueue(user)) return <Navigate to={`/sales/${id}`} replace />;
-  if (loading || opened !== id || (order && order.id !== id)) return <ScreenSkeleton />;
+  if (loading || opened !== id || (order && order.id !== id)) return <PageSkeleton />;
   if (!order) {
     return (
       <div className={kit.card}>
-        <EmptyState icon="orders" title="Заказ не найден или недоступен" text="Проверьте ссылку или откройте очередь «К запуску»." />
+        <Empty title={'Заказ не\u00a0найден или недоступен'} text={'Проверьте ссылку или\u00a0откройте очередь «К\u00a0запуску».'} />
       </div>
     );
   }

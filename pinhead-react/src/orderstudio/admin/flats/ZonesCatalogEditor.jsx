@@ -26,10 +26,11 @@ import {
   sortedZones, toggleZoneActive, zoneErrors,
 } from './zonesEdit';
 import { Select } from '../../../ui/kit';
+import { ScrollBox } from '../../../ui/ScrollBox';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import shared from '../admin.module.css';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import styles from './ZonesCatalogEditor.module.css';
 
 const NAME = 'Зоны нанесения';
@@ -77,8 +78,8 @@ function ZoneRow({ zone, index, count, saved, edit, onDrop }) {
   return (
     <tr className={off ? styles.off : undefined}>
       <td className={styles.order}>
-        <button type="button" className={kit.iconBtn} disabled={index === 0} onClick={() => edit((l) => moveZone(l, zone.id, -1))} aria-label={`Поднять зону «${zone.name}»`}><FlatIcon name="arrowUp" /></button>
-        <button type="button" className={kit.iconBtn} disabled={index === count - 1} onClick={() => edit((l) => moveZone(l, zone.id, 1))} aria-label={`Опустить зону «${zone.name}»`}><FlatIcon name="arrowDown" /></button>
+        <button type="button" className={kit.iconBtn} disabled={index === 0} onClick={() => edit((l) => moveZone(l, zone.id, -1))} aria-label={`Поднять зону «${zone.name}»`}><Icon name="arrowUp" /></button>
+        <button type="button" className={kit.iconBtn} disabled={index === count - 1} onClick={() => edit((l) => moveZone(l, zone.id, 1))} aria-label={`Опустить зону «${zone.name}»`}><Icon name="arrowDown" /></button>
       </td>
       <td>
         <input
@@ -203,8 +204,7 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
             Название сохранённой зоны не меняется — оно стоит в заказах. Опечатку исправляют так: снимите зону и добавьте новую.
             Снятая зона остаётся в старых заказах. Техники по зонам — в «Правилах категорий».
           </p>
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable */}
-          <div className={shared.scroll} role="region" aria-label={`Зон в справочнике: ${zones.length}`} tabIndex={0}>
+          <ScrollBox label={`Зон в справочнике: ${zones.length}`}>
             <table className={`${kit.table} ${styles.table}`}>
               <thead>
                 <tr>
@@ -222,7 +222,7 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
         </fieldset>
       )}
       </div>

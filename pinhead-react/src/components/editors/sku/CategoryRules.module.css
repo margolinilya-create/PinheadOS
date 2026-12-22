@@ -25,7 +25,6 @@
 
 /* ── Таблицы: техники по зонам и справочник зон ── */
 
-.scroll { max-width: 100%; overflow-x: auto; }
 .section > div { max-width: 100%; }
 
 .matrix.matrix { width: max-content; }

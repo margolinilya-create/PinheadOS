@@ -71,6 +71,8 @@ const tile = (title) => within(list()).getByRole('button', { name: title });
 const queryTile = (title) => within(list()).queryByRole('button', { name: title });
 const openActions = (title) => fireEvent.click(screen.getByRole('button', { name: `Действия с изделием «${title}»` }));
 const menuItem = (name) => screen.getByRole('button', { name });
+/** Пункты меню и подписи с неразрывными пробелами */
+const COPY = /^Копия в\s+другом цвете…$/;
 const plain = (text) => text.replace(/\u00a0/g, ' ');
 
 beforeEach(() => { __resetSalesStoreForTests(); });
@@ -96,7 +98,7 @@ describe('ItemList — изделия заказа', () => {
   it('меню действий названо по изделию; «Разнести» только у многоцветного', () => {
     setup();
     openActions(HOODIE);
-    expect(menuItem('Копия в другом цвете…')).toBeInTheDocument();
+    expect(menuItem(COPY)).toBeInTheDocument();
     expect(menuItem('Удалить изделие')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Разнести по/ })).toBeNull();
     fireEvent.click(tile(SWEAT));
@@ -107,16 +109,16 @@ describe('ItemList — изделия заказа', () => {
   it('Escape закрывает меню и возвращает фокус на кнопку меню', () => {
     setup();
     openActions(HOODIE);
-    fireEvent.keyDown(menuItem('Копия в другом цвете…'), { key: 'Escape' });
-    expect(screen.queryByRole('button', { name: 'Копия в другом цвете…' })).toBeNull();
+    fireEvent.keyDown(menuItem(COPY), { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: COPY })).toBeNull();
     expect(screen.getByRole('button', { name: `Действия с изделием «${HOODIE}»` })).toHaveFocus();
   });
 
   it('копия в другом цвете: окно «Цвет нового изделия», копия встаёт следом и получает фокус', async () => {
     setup();
     openActions(HOODIE);
-    fireEvent.click(menuItem('Копия в другом цвете…'));
-    const dialog = screen.getByRole('dialog');
+    fireEvent.click(menuItem(COPY));
+    const dialog = await screen.findByRole('dialog');
     const input = within(dialog).getByLabelText('Цвет нового изделия');
     expect(input).toHaveFocus();
     const create = within(dialog).getByRole('button', { name: 'Создать изделие' });

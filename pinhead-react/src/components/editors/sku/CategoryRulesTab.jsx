@@ -130,7 +130,7 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
 
                   <div className={r.section}>
                     <h3 className={r.sectionTitle}>Техники по зонам</h3>
-                    <ScrollTable className={r.scroll} label={`Техники по зонам: ${cat.name}`} readOnly={readOnly}>
+                    <ScrollTable label={`Техники по зонам: ${cat.name}`} readOnly={readOnly}>
                       <table className={`${kit.table} ${r.matrix}`} aria-label={`Техники по зонам: ${cat.name}`}>
                         <thead>
                           <tr>

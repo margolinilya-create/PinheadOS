@@ -55,7 +55,7 @@ export default function TzGroupsPanel({ order, catalogs, today, appOrigin, loadE
 
   return (
     <div className={styles.docs}>
-      {groups.length === 0 && <p className={kit.muted}>Добавьте изделие — ТЗ собирается по позициям заказа.</p>}
+      {groups.length === 0 && <p className={kit.muted}>Добавьте изделие — ТЗ собирается по&nbsp;изделиям заказа.</p>}
       {draft && groups.length > 0 && !catalogs && <p className={kit.muted} role="status">Загружаем справочники ТЗ…</p>}
       {groups.length > 0 && (
         <ul className={styles.groups}>

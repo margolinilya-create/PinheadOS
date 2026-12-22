@@ -14,7 +14,7 @@
   inset: 0;
   overflow: hidden;
   border-radius: var(--r-lg);
-  background: var(--stage);
+  background: radial-gradient(circle, var(--line) var(--hair), transparent var(--border-ctl)) 0 0 / var(--sp-lg) var(--sp-lg), var(--stage);
   outline: none;
   touch-action: none;
 }

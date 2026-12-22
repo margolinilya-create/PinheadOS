@@ -3,6 +3,7 @@ import CatalogNotice from '../CatalogNotice';
 import SaveBar from './SaveBar';
 import { packRows, packRowError, packInvalid, parseNumberInput, canEdit } from './rulesForm';
 import { PACK_OPTIONS_SEED } from '../../catalog/seeds';
+import { ScrollBox } from '../../../ui/ScrollBox';
 import kit from '../../../ui/kit.module.css';
 import styles from '../admin.module.css';
 import rules from './RulesTabs.module.css';
@@ -39,7 +40,7 @@ export default function PackagingTab({ readOnly }) {
         её описывают в требованиях к заказу.
       </p>
       {editor.state !== 'loading' && (
-        <div className={kit.tableScroll}>
+        <ScrollBox label="Виды упаковки и цены">
           <table className={`${kit.table} ${rules.table}`}>
             <thead>
               <tr>
@@ -93,7 +94,7 @@ export default function PackagingTab({ readOnly }) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollBox>
       )}
       <SaveBar
         editor={editor}

@@ -2,16 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import ErrorBoundary from '../../components/shared/ErrorBoundary';
-import { EmptyState } from '../../erp/components/ErpStates';
-/*
- * Скелет загрузки держит ErpStates и ErpSkeletons в ОДНОМ общем чанке: с одним
- * ErpStates сборка выносила ErpSkeletons отдельно, и оболочка ERP росла.
- */
-import { ScreenSkeleton } from '../../erp/components/ErpSkeletons';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
 import { Drawer } from '../../ui/Drawer';
+import { Empty, PageSkeleton } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { factoryDate } from '../../utils/date';
@@ -28,7 +23,7 @@ import ItemPreview from './ItemPreview';
 import ItemTab from './ItemTab';
 import OrderHead from './OrderHead';
 import OrderTotal from './OrderTotal';
-import { useItemOps } from './useItemOps';
+import { ADD_ITEM_ID, useItemOps } from './useItemOps';
 import styles from './Order.module.css';
 
 /** Холст нанесений — ленивый чанк (konva): в оболочку раздела он не попадает (`bundle-budget`) */
@@ -98,7 +93,7 @@ export default function OrderWorkplace() {
   const items = order?.items ?? [];
   const ops = useItemOps(items, (key) => go({ tab: null, item: key }));
 
-  if (loading) return <ScreenSkeleton />;
+  if (loading) return <PageSkeleton />;
   if (!order) return id ? <p className={`${kit.card} ${kit.empty}`}>Заказ не&nbsp;найден</p> : null;
 
   const readOnly = !isEditable(order) || isTerminalSaveState(saveState);
@@ -171,14 +166,14 @@ export default function OrderWorkplace() {
             </>
           ) : (
             <section className={`${kit.card} ${kit.block}`}>
-              <EmptyState
-                icon="inbox"
+              <Empty
                 title="В заказе пока нет изделий"
                 text={readOnly ? undefined : 'Добавьте первое изделие: модель, ткань, цвет и\u00a0размеры.'}
-                action={!readOnly && (
-                  <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={ops.add}>Добавить изделие</button>
+              >
+                {!readOnly && (
+                  <button type="button" id={ADD_ITEM_ID} className={`${ui.btn} ${ui.primary}`} onClick={ops.add}>Добавить изделие</button>
                 )}
-              />
+              </Empty>
             </section>
           )}
         </fieldset>

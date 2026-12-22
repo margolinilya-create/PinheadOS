@@ -38,7 +38,7 @@ export default function ZonesCatalogTab({ zonesCatalog }) {
       {zones.length === 0 ? (
         <p className={r.hint}>Зон нанесения пока нет</p>
       ) : (
-        <ScrollTable className={r.scroll} label="Справочник зон нанесения">
+        <ScrollTable label="Справочник зон нанесения">
         <table className={`${kit.table} ${r.table}`} aria-label="Справочник зон нанесения">
           <thead>
             <tr>

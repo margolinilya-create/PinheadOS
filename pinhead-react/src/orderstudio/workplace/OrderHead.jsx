@@ -111,7 +111,12 @@ export default function OrderHead({ order, user, price, catalogs, today, saveSta
         {canSendToWork(user, order) && (
           <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onGoSend}>
             Отправить в&nbsp;работу
-            {blocking > 0 && <span className={styles.sendCount} aria-label={`осталось ${blocking} ${pluralize(blocking, 'пункт', 'пункта', 'пунктов')}`}>{blocking}</span>}
+            {blocking > 0 && (
+              <>
+                <span className={styles.sendCount} aria-hidden="true">{blocking}</span>
+                <span className={kit.srOnly}>, осталось {blocking} {pluralize(blocking, 'пункт', 'пункта', 'пунктов')}</span>
+              </>
+            )}
           </button>
         )}
         {canLaunch(user, order) && <Link className={`${ui.btn} ${ui.primary}`} to={`/sales/${order.id}/launch`}>К&nbsp;запуску</Link>}

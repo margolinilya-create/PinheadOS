@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Modal } from '../../erp/components/Modal';
+import { Dialog } from '../../ui/Drawer';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import styles from './Launch.module.css';
@@ -40,8 +40,8 @@ export default function ReturnDialog({ onSubmit, onClose }) {
   };
 
   return (
-    <Modal title="Вернуть менеджеру" onClose={busy ? () => {} : onClose} closeOnOverlay={false} className={styles.dialog}>
-      <form className={styles.dialogForm} onSubmit={submit}>
+    <Dialog title="Вернуть менеджеру" onClose={onClose} form locked={busy}>
+      {(close) => <form className={styles.dialogForm} onSubmit={submit}>
         <div className={kit.field}>
           <label htmlFor={`${id}-reason`}>Что исправить менеджеру</label>
           <textarea
@@ -62,12 +62,12 @@ export default function ReturnDialog({ onSubmit, onClose }) {
         </p>
         {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
         <div className={styles.dialogActions}>
-          <button type="button" className={ui.btn} onClick={onClose} disabled={busy}>Отмена</button>
+          <button type="button" className={ui.btn} onClick={close} disabled={busy}>Отмена</button>
           <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!trimmed || busy}>
             {busy ? 'Возвращаем…' : 'Вернуть с причиной'}
           </button>
         </div>
-      </form>
-    </Modal>
+      </form>}
+    </Dialog>
   );
 }

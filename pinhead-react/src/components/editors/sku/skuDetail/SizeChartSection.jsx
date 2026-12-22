@@ -31,7 +31,7 @@ export default function SizeChartSection({ sku, skuIndex, onUpdate }) {
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addColumn}><Icon name="plus" />Колонка</button>
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addRow}><Icon name="plus" />Размер</button>
       </h3>
-      <ScrollTable className={m.scroll} label="Табель мер, см">
+      <ScrollTable label="Табель мер, см">
         <table className={`${kit.table} ${m.chart}`}>
           <thead>
             <tr>

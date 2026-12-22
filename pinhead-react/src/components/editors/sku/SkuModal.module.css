@@ -1,24 +1,8 @@
-/* Окна каталога (`/sku`): «Добавить модель», «Зоны нанесения», карточка модели.
-   Оболочка — примитив ERP `Modal`, здесь её вид в новой теме (токены `ui`). */
+/* Содержимое окон каталога (`/sku`): «Добавить модель», «Зоны нанесения», карточка модели. Оболочка — `Dialog` из `ui` */
 
-div.dialog { gap: var(--sp-lg); padding: var(--sp-xl); border-radius: var(--r-xl); box-shadow: var(--sh-modal); }
-.dialog > [id] {
-  margin: 0; font-family: var(--font); font-size: var(--fs-lg); font-weight: 600; letter-spacing: 0; text-transform: none; text-wrap: balance;
-}
-div.narrow { max-width: var(--w-dialog); }
-div.wide { max-width: var(--w-drawer-wide); }
-/* На телефоне окно во весь экран растёт по содержимому: растянутое по высоте теряло фон под прокруткой */
-@media (max-width: 760px) {
-  div.dialog { align-self: flex-start; padding: var(--sp-lg); border-radius: 0; }
-}
+.body { display: flex; flex-direction: column; gap: var(--sp-lg); }
 
-.form { display: flex; flex-direction: column; gap: var(--sp-md); }
-
-.actions {
-  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-sm);
-  padding-top: var(--sp-md); border-top: var(--hair) solid var(--line);
-}
-
+.note { margin-right: auto; color: var(--dim); font-size: var(--fs-sm); text-wrap: pretty; }
 .hint { margin: 0; color: var(--dim); font-size: var(--fs-sm); text-wrap: pretty; }
 .code { margin: 0; color: var(--dim); font-size: var(--fs-sm); }
 
@@ -37,7 +21,6 @@ div.wide { max-width: var(--w-drawer-wide); }
 
 /* ── Табель мер ── */
 
-.scroll { max-width: 100%; overflow-x: auto; }
 .chart.chart { width: max-content; }
 .chart :is(th, td) { padding: var(--sp-xs) var(--sp-xs-sm) var(--sp-xs) 0; vertical-align: middle; }
 .chart input.cell {

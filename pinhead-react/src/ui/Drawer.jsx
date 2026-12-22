@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { Icon } from './Icon';
 import { growIn, shrinkOut } from './growFrom';
@@ -10,36 +10,54 @@ import kit from './kit.module.css';
  * Рисуется на месте вызова (не порталом): `fieldset disabled` экрана действует и внутри.
  *
  * `auto` — высота по содержимому, а не во весь экран; `bar` — строка между шапкой и телом.
+ * `form` — в панели набирают данные: щелчок мимо её не закрывает. `locked` — идёт запрос,
+ * закрыть нельзя ничем. `foot` и `children` функцией получают `close` — закрытие с анимацией.
  */
-export function Drawer({ title, onClose, auto = false, narrow = false, bar, foot, bodyClass = '', children }) {
+export function Drawer({
+  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, bar, foot, bodyClass = '', children,
+}) {
   const titleId = useId();
   const [opener] = useState(() => document.activeElement);
   const close = async () => {
+    if (locked) return;
     await shrinkOut(document.getElementById(titleId).closest('[role="dialog"]'), opener);
     onClose();
   };
   const boxRef = useFocusTrap(true, close);
-  useLayoutEffect(() => { growIn(boxRef.current, opener); }, [boxRef, opener]);
+  const field = useRef(null);
+  useLayoutEffect(() => {
+    growIn(boxRef.current, opener);
+    if (!boxRef.current.contains(document.activeElement)) return;
+    // Поле с `autoFocus` уже в фокусе: ловушка запомнит кнопку-источник, а фокус вернём полю
+    field.current = document.activeElement;
+    opener?.focus?.({ preventScroll: true });
+  }, [boxRef, opener]);
+  useEffect(() => { field.current?.focus({ preventScroll: true }); }, []);
 
   return (
     <>
-      <div className={kit.scrim} onClick={close} aria-hidden="true" />
+      <div className={kit.scrim} onClick={form ? undefined : close} aria-hidden="true" />
       <div
         ref={boxRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-sheet=""
-        className={`${kit.drawer} ${auto ? kit.drawerAuto : ''} ${narrow ? kit.drawerNarrow : ''}`}
+        className={`${kit.drawer} ${auto ? kit.drawerAuto : ''} ${narrow ? kit.drawerNarrow : ''} ${center ? kit.drawerCenter : ''}`}
       >
         <header className={kit.drawerHead}>
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className={kit.iconBtn} aria-label="Закрыть" onClick={close}><Icon name="x" /></button>
+          <button type="button" className={kit.iconBtn} aria-label="Закрыть" disabled={locked} onClick={close}><Icon name="x" /></button>
         </header>
         {bar}
-        <div className={`${kit.drawerBody} ${bodyClass}`}>{children}</div>
+        <div className={`${kit.drawerBody} ${bodyClass}`}>{typeof children === 'function' ? children(close) : children}</div>
         {foot && <footer className={kit.drawerFoot}>{typeof foot === 'function' ? foot(close) : foot}</footer>}
       </div>
     </>
   );
+}
+
+/** Окно по центру: один вопрос или карточка (`wide`). На телефоне — тот же лист снизу */
+export function Dialog({ wide = false, ...props }) {
+  return <Drawer {...props} auto center narrow={!wide} />;
 }

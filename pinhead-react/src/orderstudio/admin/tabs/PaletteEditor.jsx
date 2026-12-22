@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import { addColor, addGroup, isValidHex, updateColorAt, updateGroup } from '../../catalog/suppliers';
 import { Select } from '../../../ui/kit';
+import { ScrollBox } from '../../../ui/ScrollBox';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import shared from '../admin.module.css';
@@ -214,10 +215,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
       {colors.length === 0 ? (
         <p className={kit.muted}>В палитре нет цветов — в заказе менеджер впишет свой цвет текстом, как в накладной.</p>
       ) : (
-        // Таблица шире телефона прокручивается сама: область в порядке Tab и с именем,
-        // иначе на просмотре (без кнопок в строках) её не прокрутить с клавиатуры (axe)
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
-        <div className={shared.scroll} role="region" aria-label={`Цвета палитры ${supplier.name}`} tabIndex={0}>
+        <ScrollBox label={`Цвета палитры ${supplier.name}`}>
           <table className={`${kit.table} ${styles.table}`}>
             <thead>
               <tr>
@@ -255,7 +253,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
             </tbody>
           </table>
           {rows.length === 0 && <p className={kit.muted}>Ничего не найдено.</p>}
-        </div>
+        </ScrollBox>
       )}
     </div>
   );

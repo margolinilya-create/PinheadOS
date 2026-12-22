@@ -30,7 +30,6 @@ input.short.short { width: 120px; font-variant-numeric: tabular-nums; }
 
 /* ── Таблица ── */
 
-.scroll { max-width: 100%; overflow-x: auto; }
 /* Ширина по содержимому, не уже области: узкий экран прокручивает таблицу внутри неё */
 .table.table { width: max-content; min-width: 100%; }
 .table tbody tr:last-child > * { border-bottom: 0; }

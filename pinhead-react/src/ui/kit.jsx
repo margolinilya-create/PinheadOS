@@ -77,3 +77,26 @@ export function Section({ id, icon, title, chips = [], empty, state = 'later', o
     </details>
   );
 }
+
+/** Пустое состояние или отказ: что случилось, что делать дальше и кнопка */
+export function Empty({ title, text, alert = false, children }) {
+  return (
+    <div className={kit.empty} role={alert ? 'alert' : undefined}>
+      <b>{title}</b>
+      {text && <p>{text}</p>}
+      {children}
+    </div>
+  );
+}
+
+/** Место под экран, пока он грузится; читалка слышит «Загрузка» */
+export function PageSkeleton() {
+  return (
+    <div className={kit.skeleton} role="status">
+      <span className={kit.srOnly}>Загрузка</span>
+      <span aria-hidden="true" />
+      <span aria-hidden="true" />
+      <span aria-hidden="true" />
+    </div>
+  );
+}

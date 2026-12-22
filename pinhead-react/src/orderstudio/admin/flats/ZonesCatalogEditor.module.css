@@ -1,6 +1,6 @@
 /* Режим «Зоны нанесения» вкладки «Флэты и зоны» (веха 5б, задача 4) */
 
-/* Таблица шире окна 761–1100 px — прокручивается сама (`shared.scroll`) */
+/* Таблица шире окна 761–1100 px — прокручивается сама (`ui/ScrollBox`) */
 .table { min-width: 1080px; }
 .table td { vertical-align: top; }
 .order { white-space: nowrap; }

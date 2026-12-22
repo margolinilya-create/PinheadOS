@@ -9,7 +9,6 @@ import { useViewMarkup } from './useViewMarkup';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import shared from '../admin.module.css';
-import { onTabKeys } from '../tabKeys';
 import styles from './FlatEditor.module.css';
 
 const mm = (v) => String(Math.round(v)).replace('.', ',');
@@ -20,7 +19,7 @@ const mm = (v) => String(Math.round(v)).replace('.', ',');
  * строка ТЗ» и подпись «Править — с компьютера». Флэта нет в справочнике —
  * текст «ссылка устарела» и «К списку флэтов».
  */
-export default function FlatPreview({ flat, flatId, onBack }) {
+export default function FlatPreview({ flat, flatId, onBack, onTabKeys }) {
   const zones = useStore((s) => s.zonesCatalog);
   const kinds = flat ? viewOrder(flat) : [];
   const [chosen, setKind] = useState(null);

@@ -3,6 +3,7 @@ import { fetchSalesStaff, fetchStaffEvents, setSalesStaff } from '../api/salesSt
 import SalesStaffJournal from './SalesStaffJournal';
 import { ROLE_LABELS } from '../../data/roles';
 import { PageHead } from '../../ui/kit';
+import { ScrollBox } from '../../ui/ScrollBox';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import shared from './admin.module.css';
@@ -116,7 +117,7 @@ export default function SalesStaff() {
         <div className={`${kit.card} ${kit.empty}`}>Учётных записей нет.</div>
       ) : (
         <div className={`${kit.card} ${kit.block} ${styles.card}`}>
-          <div className={kit.tableScroll}>
+          <ScrollBox label="Кто ведёт заказы и кто МС">
             <table className={`${kit.table} ${styles.table}`}>
               <thead>
                 <tr>
@@ -160,7 +161,7 @@ export default function SalesStaff() {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
         </div>
       )}
 

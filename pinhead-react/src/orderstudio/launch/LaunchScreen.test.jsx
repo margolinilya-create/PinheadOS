@@ -89,7 +89,7 @@ describe('LaunchScreen', () => {
     await waitFor(() => expect(launchBtn()).not.toHaveAttribute('aria-disabled'));
     expect(screen.getByRole('button', { name: 'Вернуть менеджеру' })).toBeInTheDocument();
     const ids = launchBtn().getAttribute('aria-describedby').split(' ');
-    expect(document.getElementById(ids[0])).toHaveTextContent(/^Будет создан заказ в производстве: 1 позиция, 10 шт\., запуск/);
+    expect(document.getElementById(ids[0])).toHaveTextContent(/^Будет создан заказ в производстве: 1 изделие, 10 шт\., запуск/);
   });
 
   it('без оплаты — aria-disabled с причиной, кнопка в Tab-порядке; клик ведёт фокус к оплате, запуска нет', async () => {
@@ -107,7 +107,8 @@ describe('LaunchScreen', () => {
     const reason = 'ТЗ не соответствует текущим данным заказа или справочникам — верните менеджеру, он отправит заново';
     tz.checkTzHashes.mockResolvedValue({ ok: false, reason });
     renderScreen(MS);
-    expect(await screen.findByRole('status')).toHaveTextContent(reason);
+    // До ответа сверки роль `status` носит заглушка загрузки — ждём текст, а не роль
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(reason));
     expect(launchBtn()).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(launchBtn());
     expect(bridge.launchToErp).not.toHaveBeenCalled();
@@ -160,7 +161,7 @@ describe('LaunchScreen', () => {
     const back = await screen.findByRole('button', { name: 'Вернуть менеджеру' });
     fireEvent.click(back);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Отмена' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(back);
   });
 

@@ -78,7 +78,7 @@ describe('PrintRow — снятая зона (веха 5б, задача 4)', ()
     const { container } = setup({ print: newSalesPrint({ zone: 'капюшон ' }) });
     const options = [...container.querySelectorAll('datalist option')];
     expect(options.map((o) => [o.value, o.label])).toContainEqual(['Капюшон', 'Капюшон (снята)']);
-    const note = screen.getByText('Зона «Капюшон» снята — новым позициям не предлагается, в этом заказе остаётся');
+    const note = screen.getByText('Зона «Капюшон» снята — новым изделиям не предлагается, в этом заказе остаётся');
     expect(screen.getByLabelText('Зона')).toHaveAttribute('aria-describedby', note.id);
   });
 

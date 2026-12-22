@@ -91,11 +91,10 @@ describe('FlatsTab — список', () => {
     expect(row).toHaveTextContent('Грудь, Этикетка');
   });
 
-  it('таблица в прокручиваемой области с именем и в порядке Tab (axe scrollable-region-focusable)', async () => {
+  it('таблица в прокручиваемой области с именем (в порядок Tab её ставит ScrollBox, когда есть что прокручивать)', async () => {
     fetchMock.mockResolvedValue({ exists: true, value: validFlatsCatalog() });
     renderTab('rop');
     const region = await screen.findByRole('region', { name: /^Флэтов в справочнике: \d+$/ });
-    expect(region).toHaveAttribute('tabindex', '0');
     expect(region).toContainElement(screen.getByRole('table'));
   });
 

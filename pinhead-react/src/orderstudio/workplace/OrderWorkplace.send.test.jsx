@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import OrderWorkplace from './OrderWorkplace';
@@ -32,6 +32,13 @@ const ev = vi.hoisted(() => ({ lastReturn: vi.fn(), lastOverride: vi.fn() }));
 vi.mock('../api/salesEvents', () => ev);
 const dlg = vi.hoisted(() => ({ confirm: vi.fn() }));
 vi.mock('../../store/useConfirmStore', async (orig) => ({ ...(await orig()), ...dlg }));
+
+/* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
+beforeAll(() => Promise.all([
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+]), 60000);
+
+vi.setConfig({ testTimeout: 30000 });
 
 const live = { active: true, approved: true };
 const SELLER = { id: 'u-seller', role: 'manager', is_sales: true, ...live };
@@ -79,8 +86,7 @@ describe('OrderWorkplace — шапка отправки и оплаты', () =>
     renderWp(order(), SELLER, '?item=a');
     expect(await screen.findByText('Не отмечена')).toBeInTheDocument();
     // Модель чек-листа — ленивый чанк: число пунктов появляется, когда он приехал
-    const button = (await screen.findByLabelText('осталось 2 пункта')).closest('button');
-    expect(button).toHaveTextContent('Отправить в работу2');
+    const button = await screen.findByRole('button', { name: /^Отправить в\s?работу.*осталось 2 пункта$/ });
     fireEvent.click(button);
     expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?item=a&tab=summary#send`);
     await waitFor(() => expect(document.activeElement?.id).toBe('wp-send-head'));
@@ -119,7 +125,7 @@ describe('OrderWorkplace — плашки отправки и возврата',
   it('возврат новее отправки — плашка role=status с именем и причиной; после повторной отправки её нет', async () => {
     ev.lastReturn.mockResolvedValue({ reason: 'Нет макета на спине', actorName: 'Ольга', at: '2026-10-19T08:00:00Z' });
     renderWp(order({ sent_at: '2026-10-18T09:00:00Z' }), SELLER);
-    const banner = await screen.findByText('Заказ вернул(а) Ольга 19.10: «Нет макета на спине». Исправьте и отправьте снова');
+    const banner = await screen.findByText('Заказ вернул(а) Ольга 19 октября: «Нет макета на спине». Исправьте и отправьте снова');
     expect(banner).toHaveAttribute('role', 'status');
     act(() => useSalesStore.getState().applyServer({ id: ID, status: 'ready_to_launch', sent_at: '2026-10-19T10:00:00Z', updated_at: 'v9' }));
     await waitFor(() => expect(screen.queryByText(/Заказ вернул\(а\)/)).toBeNull());
@@ -133,10 +139,10 @@ describe('OrderWorkplace — плашки отправки и возврата',
 });
 
 describe('OrderWorkplace — отправка закрывает правку', () => {
-  it('sending — поля изделия и панели в fieldset disabled, панель можно закрыть', () => {
+  it('sending — поля изделия и панели в fieldset disabled, панель можно закрыть', async () => {
     renderWp(order(), SELLER, '?tab=client');
     const main = screen.getByRole('list', { name: 'Изделия заказа' }).closest('fieldset');
-    const panel = screen.getByRole('dialog', { name: 'Заказ и клиент' });
+    const panel = await screen.findByRole('dialog', { name: 'Заказ и клиент' });
     act(() => useSalesStore.setState({ sending: true }));
     expect(main).toBeDisabled();
     expect(main).toHaveAttribute('aria-busy', 'true');

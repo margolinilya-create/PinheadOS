@@ -269,7 +269,7 @@ test.describe('рабочее место заказа', () => {
     await installSupabaseMock(page, { calls, salesOrders: [salesRow(id, 'draft', [DRAFT_ITEM])] });
     await page.goto(`/sales/${id}?tab=item&studio=1`);
 
-    await expect(page.getByRole('note')).toContainText('В позиции 2 цвета — разнесите по цветам');
+    await expect(page.getByRole('note')).toContainText('В изделии 2 цвета — разнесите по цветам');
     // Панели визарда для многоцветной позиции не показываются
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveCount(0);
     await page.getByRole('note').getByRole('button', { name: 'Разнести по цветам' }).click();

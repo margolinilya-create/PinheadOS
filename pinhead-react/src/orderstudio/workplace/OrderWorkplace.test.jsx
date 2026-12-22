@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import OrderWorkplace from './OrderWorkplace';
@@ -54,6 +54,11 @@ vi.mock('../tz/tzCatalogs', async () => {
   return { useTzCatalogs: () => ({ catalogs, failed: false }) };
 });
 
+/* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
+beforeAll(() => Promise.all([
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+]), 60000);
+
 const SKU = SKU_CATALOG_DEFAULT[2];
 /**
  * Каталог моделей урезан: каждая строка `SkuList` считает цену «от …»,
@@ -107,7 +112,8 @@ function renderFetched(order) {
 
 const current = () => useSalesStore.getState().current;
 const location = () => screen.getByTestId('location').textContent;
-const dialog = (name) => screen.getByRole('dialog', { name });
+/** Панели грузятся лениво */
+const dialog = (name) => screen.findByRole('dialog', { name });
 const tiles = () => within(screen.getByRole('list', { name: 'Изделия заказа' })).getAllByRole('button', { name: /^(?!Удалить).*шт$/ });
 /** jsdom без matchMedia: панели (`Drawer`) читают его; «меньше движения» — без анимаций */
 const stubMedia = (compact = false) => vi.stubGlobal('matchMedia', (q) => ({
@@ -193,7 +199,7 @@ describe('OrderWorkplace — разделы изделия', () => {
       size_grid: { sizes: ['S'], rows: [{ color: 'Белый', sizes: { S: 1 } }, { color: 'Чёрный', sizes: { S: 2 } }] },
     });
     renderWp(newSalesOrder({ id: 'o-1', items: [multi] }));
-    expect(screen.getByText(/В позиции 2 цвета — разнесите по цветам, чтобы править изделие/)).toBeInTheDocument();
+    expect(screen.getByText(/В изделии 2 цвета — разнесите по цветам, чтобы править изделие/)).toBeInTheDocument();
     expect(swatches()).toHaveLength(0);
     expect(screen.getAllByRole('button', { name: /^Разнести по цветам/ }).length).toBeGreaterThan(0);
   });
@@ -243,7 +249,7 @@ describe('OrderWorkplace — панели и адрес', () => {
   it('?tab=client открывает «Заказ и клиент»; «Готово» убирает tab, изделие остаётся', async () => {
     const a = itemA();
     renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?tab=client&item=${a.key}`);
-    expect(within(dialog('Заказ и клиент')).getByLabelText('Компания или имя')).toBeInTheDocument();
+    expect(within(await dialog('Заказ и клиент')).getByLabelText('Компания или имя')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location()).toBe(`/sales/o-1?item=${a.key}`);
@@ -255,16 +261,17 @@ describe('OrderWorkplace — панели и адрес', () => {
     facts.focus();
     fireEvent.click(facts);
     expect(location()).toContain('tab=client');
-    expect(dialog('Заказ и клиент').contains(document.activeElement)).toBe(true);
+    const panel = await dialog('Заказ и клиент');
+    expect(panel.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location()).not.toContain('tab=');
     expect(document.activeElement).toBe(facts);
   });
 
-  it('менеджер в панели клиента — только чтение', () => {
+  it('менеджер в панели клиента — только чтение', async () => {
     renderWp(newSalesOrder({ id: 'o-1', manager: 'Анна' }), '?tab=client');
-    const manager = screen.getByLabelText('Менеджер');
+    const manager = await screen.findByLabelText('Менеджер');
     expect(manager).toHaveAttribute('readonly');
     expect(manager).toHaveValue('Анна');
   });
@@ -278,7 +285,7 @@ describe('OrderWorkplace — панели и адрес', () => {
   it('«Открыть ТЗ» — панель «ТЗ заказа» с предпросмотром', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть ТЗ' }));
-    expect(await within(dialog('ТЗ заказа')).findByRole('button', { name: 'Предпросмотр ТЗ' })).toBeInTheDocument();
+    expect(await within(await dialog('ТЗ заказа')).findByRole('button', { name: 'Предпросмотр ТЗ' })).toBeInTheDocument();
   });
 });
 
@@ -290,7 +297,7 @@ describe('OrderWorkplace — панель «Нанесения» (веха 5а)'
     const a = itemA();
     const b = itemA();
     renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }), `?tab=design&item=${b.key}`);
-    const stub = await within(dialog('Нанесения')).findByTestId('design-tab');
+    const stub = await within(await dialog('Нанесения')).findByTestId('design-tab');
     expect(stub.textContent).toContain(`позиция ${b.key}; только чтение: false; узко: false`);
     expect(current().items[0]).toBe(a);
     expect(current().items[1]).toBe(b);
@@ -353,7 +360,7 @@ describe('OrderWorkplace — сохранение и только чтение',
   it('заказ в производстве: панели только для чтения, текст по статусу', () => {
     renderWp(newSalesOrder({ id: 'o-1', status: 'production', items: [itemA()] }));
     expect(screen.getByText('Только просмотр')).toHaveAttribute('role', 'status');
-    expect(screen.getByText('В производстве')).toBeInTheDocument();
+    expect(screen.getAllByText('В производстве').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /изменить клиента/ })).toBeNull();
     const all = swatches();
     expect(all.length).toBeGreaterThan(0);
@@ -416,7 +423,7 @@ describe('OrderWorkplace — сохранение и только чтение',
     // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
     fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
     // Плитки сетки моделей (10.12): кнопки с aria-pressed, ни одна не перетаскивается
-    const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => el.textContent.includes(' · '));
+    const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => SMALL_SKU_CATALOG.some((s) => el.textContent.includes(s.name) && el.textContent.includes(s.code)));
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.every((r) => r.getAttribute('draggable') !== 'true')).toBe(true);
     fireEvent.drop(rows[1], { dataTransfer: { dropEffect: 'move' } });

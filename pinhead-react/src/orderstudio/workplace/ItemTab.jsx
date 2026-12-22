@@ -94,8 +94,8 @@ function PackOptions({ value, options, onChange }) {
 /**
  * Вкладка «Изделие» рабочего места (конструктор изделия, 10.12): одна карточка
  * с разделами-строками — свёрнутый показывает пометками, что внутри. Итог
- * позиции (`ItemAside`) рисует родитель; шаг «Готовности» просит раскрыть
- * раздел через `openRequest` (`{ key, n }`: новое `n` — новая просьба).
+ * заказа рисует родитель; пункт «Готовности» просит раскрыть раздел через
+ * `openRequest` (`{ key, n }`: новое `n` — новая просьба).
  * «Стандарт» — модель, ткань, размеры, нанесения, обработки, бирки; «Кастом»
  * добавляет поля ТЗ для кроя, пошива и упаковки. Режим — вид экрана, в заказ
  * не пишется. Все правки — по `item.key` (`onChange(patch)` родителя).
@@ -221,7 +221,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
       {!bufferable && (
         <div className={`${kit.note} ${kit.noteWarn} ${styles.splitNotice}`} role="note">
           <p className={styles.splitText}>
-            В&nbsp;позиции {colors} {pluralize(colors, 'цвет', 'цвета', 'цветов')} — разнесите по&nbsp;цветам, чтобы править изделие
+            В&nbsp;изделии {colors} {pluralize(colors, 'цвет', 'цвета', 'цветов')} — разнесите по&nbsp;цветам, чтобы править изделие
           </p>
           {!readOnly && (
             <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => onSplit(item.key)}>
@@ -359,7 +359,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
         {custom && (
           <Section
-            {...section('pack', 'box', customTitle('Упаковка позиции'), 'Как в\u00a0заказе', item.packaging !== 'inherit')}
+            {...section('pack', 'box', customTitle('Упаковка изделия'), 'Как в\u00a0заказе', item.packaging !== 'inherit')}
             chips={item.packaging !== 'inherit' ? [packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
           >
             <fieldset className={kit.fieldset} disabled={readOnly}>

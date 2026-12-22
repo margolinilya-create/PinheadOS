@@ -19,7 +19,6 @@ import { useViewMarkup } from './useViewMarkup';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import shared from '../admin.module.css';
-import { onTabKeys } from '../tabKeys';
 import styles from './FlatEditor.module.css';
 
 const NO_CHECK = { errors: [], warnings: [] };
@@ -32,7 +31,7 @@ const PANELS = Object.keys(PANEL_LABELS);
  * и режимами, справа вкладки «Зоны», «Вид», «Модель и подбор», «История»,
  * внизу — замечания и кнопка, называющая результат. rop — без правки.
  */
-export default function FlatEditor({ flatId, view: viewParam, onView, onBack, readOnly, copyFrom, onMakeExact }) {
+export default function FlatEditor({ flatId, view: viewParam, onView, onBack, readOnly, copyFrom, onMakeExact, onTabKeys }) {
   const skus = useStore((s) => s.skuCatalog);
   const ed = useFlatEditor(flatId, skus);
   const focusSoon = useFocusSoon();

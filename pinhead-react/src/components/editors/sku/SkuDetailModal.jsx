@@ -1,7 +1,7 @@
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getAvailableZonesForSku } from '../../../utils/skuRules';
-import { Modal } from '../../../erp/components/Modal';
+import { Dialog } from '../../../ui/Drawer';
 import { Select } from '../../../ui/kit';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
@@ -21,8 +21,8 @@ const FITS = [['', '—'], ['classic', 'Classic'], ['regular', 'Regular'], ['fre
  * на экране сразу; в базу — «Сохранить каталог» (фото сохраняют каталог сами).
  *
  * Разрезана в вехе 8 (задача 3): было 629 строк одним файлом, секции —
- * в `skuDetail/`. Оболочка окна — примитив ERP `Modal`,
- * вид — `SkuModal.module.css`.
+ * в `skuDetail/`. Оболочка окна — `Dialog` из `ui`,
+ * вид содержимого — `SkuModal.module.css`.
  */
 export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPersist }) {
   const { fabricsCatalog, trimCatalog, extrasCatalog, usdRate, categoryRules, zonesCatalog } = useStore(
@@ -45,7 +45,15 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
   };
 
   return (
-    <Modal title={`Модель: ${sku.name}`} onClose={onClose} className={`${m.dialog} ${m.wide}`}>
+    <Dialog
+      title={`Модель: ${sku.name}`} onClose={onClose} wide bodyClass={m.body}
+      foot={(close) => (
+        <>
+          <span className={m.note}>Изменения применены — сохраните каталог</span>
+          <button type="button" className={ui.btn} onClick={close}>Готово</button>
+        </>
+      )}
+    >
       <p className={m.code}>Артикул {sku.code}</p>
 
       <PhotosSection sku={sku} skuIndex={skuIndex} onUpdate={onUpdate} onPersist={onPersist} />
@@ -108,11 +116,6 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
           </div>
         </div>
       </section>
-
-      <div className={m.actions}>
-        <span className={m.hint}>Изменения применены — сохраните каталог</span>
-        <button type="button" className={ui.btn} onClick={onClose}>Закрыть</button>
-      </div>
-    </Modal>
+    </Dialog>
   );
 }

@@ -1,5 +1,5 @@
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
-import { Modal } from '../../../erp/components/Modal';
+import { Dialog } from '../../../ui/Drawer';
 import { Select } from '../../../ui/kit';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
@@ -9,9 +9,18 @@ import m from './SkuModal.module.css';
 export default function AddSkuModal({ addForm, setAddForm, onAdd, onClose }) {
   const set = (patch) => setAddForm({ ...addForm, ...patch });
   return (
-    <Modal title="Добавить модель" onClose={onClose} closeOnOverlay={false} className={`${m.dialog} ${m.narrow}`}>
+    <Dialog
+      title="Добавить модель" onClose={onClose} form
+      foot={(close) => (
+        <>
+          <button type="button" className={ui.btn} onClick={close}>Отмена</button>
+          <button type="submit" form="sku-add-form" className={`${ui.btn} ${ui.primary}`} disabled={!addForm.name.trim()}>Добавить модель</button>
+        </>
+      )}
+    >
       <form
-        className={m.form}
+        id="sku-add-form"
+        className={m.body}
         onSubmit={(e) => { e.preventDefault(); if (addForm.name.trim()) onAdd(); }}
       >
         <div className={kit.field}>
@@ -36,11 +45,7 @@ export default function AddSkuModal({ addForm, setAddForm, onAdd, onClose }) {
             </Select>
           </div>
         )}
-        <div className={m.actions}>
-          <button type="button" className={ui.btn} onClick={onClose}>Отмена</button>
-          <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!addForm.name.trim()}>Добавить модель</button>
-        </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

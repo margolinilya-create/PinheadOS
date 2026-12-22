@@ -14,7 +14,7 @@ export function confirmSplit(item) {
   const n = colors.length;
   return confirm({
     title: 'Разнести по цветам?',
-    message: `Изделий станет ${n}: ${colors.join(', ')}. Нанесения скопируются в каждую`,
+    message: `Изделий станет ${n}: ${colors.join(', ')}. Нанесения скопируются в\u00a0каждое`,
     confirmLabel: `Разнести на ${n} ${pluralize(n, 'изделие', 'изделия', 'изделий')}`,
   });
 }

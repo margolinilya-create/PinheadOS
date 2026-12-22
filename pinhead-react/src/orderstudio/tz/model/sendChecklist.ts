@@ -142,7 +142,7 @@ export function sendChecklist(order: SalesOrder, cat: TzCatalogs, ctx: CheckCtx)
     const diff = groupDivergence(g.items);
     if (diff.length > 0) {
       const names = g.items.map((i) => `«${itemName(i)}»`).join(', ');
-      const fact = `У позиций одного ТЗ (${names}) разное: ${diff.join(', ')} — в ТЗ попадёт вариант первой позиции`;
+      const fact = `У изделий одного ТЗ (${names}) разное: ${diff.join(', ')} — в ТЗ попадёт вариант первой позиции`;
       out.push({ id: `group-diff:${g.hash8}`, ok: false, blocking: false, href: ms ? null : itemHref(g.items[0]),
         text: ms ? `${fact} — верните менеджеру` : `${fact}. Выровняйте или вынесите позицию в отдельное изделие` });
     }

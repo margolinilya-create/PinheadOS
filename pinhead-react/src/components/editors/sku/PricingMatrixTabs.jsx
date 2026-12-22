@@ -20,7 +20,7 @@ function Matrix({ title, tiers, rows, label, onChange }) {
   return (
     <div className={p.block}>
       <h4 className={p.blockTitle}>{title}</h4>
-      <ScrollTable className={p.scroll} label={`${label} ${title}`}>
+      <ScrollTable label={`${label} ${title}`}>
         <table className={`${kit.table} ${p.matrix}`} aria-label={`${label} ${title}`}>
           <thead>
             <tr>

@@ -192,7 +192,7 @@ export default function FlatsTab({ readOnly }) {
 
   const previewOf = () => {
     if (data.state === 'loading') return <CatalogNotice editor={{ state: 'loading', reload }} name={NAME} />;
-    return <FlatPreview flat={data.flats.find((f) => f.id === flatId) ?? null} flatId={flatId} onBack={back} />;
+    return <FlatPreview flat={data.flats.find((f) => f.id === flatId) ?? null} flatId={flatId} onBack={back} onTabKeys={onTabKeys} />;
   };
 
   const flatPane = (
@@ -200,6 +200,8 @@ export default function FlatsTab({ readOnly }) {
       {readOnly ? previewOf() : (
         <FlatEditor
           flatId={flatId}
+          // Пропом, а не импортом в редакторе: иначе его чанк тянет чанк страницы
+          onTabKeys={onTabKeys}
           view={params.get('view')}
           onView={(k) => nav({ view: k })}
           onBack={back}

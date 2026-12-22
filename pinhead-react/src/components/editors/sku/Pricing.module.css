@@ -20,7 +20,6 @@
 
 .block { display: flex; flex-direction: column; gap: var(--sp-xs); min-width: 0; }
 .blockTitle { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
-.scroll { max-width: 100%; overflow-x: auto; }
 
 /* По содержимому: на всю карточку колонки цен разъезжаются */
 .matrix.matrix { width: max-content; }

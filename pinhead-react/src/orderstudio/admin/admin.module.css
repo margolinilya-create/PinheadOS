@@ -57,8 +57,6 @@
 }
 
 /* Таблица шире окна прокручивается сама: область в порядке Tab, кольцо фокуса видно */
-.scroll { overflow-x: auto; }
-.scroll:focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
 
 @media (pointer: coarse) {
   .toggle { min-height: var(--ctl-xl); }

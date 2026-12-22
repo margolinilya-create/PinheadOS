@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import SkuDetailModal from './SkuDetailModal';
 import { useStore } from '../../../store/useStore';
 import { SUPPLIERS_SEED } from '../../../orderstudio/catalog/seeds';
@@ -31,12 +31,17 @@ beforeEach(() => {
   });
 });
 
-describe('SkuDetailModal — карточка модели на примитиве Modal', () => {
-  it('диалог с именем модели; «Закрыть» закрывает', () => {
+// В jsdom нет matchMedia: «меньше движения» — окно открывается и закрывается без анимации
+beforeEach(() => vi.stubGlobal('matchMedia', (query) => ({
+  matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {},
+})));
+
+describe('SkuDetailModal — карточка модели на окне Dialog', () => {
+  it('диалог с именем модели; «Готово» закрывает', async () => {
     const { onClose } = renderModal();
     const dialog = screen.getByRole('dialog', { name: 'Модель: Футболка' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
-    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Готово' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it('поля подписаны, инлайн-стили — только цвет образца', () => {

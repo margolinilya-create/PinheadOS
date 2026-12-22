@@ -51,8 +51,8 @@ export interface AttPayload {
 }
 
 export const MSG = {
-  tzNotPdf: (name: string) => `ТЗ позиции «${name}» не PDF — верните менеджеру, он отправит заново`,
-  tzMissing: (name: string) => `PDF ТЗ позиции «${name}» не загружен из хранилища — повторите запуск`,
+  tzNotPdf: (name: string) => `ТЗ изделия «${name}» не PDF — верните менеджеру, он отправит заново`,
+  tzMissing: (name: string) => `PDF ТЗ изделия «${name}» не загружен из хранилища — повторите запуск`,
   missing: (what: string) => `Файл ${what} не загружен из хранилища — повторите запуск`,
   tooBig: (what: string) => `Файл ${what} больше 30 МБ — производство его не примет. Верните заказ менеджеру, чтобы он заменил файл`,
   mismatch: (what: string) => `Содержимое файла ${what} не совпадает с его типом — верните заказ менеджеру, чтобы он заменил файл`,
@@ -180,12 +180,12 @@ export async function copyLaunchFiles(
   const pdfs = new Map<string, Blob>();
   const tzDocs: TzDocPayload[] = [];
   for (const t of plan.tz) {
-    const name = names.get(t.itemKey) ?? 'Позиция';
+    const name = names.get(t.itemKey) ?? 'Изделие';
     let pdf = pdfs.get(t.source);
     if (!pdf) {
       const blob = t.source ? await deps.download(order.id, t.source) : null;
       if (!blob) return { ok: false, reason: MSG.tzMissing(name) };
-      if (blob.size > ERP_FILE_MAX_BYTES) return { ok: false, reason: MSG.tooBig(`ТЗ позиции «${name}»`) };
+      if (blob.size > ERP_FILE_MAX_BYTES) return { ok: false, reason: MSG.tooBig(`ТЗ изделия «${name}»`) };
       const bytes = await bytesOf(blob);
       if (sniffBytes(bytes) !== 'pdf') return { ok: false, reason: MSG.tzNotPdf(name) };
       pdf = new Blob([bytes]);

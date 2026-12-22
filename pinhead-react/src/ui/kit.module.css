@@ -155,13 +155,20 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 .noteErr { background: var(--err-soft); color: var(--err); }
 .empty { display: grid; justify-items: center; gap: var(--sp-sm); padding: var(--sp-2xl); color: var(--mid); text-align: center; text-wrap: pretty; }
 .empty b { color: var(--ink); font-size: var(--fs-section); }
+.empty p { margin: 0; }
+.skeleton { display: grid; gap: var(--sp-lg); }
+.skeleton > [aria-hidden] { height: var(--h-col); border-radius: var(--r-xl); background: var(--card); animation: skeleton var(--t-skel) ease-in-out infinite alternate; }
+@keyframes skeleton { to { opacity: var(--o-muted); } }
 
 /* Цены и таблицы */
 .price { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-xs-sm) var(--sp-md); margin: 0; font-size: var(--fs-body); }
 .price dt { color: var(--mid); }
 .price dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .price .total { padding-top: var(--sp-sm-md); border-top: var(--hair) solid var(--line); color: var(--ink); font-size: var(--fs-section); font-weight: 700; }
-.tableScroll { overflow-x: auto; }
+.tableScroll { --fade-l: 0px; --fade-r: 0px; overflow-x: auto; -webkit-mask-image: var(--fade); mask-image: var(--fade); --fade: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); }
+.tableScroll[data-left] { --fade-l: var(--sp-xl); }
+.tableScroll[data-right] { --fade-r: var(--sp-xl); }
+.tableScroll:focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: calc(-1 * var(--bar-xs)); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .table :is(th, td) { padding: var(--sp-sm) var(--sp-md) var(--sp-sm) 0; border-bottom: var(--hair) solid var(--line); text-align: left; vertical-align: middle; }
 .table thead th { color: var(--dim); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
@@ -179,7 +186,10 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
   width: min(var(--w-drawer-wide), calc(100vw - var(--sp-2xl))); border-radius: var(--r-xl); background: var(--card); box-shadow: var(--sh-modal); overflow: hidden; outline: none;
 }
 .drawerAuto { bottom: auto; max-height: calc(100dvh - 2 * var(--sp-lg)); }
-@media (min-width: 761px) { .drawerNarrow { width: min(var(--w-drawer), calc(100vw - var(--sp-2xl))); } }
+@media (min-width: 761px) {
+  .drawerNarrow { width: min(var(--w-drawer), calc(100vw - var(--sp-2xl))); }
+  .drawerCenter { inset: 0; height: fit-content; margin: auto; }
+}
 .drawerHead { display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-lg) var(--sp-xl) var(--sp-md); }
 .drawerHead h2 { flex: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 .drawerBody { flex: 1; min-height: 0; padding: 0 var(--sp-xl) var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
@@ -208,4 +218,7 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
   .iconBtn { width: var(--ctl-xl); height: var(--ctl-xl); }
   .input.input { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .back, .group, .tile, .chevron, .section > summary { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .back, .group, .tile, .chevron, .section > summary { transition: none; }
+  .skeleton > [aria-hidden] { animation: none; }
+}

@@ -58,6 +58,11 @@ function mockCompact(matches) {
 
 const tab = (name) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
 
+// В jsdom нет matchMedia: «меньше движения» — окно открывается и закрывается без анимации
+beforeEach(() => vi.stubGlobal('matchMedia', (query) => ({
+  matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {},
+})));
+
 describe('SkuEditor', () => {
   afterEach(() => { delete window.matchMedia; });
 

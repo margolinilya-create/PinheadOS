@@ -3,18 +3,9 @@ import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { ZONE_LABELS } from '../../../data/constants';
 import ScrollTable from './ScrollTable';
 import { Icon } from '../../../ui/Icon';
-import { Select } from '../../../ui/kit';
+import { Empty, Select } from '../../../ui/kit';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
-/*
- * БЮДЖЕТ ОБОЛОЧКИ ERP (как в `OrderSettings.jsx`): чанк `ErpStates` делят модули
- * оболочки ERP и ленивые экраны Order. Если этот чанк берёт `useMediaQuery`,
- * `erp.module.css` и примитивы без `ErpStates`, Rollup режет общий чанк надвое,
- * и оболочка ERP растёт (+234 Б JS, +197 Б CSS gzip при замере 18.10) без правки
- * ERP. `EmptyResult` здесь — настоящее состояние «под поиск ничего не попало»
- * и он же держит набор импортёров чанка прежним. Убирая, сверять `bundle:budget`.
- */
-import { EmptyResult } from '../../../erp/components/ErpStates';
 import SkuDetailModal from './SkuDetailModal';
 import t from './skuTable.module.css';
 
@@ -144,8 +135,9 @@ export default function SkuItemsTab({
         ))}
       {filteredSku.length === 0 && skuCatalog.length > 0 && (
         <div className={kit.card}>
-          <EmptyResult query={search.trim()} resetLabel="Показать все модели"
-            onReset={() => { setSearch(''); setCatFilter('all'); }} />
+          <Empty title={search.trim() ? `Ничего не найдено по\u00a0запросу «${search.trim()}»` : 'Под\u00a0фильтры ничего не\u00a0попало'}>
+            <button type="button" className={ui.btn} onClick={() => { setSearch(''); setCatFilter('all'); }}>Показать все модели</button>
+          </Empty>
         </div>
       )}
 

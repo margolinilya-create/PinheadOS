@@ -28,5 +28,5 @@ test('разделы идут по порядку, «Кастом» добавл
   await page.getByRole('radio', { name: 'Кастом' }).click();
   await expect(page.getByRole('radio', { name: 'Кастом' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#item-sec-tz summary')).toContainText('Крой и пошив для ТЗ');
-  await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка позиции');
+  await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка изделия');
 });

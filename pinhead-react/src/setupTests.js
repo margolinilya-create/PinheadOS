@@ -111,4 +111,16 @@ if (typeof window !== 'undefined') {
    * подсветки (см. комментарий в `erp/layout/Sidebar.jsx`).
    */
   Element.prototype.scrollIntoView = vi.fn();
+
+  /**
+   * matchMedia и Web Animations в jsdom тоже НЕТ. Тесты видят устройство, где
+   * просят меньше движения: окна нового набора (`ui/growFrom`) открываются
+   * и закрываются сразу. Заглушка ставится перед каждым тестом: файлы со своей
+   * раскладкой подменяют `matchMedia` и удаляют её за собой.
+   */
+  beforeEach(() => {
+    window.matchMedia ??= (query) => ({
+      matches: query.includes('prefers-reduced-motion'), media: query, addEventListener() {}, removeEventListener() {},
+    });
+  });
 }

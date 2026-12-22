@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { zonesCount } from '../tabs/flatsView';
 import { flatHref, flatLinkId } from './flatsListView';
+import { ScrollBox } from '../../../ui/ScrollBox';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
-import shared from '../admin.module.css';
 import styles from '../tabs/FlatsTab.module.css';
 
 /**
@@ -35,9 +35,7 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
   }
 
   return (
-    // Таблица шире окна прокручивается сама: область в порядке Tab и с именем (axe, как PaletteEditor)
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
-    <div className={shared.scroll} role="region" aria-labelledby="flats-caption" tabIndex={0}>
+    <ScrollBox label={`Флэтов в справочнике: ${rows.length}`}>
       <table className={`${kit.table} ${styles.table}`}>
         <caption id="flats-caption" className={styles.caption}>{`Флэтов в справочнике: ${rows.length}`}</caption>
         <thead>
@@ -73,6 +71,6 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }

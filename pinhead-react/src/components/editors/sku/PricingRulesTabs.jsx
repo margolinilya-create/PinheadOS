@@ -67,7 +67,7 @@ export function MarkupGroupsTab({ prices, setAt }) {
     <div className={p.section}>
       <h3 className={p.title}>Наценка по группам и тиражу</h3>
       <p className={p.hint}>В % к себестоимости с накладными. Ниже первой ступени — её ставка. Олимпийка в группе А полем модели.</p>
-      <ScrollTable className={p.scroll} label="Наценка по группам и тиражу">
+      <ScrollTable label="Наценка по группам и тиражу">
       <table className={`${kit.table} ${p.matrix}`} aria-label="Наценка по группам и тиражу">
         <thead>
           <tr><th>Группа</th>{tiers.map((t, i) => <th key={i}>{t}+</th>)}</tr>
@@ -102,7 +102,7 @@ export function EmbroideryTab({ prices, setAt }) {
   return (
     <div className={p.section}>
       <h3 className={p.title}>Вышивка — ₽ за 1000 стежков</h3>
-      <ScrollTable className={p.scroll} label="Вышивка — ₽ за 1000 стежков">
+      <ScrollTable label="Вышивка — ₽ за 1000 стежков">
       <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Способ</th>{tiers.map((t, i) => <th key={i}>{tierLabel(i)} шт.</th>)}</tr></thead>
         <tbody>
@@ -142,7 +142,7 @@ export function DtfTab({ prices, setAt }) {
   return (
     <div className={p.section}>
       <h3 className={p.title}>DTF — ступени цены за погонный метр</h3>
-      <ScrollTable className={p.scroll} label="DTF — ступени цены">
+      <ScrollTable label="DTF — ступени цены">
       <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Метраж от, м</th><th>Цена, ₽/м</th></tr></thead>
         <tbody>
@@ -173,7 +173,7 @@ export function DtgTab({ prices, setAt }) {
   return (
     <div className={p.section}>
       <h3 className={p.title}>DTG — цена за одно нанесение, ₽</h3>
-      <ScrollTable className={p.scroll} label="DTG — цена за нанесение">
+      <ScrollTable label="DTG — цена за нанесение">
       <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Размер</th><th>Текстиль</th>{tiers.map((t, i) => <th key={i}>{tierLabel(i)}</th>)}</tr></thead>
         <tbody>

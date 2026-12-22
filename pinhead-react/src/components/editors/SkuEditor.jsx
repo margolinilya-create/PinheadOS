@@ -13,8 +13,6 @@ import SkuHardwareTab from './sku/SkuHardwareTab';
 import PricingTabContent from './sku/PricingTabContent';
 import CategoryRulesTab from './sku/CategoryRulesTab';
 import ZonesCatalogTab from './sku/ZonesCatalogTab';
-import AddSkuModal from './sku/AddSkuModal';
-import ZonesModal from './sku/ZonesModal';
 import RateBar from './sku/RateBar';
 import { exportCatalogExcel, importCatalogExcel } from './sku/skuExcel';
 import { searchFabrics } from '../../utils/materialSearch';
@@ -24,6 +22,8 @@ import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { SegTabs, SegPanel } from './sku/SegTabs';
+import AddSkuModal from './sku/AddSkuModal';
+import ZonesModal from './sku/ZonesModal';
 import styles from './SkuEditor.module.css';
 
 const TABS = [
