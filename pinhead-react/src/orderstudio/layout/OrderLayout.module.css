@@ -22,12 +22,11 @@
 .main { --header-h: 0px; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--sp-lg); overflow-y: auto; outline: none; }
 
 /*
- * Экраны, которые ещё не переехали: прежняя вёрстка, но цвета, шрифты
- * и скругления нового дизайна под старыми именами токенов. `--accent`, `--card`
- * и `--ink` называются одинаково и приходят из темы сами. Экран переехал —
- * убрать его из этого режима (`isMigrated` в OrderLayout.jsx).
+ * Мост для примитивов ERP внутри раздела (подтверждения, скелеты, состояния):
+ * прежние имена токенов получают значения новой темы. Свои экраны раздела
+ * пишутся на токенах `src/ui/theme.module.css` и деталях `src/ui/kit`.
  */
-.legacy {
+.bridge {
   --bg: var(--page); --bg1: var(--soft); --bg2: var(--soft); --bg3: var(--line); --surface: var(--card);
   --text: var(--ink); --text-mid: var(--mid); --text-dim: var(--dim); --text-muted: var(--dim); --text-secondary: var(--mid);
   --border: var(--ink); --border-light: var(--line); --border-mid: var(--line-strong); --border-control: var(--line-ctl);
@@ -44,7 +43,6 @@
   --font-body: var(--font); --font-display: var(--font-hero);
   --focus-ring: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
   --focus-ring-error: 0 0 0 2px var(--card), 0 0 0 4px var(--err);
-  display: block; padding: var(--space-lg) 28px var(--space-3xl); color: var(--text);
 }
 
 @media (max-width: 1024px) {
@@ -52,6 +50,4 @@
   :global(html) .top { margin: var(--sp-sm) var(--sp-sm) 0; }
   :global(html) .side { height: auto; margin: 0; }
   .main { gap: var(--sp-sm); padding: var(--sp-sm); }
-  .legacy { padding: var(--space-lg) 14px var(--space-3xl); }
 }
-@media (max-width: 480px) { .legacy { padding: var(--space-md) 10px 40px; } }
