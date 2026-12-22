@@ -121,3 +121,4 @@
 .tier[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-light); outline: 1px solid var(--accent); outline-offset: -2px; }
 .tierName { font-size: var(--type-body); font-weight: 700; }
 .tierRange { font-size: var(--type-label); color: var(--text-dim); }
+.tier[aria-pressed='true'] .tierRange { color: var(--text-mid); }

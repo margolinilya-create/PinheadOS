@@ -507,6 +507,7 @@
    CSS-модулями на токене `--control-h-md` (веха 8, задача 6) */
 @media (pointer: coarse) {
   .tab,
+  .modeBtn,
   .saveReload,
   .itemPicker,
   .checkRow { min-height: 44px; }

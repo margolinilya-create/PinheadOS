@@ -332,6 +332,8 @@ async function shootWorkplace(page: Page, name: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
   await openSection(page, 'Размеры и тираж');
   await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
+  // Раскрытие раздела прокручивает экран: снимок — с шапки заказа
+  await page.locator('#main-content').evaluate((el) => el.scrollTo(0, 0));
   await shoot(page, name, page.locator('#main-content'));
 }
 
