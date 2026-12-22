@@ -4,11 +4,11 @@ import { MAX_SHOTS, shotProblem, shotType } from './boardModel';
 
 /**
  * Скриншоты формы: файл уходит в хранилище сразу при выборе, вставке или
- * перетаскивании. Убранный до сохранения файл удаляется; уже сохранённые
- * (`saved`) трогает только тот, кто сохраняет форму. `frozen` — форма уходит
+ * перетаскивании. Файл убранного скриншота удаляется сразу; форма, которая
+ * даёт его вернуть, забирает ключ через `discard`. `frozen` — форма уходит
  * на сервер: набор файлов в ней уже не меняется. `closing` — ref закрытия окна.
  */
-export function useShots(images, setImages, { closing, saved = [], frozen = false }) {
+export function useShots(images, setImages, { closing, discard, frozen = false }) {
   const [uploading, setUploading] = useState(false);
   // Ещё не в хранилище: показываем прямо с устройства
   const [pending, setPending] = useState([]);
@@ -52,7 +52,8 @@ export function useShots(images, setImages, { closing, saved = [], frozen = fals
 
   const remove = (path) => {
     setImages((prev) => prev.filter((p) => p !== path));
-    if (!saved.includes(path)) void removeShots([path]);
+    if (discard) discard(path);
+    else void removeShots([path]);
   };
 
   return { images, pending, uploading, frozen, error, add, remove };

@@ -34,17 +34,20 @@ export function useBoard() {
   }, [load]);
 
   const move = async (id, status, beforeId) => {
+    let moved = true;
     pendingMoves.current += 1;
     lastRequest.current += 1;
     setBoard((prev) => ({ ...prev, tasks: moveTask(prev.tasks, id, status, beforeId) }));
     try {
       await moveTaskOnServer(id, status, beforeId);
     } catch {
+      moved = false;
       toast.error('Не\u00A0удалось переместить задачу. Доска обновлена, попробуйте ещё раз.');
     } finally {
       pendingMoves.current -= 1;
     }
     await load();
+    return moved;
   };
 
   return { board, failed, load, move };

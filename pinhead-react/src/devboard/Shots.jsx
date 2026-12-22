@@ -3,7 +3,7 @@ import { downloadShot } from './boardApi';
 import { SHOT_TYPES } from './boardModel';
 import { growIn, shrinkOut } from './growFrom';
 import { Icon } from './Icon';
-import styles from './TaskDialog.module.css';
+import styles from './TaskPanel.module.css';
 import ui from './theme.module.css';
 
 /** Скриншот крупно: своё окно поверх окна задачи */
@@ -121,8 +121,11 @@ export function ShotList({ images, pending = [], onRemove }) {
   );
 }
 
-/** Поле с текстом, в которое скриншот можно вставить, перетащить или выбрать кнопкой */
-export function ShotZone({ shots, children }) {
+/**
+ * Поле с текстом, в которое скриншот можно вставить, перетащить или выбрать кнопкой.
+ * `compact` — строка ответа: кнопка значком слева от поля, `action` справа.
+ */
+export function ShotZone({ shots, compact = false, action, children }) {
   const inputRef = useRef(null);
   const [over, setOver] = useState(false);
   const buttonRef = useRef(null);
@@ -132,9 +135,25 @@ export function ShotZone({ shots, children }) {
     buttonRef.current.focus();
   };
   const hasFiles = (e) => e.dataTransfer.types.includes('Files');
+  const label = shots.uploading ? 'Загружаем…' : 'Скриншот';
+  const pick = (
+    <>
+      <input
+        ref={inputRef} type="file" hidden multiple accept={Object.keys(SHOT_TYPES).join(',')}
+        onChange={(e) => { void shots.add([...e.target.files]); e.target.value = ''; }}
+      />
+      <button
+        ref={buttonRef} type="button" className={compact ? styles.iconBtn : styles.attach} aria-label={compact ? label : undefined} title="Скриншот: выберите, вставьте или перетащите"
+        disabled={shots.uploading || shots.frozen} onClick={() => inputRef.current.click()}
+      >
+        <Icon name="image" />{!compact && label}
+      </button>
+    </>
+  );
+  const list = <ShotList images={shots.images} pending={shots.pending} onRemove={shots.frozen ? undefined : remove} />;
   return (
     <div
-      className={`${styles.zone} ${over ? styles.zoneOver : ''}`}
+      className={`${compact ? styles.write : styles.zone} ${over ? styles.zoneOver : ''}`}
       onPaste={(e) => {
         // Из таблиц и документов вместе с текстом приходит его картинка — нужен текст
         const files = [...e.clipboardData.files];
@@ -151,18 +170,7 @@ export function ShotZone({ shots, children }) {
         void shots.add([...e.dataTransfer.files]);
       }}
     >
-      {children}
-      <ShotList images={shots.images} pending={shots.pending} onRemove={shots.frozen ? undefined : remove} />
-      <div className={styles.attach}>
-        <input
-          ref={inputRef} type="file" hidden multiple accept={Object.keys(SHOT_TYPES).join(',')}
-          onChange={(e) => { void shots.add([...e.target.files]); e.target.value = ''; }}
-        />
-        <button ref={buttonRef} type="button" className={`${ui.btn} ${ui.sm}`} disabled={shots.uploading || shots.frozen} onClick={() => inputRef.current.click()}>
-          <Icon name="image" />{shots.uploading ? 'Загружаем…' : 'Скриншот'}
-        </button>
-        <span className={`${styles.hint} ${styles.pasteHint}`}>или вставьте в&nbsp;поле, либо&nbsp;перетащите</span>
-      </div>
+      {compact ? <>{list}<div className={styles.writeRow}>{pick}{children}{action}</div></> : <>{children}{list}{pick}</>}
       <p className={styles.error} role="alert">{shots.error}</p>
     </div>
   );
