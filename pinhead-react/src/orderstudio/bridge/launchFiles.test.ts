@@ -137,7 +137,7 @@ describe('copyLaunchFiles', () => {
     const o = order([item()]);
     const { d, upload } = deps({ [TZ]: HTML });
     const r = await copyLaunchFiles(o, planLaunchFiles(o, valid(o), ids()), 'u', d);
-    expect(r).toEqual({ ok: false, reason: 'ТЗ позиции «Футболка» не PDF — верните менеджеру, он отправит заново' });
+    expect(r).toEqual({ ok: false, reason: 'ТЗ изделия «Футболка» не PDF — верните менеджеру, он отправит заново' });
     expect(upload).not.toHaveBeenCalled();
   });
 

@@ -46,5 +46,5 @@ test('ткань по ступеням плотности, цвет гаснет
 
   const black = page.getByRole('button', { name: `Чёрный (${BLACK}) — нет в 400 г/м², есть в 320 г/м²` });
   await expect(black).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByText(/^1 из \d+ цветов нет в 400 г\/м²/)).toBeVisible();
+  await expect(page.getByText(/^1\sиз\s\d+\sцветов\sнет\sв\s400\sг\/м²/)).toBeVisible();
 });

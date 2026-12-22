@@ -2,13 +2,14 @@ import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockExtras } from './support/mockSupabase';
 import { axeSerious, staffFx } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
+import { orderTotal, panel } from './support/orderFlowUi';
 import { FLATS_ITEM, FLATS_ORDER, darkTheme, dbCatalogs, designExtras } from './support/visualStudioFx';
 
 /**
  * Доступность раздела «Оформление заказа» после рестайла (веха 8, задача 9):
  * axe serious/critical = 0 на 375, 760, 768 px и десктопе — `/sku`, `/express`,
  * `/sales` (доска и список),
- * `/sales/:id` (все четыре вкладки), `/sales-staff` с открытым журналом признаков;
+ * `/sales/:id` (экран и адреса трёх панелей/«Итога»), `/sales-staff` с открытым журналом признаков;
  * `color-contrast` — в светлой И тёмной теме на `/sku`, `/express`, `/sales/:id`
  * (тёмную axe проверяет тем же набором правил, контраст в нём есть).
  * Тач-цели ≥ 44 px — с `hasTouch` (`pointer: coarse`): без него компактная
@@ -51,8 +52,15 @@ const SCREENS: Screen[] = [
     path: `/sales/${FLATS_ORDER}?tab=${tab}&item=${FLATS_ITEM}`,
     extra: designExtras,
     ready: async (p: Page) => {
-      await heading(p, 'PH-9100 · ООО Тест');
-      await expect(p.getByRole('tabpanel')).toBeVisible();
+      // Заголовок ищется и под открытой панелью: она не прячет фон от дерева доступности
+      await heading(p, 'ООО Тест PH-9100');
+      if (tab === 'item') await expect(p.getByRole('region', { name: /^Превью: / })).toBeVisible();
+      if (tab === 'design') await expect(panel(p, 'Нанесения').getByRole('region', { name: 'Дизайн изделия' })).toBeVisible();
+      if (tab === 'client') await expect(panel(p, 'Заказ и клиент').getByLabel('Компания или имя')).toBeVisible();
+      if (tab === 'summary') await expect(orderTotal(p).getByRole('list', { name: 'Чек-лист отправки' })).toBeVisible();
+      await p.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => null))));
     },
   })),
 ];

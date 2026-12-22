@@ -131,7 +131,10 @@ function designMock(calls: MockCall[], status = 'draft', prints: unknown[] = [])
 const canvas = (page: Page) => page.getByRole('application', { name: /^Холст/ });
 /** Вкладка вида над холстом (веха 5б: `tablist` «Вид изделия», подпись — вид и число нанесений) */
 const viewTab = (page: Page, label: string) => page.getByRole('tablist', { name: 'Вид изделия' })
-  .getByRole('tab', { name: new RegExp(`^${label}( · \\d+)?$`) });
+  .getByRole('tab', { name: new RegExp(`^${label}( \\d+)?$`) });
+/** Поля мм свёрнуты в «Точные размеры» шага «Расположение» */
+const openExact = (page: Page) => page.locator('details', { hasText: 'Точные размеры' })
+  .evaluate((el) => { (el as HTMLDetailsElement).open = true; });
 const layers = (page: Page) => page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem');
 const pricePerUnit = (page: Page) => page.getByRole('heading', { name: /^Цена за штуку:/ });
 
@@ -142,7 +145,7 @@ async function settled(page: Page) {
 
 async function openDesign(page: Page) {
   await page.goto(`/sales/${ORDER_ID}?tab=design&item=${ITEM_ID}&studio=1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ORDER_NUMBER} · ООО Тест`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`ООО Тест ${ORDER_NUMBER}`);
   await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
 }
 
@@ -193,7 +196,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
 
     await uploadLogo(page, 'logo-300dpi.png', 'image/png');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1 · Грудь (перед)');
+    await expect(layers(page).first()).toContainText('Нанесение 1, Грудь (перед)');
     await settled(page);
 
     const logo = uploads(calls, 'order-artworks');
@@ -213,11 +216,12 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     });
 
     // Новое нанесение выбрано, фокус — в «Ширине»
+    await openExact(page);
     const width = page.getByLabel('Ширина, мм', { exact: true });
     await expect(width).toBeFocused();
     // Шелкография до А4 считается по А4 (51 × 25 и 200 × 100 — одна цена), DTF — по площади:
     // техника DTF, затем ширина 200 — цена за штуку на панели меняется
-    await page.getByRole('combobox', { name: 'Техника' }).selectOption('dtf');
+    await page.getByRole('group', { name: 'Техника' }).getByRole('radio', { name: /^DTF/ }).check();
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0].method).toBe('dtf');
     const priceBefore = await pricePerUnit(page).textContent();
@@ -229,6 +233,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ width_mm: 200, height_mm: 100 });
 
     // Стрелка вниз ×3 на холсте — отступ от горловины +3 мм; Ctrl+Z — назад одним шагом
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = Number(await offset.inputValue());
     await canvas(page).focus();
@@ -281,6 +286,7 @@ test.describe('вкладка «Дизайн»: позиция на прежне
 
     // Перетаскивание (стрелки на холсте) на v1: раскладка остаётся на версии 1
     await layers(page).first().getByRole('button').first().click();
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = Number(await offset.inputValue());
     await canvas(page).focus();
@@ -370,7 +376,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await expect(canvas(page)).toHaveAccessibleName(/вид спина$/);
     await uploadLogo(page, 'logo-evil.svg', 'image/svg+xml');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1 · Спина');
+    await expect(layers(page).first()).toContainText('Нанесение 1, Спина');
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await settled(page);
 
@@ -459,6 +465,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
 
     // Стрелки на холсте ничего не двигают
     await layers(page).first().getByRole('button').first().click();
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = await offset.inputValue();
     await canvas(page).focus();
@@ -492,6 +499,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await page.goto(`/sales/${ORDER_ID}?tab=design&item=${ITEM_ID}&studio=1`);
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await layers(page).first().getByRole('button').first().click();
+    await openExact(page);
     await expect(page.getByLabel('Ширина, мм', { exact: true })).toBeVisible();
     const report = await axeSerious(page);
     expect(report, `нарушения:\n${report.join('\n')}`).toEqual([]);

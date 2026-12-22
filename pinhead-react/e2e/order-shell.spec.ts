@@ -41,7 +41,7 @@ test('/ раздела ТЗ ведёт в список заказов', async ({
   await expect(page.getByRole('link', { name: /PH-9001/ })).toBeVisible();
 });
 
-test('«Новый заказ» создаёт черновик и открывает его на вкладке «Изделие»', async ({ page }) => {
+test('«Новый заказ» создаёт черновик и открывает его', async ({ page }) => {
   const calls: MockCall[] = [];
   await installSupabaseMock(page, { salesOrders: [SALES_ROW], calls });
   await page.goto('/sales?studio=1');
@@ -263,7 +263,7 @@ test.describe('выбор оболочки по профилю', () => {
 test.describe('оболочка на 375 px', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('«ТЗ и цена» видна целиком при неразмещённом нанесении и пустом клиенте; шапка без переполнения', async ({ page }) => {
+  test('«Итог» виден целиком при неразмещённом нанесении и пустом клиенте; шапка без переполнения', async ({ page }) => {
     const ORDER = '6f1c2d3e-0000-4000-8000-0000000005a1';
     const order = draftOrder(ORDER, [hoodieItem('6f1c2d3e-0000-4000-8000-0000000005a2', 'Чёрный (40-01)', [
       { id: '6f1c2d3e-0000-4000-8000-0000000005a3', method: 'dtf', zone: 'Спина', sort_order: 0 },
@@ -271,12 +271,14 @@ test.describe('оболочка на 375 px', () => {
     await installSupabaseMock(page, { catalogs: orderCatalogs(), salesOrders: [{ ...order, customer: '' }] });
     await page.goto(`/sales/${ORDER}?tab=summary`);
 
-    const summary = page.getByRole('tab', { name: /^ТЗ и цена/ });
-    await expect(summary).toBeVisible();
-    await expect(page.getByRole('tab', { name: /^Клиент — не заполнено/ })).toBeAttached();
-    const box = await summary.boundingBox();
-    expect(box).not.toBeNull();
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+    // Старый адрес «ТЗ и цена» ведёт к заголовку «Итога»
+    const summary = page.locator('#wp-send-head');
+    await expect(summary).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Без клиента');
+    await expect(page.getByRole('list', { name: 'Чек-лист отправки' }).getByRole('link', { name: /Укажите клиента/ })).toBeVisible();
+    const total = await page.getByRole('complementary', { name: 'Итог заказа' }).boundingBox();
+    expect(total).not.toBeNull();
+    expect((total?.x ?? 0) + (total?.width ?? 0)).toBeLessThanOrEqual(375);
 
     const header = await page.locator('header').first().evaluate((h) => [h.scrollWidth, h.clientWidth]);
     expect(header[0]).toBeLessThanOrEqual(header[1]);

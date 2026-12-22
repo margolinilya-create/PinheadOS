@@ -48,19 +48,20 @@
 .wide { grid-column: 1 / -1; }
 .hint { margin: 0; color: var(--dim); font-size: var(--fs-xs); font-weight: 400; text-wrap: pretty; }
 .fieldError { color: var(--err); font-size: var(--fs-xs); font-weight: 400; }
-.input {
+/* Класс удвоен: общий input[type=…] из forms-base.css иначе сильнее */
+.input.input {
   box-sizing: border-box; width: 100%; min-width: 0; height: var(--ctl-xl); padding: 0 var(--sp-md-lg);
   border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--r-md); background: var(--card); color: var(--ink);
   font-size: var(--fs-body); font-weight: 400;
 }
-textarea.input { height: auto; min-height: calc(2 * var(--ctl-xl)); padding: var(--sp-sm-md) var(--sp-md-lg); resize: vertical; }
+textarea.input.input { height: auto; min-height: calc(2 * var(--ctl-xl)); padding: var(--sp-sm-md) var(--sp-md-lg); resize: vertical; }
 .input::placeholder { color: var(--dim); opacity: 1; }
-.input:focus { border-color: var(--accent); outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
-.input[aria-invalid='true'] { border-color: var(--err); }
-.input:disabled, .input[readonly] { background: var(--soft); color: var(--mid); }
-:global(html[data-theme='dark']) .input { background: var(--soft); }
+.input.input:focus { border-color: var(--accent); outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
+.input.input[aria-invalid='true'] { border-color: var(--err); }
+.input.input:disabled, .input.input[readonly] { background: var(--soft); color: var(--mid); }
+:global(html[data-theme='dark']) .input.input { background: var(--soft); }
 .selectBox { position: relative; display: flex; align-items: center; min-width: 0; }
-.selectBox > select { padding-right: calc(var(--sp-md-lg) * 2 + var(--icon-btn)); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer; }
+.selectBox > select.input.input { padding-right: calc(var(--sp-md-lg) * 2 + var(--icon-btn)); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer; }
 .selectBox > svg { position: absolute; right: var(--sp-md-lg); color: var(--dim); pointer-events: none; }
 .check { display: flex; align-items: center; gap: var(--sp-sm-md); min-height: var(--ctl-xl); font-size: var(--fs-body); font-weight: 500; cursor: pointer; }
 .check input { flex: none; width: var(--mark-sm); height: var(--mark-sm); margin: 0; accent-color: var(--accent); }
@@ -205,6 +206,6 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 @media (pointer: coarse) {
   .back, .group, .seg > button, .seg > a { height: var(--ctl-xl); }
   .iconBtn { width: var(--ctl-xl); height: var(--ctl-xl); }
-  .input { font-size: 16px; }
+  .input.input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .back, .group, .tile, .chevron, .section > summary { transition: none; } }

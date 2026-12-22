@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { type MockCall } from '../support/mockSupabase';
 import { NEW_ORDER, flowMock, rpcCalls } from '../support/orderFlowFx';
-import { buildOrder, launchButton, sendButton, sendToWork } from '../support/orderFlowUi';
+import { buildOrder, expectSent, launchButton, sendButton, sendToWork } from '../support/orderFlowUi';
 import { asProfile, callerOf, inOrderSection, walkLog } from './walkFx';
 
 /**
@@ -74,9 +74,9 @@ test('@walk МС: оплата, возврат, повторная отправ�
   await asProfile(page, 'admin');
   extra.v4 = undefined;
   await page.goto(`/sales/${NEW_ORDER}?tab=summary`);
-  await expect(page.getByRole('status').filter({ hasText: /«Уточните срок»\. Исправьте и отправьте снова$/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /«Уточните срок»\.\sИсправьте\sи\sотправьте\sснова$/ })).toBeVisible();
   await sendButton(page).click();
-  await expect(page.getByRole('heading', { name: /^Отправлен в работу/ })).toBeFocused();
+  await expectSent(page);
 
   // 6. МС снова: «Запустить в производство» → «Заказ запущен в производство»
   await asProfile(page, 'ms');

@@ -34,7 +34,7 @@ export function Drawer({ title, onClose, auto = false, narrow = false, bar, foot
       >
         <header className={kit.drawerHead}>
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className={kit.iconBtn} aria-label="Закрыть" onClick={close}><Icon name="close" /></button>
+          <button type="button" className={kit.iconBtn} aria-label="Закрыть" onClick={close}><Icon name="x" /></button>
         </header>
         {bar}
         <div className={`${kit.drawerBody} ${bodyClass}`}>{children}</div>

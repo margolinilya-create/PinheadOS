@@ -94,7 +94,7 @@ const canvas = (page: Page) => page.getByRole('application', { name: /^Холс�
 
 async function open(page: Page) {
   await page.goto(`/sales/${ORDER_ID}?tab=design&item=${ITEM_ID}&studio=1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ORDER_NUMBER} · ООО Тест`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`ООО Тест ${ORDER_NUMBER}`);
   await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
 }
 
@@ -122,7 +122,7 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     // Пресет: без выбора — недоступен; с выбором — ширина стандарта
     const chest = page.getByRole('group', { name: 'Стандарты Pinhead' }).getByRole('button', { name: 'Центр груди' });
     await expect(chest).toHaveAttribute('aria-disabled', 'true');
-    await page.getByRole('button', { name: /^Нанесение 1 · / }).click();
+    await page.getByRole('button', { name: /^Нанесение 1, / }).click();
     await expect(chest).not.toHaveAttribute('aria-disabled', 'true');
     await chest.click();
     // Стандарт груди 250 мм, но зона FreeFit — 280 мм с отступом 20: ширина ужимается до 240
@@ -165,10 +165,10 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     expect(text).toContain('\x89PNG');
   });
 
-  test('«Скачать КП (PDF)» на «ТЗ и цена» — PDF с мокапом (Э6)', async ({ page }) => {
+  test('«Скачать КП» в шапке заказа — PDF с мокапом (Э6)', async ({ page }) => {
     await installSupabaseMock(page, mock([]));
     await page.goto(`/sales/${ORDER_ID}?tab=summary&studio=1`);
-    const btn = page.getByRole('button', { name: 'Скачать КП (PDF)' });
+    const btn = page.getByRole('button', { name: 'Скачать КП', exact: true });
     await expect(btn).toBeVisible();
     const download = page.waitForEvent('download');
     await btn.click();
@@ -179,7 +179,7 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     expect(bytes.length).toBeGreaterThan(5000);
   });
 
-  test('«Повторить заказ» на «ТЗ и цена» — черновик с parent_id, файл скопирован в папку нового заказа (Э8)', async ({ page }) => {
+  test('«Повторить заказ» в «Итоге» — черновик с parent_id, файл скопирован в папку нового заказа (Э8)', async ({ page }) => {
     const calls: MockCall[] = [];
     await installSupabaseMock(page, mock(calls));
     await newOrderGetsUuid(page);

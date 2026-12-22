@@ -1,13 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall } from '../support/mockSupabase';
 import { NOW, flowMock, newOrderGetsUuid, rpcCalls, settled } from '../support/orderFlowFx';
-import { CUSTOMER, TITLE, addTee, markPrepaid, placeLogo, sendToWork } from '../support/orderFlowUi';
+import {
+  CUSTOMER, addTee, doneClient, fillClient, markPrepaid, panel, placeLogo, sendToWork, viewTiles,
+} from '../support/orderFlowUi';
 import { asProfile, callerOf, inOrderSection, inProduction, walkLog } from './walkFx';
 
 /**
  * Смена ПРОДАВЦА (веха 8, задача 9; сценарий 1 обхода T10). Входит — попадает
  * в «Оформление заказа»; новый заказ; изделие, цвет, размеры; логотип на холсте;
- * клиент и «Комментарий для цехов»; «ТЗ и цена» — чек-лист ведёт к пропускам;
+ * клиент и «Комментарий для цехов»; «Итог» — чек-лист ведёт к пропускам;
  * «Отправить в работу»; F5 на заказе; «Производство», затем `/` — снова раздел; выход.
  */
 
@@ -39,32 +41,31 @@ async function sellerBuildsOrder(page: Page, calls: MockCall[]) {
   await expect(page.getByRole('button', { name: 'Добавить изделие' })).toBeVisible();
   await shot('novyi-zakaz');
 
-  // 3. Изделие, цвет, размеры — следующая вкладка «Дизайн»
+  // 3. Изделие, цвет, размеры — следующее действие: нанесение в превью
   await addTee(page);
-  await expect(page.getByRole('tab', { name: /^Дизайн/ })).toBeVisible();
+  await expect(viewTiles(page).first()).toBeVisible();
   await shot('izdelie');
 
-  // 4. «ТЗ и цена» до клиента: чек-лист называет пропуск и ведёт на «Клиент»
-  await page.getByRole('tab', { name: /^ТЗ и цена/ }).click();
+  // 4. «Итог» до клиента: чек-лист называет пропуск и ведёт в «Заказ и клиент»
   const checklist = page.getByRole('list', { name: 'Чек-лист отправки' });
   await expect(checklist).toBeVisible();
   await shot('chek-list-propuski');
-  await checklist.getByRole('listitem').filter({ hasText: /клиент/i }).first().getByRole('link', { name: 'Исправить' }).click();
+  await checklist.getByRole('link', { name: /Укажите клиента/ }).click();
   await expect(page).toHaveURL(/tab=client/);
-  await expect(page.getByLabel('Клиент', { exact: true })).toBeVisible();
+  await expect(panel(page, 'Заказ и клиент').getByLabel('Компания или имя')).toBeVisible();
+  await doneClient(page);
 
   // 5. Клиент, срок, «Комментарий для цехов» — подсказка говорит, куда он попадёт
-  await page.getByLabel('Клиент', { exact: true }).fill(CUSTOMER);
-  await page.getByLabel('Название заказа').fill(TITLE);
-  await page.getByLabel('Срок (дата в КП)').fill('2026-11-20');
+  await fillClient(page);
   const notes = page.getByLabel('Комментарий для цехов');
   await expect(notes).toBeVisible();
-  await expect(page.getByText('Попадёт в ТЗ в блок „Общее“. Видят все цеха')).toBeVisible();
+  await expect(page.getByText('Попадёт в ТЗ, в блок «Общее». Видят все цеха')).toBeVisible();
   await notes.fill('Упаковать по размерам, бирки не срезать');
   await settled(page);
   await shot('klient');
+  await doneClient(page);
 
-  // 6. Логотип на холсте «Дизайн» — ложится в зону «Грудь (перед)»
+  // 6. Логотип в панели «Нанесения» — ложится в зону «Грудь (перед)»
   await placeLogo(page);
   await shot('dizain');
   return shot;
@@ -76,10 +77,9 @@ test('@walk продавец: от входа до отправки в рабо�
   const shot = await sellerBuildsOrder(page, calls);
 
   // Без F5: у нового заказа автор известен сразу (находка обхода W1, задача 11)
-  await page.getByRole('tab', { name: /^ТЗ и цена/ }).click();
   await expect(page.getByRole('button', { name: 'Отметить предоплату' })).toBeVisible();
 
-  // 7. «ТЗ и цена»: предоплата (автор отмечает сам), чек-лист пройден, «Отправить в работу»
+  // 7. «Итог»: предоплата (автор отмечает сам), чек-лист пройден, «Отправить в работу»
   await markPrepaid(page);
   await sendToWork(page);
   expect(rpcCalls(calls, 'order_v4_transition').map((c) => (c.body as { p_to: string }).p_to)).toEqual(['ready_to_launch']);
@@ -91,7 +91,7 @@ test('@walk продавец: от входа до отправки в рабо�
   await expect(page).toHaveURL(url);
   await inOrderSection(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(CUSTOMER);
-  await expect(page.getByRole('heading', { name: /^Отправлен в работу/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Готов к запуску', exact: true })).toBeVisible();
   await shot('f5');
 
   // 9. «Производство» — один заход; следующий `/` — снова раздел заказа
@@ -113,7 +113,6 @@ test('@walk продавец W1: автор нового заказа отмеч
   test.setTimeout(180_000);
   const calls: MockCall[] = [];
   await sellerBuildsOrder(page, calls);
-  await page.getByRole('tab', { name: /^ТЗ и цена/ }).click();
   await expect(page.getByRole('button', { name: 'Отметить предоплату' })).toBeVisible();
   await markPrepaid(page);
   await sendToWork(page);
