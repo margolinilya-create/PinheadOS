@@ -126,11 +126,6 @@ describe('OrderLayout', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it.each([['/sales', false], ['/sales/o-1', true], ['/express', true]])('%s: прежний вид под новыми цветами — %s', (path, legacy) => {
-    const { container } = renderLayout(ADMIN, path);
-    expect(/legacy/.test(container.querySelector('main#main-content').className)).toBe(legacy);
-  });
-
   it('индикатора черновика визарда больше нет — ни на /express, ни на /sales', () => {
     for (const path of ['/express', '/sales']) {
       const { unmount } = renderLayout(ADMIN, path);

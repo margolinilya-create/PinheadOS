@@ -15,7 +15,7 @@ export function Drawer({ title, onClose, auto = false, narrow = false, bar, foot
   const titleId = useId();
   const [opener] = useState(() => document.activeElement);
   const close = async () => {
-    await shrinkOut(boxRef.current, opener);
+    await shrinkOut(document.getElementById(titleId).closest('[role="dialog"]'), opener);
     onClose();
   };
   const boxRef = useFocusTrap(true, close);
