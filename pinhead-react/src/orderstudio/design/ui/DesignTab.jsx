@@ -40,7 +40,7 @@ const part = (name) => lazy(() => loadStage().then((m) => ({ default: m[name] })
 const Presets = part('Presets');
 const ViewControls = part('ViewControls');
 const CanvasChecks = part('CanvasChecks');
-const ItemTotalBar = part('ItemTotalBar');
+const ItemFiles = part('ItemFiles');
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
 const PatternSheet = lazy(() => import('./stage/PatternSheet'));
 const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
@@ -65,7 +65,7 @@ const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
  * - `selectPrint` выделяет нанесение при открытии, `startView` открывает вид;
  *   выбранное нанесение важнее вида. Ничего из этого не пишется в заказ.
  */
-export default function DesignTab({ order, item, price, readOnly, compact = false, onOpenItem, selectPrint = null, startView }) {
+export default function DesignTab({ order, item, price, readOnly, compact = false, onOpenItem, onClose, selectPrint = null, startView }) {
   const d = useDesignTab({ order, item, readOnly: readOnly || compact });
   const { flats, flat } = d;
   const ro = readOnly || compact;
@@ -100,15 +100,15 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   } else if (!flat && !item.sku_code) {
     notice = (
       <p className={styles.notice}>
-        Сначала выберите модель на вкладке «Изделие».
-        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть «Изделие»</button>
+        Сначала выберите модель изделия{'\u00a0'}— силуэт подберётся по{'\u00a0'}ней.
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onClose}>К{'\u00a0'}изделию</button>
       </p>
     );
   } else if (!flat && choices.length === 0) {
     notice = (
       <p className={styles.notice}>
         Типовых силуэтов пока нет. Загрузите 35 моделей одной кнопкой — «Справочники заказа», вкладка «Флэты и зоны».
-        Пока нанесения задаются строками на вкладке «Изделие».
+        Пока нанесения задаются строками в{'\u00a0'}разделе «Нанесения».
       </p>
     );
   } else if (!flat) {
@@ -204,9 +204,10 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
               price={price}
               readOnly={ro}
               onOpenItem={onOpenItem}
+              onClose={onClose}
               presets={d.studio && !ro ? later(<Presets d={d} item={item} />) : null}
               checks={d.studio ? later(<CanvasChecks d={d} item={item} />) : null}
-              total={d.studio ? later(<ItemTotalBar d={d} order={order} item={item} price={price} />) : null}
+              files={d.studio ? later(<ItemFiles d={d} order={order} item={item} />) : null}
             />
           </Suspense>
         </div>

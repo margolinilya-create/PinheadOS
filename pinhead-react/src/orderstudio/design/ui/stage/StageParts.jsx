@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
-import { rub } from '../../../screens/labels';
 import { defaultAreaId } from '../../geometry/view';
 import { placementOf } from '../../model/layout';
 import { garmentHexOf } from '../../assets/garmentHex';
@@ -176,28 +175,12 @@ export function ViewControls({ d, item }) {
   );
 }
 
-/**
- * Итог позиции под холстом: нанесения, цена за штуку и за позицию — те же
- * `unit` и `total`, что на «ТЗ и цена» (ручная цена тоже). Живёт в подвале панели.
- */
-export function ItemTotalBar({ d, order, item, price }) {
-  const n = item.prints.length;
-  const prints = n === 0 ? 'Нанесений нет' : `${n} ${pluralize(n, 'нанесение', 'нанесения', 'нанесений')}`;
-  const priced = price && price.qty > 0;
+/** Файлы изделия в подвале панели: мокапы для клиента и файлы для печати */
+export function ItemFiles({ d, order, item }) {
   return (
-    <section className={styles.total} aria-label="Итог позиции">
-      <span>{prints}</span>
-      {priced ? (
-        <>
-          <span><strong>{rub(price.unit)}</strong>/шт{price.manual ? ' (ручная цена)' : ''}</span>
-          <span><strong>{rub(price.total)}</strong> за{'\u00a0'}позицию</span>
-        </>
-      ) : (
-        <span>Цена не посчитана</span>
-      )}
+    <div className={styles.files} role="group" aria-label="Файлы изделия">
       {d.flat && <MockupsButton order={order} item={item} flat={d.flat} suppliers={d.suppliers} />}
       <PrintFilesButton order={order} item={item} />
-    </section>
+    </div>
   );
 }
-

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall, type MockExtras } from './support/mockSupabase';
 import { seedCounts, seedFlatsCatalog } from './support/flatsFixture';
-import { openBreakdown } from './support/orderFlowUi';
+import { openBreakdown, openSection } from './support/orderFlowUi';
 import {
   axeSerious, draftOrder, hoodieItem, orderCatalogs, setProfile, staffFx,
 } from './support/orderCatalogFx';
@@ -85,6 +85,7 @@ test.describe('справочники заказа: правка доходит 
     const savesBefore = rpcCalls(calls, 'order_v4_save_full').length;
     await page.goto(`/sales/${ORDER_ID}?tab=item&studio=1`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
+    await openSection(page, 'Ткань и цвет');
     const lime = page.getByRole('button', { name: 'Лаймовый (E2E-01)', exact: true });
     await expect(lime).toBeVisible();
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');

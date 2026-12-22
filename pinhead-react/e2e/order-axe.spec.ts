@@ -69,7 +69,7 @@ const SCREENS: Screen[] = [
 async function fillExpress(page: Page) {
   await page.getByLabel('Изделие').selectOption({ label: 'Футболка Free Fit' });
   await page.getByLabel('Ткань').selectOption({ index: 1 });
-  await expect(page.getByText(/^Итого за 100 шт/).first()).toBeVisible();
+  await expect(page.getByText(/^Итого\sза\s100\sшт/).first()).toBeVisible();
 }
 
 async function open(page: Page, s: Screen) {

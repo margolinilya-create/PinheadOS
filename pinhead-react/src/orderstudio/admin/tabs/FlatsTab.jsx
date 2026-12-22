@@ -216,7 +216,7 @@ export default function FlatsTab({ readOnly }) {
   const list = (
     <div className={`${kit.card} ${kit.block}`}>
       <p className={`${kit.muted} ${shared.intro}`}>
-        Силуэты изделий для вкладки «Дизайн»: виды, печатные зоны и&nbsp;подбор по&nbsp;модели.
+        Силуэты изделий для холста нанесений: виды, печатные зоны и&nbsp;подбор по&nbsp;модели.
         Типовой силуэт подходит многим моделям одной категории, это не лекало модели.
       </p>
 
@@ -287,7 +287,7 @@ export default function FlatsTab({ readOnly }) {
   return (
     <section className={shared.stack} aria-labelledby="flats-head" data-readonly={readOnly ? 'true' : undefined}>
       <h2 id="flats-head" className={kit.srOnly}>{NAME}</h2>
-      <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Флэты или зоны нанесения" onKeyDown={onTabKeys} tabIndex={-1}>
+      <div className={kit.seg} role="tablist" aria-label="Флэты или зоны нанесения" onKeyDown={onTabKeys} tabIndex={-1}>
         {PARTS.map(([id, label]) => (
           <button key={id} type="button" role="tab" id={`flats-part-${id}`}
             aria-selected={part === id} tabIndex={part === id ? 0 : -1} onClick={() => switchPart(id)}>

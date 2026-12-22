@@ -115,9 +115,9 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     await page.waitForTimeout(1200);
     expect(saves(calls)).toHaveLength(0);
 
-    // Проверки под холстом и итог
+    // Проверки и цена
     await expect(page.getByRole('region', { name: 'Проверка макета' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Итог позиции' })).toContainText('1 нанесение');
+    await expect(page.getByRole('region', { name: 'Цена изделия' })).toContainText('Итог за');
 
     // Пресет: без выбора — недоступен; с выбором — ширина стандарта
     const chest = page.getByRole('group', { name: 'Стандарты Pinhead' }).getByRole('button', { name: 'Центр груди' });
@@ -141,7 +141,7 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     await installSupabaseMock(page, mock([]));
     await open(page);
     const download = page.waitForEvent('download');
-    await page.getByRole('region', { name: 'Итог позиции' }).getByRole('button', { name: 'Файлы печати' }).click();
+    await page.getByRole('group', { name: 'Файлы изделия' }).getByRole('button', { name: 'Файлы печати' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('PH-9150-print-files.zip');
     const bytes = readFileSync(await file.path());
@@ -156,7 +156,7 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     await installSupabaseMock(page, mock([]));
     await open(page);
     const download = page.waitForEvent('download');
-    await page.getByRole('region', { name: 'Итог позиции' }).getByRole('button', { name: 'Мокапы' }).click();
+    await page.getByRole('group', { name: 'Файлы изделия' }).getByRole('button', { name: 'Мокапы' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('PH-9150-mockups.zip');
     const text = readFileSync(await file.path()).toString('latin1');

@@ -106,7 +106,7 @@ export default function FlatEditor({ flatId, view: viewParam, onView, onBack, re
           {view && <FlatCanvasPane ctx={ctx} view={view} />}
         </div>
         <div className={styles.side}>
-          <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Панель флэта" onKeyDown={onTabKeys} tabIndex={-1}>
+          <div className={kit.seg} role="tablist" aria-label="Панель флэта" onKeyDown={onTabKeys} tabIndex={-1}>
             {PANELS.map((p) => (
               <button key={p} type="button" role="tab" id={`flat-panel-tab-${p}`} tabIndex={panel === p ? 0 : -1}
                 aria-selected={panel === p} aria-controls="flat-panel" onClick={() => setPanel(p)}>

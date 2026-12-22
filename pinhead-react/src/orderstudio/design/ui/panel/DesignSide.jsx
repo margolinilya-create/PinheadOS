@@ -29,12 +29,12 @@ const MyLayouts = lazy(() => import('./MyLayouts'));
  * Колонка шагов справа от холста и подвал панели (перенос DM `SidePanel`):
  * «Макет» (слои вида и загрузка), «Техника» и «Расположение» выбранного, его поля
  * строки (Pantone, цвета, эффект), проверка макета, «Без холста»; в подвале —
- * цена позиции. `presets`, `checks`, `total` — ленивые части сцены от вкладки.
+ * цена изделия, файлы и «Готово». `presets`, `checks`, `files` — ленивые части сцены от панели.
  *
  * Все правки — `d.commitPrints` (история undo вкладки); только чтение —
  * без кнопок правки, выбор и просмотр остаются.
  */
-export default function DesignSide({ d, order, item, price, readOnly, onOpenItem, presets = null, checks = null, total = null }) {
+export default function DesignSide({ d, order, item, price, readOnly, onOpenItem, onClose, presets = null, checks = null, files = null }) {
   const { ctx, view, selectedKey } = d;
   const [focusKey, setFocusKey] = useState(null);
   const [focusWidth, setFocusWidth] = useState(null);
@@ -57,7 +57,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
     [d.studio, ctx, placements, d.rules, d.pick.modelChanged, art],
   );
   const unitOf = (key) => price?.prints.find((x) => x.key === key) ?? null;
-  const selectedTech = selected ? unitOf(selected.print.key)?.tech ?? null : null;
+  const selectedPrice = selected ? unitOf(selected.print.key) : null;
 
   useEffect(() => {
     if (d.unplaced) undoRef.current?.focus();
@@ -125,7 +125,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
       <aside className={styles.side} aria-label="Панель дизайна">
         {d.unplaced && (
           <p className={styles.notice} role="status">
-            Нанесение снято с холста — строка осталась на вкладке «Изделие».
+            Нанесение снято с{'\u00a0'}холста, строка осталась в{'\u00a0'}разделе «Нанесения».
             <button ref={undoRef} type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
               Вернуть
             </button>
@@ -187,12 +187,25 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
       </aside>
 
       <footer className={styles.foot}>
-        <section className={styles.price} aria-label="Цена позиции">
-          <h3>Цена за штуку: {rub(price?.calc_unit)}</h3>
-          {selectedTech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedTech)}</p>}
+        <section className={styles.price} aria-label="Цена изделия">
+          <dl className={styles.sum}>
+            {selected && <><dt>Это нанесение</dt><dd>{selectedPrice?.unit != null ? `+${rub(selectedPrice.unit)} за\u00a0штуку` : '—'}</dd></>}
+            {price?.qty > 0 ? (
+              <>
+                <dt>{price.manual ? 'Ручная цена за\u00a0штуку' : 'Цена за\u00a0штуку'}</dt>
+                <dd><b data-testid="design-unit">{rub(price.unit)}</b></dd>
+                <dt className={styles.sumTotal}>Итог за{'\u00a0'}тираж, {price.qty}{'\u00a0'}шт</dt>
+                <dd className={styles.sumTotal}>{rub(price.total)}</dd>
+              </>
+            ) : <><dt>Цена за{'\u00a0'}штуку</dt><dd>Не{'\u00a0'}посчитана: нет размеров</dd></>}
+          </dl>
+          {selectedPrice?.tech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedPrice.tech)}</p>}
           {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
         </section>
-        {total}
+        <div className={styles.footActs}>
+          {files}
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onClose}>Готово</button>
+        </div>
       </footer>
     </>
   );

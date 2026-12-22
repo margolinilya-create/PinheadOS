@@ -16,7 +16,7 @@ function Economics({ sku, fabricsCatalog, trimCatalog, usdRate }) {
     const trim = trimCatalog.find((x) => x.code === c.trimCode);
     return {
       sewing: c.sewing, fabric: Math.round(c.fabric), trim: Math.round(c.trim), extra: c.extraMaterials,
-      fabricName: fabric ? [fabric.name, fabric.supplier].filter(Boolean).join(' · ') : '—',
+      fabricName: fabric ? [fabric.name, fabric.supplier].filter(Boolean).join(', ') : '—',
       trimName: trim?.name || '—', total: Math.round(c.base),
     };
   }, [sku, fabricsCatalog, trimCatalog, usdRate]);

@@ -10,9 +10,6 @@
 .headSlot:empty { display: none; }
 .headTabs { flex-basis: 100%; min-width: 0; }
 
-/* Ряд вкладок длиннее экрана телефона — прокрутка ряда, а не страницы */
-.headTabs > [role='tablist'], .scrollSeg { flex-wrap: nowrap; overflow-x: auto; }
-.headTabs > [role='tablist'] > button, .scrollSeg > button { flex: none; }
 
 .panel { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; outline: none; }
 
@@ -56,8 +53,10 @@
   border-radius: var(--pill); box-shadow: inset 0 0 0 var(--hair) var(--line-ctl); vertical-align: middle;
 }
 
-/* Таблица шире окна прокручивается сама: область в порядке Tab, кольцо фокуса видно */
-
+/* На телефоне вкладки встают в несколько строк — «таблетка» им уже не идёт */
+@media (max-width: 760px) {
+  .headTabs > [role='tablist'] { border-radius: var(--r-lg); }
+}
 @media (pointer: coarse) {
   .toggle { min-height: var(--ctl-xl); }
 }

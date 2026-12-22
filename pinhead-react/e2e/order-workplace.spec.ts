@@ -131,9 +131,8 @@ test.describe('рабочее место заказа', () => {
     await setSize(page, 'M', 10);
     await setSize(page, 'L', 5);
     await openSection(page, 'Обработки');
-    await page.getByRole('button', { name: /Доп\. обработки/ }).click();
-    // Обработка — строка-флажок `role="checkbox"` (не `<input>` «Ткань клиента»)
-    const extra = page.locator('[role="checkbox"]').first();
+    // Обработка — строка-флажок `role="checkbox"` прямо в разделе
+    const extra = page.locator('#item-sec-extras [role="checkbox"]').first();
     await extra.click();
     await expect(extra).toHaveAttribute('aria-checked', 'true');
     await settled(page);
@@ -350,6 +349,8 @@ test.describe('рабочее место заказа', () => {
     });
     await page.goto(`/sales/${id}?tab=item&item=${itemId}&studio=1`);
     await openSection(page, 'Нанесения');
+    // Нанесение — свёрнутая строка: нажатие раскрывает поля
+    await page.locator('#item-sec-prints').getByRole('button', { name: /^Грудь \(перед\)/ }).click();
     await expect(page.getByText(/^Зона, размер и отступ заданы на холсте · отступ/)).toBeVisible();
     const row = page.getByText(/^Зона, размер и отступ заданы на холсте/).locator('..');
     await expect(row.getByLabel('Зона', { exact: true })).toHaveAttribute('readonly', '');
@@ -436,7 +437,7 @@ test.describe('панели изделия на 375 px с тачем', () => {
       main.getByLabel('Поиск цвета'),
       main.getByRole('button', { name: 'Сменить модель' }),
       main.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
-      main.getByRole('button', { name: /Доп\. обработки/ }),
+      main.locator('#item-sec-extras').getByRole('checkbox').first(),
     ];
     for (const t of targets) {
       const what = await t.evaluate((el) => el.outerHTML.slice(0, 80));

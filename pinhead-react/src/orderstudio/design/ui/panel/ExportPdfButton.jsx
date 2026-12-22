@@ -107,7 +107,7 @@ export default function ExportPdfButton({ order, item, flat, disabled = false })
     <div className={styles.wrap}>
       <button
         type="button"
-        className={`${ui.btn} ${ui.primary} ${ui.sm}`}
+        className={`${ui.btn} ${ui.sm}`}
         onClick={onExport}
         disabled={off}
         aria-busy={busy}

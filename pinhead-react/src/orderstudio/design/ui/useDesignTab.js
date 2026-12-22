@@ -156,7 +156,7 @@ export function useDesignTab({ order, item, readOnly }) {
     if (count > 0) {
       const go = await confirm({
         title: 'Сменить силуэт?',
-        message: `На изделии ${count} ${pluralize(count, 'нанесение', 'нанесения', 'нанесений')}. Они перейдут на «${next.name}» по зонам; то, чему зоны не нашлось, останется строкой на вкладке «Изделие».`,
+        message: `На изделии ${count} ${pluralize(count, 'нанесение', 'нанесения', 'нанесений')}. Они перейдут на «${next.name}» по зонам; то, чему зоны не\u00a0нашлось, останется строкой в\u00a0разделе «Нанесения».`,
         confirmLabel: 'Сменить силуэт',
         cancelLabel: 'Оставить прежний',
       });

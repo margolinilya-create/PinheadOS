@@ -80,8 +80,13 @@
   background: var(--card);
 }
 
-.price { display: flex; flex-direction: column; gap: var(--sp-2xs); min-width: 0; }
-.price h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.price { display: flex; flex: 1; flex-direction: column; gap: var(--sp-xs); min-width: 0; }
+.sum { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-xs) var(--sp-md); max-width: var(--w-filters); margin: 0; font-size: var(--fs-sm); }
+.sum dt { color: var(--mid); }
+.sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.sum b { font-weight: 600; }
+.sum dd.sumTotal { font-size: var(--fs-section); }
+.footActs { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-sm); }
 
 /* Шаги: одна карточка на шаг, шапка с номером */
 .steps { display: flex; flex-direction: column; gap: var(--sp-lg); }

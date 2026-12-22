@@ -136,7 +136,7 @@ const viewTab = (page: Page, label: string) => page.getByRole('tablist', { name:
 const openExact = (page: Page) => page.locator('details', { hasText: 'Точные размеры' })
   .evaluate((el) => { (el as HTMLDetailsElement).open = true; });
 const layers = (page: Page) => page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem');
-const pricePerUnit = (page: Page) => page.getByRole('heading', { name: /^Цена за штуку:/ });
+const pricePerUnit = (page: Page) => page.getByTestId('design-unit');
 
 /** Автосохранение дошло: индикатор «Сохранено» после правки */
 async function settled(page: Page) {

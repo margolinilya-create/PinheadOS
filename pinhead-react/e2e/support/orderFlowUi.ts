@@ -197,7 +197,8 @@ export async function openLaunchAsMs(page: Page, extra: MockExtras, v4: MockExtr
   extra.v4 = v4;
   await loginAs(page, { ...MS, ...(v4?.caller ?? {}) });
   await openOrderMenu(page);
-  await page.getByRole('link', { name: 'К запуску' }).click();
+  // Из меню: у открытого заказа в шапке есть своя ссылка «К запуску»
+  await page.locator('#order-menu').getByRole('link', { name: 'К запуску' }).click();
   await expect(page).toHaveURL(/status=ready_to_launch/);
   await page.getByRole('main').getByRole('link', { name: /PH-9001/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('К запуску: PH-9001');

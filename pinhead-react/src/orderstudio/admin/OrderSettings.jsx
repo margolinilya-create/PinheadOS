@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { confirm } from '../../store/useConfirmStore';
@@ -56,11 +56,6 @@ export default function OrderSettings() {
   const role = useAuthStore((s) => s.user?.role);
   const Panel = PANELS[active];
   const [headSlot, setHeadSlot] = useState(null);
-
-  // На узком ряд вкладок прокручивается — открытая из адреса должна быть видна
-  useEffect(() => {
-    document.getElementById(`order-settings-tab-${active}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [active]);
 
   const select = async (id) => {
     if (id === active) return;

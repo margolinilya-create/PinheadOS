@@ -7,7 +7,6 @@ import { MmField } from './flatFields';
 import { CALIBRATE_HINT, calibrateFlatView, viewOrder, viewTabId } from './flatEditorView';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
-import shared from '../admin.module.css';
 import styles from './FlatEditor.module.css';
 
 const MODES = [['select', 'Выбор'], ['points', 'Точки'], ['calibrate', 'Калибровка по размеру']];
@@ -23,7 +22,7 @@ function ViewTabs({ kinds, kind, onSelect }) {
     document.getElementById(viewTabId(next))?.focus();
   };
   return (
-    <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Виды флэта">
+    <div className={kit.seg} role="tablist" aria-label="Виды флэта">
       {kinds.map((k, i) => (
         <button key={k} type="button" role="tab" id={viewTabId(k)}
           aria-selected={k === kind} aria-controls="flat-canvas-panel" tabIndex={k === kind ? 0 : -1}
@@ -58,7 +57,7 @@ export default function FlatCanvasPane({ ctx, view }) {
   return (
     <div className={styles.canvasCol}>
       <ViewTabs kinds={viewOrder(draft)} kind={kind} onSelect={ctx.setKind} />
-      <div className={`${kit.seg} ${shared.scrollSeg}`} role="group" aria-label="Режим холста">
+      <div className={kit.seg} role="group" aria-label="Режим холста">
         {MODES.map(([m, label]) => (
           <button key={m} type="button" aria-pressed={ctx.mode === m} onClick={() => ctx.setMode(m)} disabled={ctx.readOnly}>
             {label}

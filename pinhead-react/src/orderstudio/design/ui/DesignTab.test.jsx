@@ -208,20 +208,20 @@ describe('DesignTab — правка', () => {
     setup(item({ flat_id: FLAT_A.id, prints: [p] }));
     await panelReady();
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
-    const priceBefore = screen.getByRole('heading', { name: /Цена за штуку/ }).textContent;
+    const priceBefore = screen.getByTestId('design-unit').textContent;
     const width = await screen.findByLabelText('Ширина, мм');
     fireEvent.change(width, { target: { value: '280' } });
     fireEvent.blur(width);
     expect(current().prints[0].width_mm).toBe(280);
     expect(current().prints[0].height_mm).toBe(Math.round(280 * 80 / 120));
     expect(useDesignStore.getState().past).toHaveLength(1);
-    await waitFor(() => expect(screen.getByRole('heading', { name: /Цена за штуку/ }).textContent).not.toBe(priceBefore));
+    await waitFor(() => expect(screen.getByTestId('design-unit').textContent).not.toBe(priceBefore));
   });
 
   it('цена позиции: у выбранного нанесения — строка техники (плёнка DTF), до выбора её нет (веха 5в)', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    const section = screen.getByRole('region', { name: 'Цена позиции' });
+    const section = screen.getByRole('region', { name: 'Цена изделия' });
     expect(section.textContent).not.toMatch(/Плёнка/);
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     await waitFor(() => expect(section.textContent).toMatch(/Нанесение 1 — Плёнка: 1 м на \d+ шт \(\d+ в ряд\)/));
@@ -480,10 +480,10 @@ describe('DesignTab — вид холста и цвет ткани (веха 5в
   });
 });
 
-describe('DesignTab — итог позиции (веха 5в, Э2)', () => {
+describe('DesignTab — подвал панели', () => {
   it('«Файлы печати» — сборка по клику, архив скачивается, заказ не пишется (Э4а)', async () => {
     const { edit } = setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
-    const bar = await screen.findByRole('region', { name: 'Итог позиции' });
+    const bar = await screen.findByRole('group', { name: 'Файлы изделия' });
     const btn = within(bar).getByRole('button', { name: 'Файлы печати' });
     expect(btn).not.toHaveAttribute('aria-disabled');
     fireEvent.click(btn);
@@ -492,20 +492,20 @@ describe('DesignTab — итог позиции (веха 5в, Э2)', () => {
     expect(edit).not.toHaveBeenCalled();
   });
 
-  it('нанесения, цена за штуку и за позицию — как цена позиции', async () => {
+  it('подвал: цена за штуку и итог за тираж; у выбранного — ещё цена нанесения', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    const bar = await screen.findByRole('region', { name: 'Итог позиции' });
-    const unit = screen.getByRole('heading', { name: /Цена за штуку/ }).textContent.replace('Цена за штуку: ', '');
-    expect(bar.textContent).toMatch(/^1 нанесение\d/);
-    expect(bar.textContent).toContain(`${unit}/шт`);
-    expect(bar.textContent).toMatch(/₽ за\sпозицию/);
+    const foot = screen.getByRole('region', { name: 'Цена изделия' });
+    expect(foot.textContent).toMatch(/^Цена за\sштуку[\d\s]+₽Итог за\sтираж, \d+\sшт[\d\s]+₽$/);
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
+    await waitFor(() => expect(foot.textContent).toMatch(/^Это нанесение\+[\d\s]+₽ за\sштуку/));
   });
-  it('пустая сетка — «Цена не посчитана»', async () => {
+
+  it('пустая сетка — цена не посчитана, файлы печати недоступны с причиной', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [], size_grid: { sizes: ['M'], rows: [{ color: 'Белый (01-01)', sizes: { M: 0 } }] } }));
-    const bar = await screen.findByRole('region', { name: 'Итог позиции' });
-    expect(bar.textContent).toMatch(/^Нанесений нетЦена не посчитана/);
-    const btn = within(bar).getByRole('button', { name: 'Файлы печати' });
+    await panelReady();
+    expect(screen.getByRole('region', { name: 'Цена изделия' }).textContent).toMatch(/Не\sпосчитана: нет размеров/);
+    const btn = within(await screen.findByRole('group', { name: 'Файлы изделия' })).getByRole('button', { name: 'Файлы печати' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).toHaveAccessibleDescription('Нет нанесений с макетом и размером в мм');
   });

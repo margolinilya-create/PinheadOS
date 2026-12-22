@@ -83,7 +83,7 @@ function ZoneRow({ zone, index, count, saved, edit, onDrop }) {
       </td>
       <td>
         <input
-          className={`${kit.input} ${styles.name}`}
+          className={kit.input}
           value={zone.name}
           readOnly={saved}
           onChange={(e) => edit((l) => setZoneField(l, zone.id, { name: e.target.value }))}

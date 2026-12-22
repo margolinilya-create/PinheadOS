@@ -210,7 +210,7 @@ test.describe('отказы потока', () => {
 
     const send = sendButton(page);
     await expect(send).toHaveAttribute('aria-disabled', 'true');
-    await expect(send).toHaveAccessibleDescription(/^Заполните ещё 1 пункт, чтобы отправить$/);
+    await expect(send).toHaveAccessibleDescription(/^Заполните ещё\s1\sпункт, чтобы отправить$/);
     const item = page.getByRole('list', { name: 'Чек-лист отправки' }).getByRole('listitem').filter({ hasText: 'Название заказа' });
     await expect(item).toContainText('знаки қ не напечатаются в ТЗ — замените их');
     // Пункт чек-листа целиком — ссылка на место правки

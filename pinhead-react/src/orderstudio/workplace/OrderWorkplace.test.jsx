@@ -266,7 +266,7 @@ describe('OrderWorkplace — панели и адрес', () => {
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location()).not.toContain('tab=');
-    expect(document.activeElement).toBe(facts);
+    await waitFor(() => expect(document.activeElement).toBe(facts));
   });
 
   it('менеджер в панели клиента — только чтение', async () => {

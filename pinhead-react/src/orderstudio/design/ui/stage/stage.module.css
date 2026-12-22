@@ -110,20 +110,8 @@
 .serious { color: var(--err); font-weight: 600; }
 .warn { color: var(--warn); }
 
-/* Итог позиции — в подвале панели */
-.total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-xs) var(--sp-md);
-  min-width: 0;
-  color: var(--mid);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.total strong { color: var(--ink); font-size: var(--fs-section); font-weight: 600; }
+/* Файлы изделия — в подвале панели */
+.files { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 
 /* Лист «Выкройка» (веха 5в, Э2б): натуральная величина, прокрутка по ширине; сверху — место под переключатель */
 .sheet {

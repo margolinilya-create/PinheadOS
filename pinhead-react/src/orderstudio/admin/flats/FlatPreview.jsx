@@ -43,7 +43,7 @@ export default function FlatPreview({ flat, flatId, onBack, onTabKeys }) {
       <h2 className={styles.title}>{flat.name}</h2>
       <p className={kit.muted}>{`Версия ${flat.version}`}</p>
       {!flat.active && <p className={kit.note}>{OFF_TEXT}</p>}
-      <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Виды флэта" onKeyDown={onTabKeys} tabIndex={-1}>
+      <div className={kit.seg} role="tablist" aria-label="Виды флэта" onKeyDown={onTabKeys} tabIndex={-1}>
         {kinds.map((k) => (
           <button key={k} type="button" role="tab" id={`flat-preview-tab-${k}`} tabIndex={k === kind ? 0 : -1}
             aria-selected={k === kind} aria-controls="flat-preview-panel" onClick={() => setKind(k)}>

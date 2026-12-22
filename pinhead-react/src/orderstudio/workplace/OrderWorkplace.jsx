@@ -202,7 +202,7 @@ export default function OrderWorkplace() {
       )}
       {tab === 'design' && selected && (
         <Drawer title="Нанесения" bodyClass={styles.designBody} onClose={closePanel}>
-          <ErrorBoundary fallback={<p className={kit.empty}>Холст не&nbsp;открылся. Обновите страницу; нанесения можно править в&nbsp;разделе изделия</p>}>
+          {(close) => <ErrorBoundary fallback={<p className={kit.empty}>Холст не&nbsp;открылся. Обновите страницу; нанесения можно править в&nbsp;разделе изделия</p>}>
             <Suspense fallback={<p className={kit.empty} role="status">Загружаю холст…</p>}>
               <DesignTab
                 key={selected.key}
@@ -217,9 +217,10 @@ export default function OrderWorkplace() {
                   setOpenRequest((r) => ({ key: 'prints', n: (r?.n ?? 0) + 1 }));
                   closePanel();
                 }}
+                onClose={close}
               />
             </Suspense>
-          </ErrorBoundary>
+          </ErrorBoundary>}
         </Drawer>
       )}
       {tzOpen && (

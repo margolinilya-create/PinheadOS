@@ -6,3 +6,12 @@
 .code { display: block; color: var(--dim); font-size: var(--fs-xs); font-weight: 400; }
 .priceCell { width: var(--w-col-min); }
 .marginField { max-width: var(--w-col); }
+
+/* Телефон: вид упаковки, под ним подпись и цена во всю ширину */
+@media (max-width: 760px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table tbody th, .table td { display: block; width: auto; }
+  .table tr { padding: var(--sp-sm-md) 0; border-bottom: var(--hair) solid var(--line); }
+  .table tbody th, .table td { padding: var(--sp-xs) 0; border: 0; }
+  .table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: var(--sp-xs); color: var(--dim); font-size: var(--fs-xs); }
+}

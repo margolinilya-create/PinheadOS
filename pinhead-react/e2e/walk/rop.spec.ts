@@ -65,7 +65,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   await expect(seller).not.toBeChecked();
   await seller.check();
   await expect(seller).toBeChecked();
-  await expect(page.getByText('Продавцов: 2 · МС: 0')).toBeVisible();
+  await expect(page.getByText('Продавцов: 2, МС: 0')).toBeVisible();
   await expect.poll(() => calls.filter((c) => c.kind === 'rpc' && c.name === 'sales_set_staff').map((c) => c.body))
     .toEqual([{ p_profile: 'p-oleg', p_kind: 'sales', p_on: true }]);
   const journal = page.getByText(/^Кто и когда менял/);

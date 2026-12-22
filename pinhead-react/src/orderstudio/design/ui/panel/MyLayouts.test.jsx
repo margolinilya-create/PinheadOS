@@ -69,9 +69,9 @@ describe('MyLayouts (веха 5в, Э8)', () => {
     api.saveLayoutTemplate.mockResolvedValue({ ...ROW, id: 'new', name: 'Команда' });
     setup();
     await open();
-    expect(await screen.findByText(/Сохраните раскладку позиции/)).toBeInTheDocument();
+    expect(await screen.findByText(/Сохраните раскладку изделия/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: 'Название новой раскладки' }), { target: { value: 'Команда' } });
-    await click(screen.getByRole('button', { name: 'Сохранить раскладку позиции (1 нанесение)' }));
+    await click(screen.getByRole('button', { name: 'Сохранить раскладку изделия (1 нанесение)' }));
     expect(api.saveLayoutTemplate).toHaveBeenCalledWith(UID, 'Команда', tpl);
     expect(await screen.findByRole('combobox', { name: 'Раскладка' })).toHaveDisplayValue('Команда, 1 нанесение');
   });
@@ -80,7 +80,7 @@ describe('MyLayouts (веха 5в, Э8)', () => {
     api.listLayoutTemplates.mockResolvedValue([]);
     setup({ prints: [], selected: null });
     await open();
-    const btn = screen.getByRole('button', { name: 'Сохранить раскладку позиции' });
+    const btn = screen.getByRole('button', { name: 'Сохранить раскладку изделия' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).toHaveAccessibleDescription(MSG_NOTHING_TO_SAVE);
     await click(btn);

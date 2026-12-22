@@ -104,7 +104,7 @@ export default function MyLayouts({ d, item, selected }) {
       <summary>Мои раскладки<Icon name="chevronDown" /></summary>
       <div className={styles.foldBody}>
         {rows === null && <p className={styles.muted} role="status">{busy ? 'Загружаю раскладки…' : ''}</p>}
-        {rows?.length === 0 && <p className={styles.muted}>Сохраните раскладку позиции — и раскладывайте по ней логотип в других заказах.</p>}
+        {rows?.length === 0 && <p className={styles.muted}>Сохраните раскладку изделия{'\u00a0'}— и{'\u00a0'}раскладывайте по{'\u00a0'}ней логотип в{'\u00a0'}других заказах.</p>}
         {chosen && (
           <>
             <label className={kit.field} htmlFor={pickId}>Раскладка
@@ -145,7 +145,7 @@ export default function MyLayouts({ d, item, selected }) {
             aria-disabled={saveBlock ? 'true' : undefined}
             aria-describedby={saveBlock ? saveReasonId : undefined}
           >
-            Сохранить раскладку позиции{snapshot ? ` (${printsText(snapshot.prints.length)})` : ''}
+            Сохранить раскладку изделия{snapshot ? ` (${printsText(snapshot.prints.length)})` : ''}
           </button>
           {saveBlock && <p id={saveReasonId} className={styles.muted}>{saveBlock}</p>}
         </form>

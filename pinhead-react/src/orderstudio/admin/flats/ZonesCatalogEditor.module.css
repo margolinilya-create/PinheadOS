@@ -3,14 +3,15 @@
 /* Таблица шире окна 761–1100 px — прокручивается сама (`ui/ScrollBox`) */
 .table { min-width: 1080px; }
 .table td { vertical-align: top; }
+/* Поля кита сжимаются до нуля — ширину названия и строки ТЗ держат колонки */
+.table td:nth-child(2) { min-width: calc(var(--w-tile) + var(--sp-xl)); }
+.table td:nth-child(5) { min-width: var(--w-field); }
 .order { white-space: nowrap; }
 .order > button { display: inline-grid; }
 .order > button + button { margin-left: var(--sp-xs); }
-.name { min-width: var(--w-field); }
 .id { display: block; margin-top: var(--sp-xs); color: var(--dim); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 
-.chips { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); min-width: var(--w-col); }
-.table select { min-width: var(--w-field); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); min-width: var(--w-col-min); }
 .chip {
   min-height: var(--ctl-xs); padding: 0 var(--sp-sm-md);
   border: var(--border-ctl) solid var(--line); border-radius: var(--pill); background: none; color: var(--mid);

@@ -165,7 +165,8 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 .price dt { color: var(--mid); }
 .price dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .price .total { padding-top: var(--sp-sm-md); border-top: var(--hair) solid var(--line); color: var(--ink); font-size: var(--fs-section); font-weight: 700; }
-.tableScroll { --fade-l: 0px; --fade-r: 0px; overflow-x: auto; -webkit-mask-image: var(--fade); mask-image: var(--fade); --fade: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); }
+/* relative — скрытые подписи внутри (absolute) остаются в области прокрутки и не растягивают страницу */
+.tableScroll { position: relative; --fade-l: 0px; --fade-r: 0px; overflow-x: auto; -webkit-mask-image: var(--fade); mask-image: var(--fade); --fade: linear-gradient(to right, transparent, var(--ink) var(--fade-l), var(--ink) calc(100% - var(--fade-r)), transparent); }
 .tableScroll[data-left] { --fade-l: var(--sp-xl); }
 .tableScroll[data-right] { --fade-r: var(--sp-xl); }
 .tableScroll:focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: calc(-1 * var(--bar-xs)); }

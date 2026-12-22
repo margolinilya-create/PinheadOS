@@ -61,7 +61,7 @@ export default function PackagingTab({ readOnly }) {
                       {KIND[r.key]}
                       <span className={rules.code}>код в производстве: {r.key}</span>
                     </th>
-                    <td>
+                    <td data-label="Подпись в заказе">
                       <input
                         className={kit.input}
                         value={r.name}
@@ -74,7 +74,7 @@ export default function PackagingTab({ readOnly }) {
                       />
                       {err && <p id={errId} className={styles.error}>{err}</p>}
                     </td>
-                    <td className={rules.priceCell}>
+                    <td className={rules.priceCell} data-label="Цена, ₽ за штуку">
                       <input
                         className={kit.input}
                         type="number"
