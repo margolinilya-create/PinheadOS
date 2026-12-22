@@ -36,7 +36,7 @@ function ropMock(calls: MockCall[]): MockExtras {
 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Разделы заказа' });
-const rows = (page: Page) => page.getByRole('main').getByRole('button', { name: /^PH-91\d\d$/ });
+const rows = (page: Page) => page.getByRole('main').getByRole('link', { name: /PH-91\d\d$/ });
 
 test('@walk rop: заказы отдела, сотрудники продаж с журналом, бирка и конфликт вкладок', async ({ page, context }) => {
   test.setTimeout(180_000);
@@ -55,7 +55,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   await page.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' })
     .or(page.getByLabel('Поиск по клиенту и номеру')).first().fill('Лютиков');
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).first()).toHaveAccessibleName('PH-9102');
+  await expect(rows(page).first()).toHaveAccessibleName(/PH-9102$/);
   await shot('zakazy-otdela');
 
   // 2. «Сотрудники продаж»: отметить продавца; журнал «Кто и когда менял» показывает смену

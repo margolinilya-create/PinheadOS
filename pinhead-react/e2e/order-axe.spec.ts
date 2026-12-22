@@ -7,6 +7,7 @@ import { FLATS_ITEM, FLATS_ORDER, darkTheme, dbCatalogs, designExtras } from './
 /**
  * Доступность раздела «Оформление заказа» после рестайла (веха 8, задача 9):
  * axe serious/critical = 0 на 375, 760, 768 px и десктопе — `/sku`, `/express`,
+ * `/sales` (доска и список),
  * `/sales/:id` (все четыре вкладки), `/sales-staff` с открытым журналом признаков;
  * `color-contrast` — в светлой И тёмной теме на `/sku`, `/express`, `/sales/:id`
  * (тёмную axe проверяет тем же набором правил, контраст в нём есть).
@@ -22,7 +23,27 @@ type Screen = { name: string; path: string; ready: (page: Page) => Promise<void>
 
 const heading = (page: Page, name: string | RegExp) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
+/** Три заказа в разных этапах: доска с просрочкой и оплатой */
+const boardExtra = (): MockExtras => {
+  const [order] = designExtras().salesOrders ?? [];
+  const at = (n: number, status: string, extra: object) => ({ ...order, id: `6f1c2d3e-0000-4000-8000-0000000009a${n}`, order_number: `PH-920${n}`, status, ...extra });
+  return {
+    catalogs: dbCatalogs(),
+    salesOrders: [
+      at(1, 'draft', { price_total: 12000 }),
+      at(2, 'ready_to_launch', { due_date: '2026-01-10', paid_kind: 'prepaid' }),
+      at(3, 'production', { paid_kind: 'full' }),
+    ],
+  };
+};
+
 const SCREENS: Screen[] = [
+  { name: '/sales', path: '/sales', extra: boardExtra, ready: (p) => expect(p.getByRole('link', { name: /PH-9203/ })).toBeVisible() },
+  { name: '/sales списком', path: '/sales?q=PH-92', extra: boardExtra, ready: async (p) => {
+    const list = p.getByRole('button', { name: 'Список' });
+    if (await list.getAttribute('aria-pressed') !== 'true') await list.click();
+    await expect(p.getByRole('table')).toBeVisible();
+  } },
   { name: '/sku', path: '/sku', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Каталог моделей и цен') },
   { name: '/express', path: '/express', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Экспресс-расчёт') },
   ...['item', 'design', 'client', 'summary'].map((tab) => ({

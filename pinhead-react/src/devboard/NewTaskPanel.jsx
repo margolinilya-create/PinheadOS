@@ -2,14 +2,14 @@ import { useRef, useState } from 'react';
 import { toast } from '../store/useToastStore';
 import { createTask, removeShots } from './boardApi';
 import { EMPTY_DRAFT } from './boardModel';
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import { Panel } from './Panel';
 import { ShotZone } from './Shots';
 import { GrowText, TaskFields } from './TaskFields';
 import { usePanel } from './usePanel';
 import { useShots } from './useShots';
 import styles from './TaskPanel.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 /** Новая задача: появляется на доске только по кнопке. После ошибки введённое остаётся */
 export function NewTaskPanel({ opener, members, projects, onClose }) {

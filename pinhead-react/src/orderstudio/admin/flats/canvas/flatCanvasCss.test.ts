@@ -11,8 +11,8 @@ import { DEFAULT_TOKENS, TOKEN_NAMES, type CanvasTokens } from './useCanvasToken
  * Палитра холста — токены `--flat-*` в `.root` модуля; значения `var(--x)`
  * разворачиваются по НАСТОЯЩЕЙ цепочке каскада отдельно для светлой и тёмной темы
  * и для двух мест холста: сам по себе (`index.css`) и внутри оболочки Order Studio —
- * снимок палитры `.shell` в `OrderLayout.module.css` перекрывает токены `index.css`
- * (в тёмной теме — светлыми …-ink: ревью 6а, раунд 1). Затем считаются пары WCAG: обводки зон, safe-зоны, якорей и отмера — к бумаге
+ * режим `.legacy` в `OrderLayout.module.css` отдаёт цвета темы `src/ui` под именами
+ * `index.css` (в тёмной теме — светлыми …-ink: ревью 6а, раунд 1). Затем считаются пары WCAG: обводки зон, safe-зоны, якорей и отмера — к бумаге
  * и к силуэту (≥ 3:1, графика), подпись ручки — к её подложке (≥ 4,5:1, текст).
  * Плюс: значения по умолчанию хука (среда без CSS) совпадают с модулем, диктор — sr-only,
  * кольцо фокуса и жесты пальцем у области холста.
@@ -20,6 +20,7 @@ import { DEFAULT_TOKENS, TOKEN_NAMES, type CanvasTokens } from './useCanvasToken
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const MODULE = strip(readSource(join(SRC_DIR, 'orderstudio', 'admin', 'flats', 'canvas', 'FlatCanvas.module.css')));
 const INDEX = readSource(join(SRC_DIR, 'index.css'));
+const THEME = strip(readSource(join(SRC_DIR, 'ui', 'theme.module.css')));
 const SHELL = strip(readSource(join(SRC_DIR, 'orderstudio', 'layout', 'OrderLayout.module.css')));
 
 const rule = (css: string, selector: string) => css.match(new RegExp(`${selector.replace(/[.[\]']/g, '\\$&')}\\s*\\{[^}]*\\}`))?.[0] ?? '';
@@ -35,14 +36,15 @@ function block(css: string, head: string): string {
 
 const INDEX_LIGHT = block(INDEX, ':root {');
 const INDEX_DARK = block(INDEX, 'html[data-theme="dark"] {');
-const SHELL_LIGHT = block(SHELL, ':global(html) .shell {');
-const SHELL_DARK = block(SHELL, ":global(html[data-theme='dark']) .shell {");
+const LEGACY = block(SHELL, '.legacy {');
+const THEME_LIGHT = block(THEME, '\n.theme {');
+const THEME_DARK = block(THEME, ":global(html[data-theme='dark']) .theme {");
 
 /** Блоки, где ищется токен, — от ближайшего к холсту (выигрывает первый найденный) */
 function cascade(theme: Theme, place: Place): string[] {
   const index = theme === 'dark' ? [INDEX_DARK, INDEX_LIGHT] : [INDEX_LIGHT];
   if (place === 'index') return index;
-  return [...(theme === 'dark' ? [SHELL_DARK] : []), SHELL_LIGHT, ...index];
+  return [LEGACY, ...(theme === 'dark' ? [THEME_DARK] : []), THEME_LIGHT, ...index];
 }
 
 function tokenValue(css: string, name: string): string | null {
@@ -130,7 +132,7 @@ describe('FlatCanvas.module.css', () => {
     expect(contrast('#5B5BFF', '#d9d9d9')).toBeGreaterThanOrEqual(GRAPHIC);
     expect(contrast('#cccccc', '#FDFAF3')).toBeLessThan(GRAPHIC);
     expect(resolve('var(--paper)', 'dark')).not.toBe(resolve('var(--paper)', 'light'));
-    // Тёмная `.shell` перекрашивает …-ink: такой токен в палитре холста уронил бы контраст
+    // Тёмная тема раздела перекрашивает …-ink: такой токен в палитре холста уронил бы контраст
     const ink = resolve('var(--color-success-ink)', 'dark', 'shell');
     expect(ink).not.toBe(resolve('var(--color-success-ink)', 'dark', 'index'));
     expect(contrast(ink, '#FDFAF3')).toBeLessThan(GRAPHIC);

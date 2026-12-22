@@ -62,7 +62,7 @@ function run(manifest: Manifest, sizes: Record<string, number> = {}) {
 describe('бюджет вехи 8: оболочка Order и редакторы', () => {
   it('потолки = замер задачи 0 + 2 % (CSS оболочки; JS — решение 23.12) и + 5 % (редакторы, с их долей глобального CSS)', () => {
     // Поднят 23.12 решением владельца (слияние os-next): design/README.md, «Замеры 23.12»
-    expect(ORDER_SHELL_JS_BUDGET).toBe(293_000);
+    expect(ORDER_SHELL_JS_BUDGET).toBe(295_400);
     expect(ORDER_SHELL_CSS_BUDGET).toBe(Math.round(46_874 * 1.02));
     expect(EDITOR_BUDGETS.SkuEditor.budget).toBe(Math.round((23_783 + 9_513) * 1.05));
     expect(EDITOR_BUDGETS.ExpressCalc.budget).toBe(Math.round((3_832 + 1_914) * 1.05));

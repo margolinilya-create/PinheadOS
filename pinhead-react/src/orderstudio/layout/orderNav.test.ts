@@ -3,7 +3,8 @@ import {
   canCreateOrders, canManageOrderCatalogs, canManageSalesStaff, canUseSales, isSalesLead, legacyRedirect, navFor, ordersLabel,
   ORDER_NAV, NEW_ORDER,
 } from './orderNav';
-import { ICONS } from '../../erp/components/icons';
+import { readSource, SRC_DIR } from '../../testutil/sourceFiles';
+import { join } from 'node:path';
 
 type P = { role: string; is_sales?: boolean; is_ms?: boolean; active?: boolean; approved?: boolean };
 const prof = (role: string, is_sales = false, extra: Partial<P> = {}): P =>
@@ -62,18 +63,18 @@ describe('navFor — меню по профилю', () => {
   const labels = (p: P) => navFor(p).flatMap((g) => g.items.map((i) => i.label));
 
   it('продавец: «Новый заказ», «Мои заказы», «Экспресс»', () => {
-    expect(labels(prof('manager', true))).toEqual(['Новый заказ', 'Мои заказы', 'Экспресс']);
+    expect(labels(prof('manager', true))).toEqual(['Новый заказ', 'Мои заказы', 'Экспресс-расчёт']);
   });
 
   it('rop: «Новый заказ», «Заказы отдела», «Экспресс», «Справочники заказа», «Сотрудники продаж»', () => {
     expect(labels(prof('rop'))).toEqual([
-      'Новый заказ', 'Заказы отдела', 'Экспресс', 'Справочники заказа', 'Сотрудники продаж',
+      'Новый заказ', 'Заказы отдела', 'Экспресс-расчёт', 'Справочники заказа', 'Сотрудники продаж',
     ]);
   });
 
   it.each(['admin', 'director'])('%s: восемь пунктов, с «К запуску»', (role) => {
     expect(labels(prof(role))).toEqual([
-      'Новый заказ', 'Все заказы', 'К запуску', 'Экспресс', 'Каталог моделей и цен', 'Справочники заказа',
+      'Новый заказ', 'Все заказы', 'К запуску', 'Экспресс-расчёт', 'Каталог моделей и цен', 'Справочники заказа',
       'Сотрудники продаж', 'Админка',
     ]);
   });
@@ -86,11 +87,11 @@ describe('navFor — меню по профилю', () => {
   });
 
   it('МС без признака продавца: «Заказы в работе», «К запуску» и «Экспресс», без «Нового заказа»', () => {
-    expect(labels(ms())).toEqual(['Заказы в работе', 'К запуску', 'Экспресс']);
+    expect(labels(ms())).toEqual(['Заказы в работе', 'К запуску', 'Экспресс-расчёт']);
   });
 
   it('МС с признаком продавца — меню продавца и «К запуску»', () => {
-    expect(labels(prof('manager', true, { is_ms: true }))).toEqual(['Новый заказ', 'Мои заказы', 'К запуску', 'Экспресс']);
+    expect(labels(prof('manager', true, { is_ms: true }))).toEqual(['Новый заказ', 'Мои заказы', 'К запуску', 'Экспресс-расчёт']);
   });
 
   it('«К запуску» — пресет списка; продавцу и rop пункта нет (К22)', () => {
@@ -121,8 +122,9 @@ describe('navFor — меню по профилю', () => {
     expect(navFor(prof('manager', true)).every((g) => g.items.length > 0)).toBe(true);
   });
 
-  it('иконка каждого пункта есть в наборе ERP', () => {
-    for (const g of ORDER_NAV) for (const i of g.items) expect(ICONS).toHaveProperty(i.icon);
+  it('иконка каждого пункта есть в наборе нового дизайна', () => {
+    const icons = readSource(join(SRC_DIR, 'ui', 'Icon.jsx'));
+    for (const g of ORDER_NAV) for (const i of g.items) expect(icons).toMatch(new RegExp(`\\b${i.icon}:`));
   });
 });
 

@@ -9,8 +9,7 @@ Vercel и облачная Supabase — прошлое: старый адрес 
 Полные правила — `AGENTS.md`, эксплуатация — `docs/OPERATIONS.md`. Коротко:
 - Слияние в `main` рабочий сайт **не** обновляет. Выкладка — отдельным скриптом и только после «да» пользователя.
 - Новые миграции и функции ставят на сервер до выкладки сайта, с отдельного разрешения.
-- Пока на GitHub есть ветка `os-next`: задача — ветка от неё и PR в неё. Когда её сольют в `main` и удалят:
-  ветка от `main` и PR в `main`. PR сливает пользователь.
+- Задача — ветка от `main` и PR в `main` (`os-next` слита и удалена 23.12). PR сливает пользователь.
 - Изменения рабочей базы, файлов и прав — только с отдельного разрешения.
 - Репозиторий публичный: оценки, деньги, отчёты безопасности, доступы к серверу — только в `private/`.
 - Для просмотра использовать встроенный браузер и переиспользовать вкладку проекта.
@@ -115,13 +114,13 @@ pinhead-react/src/
 │   └── i18n.ts              # Pluralize, translateSupabaseError
 ├── config/                  # features.ts (флаги; FEATURE_STORAGE_KEYS, env-тройка), shellChoice.ts (выбор оболочки, веха 8)
 ├── styles/                  # CSS: auth, kanban (остаток: .kanban-page), wizard, forms, layout, extras-zones, responsive, utils (editors/express/garment.css удалены в вехе 8 — CSS-модули)
-└── orderstudio/             # Order v4: layout/ (оболочка раздела: OrderLayout, OrderSidebar, orderNav — снимок CSS оболочки ERP), model/ (заказ, имена полей как DraftItem, ряды размеров),
+└── orderstudio/             # Order v4: layout/ (оболочка раздела на `src/ui/`: OrderLayout, OrderSidebar, orderNav), model/ (заказ, имена полей как DraftItem, ряды размеров),
                              # pricing/priceOrder, bridge/ (tzToErpDraft + erpNames; launch — прототип запуска через стор ERP,
                              # динамический импорт трёх модулей ERP), api/salesOrders, api/salesTransitions (переходы,
                              # проверка запуска, оплата), api/artworks (бакет order-artworks),
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
-                             # разнесение по цветам, удаление), screens/ (SalesList /sales, newOrder, строки
+                             # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
                              # PrintRow/LabelRow, PricePanel), workplace/ (рабочее место /sales/:id: OrderWorkplace,
                              # ItemList, ItemTab + GarmentPanel, ClientTab, SummaryTab, SaveIndicator, itemBuffer —
                              # буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
@@ -247,7 +246,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 | `/sku` | SkuEditor — «Каталог моделей и цен» (8 вкладок `?tab=`; «Зоны нанесения» с вехи 5б — только просмотр со ссылкой на `/order-settings?tab=flats&part=zones`; на ≤ 760 px — только просмотр, веха 8) | admin, director |
 | `/admin` | AdminScreen (единая админка ERP) | admin, director |
 | `/orders`, `/print`, `/analytics`, `*` | → redirect `/sales` (`legacyRedirect`; старый `/sales/:id/item/:key` — тоже) | С продажами |
-| `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director) с фильтром «Мои / Все», поиск и статус в адресе; колонки «Оплата», «Отправлен», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
+| `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director): доска по этапам или список (`pinhead_sales_view`), фильтры в адресе (`q`, `status`, `mine`, `mgr`, `pay`, `due`); колонки «Оплата», «Отправлен», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
 | `/sales/:id` | OrderWorkplace — рабочее место: список изделий + вкладки «Изделие» / «Дизайн» / «Клиент» / «ТЗ и цена»; вкладка и позиция в адресе `?tab=item\|design\|client\|summary&item=<key>`. «Дизайн» (веха 5а) — холст konva с флэтом позиции, логотипы, «Скачать PDF макета»; на ≤ 760 px — превью `<img>`. «ТЗ и цена» (веха 6+7) — оплата, ТЗ по группам с предпросмотром, чек-лист и «Отправить в работу» (якорь `#send`, единственная точка отправки); в шапке — бейдж оплаты, «Отправить в работу · N пунктов» (навигация), «Отметить: заказ сдан» | С продажами |
 | `/sales/:id/launch` | LaunchScreen — «К запуску» (веха 6+7): PDF ТЗ (`TzFrame`), чек-лист МС в форме факта, оплата, маршрут (просмотр), маржа, дата запуска; «Вернуть менеджеру» / «Запустить в производство»; итог — «Открыть PH-… в производстве», «Отметить: заказ сдан», «Следующий к запуску» | МС, admin, director (`canSeeLaunchQueue`) |
 | `/sales-staff` | SalesStaff — «Сотрудники продаж»: «Ведёт заказы» (`is_sales`) и «Запускает в производство (МС)» (`is_ms`), `sales_set_staff(id, kind, on)`; веха 8 — журнал «Кто и когда менял (последние 50)» из `sales_staff_events` | admin, director, rop |
@@ -553,9 +552,9 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
 - **Order импортирует из ERP** только `erp/erp.module.css`, белый список примитивов
   `ERP_PRIMITIVES` (`erp/components`) и стор для моста (через шлюз `bridge/erpGateway.ts`) — сторож `erpImports.test.ts`
   (реэкспорт и динамический `import()` тоже считаются)
-- Оболочка Order (`orderstudio/layout/`) — снимок CSS оболочки ERP (импорт `erp.module.css`
-  раздувал CSS оболочки ERP за бюджет); палитру и `--header-h: 0` у `.orderMain`
-  держит `orderLayoutCss.test.ts`. Меняете палитру `.shell` — обновите снимок
+- Оболочка Order (`orderstudio/layout/`) — на новом дизайне (23.12): общие токены, меню и иконки в `src/ui/`
+  (с ними же `/dev-board`), от палитры ERP не зависит. Непереехавшие экраны — режим `.legacy`: старые имена токенов
+  получают цвета новой темы. Экран переехал — добавить в `isMigrated` (`OrderLayout.jsx`); сторож `orderLayoutCss.test.ts`
 
 ## Где искать правило
 

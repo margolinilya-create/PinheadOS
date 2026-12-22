@@ -1,3 +1,4 @@
+import { openOrderMenu } from './orderMenu';
 import { expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall, type MockExtras } from './mockSupabase';
 import { MS, NOW, loginAs, newOrderGetsUuid, rpcCalls, settled, tzFixture } from './orderFlowFx';
@@ -137,9 +138,10 @@ export async function sentOrder(page: Page, extra: MockExtras, logo = FLOW_LOGO)
 export async function openLaunchAsMs(page: Page, extra: MockExtras, v4: MockExtras['v4'] = { caller: MS }) {
   extra.v4 = v4;
   await loginAs(page, { ...MS, ...(v4?.caller ?? {}) });
+  await openOrderMenu(page);
   await page.getByRole('link', { name: 'К запуску' }).click();
   await expect(page).toHaveURL(/status=ready_to_launch/);
-  await page.getByRole('main').getByRole('button', { name: 'PH-9001', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: /PH-9001/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('К запуску: PH-9001');
 }
 

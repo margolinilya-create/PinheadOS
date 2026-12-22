@@ -27,7 +27,7 @@ async function msEnters(page: Page) {
 async function openLaunch(page: Page) {
   await page.getByRole('link', { name: 'К запуску' }).click();
   await expect(page).toHaveURL(/status=ready_to_launch/);
-  await page.getByRole('main').getByRole('button', { name: 'PH-9001', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: /PH-9001/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('К запуску: PH-9001');
 }
 

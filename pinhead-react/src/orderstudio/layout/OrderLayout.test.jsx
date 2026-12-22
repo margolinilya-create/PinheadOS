@@ -92,12 +92,9 @@ describe('OrderLayout', () => {
     expect(findOwnEmptyDraft).toHaveBeenCalledWith('u-2');
   });
 
-  it('подписи: навигация, логотип и заголовок раздела', () => {
+  it('навигация раздела подписана', () => {
     renderLayout(ADMIN);
     expect(screen.getByRole('navigation', { name: 'Разделы заказа' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'На главную раздела заказов' })).toBeTruthy();
-    expect(screen.getByText('Оформление заказа')).toBeTruthy();
-    expect(screen.getByText('PINHEAD ORDER')).toBeTruthy();
   });
 
   it.each([
@@ -109,7 +106,6 @@ describe('OrderLayout', () => {
     renderLayout(user);
     const btn = screen.getByRole('button', { name: 'Перейти в раздел Производство' });
     expect(btn.getAttribute('title')).toBe('Перейти в раздел Производство');
-    // Видимая подпись есть в разметке (на ≤ 480 px — только для читалки)
     expect(btn.textContent).toBe('Производство');
     fireEvent.click(btn);
     expect(switchToProduction).toHaveBeenCalledWith('/', user);
@@ -130,10 +126,9 @@ describe('OrderLayout', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('main#main-content прокручивается сам и обнуляет --header-h', () => {
-    const { container } = renderLayout(ADMIN);
-    const main = container.querySelector('main#main-content');
-    expect(main.className).toMatch(/orderMain/);
+  it.each([['/sales', false], ['/sales/o-1', true], ['/express', true]])('%s: прежний вид под новыми цветами — %s', (path, legacy) => {
+    const { container } = renderLayout(ADMIN, path);
+    expect(/legacy/.test(container.querySelector('main#main-content').className)).toBe(legacy);
   });
 
   it('индикатора черновика визарда больше нет — ни на /express, ни на /sales', () => {

@@ -3,7 +3,7 @@
 ## Сервер и ветки (23.12.2026)
 
 См. `../AGENTS.md`. Рабочая система — https://os.pnhd.ru на своём сервере, слияние в `main` её не обновляет.
-Задача — ветка от `os-next` и PR в неё, пока она есть на GitHub, потом — от `main`. PR сливает пользователь.
+Задача — ветка от `main` и PR в `main`. PR сливает пользователь.
 Изменения рабочей базы и выкладка — только по явному разрешению.
 Для просмотра использовать встроенный браузер, переиспользуя вкладку проекта.
 
@@ -139,7 +139,7 @@ admin/director — Производство. Подробно — корнево
   PWA: public/manifest.webmanifest + icon-192/512.
 - **orderstudio/** — ✏️ «Оформление заказа» (ТЗ, Order Studio; по профилю, `shellChoice`): визард,
   SKU, Order v4 (без аналитики продаж и канбана v3 — убраны в вехе 1, 16.10). Оболочка —
-  `orderstudio/layout/` (OrderLayout/OrderSidebar/orderNav, стиль оболочки ERP). Компоненты ниже — его состав.
+  `orderstudio/layout/` (OrderLayout/OrderSidebar/orderNav, новый дизайн из `src/ui/`). Компоненты ниже — его состав.
   Веха 2 (17.10): `api/salesTransitions` (статус и оплата v4 — только RPC), `api/artworks`
   (закрытый бакет `order-artworks`), `bridge/launch` (прототип запуска через стор ERP).
   Правила — `docs/rules/pravila-prav-i-strazhey-order-v4-veha-2-17-10.md`.

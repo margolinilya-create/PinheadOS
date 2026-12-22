@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { downloadShot } from './boardApi';
 import { SHOT_TYPES } from './boardModel';
-import { growIn, shrinkOut } from './growFrom';
-import { Icon } from './Icon';
+import { growIn, shrinkOut } from '../ui/growFrom';
+import { Icon } from '../ui/Icon';
 import styles from './TaskPanel.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 /** Скриншот крупно: своё окно поверх окна задачи */
 function Lightbox({ url, label, opener, onClose }) {

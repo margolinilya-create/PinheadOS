@@ -3,7 +3,7 @@ import { toast } from '../store/useToastStore';
 import { removeShots, updateTask } from './boardApi';
 import { EMPTY_DRAFT, MAX_SHOTS, formatMoment } from './boardModel';
 import { CommentForm, CommentList } from './Discussion';
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import { LinkedText } from './LinkedText';
 import { Panel } from './Panel';
 import { ShotZone } from './Shots';
@@ -13,7 +13,7 @@ import { useComments } from './useComments';
 import { usePanel } from './usePanel';
 import { useShots } from './useShots';
 import styles from './TaskPanel.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 /** Колонку меняет перенос: место в новой колонке считает база */
 const FIELDS = Object.keys(EMPTY_DRAFT).filter((key) => key !== 'status');

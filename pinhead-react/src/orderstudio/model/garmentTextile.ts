@@ -40,8 +40,8 @@ function luminance(hex: string): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Код палитры из подписи строки сетки «Чёрный (40-01)» или голый код */
-function paletteHex(label: string, cat: TextileCatalogs, fabricCode: string): string | null {
+/** Цвет палитры по подписи строки сетки «Чёрный (40-01)» или голому коду; вне палитры — null */
+export function paletteHex(label: string, cat: TextileCatalogs, fabricCode: string): string | null {
   const fabric = cat.fabricsCatalog.find((f) => f.code === fabricCode);
   const preferred = supplierForFabric(fabric, cat.suppliers);
   const code = /\(([^()]+)\)\s*$/.exec(label)?.[1] ?? label.trim();

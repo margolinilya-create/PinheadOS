@@ -1,5 +1,5 @@
 import { COLUMNS, PRIORITY_LABELS, dueTone, formatDueOn, keepShortWords } from './boardModel';
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import board from './DevBoard.module.css';
 import styles from './TaskPanel.module.css';
 

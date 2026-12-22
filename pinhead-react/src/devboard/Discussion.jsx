@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { addComment, deleteComment, removeShots } from './boardApi';
 import { formatMoment } from './boardModel';
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import { LinkedText } from './LinkedText';
 import { ShotList, ShotZone } from './Shots';
 import { GrowText } from './TaskFields';
 import board from './DevBoard.module.css';
 import styles from './TaskPanel.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 function Comment({ comment, author, own, onDeleted }) {
   const [step, setStep] = useState('idle');
