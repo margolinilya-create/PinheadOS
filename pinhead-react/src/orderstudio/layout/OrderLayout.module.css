@@ -19,7 +19,12 @@
 :global(html[data-theme='dark']) [aria-current] > .count { background: var(--accent); color: var(--on-accent); }
 
 /* Высота шапки обнуляется: липкие панели визарда и каталога считают отступ от `--header-h` */
-.main { --header-h: 0px; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--sp-lg); overflow-y: auto; outline: none; }
+.main {
+  --header-h: 0px; --main-pad: var(--sp-lg);
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--main-pad); overflow-y: auto; outline: none;
+}
+/* Блоки страницы не сжимаются: карточка с `overflow: hidden` иначе обрезала бы длинный список вместо прокрутки */
+.main > * { flex-shrink: 0; }
 
 /*
  * Мост для примитивов ERP внутри раздела (подтверждения, скелеты, состояния):
@@ -96,5 +101,5 @@
   :global(html) .frame { grid-template-rows: auto minmax(0, 1fr); }
   :global(html) .top { margin: var(--sp-sm) var(--sp-sm) 0; }
   :global(html) .side { height: auto; margin: 0; }
-  .main { gap: var(--sp-sm); padding: var(--sp-sm); }
+  .main { --main-pad: var(--sp-sm); gap: var(--sp-sm); }
 }

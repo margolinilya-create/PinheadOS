@@ -2,6 +2,7 @@
    Только токены темы. */
 
 .tab {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -53,6 +54,7 @@
 }
 
 .side {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-lg);

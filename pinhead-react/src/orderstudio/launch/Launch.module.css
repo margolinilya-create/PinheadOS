@@ -80,10 +80,10 @@
   .aside { position: static; }
 }
 @media (max-width: 760px) {
-  /* Кнопки — липкой панелью у большого пальца */
+  /* Кнопки — липкой панелью у большого пальца. Липкое считает низ от отступа `main`: без вычета под панелью видна полоска текста */
   .actions {
     position: sticky;
-    bottom: 0;
+    bottom: calc(-1 * var(--main-pad));
     z-index: var(--z-menu);
     margin: 0 calc(-1 * var(--sp-lg));
     padding: var(--sp-sm) var(--sp-lg) calc(var(--sp-sm) + env(safe-area-inset-bottom));

@@ -94,7 +94,7 @@ function PrintResult({ result, tech, qty }) {
         <dt>{TECH_OPTIONS.find((t) => t.value === tech).label}, за&nbsp;штуку</dt>
         <dd>{rub(unit)}</dd>
         <dt>Тираж</dt>
-        <dd>×&nbsp;{qty}&nbsp;шт</dd>
+        <dd>×&nbsp;{qty.toLocaleString('ru-RU')}&nbsp;шт</dd>
       </dl>
       <ExpressSum label={<>За&nbsp;тираж</>} value={rub(total)} />
       <p className={kit.muted}>Одно нанесение на&nbsp;одно место, без изделия.</p>

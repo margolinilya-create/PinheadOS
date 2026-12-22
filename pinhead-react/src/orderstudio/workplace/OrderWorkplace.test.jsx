@@ -359,6 +359,7 @@ describe('OrderWorkplace — ссылка на раздел изделия (`sec
   it('просьба выполняется один раз: другое изделие фокус к разделу не уводит', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), itemA()] }), '?sec=labels');
     await waitFor(() => expect(document.activeElement).toBe(summaryOf('labels')));
+    await waitFor(() => expect(location()).not.toContain('sec='));
     const second = tiles()[1];
     second.focus();
     fireEvent.click(second);

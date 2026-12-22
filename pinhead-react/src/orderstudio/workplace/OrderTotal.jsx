@@ -69,7 +69,7 @@ function Breakdown({ order, price, readOnly, onDiscount }) {
             <div key={p.key} className={styles.line}>
               <dt>
                 <Link to={itemHref(p.key)}>{itemTitle(item)}</Link>
-                <small>{p.qty}&nbsp;шт&nbsp;по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
+                <small>{p.qty.toLocaleString('ru-RU')}&nbsp;шт&nbsp;по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
                 {parts.length > 0 && <small>в&nbsp;том числе за&nbsp;штуку: {parts.join(', ')}</small>}
                 {pack !== 'none' && <small>Упаковка: {packagingLabel(packs, pack)}</small>}
                 {p.issues.map((i) => <Link key={i} className={styles.issue} to={itemHref(p.key, ISSUE_SECTION[i] ?? 'prints')}>{ISSUE_LABELS[i]}</Link>)}

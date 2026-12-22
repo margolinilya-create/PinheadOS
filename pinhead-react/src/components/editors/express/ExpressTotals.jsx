@@ -37,7 +37,7 @@ export default function ExpressTotals({ calc, qty }) {
         <dt className={kit.total}>Цена за&nbsp;штуку</dt>
         <dd className={kit.total}>{rub(calc.unitPrice)}</dd>
       </dl>
-      <ExpressSum label={<>Итого за&nbsp;{qty}&nbsp;шт</>} value={rub(calc.total)} />
+      <ExpressSum label={<>Итого за&nbsp;{qty.toLocaleString('ru-RU')}&nbsp;шт</>} value={rub(calc.total)} />
     </div>
   );
 }

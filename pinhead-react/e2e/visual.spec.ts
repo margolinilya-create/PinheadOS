@@ -275,7 +275,7 @@ async function shootExpress(page: Page, name: string) {
   const zone = page.getByRole('group', { name: 'Зоны нанесения' }).getByRole('button', { name: /Лицевая сторона/ });
   await expect(zone).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Техника' }).first()).toBeVisible();
-  await expect(page.getByText(/^Итого за 100 шт/).first()).toBeVisible();
+  await expect(page.getByText(/^Итого за\s100\sшт/).first()).toBeVisible();
   await shoot(page, name, page.locator('#main-content'));
 }
 

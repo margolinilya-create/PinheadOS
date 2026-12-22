@@ -207,7 +207,7 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 }
 .drawerHead { display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-lg) var(--sp-xl) var(--sp-md); }
 .drawerHead h2 { flex: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
-.drawerBody { flex: 1; min-height: 0; padding: 0 var(--sp-xl) var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
+.drawerBody { position: relative; flex: 1; min-height: 0; padding: 0 var(--sp-xl) var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
 .drawerFoot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-xl); padding: var(--sp-md) var(--sp-xl) var(--sp-lg); border-top: var(--hair) solid var(--line); }
 
 @media (max-width: 1024px) {

@@ -60,7 +60,7 @@ export function sectionChips(
     const bySize = Object.entries(row.sizes)
       .filter(([, n]) => Number(n) > 0)
       .map(([size, n]) => `${size}\u00a0${n}`);
-    return [`${qty}\u00a0шт`, ...bySize];
+    return [`${qty.toLocaleString('ru-RU')}\u00a0шт`, ...bySize];
   }
   if (key === 'prints') {
     return item.prints.map((p) => [p.zone, METHOD_LABELS[p.method]].filter(Boolean).join(', ') || 'Нанесение');

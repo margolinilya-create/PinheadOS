@@ -97,7 +97,7 @@ export function launchSummary(order: SalesOrder, date: string, bridgeWarnings: n
   const qty = items.reduce((n, it) => n + gridQty(it.size_grid), 0);
   const d = parseDateLocal(date);
   const when = d ? `, запуск ${ddmm(d)} (${WEEKDAY_SHORT[d.getDay()]})` : '';
-  const head = `Будет создан заказ в производстве: ${items.length} ${pluralize(items.length, 'изделие', 'изделия', 'изделий')}, ${qty} шт.${when}.`;
+  const head = `Будет создан заказ в производстве: ${items.length} ${pluralize(items.length, 'изделие', 'изделия', 'изделий')}, ${qty.toLocaleString('ru-RU')} шт.${when}.`;
   const warn = bridgeWarnings > 0 ? ` Предупреждений моста: ${bridgeWarnings}.` : '';
   return [head, warn, ...launchDateWarnings(date, order.due_date).map((w) => ` ${w}.`)].join('');
 }

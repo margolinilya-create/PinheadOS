@@ -106,7 +106,7 @@
 
 /* Четырём колонкам тесно — листаем вбок, колонка прилипает к краю */
 @container (max-width: 940px) {
-  .board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: var(--sp-sm); }
+  .board { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: var(--sp-sm); }
   .board::-webkit-scrollbar { display: none; }
   .column { flex: 1 0 var(--w-col-min); scroll-snap-align: start; }
   .dragging { scroll-snap-type: none; }

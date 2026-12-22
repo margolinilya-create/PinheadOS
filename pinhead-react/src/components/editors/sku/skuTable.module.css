@@ -5,7 +5,7 @@
 input.short.short { width: 120px; font-variant-numeric: tabular-nums; }
 
 /* Вкладки одной строкой: на узком экране прокручивается ряд, а не страница */
-.tabs.tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs.tabs { position: relative; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tabs > button { flex: none; }
 .tabs > button:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); }
 

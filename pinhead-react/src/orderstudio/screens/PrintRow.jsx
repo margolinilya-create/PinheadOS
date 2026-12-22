@@ -71,7 +71,7 @@ export default function PrintRow({
       <div className={styles.head}>
         <span className={styles.title}>{[`Нанесение ${index + 1}`, METHOD_LABELS[m]].filter(Boolean).join(', ')}</span>
         <span className={styles.tools}>
-          <span className={kit.muted}>{unitPrice != null ? `${rub(unitPrice)} × ${qty} шт.` : ''}</span>
+          <span className={kit.muted}>{unitPrice != null ? `${rub(unitPrice)} × ${qty.toLocaleString('ru-RU')} шт.` : ''}</span>
           {onOpenDesign && (placed || !designViewOnly) && (
             <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenDesign}>
               {designViewOnly ? 'Открыть на холсте' : placed ? 'Изменить на холсте' : 'Поставить на изделие →'}

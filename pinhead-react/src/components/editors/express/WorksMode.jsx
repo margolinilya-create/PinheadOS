@@ -60,7 +60,7 @@ function WorksResult({ sku, qty, calc, extras }) {
         <dt className={kit.total}>К&nbsp;цене изделия за&nbsp;штуку</dt>
         <dd className={kit.total}>+{rub(calc.unit)}</dd>
       </dl>
-      <ExpressSum label={<>За&nbsp;{qty}&nbsp;шт</>} value={rub(calc.total)} />
+      <ExpressSum label={<>За&nbsp;{qty.toLocaleString('ru-RU')}&nbsp;шт</>} value={rub(calc.total)} />
       <p className={kit.muted}>
         На&nbsp;работы ложатся накладные {Math.round(calc.overheadPct * 100)}&nbsp;% и&nbsp;наценка {Math.round(calc.markupPct * 100)}&nbsp;%.
       </p>

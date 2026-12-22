@@ -31,7 +31,7 @@ export default function QtyScale({ item, unit }) {
   return (
     <div className={styles.scale}>
       <p className={styles.head}>
-        <span>Тираж: <b>{qty}&nbsp;шт</b></span>
+        <span>Тираж: <b>{qty.toLocaleString('ru-RU')}&nbsp;шт</b></span>
         {hint && <span className={styles.hint}>{typograph(hint)}</span>}
       </p>
       <div className={styles.track} aria-hidden="true">

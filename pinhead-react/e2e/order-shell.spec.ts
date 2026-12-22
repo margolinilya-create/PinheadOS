@@ -306,6 +306,43 @@ test.describe('оболочка на 375 px', () => {
   });
 });
 
+/*
+ * Прокручивается содержимое, а не страница. Невидимые подписи для читалок стоят `absolute`: без
+ * позиции у блока прокрутки они растягивали документ, и под заказом открывалась пустая полоса.
+ */
+for (const width of [375, 1024, 1440]) {
+  test(`длинный заказ на ${width} px: до конца листается содержимое, оболочка стоит на месте`, async ({ page }) => {
+    const ORDER = '6f1c2d3e-0000-4000-8000-0000000005b1';
+    const items = ['5b2', '5b3'].map((k, i) => ({ ...hoodieItem(`6f1c2d3e-0000-4000-8000-000000000${k}`, 'Чёрный (40-01)'), sort_order: i }));
+    await page.setViewportSize({ width, height: 800 });
+    await installSupabaseMock(page, { catalogs: orderCatalogs(), salesOrders: [draftOrder(ORDER, items)] });
+    await page.goto(`/sales/${ORDER}`);
+    await expect(page.getByRole('complementary', { name: 'Итог заказа' })).toBeVisible();
+
+    await page.getByRole('main').hover();
+    await page.mouse.wheel(0, 20000);
+    await expect.poll(() => page.getByRole('main').evaluate((m) => m.scrollHeight - m.clientHeight - m.scrollTop)).toBeLessThanOrEqual(1);
+    await page.mouse.wheel(0, 20000);
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+  });
+}
+
+for (const width of [375, 1440]) for (const view of ['Доска', 'Список']) {
+  test(`сорок заказов на ${width} px, «${view}»: колесо доводит до последнего`, async ({ page }) => {
+    const salesOrders = Array.from({ length: 40 }, (_, i) => ({ ...SALES_ROW, id: `sales-${i}`, order_number: `PH-${9000 + i}`, customer: `ООО Клиент ${i}` }));
+    await page.setViewportSize({ width, height: 800 });
+    await installSupabaseMock(page, { salesOrders });
+    await page.goto('/sales?studio=1');
+    await page.getByRole('button', { name: view, exact: true }).click();
+    const orders = page.getByRole('main').getByRole('link', { name: /PH-90\d\d/ });
+    await expect(orders).toHaveCount(40);
+
+    await orders.first().hover();
+    await page.mouse.wheel(0, 20000);
+    await expect(orders.last()).toBeInViewport();
+  });
+}
+
 for (const width of [481, 760, 1024]) {
   test(`шапка раздела на ${width} px без переполнения`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

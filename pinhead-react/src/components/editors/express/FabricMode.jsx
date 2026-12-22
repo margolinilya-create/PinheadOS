@@ -72,7 +72,7 @@ function FabricResult({ sku, qty, rows, chosen }) {
   if (rows.length === 0) return <ExpressEmpty title="Нет норм расхода">У&nbsp;этой модели они не&nbsp;заполнены.</ExpressEmpty>;
   return (
     <div className={`${kit.card} ${kit.block}`} aria-live="polite">
-      <h2>{typograph(`${sku.name}, ${qty} шт`)}</h2>
+      <h2>{typograph(`${sku.name}, ${qty.toLocaleString('ru-RU')} шт`)}</h2>
       <ScrollBox label="Расход на тираж">
         <table className={`${kit.table} ${s.rows}`}>
           <thead>

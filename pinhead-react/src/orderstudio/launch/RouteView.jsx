@@ -20,7 +20,7 @@ export default function RouteView({ order, warnings }) {
       <ul className={styles.route}>
         {rows.map((r) => (
           <li key={r.key}>
-            <strong>{r.name}</strong>, {r.qty}&nbsp;шт.&nbsp;— {r.production}
+            <strong>{r.name}</strong>, {r.qty.toLocaleString('ru-RU')}&nbsp;шт.&nbsp;— {r.production}
             {r.methods.length > 0 && <>; нанесения {r.brandingOn}: {r.methods.join(', ')}</>}
           </li>
         ))}
