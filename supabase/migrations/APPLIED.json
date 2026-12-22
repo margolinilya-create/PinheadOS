@@ -1,7 +1,7 @@
 {
   "$comment": "Снимок журнала supabase_migrations.schema_migrations боевой базы. Сторож — pinhead-react/src/erp/utils/migrationJournal.test.ts. ОБНОВЛЯТЬ ПОСЛЕ КАЖДОЙ ВЫКЛАДКИ: порядок в supabase/migrations/README.md",
   "project": "pinhead-os-v2",
-  "capturedAt": "2026-10-27",
+  "capturedAt": "2026-12-22",
   "preJournalFiles": [
     "20260101000000_baseline_order_studio.sql",
     "20260101000100_order_templates.sql",
@@ -2599,6 +2599,13 @@
       "name": "garment_flats_hood_pocket",
       "files": [
         "20261026100000_garment_flats_hood_pocket.sql"
+      ]
+    },
+    {
+      "version": "20261222090000",
+      "name": "dev_board",
+      "files": [
+        "20261222090000_dev_board.sql"
       ]
     }
   ]
