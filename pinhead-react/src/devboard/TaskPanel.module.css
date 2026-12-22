@@ -1,0 +1,164 @@
+/* Панель задачи: справа поверх доски, уже 760 px — лист снизу */
+.panel {
+  width: min(var(--w-panel), calc(100% - 2 * var(--sp-md))); max-width: none; height: calc(100dvh - 2 * var(--sp-md)); max-height: none;
+  margin: var(--sp-md) var(--sp-md) var(--sp-md) auto; padding: 0; border: 0; border-radius: var(--r-xl); outline: 0;
+  background: var(--card); color: var(--ink); box-shadow: var(--sh-modal); overflow: hidden;
+}
+/* Доска за панелью остаётся читаемой */
+.panel::backdrop { background: color-mix(in srgb, var(--shadow) 34%, transparent); }
+:global(html:has(dialog[open])) { overflow: hidden; }
+.sheet { display: flex; flex-direction: column; height: 100%; max-height: inherit; }
+.head { flex: none; display: flex; align-items: center; gap: var(--sp-2xs); padding: var(--sp-md-lg) var(--sp-md-lg) 0 var(--sp-xl); }
+.head h2 { flex: 1; margin: 0; font-size: var(--fs-section); font-weight: 600; }
+.body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-lg-xl); padding: var(--sp-md) var(--sp-xl) var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
+.body > * { flex: none; }
+.foot { flex: none; display: flex; flex-direction: column; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-lg) var(--sp-lg); }
+.actions { display: flex; gap: var(--sp-sm); }
+.actions button { flex: 1; }
+.question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-sm) var(--sp-sm) var(--sp-lg); border-radius: var(--r-lg); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-sm); }
+
+.saveState { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs) var(--sp-sm); min-width: 0; color: var(--mid); font-size: var(--fs-sm); }
+.saveState > span { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); }
+.savedMark { color: var(--ok); }
+.iconBtn, .send { flex: none; display: grid; place-items: center; width: var(--ctl-xl); height: var(--ctl-xl); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mid); cursor: pointer; --icon-btn: 18px; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.iconBtn:hover { background: var(--soft); color: var(--ink); }
+.iconBtn:disabled { background: none; opacity: var(--o-disabled); cursor: not-allowed; }
+
+.hint { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.hint:empty { display: none; }
+.error { margin: 0; color: var(--err); font-size: var(--fs-sm); text-wrap: pretty; }
+.error:empty { display: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.text { margin: 0; font-size: var(--fs-body); white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.text a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.textBtn {
+  position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink);
+  font-size: var(--fs-sm); font-weight: 500; text-decoration: underline; text-underline-offset: .2em; cursor: pointer;
+}
+/* Размер — по тексту и значку: общее правило телефона раздуло бы их до 44 px, палец попадает в поле вокруг */
+.panel .textBtn, .panel .shotRemove { min-width: 0; min-height: 0; }
+.textBtn:hover { color: var(--accent); }
+
+/* Поле ростом с текст: невидимая копия текста задаёт высоту */
+.grow { --grow-pad: 0; display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; }
+.grow::before, .grow::after { content: attr(data-value) ' '; visibility: hidden; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Пока название не правят, видна копия с неразрывными пробелами: в поле их вставлять нельзя */
+.title::after { content: attr(data-shown) ' '; text-wrap: pretty; }
+.title:not(:focus-within)::after { visibility: visible; }
+.panel .title:not(:focus-within) textarea { color: transparent; }
+.grow::before, .grow::after, .panel .grow textarea { grid-area: 1 / 1; min-width: 0; margin: 0; padding: var(--grow-pad); font: inherit; letter-spacing: inherit; }
+.panel .grow textarea { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: inherit; outline: 0; background: none; box-shadow: none; color: inherit; resize: none; overflow: hidden; overflow-wrap: anywhere; }
+.panel .grow textarea::placeholder { color: var(--dim); }
+.title, .textField { --grow-pad: var(--sp-xs) var(--sp-sm); margin: 0 calc(-1 * var(--sp-sm)); border-radius: var(--r-md); transition: background var(--t-fast) var(--ease); }
+.title { font-size: var(--fs-title); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.textField { font-size: var(--fs-body); }
+.title:hover, .textField:hover, .description:hover { background: var(--soft); }
+.title:focus-within, .textField:focus-within { background: none; outline: var(--bar-xs) solid var(--focus); }
+
+/* Свойства */
+.rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2xs) var(--sp-md); }
+.row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+.row > label { color: var(--mid); font-size: var(--fs-sm); }
+.pick {
+  position: relative; justify-self: start; display: flex; align-items: center; gap: var(--sp-sm); min-width: 0; max-width: 100%; height: var(--ctl-md); padding: 0 var(--sp-sm-md);
+  border-radius: var(--r-md); font-weight: 500; transition: background var(--t-fast) var(--ease);
+}
+.pick:hover { background: var(--soft); }
+.pick:focus-within { outline: var(--bar-xs) solid var(--focus); }
+.pick svg { color: var(--mid); }
+.pick i { font-style: normal; font-size: var(--fs-xs); }
+.toneWarn, .toneWarn svg { color: var(--warn); }
+.toneErr, .toneErr svg { color: var(--err); }
+.toneDim { color: var(--mid); }
+.face { display: flex; align-items: center; gap: var(--sp-sm); min-width: 0; white-space: nowrap; }
+.pick .cover, .pick .date { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0 var(--sp-sm-md); border: 0; border-radius: inherit; outline: 0; opacity: 0; font-size: var(--fs-body); cursor: pointer; }
+.cover option { background: var(--card); color: var(--ink); }
+/* В поле — сама дата: иначе её набирали бы вслепую */
+.pick:has(.date) { min-width: 160px; }
+.pick .date:focus { opacity: 1; background: var(--card); color: var(--ink); box-shadow: none; }
+.panel .plain { width: 220px; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: inherit; font-size: var(--fs-body); font-weight: inherit; }
+.plain::placeholder { color: var(--mid); }
+
+/* Описание */
+.description { margin: 0 calc(-1 * var(--sp-sm)); padding: var(--sp-xs) var(--sp-sm); border-radius: var(--r-md); cursor: text; transition: background var(--t-fast) var(--ease); }
+.description .textBtn { display: block; height: 0; overflow: hidden; }
+.description .textBtn:focus-visible { height: auto; margin-top: var(--sp-xs); overflow: visible; }
+.addText, .attach { display: inline-flex; align-items: center; gap: var(--sp-sm); align-self: flex-start; height: var(--ctl-md); margin-left: calc(-1 * var(--sp-sm)); padding: 0 var(--sp-sm); border: 0; border-radius: var(--r-md); background: none; color: var(--mid); font-size: var(--fs-body); font-weight: 500; cursor: pointer; }
+.attach { font-size: var(--fs-sm); }
+.addText:hover, .attach:hover { background: var(--soft); color: var(--ink); }
+.attach:disabled { background: none; color: var(--dim); cursor: progress; }
+
+/* Скриншоты */
+.zone { display: flex; flex-direction: column; gap: var(--sp-sm); border-radius: var(--r-md); }
+.zoneOver { outline: var(--bar-xs) solid var(--accent); outline-offset: var(--sp-xs); }
+.shots { display: flex; flex-wrap: wrap; gap: var(--sp-sm); margin: 0; padding: 0; list-style: none; }
+.shot { position: relative; }
+.shotOpen {
+  display: grid; place-items: center; width: var(--w-shot); height: var(--h-shot); padding: 0; overflow: hidden;
+  border: var(--hair) solid var(--line-strong); border-radius: var(--r-md); background: var(--soft); color: var(--mid); cursor: zoom-in;
+}
+.shotOpen img { width: 100%; height: 100%; object-fit: cover; }
+.shotOpen:hover { border-color: var(--accent); }
+.shotNote { font-size: var(--fs-xs); font-weight: 500; }
+.shotPending { cursor: progress; }
+.shotPending > * { grid-area: 1 / 1; }
+.shotPending img { opacity: var(--o-muted); }
+.shotPending .shotNote { position: relative; padding: var(--bar-xs) var(--sp-sm); border-radius: var(--pill); background: var(--card); color: var(--ink); }
+.shotRemove {
+  position: absolute; top: var(--sp-xs); right: var(--sp-xs); display: grid; place-items: center; width: var(--mark-lg); height: var(--mark-lg); padding: 0;
+  border: 0; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sh-card); cursor: pointer;
+}
+.shotRemove:hover { color: var(--err); }
+.lightbox {
+  max-width: calc(100% - 2 * var(--sp-lg)); max-height: calc(100dvh - var(--sp-2xl)); margin: auto; padding: var(--sp-md);
+  border: 0; border-radius: var(--r-xl); background: var(--card); color: var(--ink); box-shadow: var(--sh-modal); overflow: hidden;
+}
+.lightbox[open] { display: flex; flex-direction: column; gap: var(--sp-md); }
+.lightbox::backdrop { background: var(--scrim); }
+.lightbox img { min-height: 0; max-width: 100%; margin: 0 auto; border-radius: var(--r-md); object-fit: contain; }
+.lightboxFoot { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-sm); }
+.lightboxFoot a { text-decoration: none; }
+
+/* Обсуждение */
+.talk { padding-top: var(--sp-lg-xl); border-top: var(--hair) solid var(--line); outline: 0; }
+.comments { display: flex; flex-direction: column; gap: var(--sp-lg-xl); margin: 0; padding: 0; list-style: none; }
+.comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-sm-md); font-size: var(--fs-xs); }
+.commentBody { display: flex; flex-direction: column; gap: var(--sp-xs-sm); }
+.commentHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-sm); font-size: var(--fs-body); }
+.commentHead b { font-weight: 600; }
+.commentHead time { color: var(--mid); font-size: var(--fs-xs); }
+.commentHead .textBtn { margin-left: auto; color: var(--mid); font-size: var(--fs-xs); text-decoration: none; }
+.commentHead .textBtn:hover { color: var(--err); }
+
+/* Ответ */
+.write { padding: var(--sp-xs); border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--sp-xl); }
+.write:focus-within { border-color: var(--accent); }
+.write:has(textarea:focus) { outline: var(--bar-xs) solid var(--focus); }
+.write .shots { padding: var(--sp-sm) var(--sp-sm) var(--sp-xs); }
+.write > .error { padding: 0 var(--sp-md) var(--sp-xs); }
+.writeRow { display: flex; align-items: flex-end; gap: var(--sp-2xs); }
+.reply { flex: 1; max-height: 160px; --grow-pad: 12px var(--sp-xs-sm); font-size: var(--fs-body); }
+.panel .reply textarea { overflow-y: auto; }
+.send { background: var(--soft); color: var(--dim); }
+.sendReady { background: var(--accent); color: var(--on-accent); }
+.sendReady:hover { background: var(--accent-hover); }
+.send:disabled { background: var(--soft); color: var(--dim); cursor: progress; }
+.foot > .hint { padding-left: var(--sp-lg); }
+
+@media (max-width: 760px) {
+  .panel { width: 100%; height: fit-content; max-height: calc(100dvh - var(--sp-lg)); margin: auto 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .panel::backdrop { background: var(--scrim); }
+  .sheet { height: auto; }
+  .head { padding: var(--sp-sm) var(--sp-sm) 0 var(--sp-lg-xl); }
+  .body { padding: var(--sp-sm) var(--sp-lg-xl) var(--sp-lg-xl); }
+  .foot { padding: var(--sp-sm) var(--sp-md) calc(var(--sp-md) + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) {
+  .pick, .addText, .attach { height: var(--ctl-xl); }
+  /* Кегль меньше 16 px iOS при фокусе приближает */
+  .textField, .reply, .panel .plain, .pick .cover, .pick .date { font-size: var(--fs-section); }
+  .reply { --grow-pad: 10px var(--sp-xs-sm); }
+  .textBtn::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-md)); }
+  .shotRemove::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-sm-md)); }
+}
+@media (prefers-reduced-motion: reduce) { .iconBtn, .send, .title, .textField, .pick, .description { transition: none; } }

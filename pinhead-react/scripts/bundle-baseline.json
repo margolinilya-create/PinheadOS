@@ -1,14 +1,14 @@
 {
-  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md). Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
+  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 505576,
-      "gzip": 154797,
-      "sha256": "41707ed0a05244af7909edf92a47233ba0b87b1e77da745c3fce36705e2e4008",
+      "raw": 505827,
+      "gzip": 154871,
+      "sha256": "d553996aadd270bd15b70e4a996b4449589684d44b984e685016eb304df6c7e7",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 46758,
-          "gzip": 16936
+          "raw": 47009,
+          "gzip": 17010
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287180,
@@ -21,17 +21,17 @@
       }
     },
     "shellJs": {
-      "raw": 619737,
-      "gzip": 194598,
-      "sha256": "02d6e67b784de525be2a9cf0a5aac4d36f42b244ea67e0bd71cc5aa68e528ca9",
+      "raw": 620115,
+      "gzip": 194789,
+      "sha256": "3f95b6b3a7c987d5387c98f704ca2ceda2ef7d42b6d38d3886d1fec0af9a89c8",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
           "gzip": 837
         },
         "assets/ErpApp-HASH.js": {
-          "raw": 23473,
-          "gzip": 7907
+          "raw": 23548,
+          "gzip": 7924
         },
         "assets/ErpSkeletons-HASH.js": {
           "raw": 3713,
@@ -42,8 +42,12 @@
           "gzip": 6791
         },
         "assets/index-HASH.js": {
-          "raw": 46758,
-          "gzip": 16936
+          "raw": 47009,
+          "gzip": 17010
+        },
+        "assets/lazyScreen-HASH.js": {
+          "raw": 1071,
+          "gzip": 473
         },
         "assets/Skeleton-HASH.js": {
           "raw": 208,
@@ -66,8 +70,8 @@
           "gzip": 1022
         },
         "assets/useTheme-HASH.js": {
-          "raw": 1812,
-          "gzip": 796
+          "raw": 793,
+          "gzip": 423
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287180,
@@ -100,17 +104,17 @@
     }
   },
   "reference": {
-    "orderShell": 292543,
-    "designCanvas": 99619,
+    "orderShell": 292821,
+    "designCanvas": 99531,
     "vendorKonva": 76258,
-    "designImages": 10001,
-    "designPanel": 12631,
-    "designPdf": 160153,
+    "designImages": 10018,
+    "designPanel": 12683,
+    "designPdf": 160180,
     "designPdfjs": 99907,
-    "flatsTab": 18281,
-    "flatEditor": 52444,
-    "workplace": 98758,
-    "tzPdf": 29853,
-    "launchScreen": 55269
+    "flatsTab": 18306,
+    "flatEditor": 52431,
+    "workplace": 98806,
+    "tzPdf": 30119,
+    "launchScreen": 55321
   }
 }

@@ -1,0 +1,131 @@
+/*
+ * Новый дизайн Pinhead OS в React: токены перенесены из прототипа
+ * `public/mockup/proto/style.css` как есть, имена те же. Пока на нём только
+ * доска, поэтому токены живут на корне доски, а не в `src/index.css`:
+ * ERP и «Оформление заказа» от них не меняются. Раздел, который переедет
+ * следующим, забирает этот файл как общий.
+ */
+@font-face {
+  font-family: 'Onest';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/onest-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/onest-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto Condensed';
+  font-weight: 900;
+  font-display: swap;
+  src: url('./fonts/roboto-condensed-cyrillic-900-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Roboto Condensed';
+  font-weight: 900;
+  font-display: swap;
+  src: url('./fonts/roboto-condensed-latin-900-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.theme {
+  /* Цвета: фирменные — чёрный #050505, синий #1D19EA, салатовый #B4FB53 */
+  --page: #F4F4F4; --card: #FFFFFF; --soft: #F4F4F4; --line: #EAEAEA; --line-strong: #CFCFCF; --line-ctl: #8A8A8A;
+  --ink: #050505; --mid: #595959; --dim: #666666; --on-dark: #FFFFFF; --on-accent: #FFFFFF;
+  --accent: #1D19EA; --accent-hover: #1713C4;
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); --accent-line: color-mix(in srgb, var(--accent) 30%, var(--card));
+  --ok: #0B7A51; --warn: #A35208; --warn-soft: #FFF4E5; --err: #C2312B; --err-soft: #FDECEA; --violet: #6B3FD6;
+  --side: #050505; --shadow: #050505; --skel: var(--soft);
+  --kcol: color-mix(in srgb, var(--line) 55%, var(--page)); --kcard: var(--card);
+  --focus: color-mix(in srgb, var(--accent) 60%, transparent);
+  --scrim: color-mix(in srgb, var(--shadow) 60%, transparent); --scrim-blur: blur(4px);
+  --sh-card: 0 1px 2px color-mix(in srgb, var(--shadow) 4%, transparent), 0 4px 16px color-mix(in srgb, var(--shadow) 6%, transparent);
+  --sh-raise: 0 8px 28px color-mix(in srgb, var(--shadow) 10%, transparent);
+  --sh-modal: 0 24px 80px color-mix(in srgb, var(--shadow) 28%, transparent);
+  /* Шрифты и кегли */
+  --font: Onest, system-ui, sans-serif;
+  --font-hero: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px;
+  /* Размеры */
+  --ctl-sm: 32px; --ctl-md: 36px; --ctl-xl: 44px; --mark-md: 22px; --mark-lg: 24px; --dot-md: 8px;
+  --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --icon-btn: 16px; --icon-nav: 20px;
+  --w-side: 248px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
+  --r-xl: 32px; --r-lg: 20px; --r-md: 12px; --r-xs: 4px; --pill: 999px;
+  --o-soft: .7; --o-muted: .55; --o-disabled: .4;
+  /* Отступы */
+  --sp-2xs: 2px; --sp-xs: 4px; --sp-xs-sm: 6px; --sp-sm: 8px; --sp-sm-md: 10px; --sp-md: 12px; --sp-md-lg: 14px;
+  --sp-lg: 16px; --sp-lg-xl: 20px; --sp-xl: 24px; --sp-2xl: 32px;
+  /* Движение */
+  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .16s; --t-base: .2s; --t-slow: .32s; --t-skel: .9s;
+  --z-scrim: 30; --z-side: 40;
+
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font: var(--fs-body)/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+:global(html[data-theme='dark']) .theme {
+  --page: #0A0A0A; --card: #111113; --soft: #1A1A1D; --line: #27272A; --line-strong: #393A43; --line-ctl: #70707A;
+  --ink: #FFFFFF; --mid: #98989A; --dim: #909095; --on-accent: #050505;
+  --accent: #B4FB53; --accent-hover: #C8FC82;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--card)); --accent-line: color-mix(in srgb, var(--accent) 45%, var(--card));
+  --ok: #4ADE9A; --warn: #F4B448; --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--card));
+  --err: #EF6A78; --err-soft: color-mix(in srgb, var(--err) 13%, var(--card)); --violet: #8A87F5;
+  --side: var(--card); --shadow: #000000; --skel: var(--line); --kcol: var(--card); --kcard: var(--soft);
+  --focus: color-mix(in srgb, var(--accent) 40%, transparent);
+  --scrim: color-mix(in srgb, var(--shadow) 62%, transparent);
+  --sh-card: none;
+  --sh-raise: 0 10px 30px color-mix(in srgb, var(--shadow) 45%, transparent);
+  --sh-modal: 0 24px 80px color-mix(in srgb, var(--shadow) 60%, transparent);
+  color-scheme: dark;
+}
+@media (max-width: 1024px) { .theme { --r-xl: 24px; } }
+@media (max-width: 599px) { .theme { --r-xl: 20px; --r-lg: 16px; } }
+
+.theme :focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
+.theme :is(button, select, input, textarea) { font-family: inherit; }
+
+.icon {
+  flex: none; width: var(--icon-btn); height: var(--icon-btn);
+  fill: none; stroke: currentColor; stroke-width: var(--border-ctl); stroke-linecap: round; stroke-linejoin: round;
+}
+.icon * { vector-effect: non-scaling-stroke; }
+
+/* Кнопки */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-sm);
+  height: var(--ctl-xl); padding: 0 var(--sp-lg-xl);
+  border: var(--border-ctl) solid var(--line-strong); border-radius: var(--pill);
+  background: var(--card); color: var(--ink); font-size: var(--fs-body); font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.btn:hover { background: var(--soft); }
+.btn:active { transform: scale(.98); }
+.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+.sm { height: var(--ctl-md); padding: 0 var(--sp-md-lg); font-size: var(--fs-sm); }
+:global(html[data-theme='dark']) .btn:not(.primary) { border-color: transparent; background: var(--soft); }
+:global(html[data-theme='dark']) .btn:not(.primary):hover { background: var(--line-strong); }
+.btn[aria-disabled='true'], .btn:disabled { border-color: var(--line); background: var(--soft); color: var(--dim); cursor: not-allowed; }
+.btn[aria-disabled='true']:active, .btn:disabled:active { transform: none; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: var(--sp-xs); padding: var(--bar-xs) var(--sp-sm-md);
+  border-radius: var(--pill); background: var(--soft); color: var(--mid);
+  font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
+}
+.badge .icon { --icon-btn: 12px; }
+.warn { background: var(--warn-soft); color: var(--warn); }
+.err { background: var(--err-soft); color: var(--err); }
+
+.surface { border-radius: var(--r-xl); background: var(--card); box-shadow: var(--sh-card); }
+
+@media (pointer: coarse) { .sm { height: var(--ctl-xl); } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
