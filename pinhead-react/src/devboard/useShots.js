@@ -10,6 +10,8 @@ import { MAX_SHOTS, shotProblem, shotType } from './boardModel';
  */
 export function useShots(images, setImages, { closing, saved = [], frozen = false }) {
   const [uploading, setUploading] = useState(false);
+  // Ещё не в хранилище: показываем прямо с устройства
+  const [pending, setPending] = useState([]);
   const [error, setError] = useState('');
   const mounted = useRef(true);
   useEffect(() => {
@@ -32,7 +34,9 @@ export function useShots(images, setImages, { closing, saved = [], frozen = fals
     const problem = checked.map((item) => item.problem).find(Boolean)
       || (files.length > room ? `К\u00A0одной записи — не\u00A0больше ${MAX_SHOTS}\u00A0скриншотов.` : '');
     setError(problem);
-    for (const { file, type } of checked.filter((item) => !item.problem).slice(0, room)) {
+    const accepted = checked.filter((item) => !item.problem).slice(0, room);
+    setPending(accepted.map(({ file }) => file));
+    for (const { file, type } of accepted) {
       try {
         const path = await uploadShot(file, type);
         // Окно закрыли или закрывают, пока файл грузился: прикладывать его некуда
@@ -41,6 +45,7 @@ export function useShots(images, setImages, { closing, saved = [], frozen = fals
       } catch {
         setError('Не\u00A0удалось загрузить скриншот. Попробуйте ещё раз.');
       }
+      setPending((prev) => prev.filter((other) => other !== file));
     }
     setUploading(false);
   };
@@ -50,5 +55,5 @@ export function useShots(images, setImages, { closing, saved = [], frozen = fals
     if (!saved.includes(path)) void removeShots([path]);
   };
 
-  return { images, uploading, frozen, error, add, remove };
+  return { images, pending, uploading, frozen, error, add, remove };
 }

@@ -55,6 +55,11 @@
 }
 .shotOpen img { width: 100%; height: 100%; object-fit: cover; }
 .shotOpen:hover { border-color: var(--accent); }
+.shotNote { font-size: var(--fs-xs); font-weight: 500; }
+.shotPending { cursor: progress; }
+.shotPending > * { grid-area: 1 / 1; }
+.shotPending img { opacity: var(--o-muted); }
+.shotPending .shotNote { position: relative; padding: var(--bar-xs) var(--sp-sm); border-radius: var(--pill); background: var(--card); color: var(--ink); }
 .shotRemove {
   position: absolute; top: var(--sp-xs); right: var(--sp-xs); display: grid; place-items: center; width: var(--mark-lg); height: var(--mark-lg); padding: 0;
   border: 0; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sh-card); cursor: pointer;
@@ -72,7 +77,7 @@
 
 /* Обсуждение */
 .talk { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; padding-top: var(--sp-lg); border-top: var(--hair) solid var(--line); }
-.talk > .hint { margin: 0; }
+.talk > .hint:empty { display: none; }
 .comments { display: flex; flex-direction: column; gap: var(--sp-sm); margin: 0; padding: 0; list-style: none; }
 .comment { display: flex; flex-direction: column; gap: var(--sp-xs-sm); padding: var(--sp-md); border-radius: var(--r-md); background: var(--soft); }
 .commentHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-sm); font-size: var(--fs-sm); }
@@ -84,10 +89,16 @@
 @media (min-width: 900px) {
   /* Столбцы прокручиваются порознь: поле ответа всегда на виду */
   .wide { padding: 0; overflow: hidden; }
-  .wide .columns { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 0; max-height: calc(100dvh - var(--sp-2xl)); }
+  .wide .columns { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); grid-template-rows: minmax(0, 1fr); gap: 0; max-height: calc(100dvh - var(--sp-2xl)); }
   .wide .form { padding: var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
-  .wide .talk { min-height: 0; padding: var(--sp-xl); border-top: 0; border-left: var(--hair) solid var(--line); }
-  .wide .talkList { flex: 1 1 0; min-height: var(--h-shot); overflow-y: auto; overscroll-behavior: contain; }
+  /* Высоту окна задаёт форма: длинное обсуждение прокручивается, а не оставляет под формой пустоту */
+  .wide .talk { height: 0; min-height: 100%; padding: var(--sp-xl); border-top: 0; border-left: var(--hair) solid var(--line); }
+  .wide .talk > * { flex-shrink: 0; }
+  .wide .talk .talkList { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .wide .talk .talkList:has(li) { min-height: var(--h-shot); }
+  /* Свободную высоту занимает поле ответа: с каждым комментарием оно уступает место */
+  .wide .talk .zone { flex: 1 0 auto; }
+  .wide .talk textarea { flex: 1 0 auto; resize: none; }
 }
 @media (max-width: 480px) { .dialog { padding: var(--sp-lg); } .fields { gap: var(--sp-md); } }
 @media (pointer: coarse) {

@@ -45,6 +45,8 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     commentGate: Promise.resolve(),
     /** …а ответ на загрузку файла — этого */
     uploadGate: Promise.resolve(),
+    /** …а скачивание файла — этого */
+    downloadGate: Promise.resolve(),
   };
 
   await page.route('**/storage/v1/object/dev-board**', async (route) => {
@@ -60,6 +62,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
       (request.postDataJSON().prefixes as string[]).forEach((path) => state.files.delete(path));
       return route.fulfill({ json: [] });
     }
+    await state.downloadGate;
     const body = state.files.get(key);
     return body ? route.fulfill({ contentType: 'image/png', body }) : route.fulfill({ status: 404, json: {} });
   });

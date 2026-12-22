@@ -83,7 +83,7 @@ function Shot({ path, number, onRemove }) {
           type="button" className={styles.shotOpen} aria-label={`Открыть скриншот ${number}`} aria-disabled={!url}
           onClick={url ? (e) => setOpener(e.currentTarget) : undefined}
         >
-          {url && <img src={url} alt="" />}
+          {url ? <img src={url} alt="" /> : <span className={styles.shotNote}>Загрузка…</span>}
         </button>
       )}
       {onRemove && (
@@ -94,11 +94,29 @@ function Shot({ path, number, onRemove }) {
   );
 }
 
-export function ShotList({ images, onRemove }) {
-  if (images.length === 0) return null;
+/** Файл с устройства, пока он уходит в хранилище */
+function PendingShot({ file }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const local = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- адрес живёт ровно столько, сколько элемент
+    setUrl(local);
+    return () => URL.revokeObjectURL(local);
+  }, [file]);
+  return (
+    <li className={`${styles.shot} ${styles.shotOpen} ${styles.shotPending}`}>
+      {url && <img src={url} alt="Скриншот загружается" />}
+      <span className={styles.shotNote}>Загрузка…</span>
+    </li>
+  );
+}
+
+export function ShotList({ images, pending = [], onRemove }) {
+  if (images.length + pending.length === 0) return null;
   return (
     <ul className={styles.shots}>
       {images.map((path, i) => <Shot key={path} path={path} number={i + 1} onRemove={onRemove && (() => onRemove(path))} />)}
+      {pending.map((file, i) => <PendingShot key={`${file.name}-${file.size}-${i}`} file={file} />)}
     </ul>
   );
 }
@@ -134,7 +152,7 @@ export function ShotZone({ shots, children }) {
       }}
     >
       {children}
-      <ShotList images={shots.images} onRemove={shots.frozen ? undefined : remove} />
+      <ShotList images={shots.images} pending={shots.pending} onRemove={shots.frozen ? undefined : remove} />
       <div className={styles.attach}>
         <input
           ref={inputRef} type="file" hidden multiple accept={Object.keys(SHOT_TYPES).join(',')}
