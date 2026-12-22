@@ -19,15 +19,6 @@ html, body { overflow-x: hidden; }
   font-family: var(--font-body); font-size: 9px; font-weight: 500;
   letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-top: 2px;
 }
-/* Panel loading fallback for React.lazy */
-.panel-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 200px;
-  color: var(--text-dim);
-  font-size: 14px;
-}
 /* Burger button — moved to Header.module.css */
 
 /* ── Mobile ── */

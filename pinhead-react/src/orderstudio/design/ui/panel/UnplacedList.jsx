@@ -16,32 +16,34 @@ import styles from '../DesignTab.module.css';
  */
 export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onRelease }) {
   return (
-    <section className={styles.block} aria-label="Нанесения без холста">
-      <h3 className={styles.blockTitle}>Без холста</h3>
-      <ul className={styles.issues}>
-        {prints.map(({ print, index }) => {
-          const stuck = hasPlacedLayout(print.layout, flatId);
-          return (
-            <li key={print.key}>
-              Нанесение {index + 1}, {print.zone || 'без зоны'}, {printMethodProfile(print.method).label}
-              {stuck && <span className={styles.warnText}>, раскладка для&nbsp;силуэта, которого здесь нет</span>}
-              {stuck && !readOnly && (
-                <button
-                  type="button"
-                  className={`${ui.btn} ${ui.sm}`}
-                  aria-label={`Освободить раскладку нанесения ${index + 1}`}
-                  onClick={() => onRelease(print.key)}
-                >
-                  Освободить раскладку
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <p className={styles.muted}>Эти нанесения задаются строками: размер, зона и{'\u00a0'}отступ&nbsp;— в{'\u00a0'}разделе «Нанесения».</p>
-      <div className={styles.row}>
-        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
+    <section className={styles.step} aria-label="Нанесения без холста">
+      <h3 className={styles.stepHead}>Без холста</h3>
+      <div className={styles.stepBody}>
+        <ul className={styles.issues}>
+          {prints.map(({ print, index }) => {
+            const stuck = hasPlacedLayout(print.layout, flatId);
+            return (
+              <li key={print.key}>
+                Нанесение {index + 1}, {print.zone || 'без зоны'}, {printMethodProfile(print.method).label}
+                {stuck && <span className={styles.warnText}>, раскладка для&nbsp;силуэта, которого здесь нет</span>}
+                {stuck && !readOnly && (
+                  <button
+                    type="button"
+                    className={`${ui.btn} ${ui.sm}`}
+                    aria-label={`Освободить раскладку нанесения ${index + 1}`}
+                    onClick={() => onRelease(print.key)}
+                  >
+                    Освободить раскладку
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className={styles.muted}>Эти нанесения задаются строками: размер, зона и{'\u00a0'}отступ&nbsp;— в{'\u00a0'}разделе «Нанесения».</p>
+        <div className={styles.row}>
+          <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
+        </div>
       </div>
     </section>
   );

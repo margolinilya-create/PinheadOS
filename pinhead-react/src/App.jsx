@@ -43,6 +43,9 @@ function LoadingScreen() {
  * а две точки монтирования — это два условия показа, которые разъедутся.
  * В прод-сборке компонент вырождается в `null` вместе со своим чанком.
  * `UpdateBanner` — здесь по той же причине: выкатка касается любого экрана.
+ *
+ * Набор прежнего вида: «Производство» и экраны входа. У оболочек нового
+ * дизайна («Оформление заказа», доска задач) свой, на тех же сторах, — `ui/Hosts`.
  */
 function GlobalHosts() {
   return (
@@ -103,9 +106,12 @@ function ShellGate({ user }) {
   }));
   const Shell = { order: OrderStudioApp, erp: ErpApp, board: DevBoardApp }[shell];
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <Shell user={user} />
-    </Suspense>
+    <>
+      <Suspense fallback={<LoadingScreen />}>
+        <Shell user={user} />
+      </Suspense>
+      {shell === 'erp' ? <GlobalHosts /> : <DevAnnotations />}
+    </>
   );
 }
 
@@ -252,12 +258,7 @@ function App() {
     );
   }
 
-  return (
-    <>
-      <ShellGate key={user.id ?? 'anon'} user={user} />
-      <GlobalHosts />
-    </>
-  );
+  return <ShellGate key={user.id ?? 'anon'} user={user} />;
 }
 
 export default function AppWithErrorBoundary() {

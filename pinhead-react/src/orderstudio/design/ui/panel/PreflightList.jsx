@@ -18,18 +18,20 @@ export default function PreflightList({ flat, placements, rules, modelMismatch =
   const issues = useMemo(() => preflightIssues(flat, placements, rules, modelMismatch, art), [flat, placements, rules, modelMismatch, art]);
   if (issues.length === 0) return null;
   return (
-    <section className={styles.block} aria-label="Проверка макета">
-      <h3 className={styles.blockTitle}>Проверка макета</h3>
-      <ul className={styles.issues}>
-        {issues.map((iss, i) => (
-          <li key={`${iss.printKey ?? ''}-${i}`} className={styles.issue}>
-            <span className={LEVEL[iss.level].cls}>{LEVEL[iss.level].label}: {iss.message}</span>
-            {iss.printKey && (
-              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onShow(iss.printKey)}>Показать</button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section className={styles.step} aria-label="Проверка макета">
+      <h3 className={styles.stepHead}>Проверка макета</h3>
+      <div className={styles.stepBody}>
+        <ul className={styles.issues}>
+          {issues.map((iss, i) => (
+            <li key={`${iss.printKey ?? ''}-${i}`} className={styles.issue}>
+              <span className={LEVEL[iss.level].cls}>{LEVEL[iss.level].label}: {iss.message}</span>
+              {iss.printKey && (
+                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onShow(iss.printKey)}>Показать</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

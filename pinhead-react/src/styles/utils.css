@@ -180,9 +180,6 @@
 /* ── Validation Toast ── */
 
 /* ── Toast Notifications — moved to Toast.module.css ── */
-/* Panel — appearance */
-@keyframes panel-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.panel-loading { animation: panel-fade-in 300ms ease-in-out; }
 /* ── Spinner Overlay ── */
 
 @media (prefers-reduced-motion: no-preference) {

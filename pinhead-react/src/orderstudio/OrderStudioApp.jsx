@@ -1,6 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react'
 import { Routes, Route, Navigate, useBlocker, useParams } from 'react-router-dom'
-import styles from '../App.module.css'
 /**
  * Стили раздела. Лежат ЗДЕСЬ, а не в глобальном `styles/index.css`: раздел
  * стоит за флагом `orderStudio` и по умолчанию выключен, а его CSS —
@@ -31,6 +30,9 @@ import { useSalesStore } from './store/useSalesStore'
 import { canManageOrderCatalogs, canManageSalesStaff, canSeeLaunchQueue, canUseSales, legacyRedirect } from './layout/orderNav'
 import { switchToProduction } from './switchToProduction'
 import OrderLayout from './layout/OrderLayout'
+import { Hosts } from '../ui/Hosts'
+import { Question } from '../ui/Question'
+import { PageSkeleton } from '../ui/kit'
 
 // PriceEditor is now embedded inside SkuEditor as the "Ценообразование" tab.
 // /prices redirects to /sku?tab=pricing
@@ -79,7 +81,7 @@ useStore.getState().loadCatalogs().catch(() => {});
 /** Без доступа к заказам v4 — уход в «Производство» (один раз, без рендера маршрутов) */
 function LeaveToProduction() {
   useEffect(() => { switchToProduction(); }, []);
-  return <LoadingScreen />;
+  return null;
 }
 
 /**
@@ -100,16 +102,7 @@ function LaunchGuard({ allowed, children }) {
   return <React.Fragment key={id}>{children}</React.Fragment>;
 }
 
-function LoadingScreen() {
-  return (
-    <div className={styles.loadingScreen}>
-      <div className={styles.spinner} />
-      <span className={styles.loadingLabel}>Загрузка...</span>
-    </div>
-  );
-}
-
-const Fallback = <div className="panel-loading">Загрузка...</div>;
+const Fallback = <PageSkeleton />;
 
 /**
  * Раздел «ТЗ»: заказы v4, экспресс-расчёт, каталог и админка.
@@ -149,16 +142,13 @@ function OrderStudioShell({ user }) {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
-  if (!catalogsReady) {
-    return <LoadingScreen />;
-  }
-
   const isAdmin = ['admin', 'director'].includes(user.role);
 
   return (
     <>
       <OrderLayout user={user}>
-      <Routes>
+      {/* Меню видно сразу, экран — когда пришли каталоги */}
+      {!catalogsReady ? Fallback : <Routes>
         <Route path="/" element={<Navigate to="/sales" replace />} />
         {/* Убраны канбан v3, аналитика продаж и печать v3 — закладки ведут в список заказов */}
         <Route path="/orders" element={<Navigate to={legacyRedirect('/orders')} replace />} />
@@ -175,13 +165,15 @@ function OrderStudioShell({ user }) {
         <Route path="/order-settings" element={<RoleGuard allowed={canManageOrderCatalogs(user)}><Suspense fallback={Fallback}><OrderSettings /></Suspense></RoleGuard>} />
         {/* Неизвестный адрес и старый мастер позиции `/sales/:id/item/:key` — в список */}
         <Route path="*" element={<Navigate to="/sales" replace />} />
-      </Routes>
+      </Routes>}
       </OrderLayout>
 
-      {/* Чей диалог — решает то, что держит правки: справочник или заказ */}
-      {blocker.state === 'blocked' && (catalogHasUnsaved()
-        ? <CatalogLeaveDialog blocker={blocker} />
-        : <SalesLeaveDialog blocker={blocker} />)}
+      <Hosts>
+        {/* Чей диалог — решает то, что держит правки: справочник или заказ */}
+        {blocker.state === 'blocked' && (catalogHasUnsaved()
+          ? <CatalogLeaveDialog blocker={blocker} />
+          : <SalesLeaveDialog blocker={blocker} />)}
+      </Hosts>
     </>
   );
 }
@@ -194,41 +186,29 @@ function SalesLeaveDialog({ blocker }) {
   const saveState = useSalesStore((s) => s.saveState);
   const sending = useSalesStore((s) => s.sending);
   return (
-    <div className={styles.blockerOverlay} role="dialog" aria-modal="true" aria-labelledby="blocker-title" aria-describedby="blocker-text">
-      <div className={styles.blockerCard}>
-        <div id="blocker-title" className={styles.blockerTitle}>{salesLeaveDialogTitle(sending)}</div>
-        <div id="blocker-text" className={styles.blockerText}>
-          {salesLeaveDialogText(saveState, sending)}
-        </div>
-        <div className={styles.blockerActions}>
-          <button className="btn btn-primary" onClick={() => blocker.reset()}>
-            Остаться
-          </button>
-          <button className="btn" onClick={() => blocker.proceed()}>
-            Всё равно уйти
-          </button>
-        </div>
-      </div>
-    </div>
+    <Question
+      title={salesLeaveDialogTitle(sending)}
+      message={salesLeaveDialogText(saveState, sending)}
+      onClose={() => blocker.reset()}
+      answers={[
+        { label: 'Всё равно уйти', onClick: () => blocker.proceed() },
+        { label: 'Остаться', onClick: () => blocker.reset(), kind: 'primary', autoFocus: true },
+      ]}
+    />
   );
 }
 
 /** Диалог ухода со «Справочников заказа» с несохранённым справочником */
 function CatalogLeaveDialog({ blocker }) {
   return (
-    <div className={styles.blockerOverlay} role="dialog" aria-modal="true" aria-labelledby="blocker-title" aria-describedby="blocker-text">
-      <div className={styles.blockerCard}>
-        <div id="blocker-title" className={styles.blockerTitle}>Правки справочника не сохранены</div>
-        <div id="blocker-text" className={styles.blockerText}>{CATALOG_LEAVE_TEXT}</div>
-        <div className={styles.blockerActions}>
-          <button className="btn btn-primary" onClick={() => blocker.reset()}>
-            Остаться
-          </button>
-          <button className="btn" onClick={() => blocker.proceed()}>
-            Уйти без сохранения
-          </button>
-        </div>
-      </div>
-    </div>
+    <Question
+      title="Правки справочника не сохранены"
+      message={CATALOG_LEAVE_TEXT}
+      onClose={() => blocker.reset()}
+      answers={[
+        { label: 'Уйти без сохранения', onClick: () => blocker.proceed() },
+        { label: 'Остаться', onClick: () => blocker.reset(), kind: 'primary', autoFocus: true },
+      ]}
+    />
   );
 }

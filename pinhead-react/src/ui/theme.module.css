@@ -60,7 +60,9 @@
   --o-soft: .7; --o-muted: .55; --o-disabled: .4;
   --ctl-row: 52px; --ctl-3xl: 56px; --mark-sm: 20px; --dot-sm: 6px; --bar-2xs: 2px; --icon-tile: 18px; --hic: 40px; --hic-sm: 32px; --tile-kpi: 132px;
   --w-aside: 320px; --w-drawer: 560px; --w-drawer-wide: 1120px; --w-dialog: 520px; --w-tile: 140px; --thumb-md: 64px; --thumb-lg: 84px; --fs-display: 28px; --fs-lg: 18px;
-  --stage: var(--soft); --on-err: #FFFFFF;
+  --stage: var(--soft); --on-err: #FFFFFF; --err-hover: color-mix(in srgb, var(--err) 85%, var(--ink));
+  /* Всплывающее сообщение тёмное в обеих темах, поэтому знаки на нём — цвета тёмной темы */
+  --toast-bg: var(--ink); --on-toast: var(--on-dark); --toast-ok: #4ADE9A; --toast-warn: #F4B448; --toast-err: #EF6A78;
   --meter: linear-gradient(90deg, #E5484D, #F5A524 50%, #2FB36B);
   /* Отступы */
   --sp-2xs: 2px; --sp-xs: 4px; --sp-xs-sm: 6px; --sp-sm: 8px; --sp-sm-md: 10px; --sp-md: 12px; --sp-md-lg: 14px;
@@ -89,7 +91,7 @@
   --sh-card: none;
   --sh-raise: 0 10px 30px color-mix(in srgb, var(--shadow) 45%, transparent);
   --sh-modal: 0 24px 80px color-mix(in srgb, var(--shadow) 60%, transparent);
-  --stage: #2E2E30; --on-err: var(--card); --meter: linear-gradient(90deg, var(--err), var(--warn) 45%, var(--accent));
+  --stage: #2E2E30; --toast-bg: var(--line-strong); --on-err: var(--card); --meter: linear-gradient(90deg, var(--err), var(--warn) 45%, var(--accent));
   color-scheme: dark;
 }
 @media (max-width: 1024px) { .theme { --r-xl: 24px; } }

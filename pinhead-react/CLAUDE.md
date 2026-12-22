@@ -144,7 +144,8 @@ admin/director — Производство. Подробно — корнево
   (закрытый бакет `order-artworks`), `bridge/launch` (прототип запуска через стор ERP).
   Правила — `docs/rules/pravila-prav-i-strazhey-order-v4-veha-2-17-10.md`.
   Новый дизайн (23.12): весь раздел — на деталях `src/ui/` (`theme.module.css` — токены и кнопки, `kit.jsx` —
-  PageHead/Select/Seg/Section/Empty/PageSkeleton, `Drawer.jsx` — Drawer и Dialog, `ScrollBox.jsx`, `Icon.jsx` — Lucide,
+  PageHead/Select/Seg/Section/Empty/PageSkeleton, `Drawer.jsx` — Drawer и Dialog, `Question.jsx` — окно-вопрос, `Hosts.jsx` — сообщения, вопросы
+  и «Вышло обновление» (ставит оболочка), `ScrollBox.jsx`, `Icon.jsx` — Lucide,
   `growFrom.ts`); из `src/erp` не берёт ни деталей, ни вёрстки. Правила — `docs/DESIGN.md`, первый раздел.
   Веха 3 (17.10, экран переделан 23.12): `workplace/` — экран заказа `/sales/:id` без вкладок. OrderWorkplace держит
   адрес (`item`, `tab=client|design|summary`, разовая `sec=<раздел>` — `model/itemHref`), буфер и панели; OrderHead — шапка и плитки; ItemList — лента изделий;
@@ -242,7 +243,7 @@ admin/director — Производство. Подробно — корнево
   - editors/express/ — четыре режима `?t=` (ItemMode, PrintMode, WorksMode, FabricMode; кроме первого — ленивые), модели expressModel / printModel / worksModel / fabricModel, OptionGroup, ModelSelect, QtyField, блоки техник, зон, обработок и итога
   - editors/sku/ — SkuItemsTab, SkuFabricsTab, SkuTrimsTab, ExtrasEditor, SkuHardwareTab, PricingTabContent (+ PricingMatrixTabs, PricingRulesTabs), CategoryRulesTab, ZonesCatalogTab (просмотр со ссылкой, веха 5б), AddSkuModal, ZonesModal, SkuDetailModal (+ skuDetail/), RateBar, ScrollTable, skuExcel, useSkuSave
   - auth/ — AuthScreen, AdminPanel (старые заказы v3 — только просмотр, примитивы ERP)
-  - shared/ — ErrorBoundary, Toast, Skeleton, UpdateBanner, ConfirmDialog (PageHeader удалён в вехе 8)
+  - shared/ — ErrorBoundary, Skeleton; Toast, UpdateBanner, ConfirmDialog — вид «Производства» и входа (у «Оформления заказа» и доски задач — `ui/Hosts.jsx` на тех же сторах)
   - шапка и меню Order — orderstudio/layout/; общие детали нового дизайна — ui/
 - store/ — Zustand (все .ts)
   - useStore.ts — store визарда (6 слайсов); с вехи 3 — буфер ОДНОЙ позиции рабочего места

@@ -12,17 +12,20 @@ import kit from './kit.module.css';
  * `auto` — высота по содержимому, а не во весь экран; `bar` — строка между шапкой и телом.
  * `form` — в панели набирают данные: щелчок мимо её не закрывает. `locked` — идёт запрос,
  * закрыть нельзя ничем. `viewOnly` — в теле нечего нажимать: прокручивать его с клавиатуры
- * можно, только если фокус встаёт на само тело (WCAG 2.1.1).
+ * можно, только если фокус встаёт на само тело (WCAG 2.1.1). `describedBy` — id пояснения к заголовку.
  * `foot` и `children` функцией получают `close` — закрытие с анимацией.
  */
 export function Drawer({
-  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, viewOnly = false, bar, foot, bodyClass = '', children,
+  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, viewOnly = false, describedBy, bar, foot, bodyClass = '', children,
 }) {
   const titleId = useId();
   const [opener] = useState(() => document.activeElement);
   const close = async () => {
-    if (locked) return;
-    await shrinkOut(document.getElementById(titleId).closest('[role="dialog"]'), opener);
+    const box = document.getElementById(titleId)?.closest('[role="dialog"]');
+    // Уже закрывается: второй щелчок по крестику оборвал бы анимацию первого
+    if (locked || !box || box.inert) return;
+    box.inert = true;
+    await shrinkOut(box, opener);
     onClose();
   };
   const boxRef = useFocusTrap(true, close);
@@ -44,13 +47,14 @@ export function Drawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         data-sheet=""
         className={`${kit.drawer} ${auto ? kit.drawerAuto : ''} ${narrow ? kit.drawerNarrow : ''} ${center ? kit.drawerCenter : ''}`}
       >
-        <header className={kit.drawerHead}>
+        <div className={kit.drawerHead}>
           <h2 id={titleId}>{title}</h2>
           <button type="button" className={kit.iconBtn} aria-label="Закрыть" disabled={locked} onClick={close}><Icon name="x" /></button>
-        </header>
+        </div>
         {bar}
         <div className={`${kit.drawerBody} ${bodyClass}`} tabIndex={viewOnly ? 0 : undefined}>{typeof children === 'function' ? children(close) : children}</div>
         {foot && <footer className={kit.drawerFoot}>{typeof foot === 'function' ? foot(close) : foot}</footer>}
