@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from '../store/useToastStore';
 import { pluralize } from '../utils/i18n';
 import { updateTask } from './boardApi';
-import { COLUMNS, NONE, isOverdue, matchesFilter } from './boardModel';
+import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
 import { DevBoardShell } from './DevBoardShell';
 import { Icon } from './Icon';
 import { TaskCard } from './TaskCard';
@@ -108,7 +108,7 @@ function Columns({ tasks, names, onOpen, move }) {
   );
 }
 
-function Archive({ tasks, onRestored }) {
+function Archive({ tasks, onOpen, onRestored }) {
   const [busyId, setBusyId] = useState(null);
   const restore = async (task) => {
     setBusyId(task.id);
@@ -124,7 +124,7 @@ function Archive({ tasks, onRestored }) {
     <ul className={`${ui.surface} ${styles.archive}`}>
       {tasks.map((task) => (
         <li key={task.id}>
-          <span>{task.title}</span>
+          <button type="button" className={styles.archiveTitle} onClick={(e) => onOpen(task, e.currentTarget)}>{keepShortWords(task.title)}</button>
           <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busyId !== null} onClick={() => restore(task)}>
             <Icon name="undo" />{busyId === task.id ? 'Возвращаем…' : 'Вернуть'}
           </button>
@@ -178,7 +178,8 @@ function Filter({ label, value, onChange, children }) {
 export default function DevBoardApp({ user }) {
   const { board, failed, load, move } = useBoard();
   const [params, setParams] = useSearchParams();
-  const [dialog, setDialog] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [opener, setOpener] = useState(null);
 
   const filter = { assignee: params.get('assignee') ?? '', project: params.get('project') ?? '' };
   const archive = params.get('archive') === '1';
@@ -190,6 +191,15 @@ export default function DevBoardApp({ user }) {
 
   const all = board?.tasks ?? [];
   const members = board?.members ?? [];
+  // Открытая задача живёт в адресе: ссылку из него можно отправить
+  const taskId = params.get('task');
+  const opened = all.find((t) => t.id === taskId);
+  const openTask = (task, from) => { setOpener(from); setParam('task', task.id); };
+  const closeDialog = () => {
+    setCreating(false);
+    if (taskId) setParam('task', '');
+    void load();
+  };
   const projects = [...new Set(all.map((t) => t.project).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const current = all.filter((t) => !!t.archived_at === archive);
   const shown = current.filter((t) => matchesFilter(t, filter));
@@ -198,7 +208,7 @@ export default function DevBoardApp({ user }) {
   const inWork = shown.filter((t) => t.status === 'in_progress').length;
   const total = `${shown.length} ${pluralize(shown.length, 'задача', 'задачи', 'задач')}`;
   const addButton = (
-    <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={(e) => setDialog({ task: null, opener: e.currentTarget })}>
+    <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={(e) => { setOpener(e.currentTarget); setCreating(true); }}>
       <Icon name="plus" />Добавить задачу
     </button>
   );
@@ -228,12 +238,12 @@ export default function DevBoardApp({ user }) {
         </State>
       );
     }
-    if (archive) return <Archive tasks={shown} onRestored={load} />;
+    if (archive) return <Archive tasks={shown} onOpen={openTask} onRestored={load} />;
     return (
       <Columns
         tasks={shown}
         names={new Map(members.map((m) => [m.user_id, m.name]))}
-        onOpen={(task, opener) => setDialog({ task, opener })}
+        onOpen={openTask}
         move={move}
       />
     );
@@ -275,15 +285,22 @@ export default function DevBoardApp({ user }) {
           <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={load}><Icon name="refresh" />Повторить</button>
         </div>
       )}
+      {taskId && members.length > 0 && !opened && (
+        <div className={`${ui.surface} ${styles.stale}`} role="status">
+          <span>Задача по&nbsp;этой ссылке не&nbsp;найдена.</span>
+          <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => setParam('task', '')}>Понятно</button>
+        </div>
+      )}
       {content()}
-      {dialog && (
+      {(creating || opened) && (
         <TaskDialog
-          task={dialog.task}
-          opener={dialog.opener}
+          key={opened?.id ?? 'new'}
+          task={opened ?? null}
+          me={user?.id}
+          opener={opener}
           members={members}
           projects={projects}
-          onClose={() => setDialog(null)}
-          onSaved={() => { setDialog(null); void load(); }}
+          onClose={closeDialog}
         />
       )}
     </DevBoardShell>

@@ -16,12 +16,25 @@ export interface TaskDraft {
   due_on: string | null;
   assignee_id: string | null;
   project: string;
+  /** Ключи скриншотов в бакете `dev-board` */
+  images: string[];
 }
 
 export interface BoardTask extends TaskDraft {
   id: string;
   position: number;
   archived_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  comment_count: number;
+}
+
+export interface TaskComment {
+  id: string;
+  body: string;
+  images: string[];
+  author_id: string | null;
+  created_at: string;
 }
 
 export const COLUMNS: { id: TaskStatus; label: string }[] = [
@@ -45,11 +58,47 @@ export const EMPTY_DRAFT: TaskDraft = {
   due_on: null,
   assignee_id: null,
   project: '',
+  images: [],
 };
 
 /** Короткий предлог или союз не остаётся в конце строки: пробел после него — неразрывный */
 export function keepShortWords(text: string): string {
-  return text.replace(/(?<=^|\s)([а-яё]{1,2})\s/gi, '$1\u00A0');
+  return text.replace(/(?<=^|\s)([а-яё]{1,2}) /gi, '$1\u00A0');
+}
+
+/** Знак препинания в конце фразы в ссылку не входит */
+const LINK = /(https?:\/\/[^\s<>"«»]*[^\s<>"«».,;:!?)\]}'…])/;
+
+/** Текст кусками: ссылки отдельно, чтобы показать их нажимаемыми */
+export function splitLinks(text: string): { text: string; link: boolean }[] {
+  return text.split(LINK).map((part, i) => ({ text: part, link: i % 2 === 1 })).filter((part) => part.text);
+}
+
+/** = `file_size_limit` и `allowed_mime_types` бакета, `cardinality(images)` таблиц */
+export const SHOT_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+export const MAX_SHOTS = 10;
+const MAX_SHOT_BYTES = 10 * 1024 * 1024;
+
+/** Тип — по первым байтам: `File.type` браузер берёт из расширения */
+export async function shotType(file: Blob): Promise<string> {
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (head.startsWith('\x89PNG')) return 'image/png';
+  if (head.startsWith('\xFF\xD8\xFF')) return 'image/jpeg';
+  return head.startsWith('RIFF') && head.endsWith('WEBP') ? 'image/webp' : '';
+}
+
+export function shotProblem(file: Blob, type: string): string {
+  if (!type) return 'Подходят только картинки PNG, JPG или\u00A0WEBP.';
+  if (file.size > MAX_SHOT_BYTES) return 'Картинка больше 10\u00A0МБ.';
+  return '';
+}
+
+/** «22 дек, 14:05»; год — только у прошлых лет */
+export function formatMoment(iso: string): string {
+  const sameYear = new Date(iso).getFullYear() === new Date().getFullYear();
+  return new Date(iso).toLocaleString('ru-RU', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(sameYear ? {} : { year: 'numeric' }),
+  }).replace('.', '').replace(' г.', '');
 }
 
 /** Значение фильтра «не заполнено» — у ответственного и у проекта */
