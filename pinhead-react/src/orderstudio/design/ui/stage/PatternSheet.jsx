@@ -6,6 +6,7 @@ import { svgToDataUrl } from '../../export/flatMarkup';
 import { placementOf } from '../../model/layout';
 import { viewsOf } from '../useItemFlat';
 import { toPngDataUrl } from '../previewImages';
+import kit from '../../../../ui/kit.module.css';
 import styles from './stage.module.css';
 
 /**
@@ -54,10 +55,10 @@ export default function PatternSheet({ orderId, item, flat, colorHex, onEdit }) 
           <img className={styles.sheetImg} src={url} alt={`Выкройка: ${names}; нанесений ${count}`} />
         </div>
       )}
-      <div className={styles.group} role="group" aria-label="Править деталь">
+      <div className={styles.pieces} role="group" aria-label="Править деталь">
         <p className={styles.groupTitle} aria-hidden="true">Править деталь:</p>
         {pieces.map((p) => (
-          <button key={p.view.kind} type="button" className={styles.chipBtn} onClick={() => onEdit(p.view.kind)}>{p.title}</button>
+          <button key={p.view.kind} type="button" className={kit.group} onClick={() => onEdit(p.view.kind)}>{p.title}</button>
         ))}
       </div>
     </section>

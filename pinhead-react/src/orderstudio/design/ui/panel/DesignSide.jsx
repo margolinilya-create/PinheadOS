@@ -13,6 +13,9 @@ import { isLightFabric } from '../../assets/artStats';
 import { printStatus } from './printStatus';
 import LayerList from './LayerList';
 import UnplacedList from './UnplacedList';
+import Step from './Step';
+import { Icon } from '../../../../ui/Icon';
+import ui from '../../../../ui/theme.module.css';
 import { duplicateLayer, moveLayer, patchPrint, placeGeometry, viewPlacements } from './panelOps';
 import { CANVAS_LABELS } from '../canvas/canvasChange';
 import styles from '../DesignTab.module.css';
@@ -23,14 +26,15 @@ const GeometryInspector = lazy(() => import('./GeometryInspector'));
 const MyLayouts = lazy(() => import('./MyLayouts'));
 
 /**
- * Панель справа от холста (перенос DM `SidePanel`, разрезан по проверке
- * скиллами): логотипы, нанесения вида, инспектор выбранного и его поля
- * строки (Pantone, цвета, эффект), цена позиции, проверка макета, «Без холста».
+ * Колонка шагов справа от холста и подвал панели (перенос DM `SidePanel`):
+ * «Макет» (слои вида и загрузка), «Техника» и «Расположение» выбранного, его поля
+ * строки (Pantone, цвета, эффект), проверка макета, «Без холста»; в подвале —
+ * цена позиции. `presets`, `checks`, `total` — ленивые части сцены от вкладки.
  *
  * Все правки — `d.commitPrints` (история undo вкладки); только чтение —
  * без кнопок правки, выбор и просмотр остаются.
  */
-export default function DesignSide({ d, order, item, price, readOnly, onOpenItem }) {
+export default function DesignSide({ d, order, item, price, readOnly, onOpenItem, presets = null, checks = null, total = null }) {
   const { ctx, view, selectedKey } = d;
   const [focusKey, setFocusKey] = useState(null);
   const [focusWidth, setFocusWidth] = useState(null);
@@ -88,88 +92,108 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
     setFocusKey(key);
   };
 
-  return (
-    <aside className={styles.side} aria-label="Панель дизайна">
-      {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
-
-      {d.unplaced && (
-        <p className={styles.notice} role="status">
-          Нанесение снято с холста — строка осталась на вкладке «Изделие».
-          <button ref={undoRef} type="button" className={styles.btn} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
-            Вернуть
-          </button>
-        </p>
-      )}
-
-      <section className={styles.section} aria-label="Нанесения вида">
-        <h3 className={styles.sectionTitle}>Нанесения на виде</h3>
-        <LayerList
-          entries={entries}
-          selectedKey={selectedKey}
-          readOnly={readOnly}
-          focusKey={focusKey}
-          onFocused={clearFocus}
-          onSelect={select}
-          onMove={onMove}
-          onDuplicate={onDuplicate}
-          onUnplace={onUnplace}
-          statusOf={d.studio ? (key) => printStatus(issues, key) : undefined}
+  const copy = d.studio && !readOnly && selected ? <CopyToView d={d} entry={selected} /> : null;
+  const extra = selected && (
+    <details className={styles.exact}>
+      <summary><span><b>Цвета, Pantone, эффект</b></span><Icon name="chevronDown" /></summary>
+      <fieldset className={styles.foldBody} disabled={readOnly}>
+        <PrintRow
+          print={selected.print}
+          index={selected.index}
+          itemSizes={item.size_grid.sizes}
+          zones={[]}
+          unitPrice={unitOf(selected.print.key)?.unit ?? null}
+          qty={unitOf(selected.print.key)?.qty ?? 0}
+          placed
+          embedded
+          onChange={(patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`)}
         />
-      </section>
+      </fieldset>
+    </details>
+  );
+  const empty = (
+    <>
+      <Step n={2} title="Техника">
+        <p className={styles.muted}>Нанесение не выбрано. Выберите слой в{'\u00a0'}списке или на{'\u00a0'}изделии{'\u00a0'}— появятся техника и{'\u00a0'}размеры.</p>
+      </Step>
+      {presets && <Step n={3} title="Расположение">{presets}</Step>}
+    </>
+  );
 
-      {selected && (
-        <Suspense fallback={<p className={styles.muted} role="status">Открываю размеры нанесения…</p>}>
-          <GeometryInspector
-            entry={selected}
-            ctx={ctx}
-            rules={d.rules}
-            readOnly={readOnly}
-            studio={d.studio}
-            autoFocus={focusWidth === selected.print.key}
-            onFocused={clearWidth}
-            onGeometry={(g, label, key) => d.commitPrints(label, (prints) => placeGeometry(prints, selected.print.key, g, ctx), key)}
-            onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, { method }))}
-          />
-          {d.studio && !readOnly && <CopyToView d={d} entry={selected} />}
-          <details className={styles.details}>
-            <summary>Цвета, Pantone, эффект</summary>
-            <fieldset className={styles.section} disabled={readOnly}>
-              <PrintRow
-                print={selected.print}
-                index={selected.index}
-                itemSizes={item.size_grid.sizes}
-                zones={[]}
-                unitPrice={unitOf(selected.print.key)?.unit ?? null}
-                qty={unitOf(selected.print.key)?.qty ?? 0}
-                placed
-                embedded
-                onChange={(patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`)}
-              />
-            </fieldset>
-          </details>
-        </Suspense>
-      )}
+  return (
+    <>
+      <aside className={styles.side} aria-label="Панель дизайна">
+        {d.unplaced && (
+          <p className={styles.notice} role="status">
+            Нанесение снято с холста — строка осталась на вкладке «Изделие».
+            <button ref={undoRef} type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
+              Вернуть
+            </button>
+          </p>
+        )}
 
-      {d.studio && !readOnly && (
-        <Suspense fallback={null}>
-          <MyLayouts d={d} item={item} selected={selected} />
-        </Suspense>
-      )}
+        <Step n={1} title="Макет" done={entries.length > 0}>
+          <section className={styles.stack} aria-label="Нанесения вида">
+            <LayerList
+              entries={entries}
+              selectedKey={selectedKey}
+              readOnly={readOnly}
+              focusKey={focusKey}
+              onFocused={clearFocus}
+              onSelect={select}
+              onMove={onMove}
+              onDuplicate={onDuplicate}
+              onUnplace={onUnplace}
+              statusOf={d.studio ? (key) => printStatus(issues, key) : undefined}
+            />
+          </section>
+          {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
+        </Step>
 
-      <section className={styles.section} aria-label="Цена позиции">
-        <h3 className={styles.sectionTitle}>Цена за штуку: {rub(price?.calc_unit)}</h3>
-        {selectedTech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedTech)}</p>}
-        {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
-      </section>
+        {selected ? (
+          <Suspense fallback={<p className={styles.muted} role="status">Открываю размеры нанесения…</p>}>
+            <GeometryInspector
+              entry={selected}
+              ctx={ctx}
+              rules={d.rules}
+              readOnly={readOnly}
+              studio={d.studio}
+              autoFocus={focusWidth === selected.print.key}
+              onFocused={clearWidth}
+              onGeometry={(g, label, key) => d.commitPrints(label, (prints) => placeGeometry(prints, selected.print.key, g, ctx), key)}
+              onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, { method }))}
+              unit={unitOf(selected.print.key)?.unit ?? null}
+              presets={presets}
+              copy={copy}
+              extra={extra}
+            />
+          </Suspense>
+        ) : empty}
 
-      {!d.studio && <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
-      <UnplacedList
-        prints={free}
-        flatId={item.flat_id}
-        readOnly={readOnly}
-        onOpenItem={onOpenItem}
-        onRelease={d.releaseLayout}
-      />
-    </aside>
+        {d.studio && !readOnly && (
+          <Suspense fallback={null}>
+            <MyLayouts d={d} item={item} selected={selected} />
+          </Suspense>
+        )}
+
+        {d.studio ? checks : <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
+        <UnplacedList
+          prints={free}
+          flatId={item.flat_id}
+          readOnly={readOnly}
+          onOpenItem={onOpenItem}
+          onRelease={d.releaseLayout}
+        />
+      </aside>
+
+      <footer className={styles.foot}>
+        <section className={styles.price} aria-label="Цена позиции">
+          <h3>Цена за штуку: {rub(price?.calc_unit)}</h3>
+          {selectedTech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedTech)}</p>}
+          {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
+        </section>
+        {total}
+      </footer>
+    </>
   );
 }

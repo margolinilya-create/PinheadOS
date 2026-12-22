@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { LEVEL_LABELS, preflightIssues } from './preflightIssues';
+import ui from '../../../../ui/theme.module.css';
 import styles from '../DesignTab.module.css';
 
 const LEVEL = {
@@ -17,14 +18,14 @@ export default function PreflightList({ flat, placements, rules, modelMismatch =
   const issues = useMemo(() => preflightIssues(flat, placements, rules, modelMismatch, art), [flat, placements, rules, modelMismatch, art]);
   if (issues.length === 0) return null;
   return (
-    <section className={styles.section} aria-label="Проверка макета">
-      <h3 className={styles.sectionTitle}>Проверка макета</h3>
+    <section className={styles.block} aria-label="Проверка макета">
+      <h3 className={styles.blockTitle}>Проверка макета</h3>
       <ul className={styles.issues}>
         {issues.map((iss, i) => (
           <li key={`${iss.printKey ?? ''}-${i}`} className={styles.issue}>
             <span className={LEVEL[iss.level].cls}>{LEVEL[iss.level].label}: {iss.message}</span>
             {iss.printKey && (
-              <button type="button" className={styles.btn} onClick={() => onShow(iss.printKey)}>Показать</button>
+              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onShow(iss.printKey)}>Показать</button>
             )}
           </li>
         ))}

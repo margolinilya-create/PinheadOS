@@ -53,7 +53,7 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
   }, [orderId, groups, colorHex]);
 
   return (
-    <div className={styles.section}>
+    <div className={styles.stack}>
       <p className={styles.muted}>На телефоне холст только для просмотра — правка на компьютере или планшете.</p>
       <div className={styles.preview}>
         {groups.map(({ view, placements }) => {

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Select } from '../../../../ui/kit';
 import styles from '../DesignTab.module.css';
 
 const label = (f) => `${f.name}${f.typical ? ' — типовой' : ''}`;
@@ -16,15 +17,11 @@ export default function FlatPicker({ flats, current, readOnly, onPick }) {
   }
   const list = flats.some((f) => f.id === current.id) ? flats : [current, ...flats];
   return (
-    <label className={styles.field} htmlFor={id}>Силуэт
-      <select
-        id={id}
-        className={styles.select}
-        value={current.id}
-        onChange={(e) => onPick(list.find((f) => f.id === e.target.value) ?? null)}
-      >
+    <div className={styles.picker}>
+      <label className={styles.pickerLabel} htmlFor={id}>Силуэт</label>
+      <Select id={id} value={current.id} onChange={(e) => onPick(list.find((f) => f.id === e.target.value) ?? null)}>
         {list.map((f) => <option key={f.id} value={f.id}>{label(f)}</option>)}
-      </select>
-    </label>
+      </Select>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import ui from '../../../ui/theme.module.css';
 import styles from './DesignTab.module.css';
 
 /**
@@ -26,7 +27,7 @@ export default function FlatNotices({ d, readOnly }) {
             ? `Силуэт «${flat.name}» — от другой модели. Перенесите нанесения на силуэт этой модели.`
             : `Силуэт «${flat.name}» — от другой модели, а своего силуэта у модели нет. Снимите нанесения с изделия — они останутся строками на «Изделии».`}
           {pick.suggested && !readOnly && (
-            <button type="button" className={styles.btn} onClick={() => d.switchFlat(pick.suggested)}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => d.switchFlat(pick.suggested)}>
               Перенести на «{pick.suggested.name}»
             </button>
           )}
@@ -38,7 +39,7 @@ export default function FlatNotices({ d, readOnly }) {
             ? `Силуэт обновлён до версии ${current.version}. Нанесения стоят по версии ${version.version}.`
             : `Силуэт обновлён до версии ${current.version}. Часть нанесений стоит по прежним версиям — положение примерное.`}
           {!readOnly && (
-            <button type="button" className={styles.btn} onClick={d.transferVersion}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={d.transferVersion}>
               Перенести на версию {current.version}
             </button>
           )}
@@ -48,7 +49,7 @@ export default function FlatNotices({ d, readOnly }) {
         <p className={styles.notice}>
           Для модели появился точный силуэт «{upgrade.name}».
           {!readOnly && (
-            <button type="button" className={styles.btn} onClick={() => d.switchFlat(upgrade)}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => d.switchFlat(upgrade)}>
               Перенести нанесения
             </button>
           )}

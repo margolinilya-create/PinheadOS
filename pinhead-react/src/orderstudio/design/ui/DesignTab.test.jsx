@@ -75,7 +75,7 @@ const item = (over = {}) => newSalesItem({
 });
 
 /** Вкладка с ценой, как её монтирует рабочее место */
-function Harness({ readOnly = false, compact = false }) {
+function Harness({ readOnly = false, compact = false, selectPrint, startView }) {
   const order = useSalesStore((s) => s.current);
   const price = useOrderPrice(order);
   const it = order.items[0];
@@ -86,6 +86,8 @@ function Harness({ readOnly = false, compact = false }) {
       price={price?.items.find((p) => p.key === it.key) ?? null}
       readOnly={readOnly}
       compact={compact}
+      selectPrint={selectPrint}
+      startView={startView}
       onOpenItem={() => {}}
     />
   );
@@ -98,7 +100,7 @@ function setup(it, opts = {}) {
   const real = useSalesStore.getInitialState().edit;
   const edit = vi.fn((fn) => real(fn));
   useSalesStore.setState({ edit });
-  const utils = render(<Harness readOnly={opts.readOnly} compact={opts.compact} />);
+  const utils = render(<Harness readOnly={opts.readOnly} compact={opts.compact} selectPrint={opts.selectPrint} startView={opts.startView} />);
   return { ...utils, edit };
 }
 
@@ -150,7 +152,7 @@ describe('DesignTab — открытие', () => {
   it('не черновик — кнопок правки нет, PDF доступен', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }), { status: 'production', saveState: 'locked', readOnly: true });
     await panelReady();
-    expect(screen.getByRole('button', { name: /^Нанесение 1 · / })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Нанесение 1, / })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Загрузить логотип' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Снять с изделия/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Дублировать/ })).toBeNull();
@@ -165,12 +167,47 @@ describe('DesignTab — открытие', () => {
   });
 });
 
+describe('DesignTab — открытие на нанесении и виде', () => {
+  const both = () => {
+    const front = placed();
+    const back = placed(FLAT_A, 'back');
+    setup(item({ flat_id: FLAT_A.id, prints: [front, back] }), { selectPrint: back.key, startView: 'front' });
+    return back;
+  };
+
+  it('selectPrint важнее startView: открыт вид нанесения, оно выбрано, в заказ ничего не пишется', async () => {
+    const back = both();
+    await panelReady();
+    expect(screen.getByRole('application')).toHaveAccessibleName(/вид спина/);
+    expect(useDesignStore.getState().selectedPrintKey).toBe(back.key);
+    expect(useDesignStore.getState().past).toHaveLength(0);
+  });
+
+  it('startView открывает вид флэта', async () => {
+    setup(item({ flat_id: FLAT_A.id, prints: [placed()] }), { startView: 'back' });
+    await panelReady();
+    expect(screen.getByRole('application')).toHaveAccessibleName(/вид спина/);
+    expect(useDesignStore.getState().selectedPrintKey).toBeNull();
+  });
+
+  it('Escape на холсте снимает выделение и не уходит панели', async () => {
+    both();
+    await panelReady();
+    const outer = vi.fn();
+    const canvas = screen.getByRole('application');
+    canvas.closest('section').addEventListener('keydown', outer);
+    fireEvent.keyDown(canvas, { key: 'Escape' });
+    expect(useDesignStore.getState().selectedPrintKey).toBeNull();
+    expect(outer).not.toHaveBeenCalled();
+  });
+});
+
 describe('DesignTab — правка', () => {
   it('инспектор: Ширина → width_mm и цена позиции меняются, шаг в истории', async () => {
     const p = placed();
     setup(item({ flat_id: FLAT_A.id, prints: [p] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     const priceBefore = screen.getByRole('heading', { name: /Цена за штуку/ }).textContent;
     const width = await screen.findByLabelText('Ширина, мм');
     fireEvent.change(width, { target: { value: '280' } });
@@ -186,7 +223,7 @@ describe('DesignTab — правка', () => {
     await panelReady();
     const section = screen.getByRole('region', { name: 'Цена позиции' });
     expect(section.textContent).not.toMatch(/Плёнка/);
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     await waitFor(() => expect(section.textContent).toMatch(/Нанесение 1 — Плёнка: 1 м на \d+ шт \(\d+ в ряд\)/));
   });
 
@@ -226,10 +263,10 @@ describe('DesignTab — правка', () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed(), newSalesPrint({ zone: 'Рукав левый' })] }));
     await panelReady();
     const free = screen.getByRole('region', { name: 'Нанесения без холста' });
-    expect(within(free).getByText(/Нанесение 2 · Рукав левый/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    expect(within(free).getByText(/Нанесение 2, Рукав левый/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     expect(await screen.findByText('Цвета, Pantone, эффект')).toBeInTheDocument();
-    expect(await screen.findAllByLabelText('Техника')).toHaveLength(1);
+    expect(await screen.findAllByRole('group', { name: 'Техника' })).toHaveLength(1);
   });
 });
 
@@ -341,7 +378,7 @@ describe('DesignTab — «Стандарты Pinhead» (веха 5в, Э2)', () 
   it('клик у выбранного — размер стандарта и один шаг истории «Центр груди (стандарт)»', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     const group = await screen.findByRole('group', { name: 'Стандарты Pinhead' });
     const chest = within(group).getByRole('button', { name: 'Центр груди' });
     expect(chest).not.toHaveAttribute('aria-disabled');
@@ -364,7 +401,7 @@ describe('DesignTab — «Стандарты Pinhead» (веха 5в, Э2)', () 
     setFeature('designStudio', false);
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     expect(await screen.findByRole('group', { name: 'Положение одной кнопкой' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Стандарты Pinhead' })).toBeNull();
   });
@@ -380,7 +417,7 @@ describe('DesignTab — проверки под холстом и статус �
     expect(checks.textContent).toMatch(/1 замечание/);
     await waitFor(() => expect(within(checks).getByRole('status')).toHaveTextContent('1 замечание'));
     expect(screen.getAllByRole('region', { name: 'Проверка макета' })).toHaveLength(1);
-    const row = screen.getByRole('button', { name: /^Нанесение 1 · / });
+    const row = screen.getByRole('button', { name: /^Нанесение 1, / });
     expect(row).toHaveAccessibleDescription('Проверить');
   });
 
@@ -398,7 +435,7 @@ describe('DesignTab — проверки под холстом и статус �
     await panelReady();
     const checks = await screen.findByRole('region', { name: 'Проверка макета' });
     expect(checks.textContent).toMatch(/Замечаний нет/);
-    expect(screen.getByRole('button', { name: /^Нанесение 1 · / })).toHaveAccessibleDescription('Готово');
+    expect(screen.getByRole('button', { name: /^Нанесение 1, / })).toHaveAccessibleDescription('Готово');
   });
 });
 
@@ -460,14 +497,14 @@ describe('DesignTab — итог позиции (веха 5в, Э2)', () => {
     await panelReady();
     const bar = await screen.findByRole('region', { name: 'Итог позиции' });
     const unit = screen.getByRole('heading', { name: /Цена за штуку/ }).textContent.replace('Цена за штуку: ', '');
-    expect(bar.textContent).toMatch(/^1 нанесение·/);
+    expect(bar.textContent).toMatch(/^1 нанесение\d/);
     expect(bar.textContent).toContain(`${unit}/шт`);
-    expect(bar.textContent).toMatch(/₽ за позицию/);
+    expect(bar.textContent).toMatch(/₽ за\sпозицию/);
   });
   it('пустая сетка — «Цена не посчитана»', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [], size_grid: { sizes: ['M'], rows: [{ color: 'Белый (01-01)', sizes: { M: 0 } }] } }));
     const bar = await screen.findByRole('region', { name: 'Итог позиции' });
-    expect(bar.textContent).toMatch(/^Нанесений нет·Цена не посчитана/);
+    expect(bar.textContent).toMatch(/^Нанесений нетЦена не посчитана/);
     const btn = within(bar).getByRole('button', { name: 'Файлы печати' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).toHaveAccessibleDescription('Нет нанесений с макетом и размером в мм');
@@ -478,7 +515,7 @@ describe('DesignTab — копия на другой вид и Ctrl+D (веха 
   it('«Копировать на вид» → копия на спине, вид — спина, выбор — копия, один шаг истории', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     const group = await screen.findByRole('group', { name: 'Копировать нанесение 1 на вид' });
     fireEvent.click(within(group).getByRole('button', { name: /Спина/ }));
     const prints = current().prints;
@@ -493,7 +530,7 @@ describe('DesignTab — копия на другой вид и Ctrl+D (веха 
   it('Ctrl+D на холсте — дубль и выбор копии', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     fireEvent.keyDown(screen.getByRole('application'), { key: 'd', code: 'KeyD', ctrlKey: true });
     await waitFor(() => expect(current().prints).toHaveLength(2));
     expect(useDesignStore.getState().selectedPrintKey).toBe(current().prints[1].key);
@@ -502,7 +539,7 @@ describe('DesignTab — копия на другой вид и Ctrl+D (веха 
   it('Ctrl+C → Ctrl+V слоя — вставка копии; чужая метка — ничего', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     const canvas = screen.getByRole('application');
     const store = {};
     const data = { files: [], setData: (t, v) => { store[t] = v; }, getData: (t) => store[t] ?? '' };

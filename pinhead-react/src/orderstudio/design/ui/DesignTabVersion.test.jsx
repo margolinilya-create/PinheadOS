@@ -140,7 +140,7 @@ describe('позиция на прежней версии силуэта', () =>
   it('правка размера на позиции v1 оставляет flat_version: 1 (PlaceCtx — флэт версии позиции)', async () => {
     setup(item({ flat_id: FLAT.id, prints: [onV1()] }));
     await panelReady();
-    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1 · / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     const width = await screen.findByLabelText('Ширина, мм');
     fireEvent.change(width, { target: { value: '90' } });
     fireEvent.blur(width);

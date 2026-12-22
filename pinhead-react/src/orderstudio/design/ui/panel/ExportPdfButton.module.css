@@ -1,33 +1,22 @@
-/* «Скачать PDF макета» (веха 5а, задача 7). Кнопка — глобальные .btn .btn-primary
-   языка Order; здесь только высота (тач ≥ 44 px — токен), подпись причины и диктор. */
+/* «Скачать PDF макета» (веха 5а, задача 7). Кнопка — из темы; здесь причина и диктор */
 
 .wrap {
   display: inline-flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
+  align-items: flex-end;
+  gap: var(--sp-xs);
+  min-width: 0;
 }
 
-/* --control-h-md: 40 px, на pointer: coarse — 44 px (index.css) */
-.button {
-  min-height: var(--control-h-md);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.button:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.button[aria-busy='true'] { cursor: progress; }
+.wrap > button[aria-busy='true'] { cursor: progress; }
 
 .hint {
   margin: 0;
-  max-width: 40ch;
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
+  max-width: 36ch;
+  color: var(--dim);
+  font-size: var(--fs-xs);
+  text-align: right;
+  text-wrap: pretty;
 }
 
 /* Область `aria-live`: всегда в дереве доступности (не `display: none`),
@@ -39,4 +28,9 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .wrap { align-items: flex-start; }
+  .hint { text-align: left; }
 }

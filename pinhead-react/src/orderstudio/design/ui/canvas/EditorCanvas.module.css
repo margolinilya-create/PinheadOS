@@ -1,11 +1,10 @@
-/* Холст вкладки «Дизайн» (веха 5а, задача 6а). Только токены из :root, без !important.
-   Размер задаёт родитель (DesignTab, задача 6б): холст тянется на всю высоту колонки. */
+/* Холст панели «Нанесения» (веха 5а, задача 6а). Только токены темы.
+   Размер задаёт родитель (DesignTab): холст тянется на всю высоту колонки. */
 
 .root {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 360px;
 }
 
 /* Область холста — role="application": фокус с клавиатуры, кольцо фокуса видно.
@@ -14,15 +13,15 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--r-lg);
+  background: var(--stage);
   outline: none;
   touch-action: none;
 }
 
 .canvas:focus-visible {
-  box-shadow: var(--focus-ring);
+  outline: var(--bar-xs) solid var(--focus);
+  outline-offset: calc(-1 * var(--bar-xs));
 }
 
 /* Надписи поверх холста не перехватывают указатель — клики идут в konva */
@@ -37,101 +36,104 @@
 }
 
 .notice {
-  top: var(--space-md);
+  top: var(--sp-md);
   left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--space-lg));
-  padding: var(--space-xs) var(--space-md);
-  font-size: var(--type-body-sm);
-  color: var(--text-mid);
-  text-align: center;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--sp-lg));
+  padding: var(--sp-xs) var(--sp-md);
+  border-radius: var(--pill);
   background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--sh-card);
+  color: var(--mid);
+  font-size: var(--fs-sm);
+  text-align: center;
+  text-wrap: pretty;
+  transform: translateX(-50%);
 }
 
 .empty {
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  max-width: min(360px, calc(100% - 2 * var(--space-lg)));
-  padding: var(--space-md) var(--space-lg);
-  font-size: var(--type-body-sm);
-  color: var(--text-mid);
-  text-align: center;
+  width: max-content;
+  max-width: min(var(--w-menu), calc(100% - 2 * var(--sp-lg)));
+  padding: var(--sp-md) var(--sp-lg);
+  border: var(--border-ctl) dashed var(--line-strong);
+  border-radius: var(--r-lg);
   background: var(--card);
-  border: 1px dashed var(--border-mid);
-  border-radius: var(--radius-lg);
+  color: var(--mid);
+  font-size: var(--fs-sm);
+  text-align: center;
+  text-wrap: balance;
+  transform: translate(-50%, -50%);
 }
 
 .drop {
-  inset: var(--space-sm);
+  inset: var(--sp-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--type-body);
-  font-weight: 600;
+  border: var(--bar-2xs) dashed var(--accent);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
   color: var(--accent);
-  background: var(--accent-light);
-  border: 2px dashed var(--accent);
-  border-radius: var(--radius-md);
+  font-size: var(--fs-section);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .status {
-  left: var(--space-sm);
-  bottom: var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  font-size: var(--type-label);
-  color: var(--text-mid);
+  right: var(--sp-sm);
+  bottom: var(--sp-sm);
+  max-width: 50%;
+  padding: var(--sp-xs) var(--sp-sm-md);
+  border-radius: var(--pill);
   background: var(--card);
-  border-radius: var(--radius-sm);
+  color: var(--mid);
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* Масштаб — вне области холста: Tab доходит до кнопок, клавиши холста их не трогают */
 .zoomBar {
   position: absolute;
   z-index: 1;
-  right: var(--space-sm);
-  bottom: var(--space-sm);
+  left: var(--sp-sm);
+  bottom: var(--sp-sm);
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs);
+  overflow: hidden;
+  border-radius: var(--pill);
   background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--sh-card);
 }
 
-/* Тач-цель: --control-h-md = 40 px мышью, 44 px пальцем (index.css, pointer: coarse) */
 .zoomBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--control-h-md);
-  min-height: var(--control-h-md);
+  min-width: var(--ctl-md);
+  min-height: var(--ctl-md);
   padding: 0;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: 0;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out);
 }
 
-.zoomBtn:hover { background: var(--surface); }
+.zoomBtn:hover { background: var(--soft); }
 
 .zoomBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: var(--bar-xs) solid var(--focus);
+  outline-offset: calc(-1 * var(--bar-xs));
 }
 
 .zoomValue {
-  min-width: 48px;
-  font-size: var(--type-label);
-  color: var(--text-mid);
+  min-width: var(--ctl-row);
+  color: var(--mid);
+  font-size: var(--fs-xs);
+  font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -146,4 +148,12 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (pointer: coarse) {
+  .zoomBtn { min-width: var(--ctl-xl); min-height: var(--ctl-xl); }
+}
+
+@media (max-width: 1100px) {
+  .status { display: none; }
 }

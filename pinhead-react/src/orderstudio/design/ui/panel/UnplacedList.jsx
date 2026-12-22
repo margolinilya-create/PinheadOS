@@ -1,5 +1,6 @@
 import { printMethodProfile } from '../../../model/printMethods';
 import { hasPlacedLayout } from '../../model/layoutMark';
+import ui from '../../../../ui/theme.module.css';
 import styles from '../DesignTab.module.css';
 
 /**
@@ -16,19 +17,19 @@ import styles from '../DesignTab.module.css';
 export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onRelease }) {
   if (prints.length === 0) return null;
   return (
-    <section className={styles.section} aria-label="Нанесения без холста">
-      <h3 className={styles.sectionTitle}>Без холста</h3>
+    <section className={styles.block} aria-label="Нанесения без холста">
+      <h3 className={styles.blockTitle}>Без холста</h3>
       <ul className={styles.issues}>
         {prints.map(({ print, index }) => {
           const stuck = hasPlacedLayout(print.layout, flatId);
           return (
             <li key={print.key}>
-              Нанесение {index + 1} · {print.zone || 'без зоны'} · {printMethodProfile(print.method).label}
-              {stuck && ' · раскладка для силуэта, которого здесь нет'}
+              Нанесение {index + 1}, {print.zone || 'без зоны'}, {printMethodProfile(print.method).label}
+              {stuck && <span className={styles.warnText}>, раскладка для силуэта, которого здесь нет</span>}
               {stuck && !readOnly && (
                 <button
                   type="button"
-                  className={styles.btn}
+                  className={`${ui.btn} ${ui.sm}`}
                   aria-label={`Освободить раскладку нанесения ${index + 1}`}
                   onClick={() => onRelease(print.key)}
                 >
@@ -41,7 +42,7 @@ export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onR
       </ul>
       <p className={styles.muted}>Эти нанесения задаются строками — размер, зона и отступ на вкладке «Изделие».</p>
       <div className={styles.row}>
-        <button type="button" className={styles.btn} onClick={onOpenItem}>Открыть нанесения</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
       </div>
     </section>
   );

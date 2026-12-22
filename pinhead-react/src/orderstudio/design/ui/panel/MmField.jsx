@@ -1,5 +1,5 @@
 import { forwardRef, useId, useState } from 'react';
-import styles from '../DesignTab.module.css';
+import kit from '../../../../ui/kit.module.css';
 
 const round = (v, digits) => {
   const k = 10 ** digits;
@@ -27,11 +27,11 @@ const MmField = forwardRef(function MmField({ label, value, digits = 0, min, onC
   };
 
   return (
-    <label className={styles.field} htmlFor={id}>{label}
+    <label className={kit.field} htmlFor={id}>{label}
       <input
         ref={ref}
         id={id}
-        className={styles.input}
+        className={kit.input}
         inputMode="decimal"
         value={shown}
         readOnly={readOnly}
@@ -39,7 +39,12 @@ const MmField = forwardRef(function MmField({ label, value, digits = 0, min, onC
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit();
-          if (e.key === 'Escape') setDraft(null);
+        }}
+        // На захвате: панель слушает Escape своим нативным обработчиком раньше, чем React дойдёт до всплытия
+        onKeyDownCapture={(e) => {
+          if (e.key !== 'Escape' || draft === null) return;
+          e.stopPropagation();
+          setDraft(null);
         }}
       />
     </label>

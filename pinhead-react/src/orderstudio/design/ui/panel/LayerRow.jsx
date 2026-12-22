@@ -28,8 +28,8 @@ export default function LayerRow({
         aria-describedby={st ? statusId : undefined}
         onClick={() => onSelect(selected ? null : print.key)}
       >
-        Нанесение {n} · {print.zone || 'без зоны'} · {size} · {printMethodProfile(print.method).short}
-        {entry.pl.stale ? ' · силуэт обновлён' : ''}
+        <b>Нанесение {n}, {print.zone || 'без зоны'}</b>
+        <small>{size}, {printMethodProfile(print.method).short}{entry.pl.stale ? ', силуэт обновлён' : ''}</small>
       </button>
       {/* Статус проверки (веха 5в, Э2): текстом, знак — только глазам */}
       {st && (
@@ -38,20 +38,20 @@ export default function LayerRow({
         </span>
       )}
       {!readOnly && (
-        <>
-          <button type="button" className={styles.iconBtn} onClick={onUp} disabled={last} aria-label={`Выше: нанесение ${n}`}>
+        <span className={styles.rowActs}>
+          <button type="button" className={styles.rowBtn} onClick={onUp} disabled={last} aria-label={`Выше: нанесение ${n}`}>
             <DesignIcon name="chevronUp" />
           </button>
-          <button type="button" className={styles.iconBtn} onClick={onDown} disabled={first} aria-label={`Ниже: нанесение ${n}`}>
+          <button type="button" className={styles.rowBtn} onClick={onDown} disabled={first} aria-label={`Ниже: нанесение ${n}`}>
             <DesignIcon name="chevronDown" />
           </button>
-          <button type="button" className={styles.iconBtn} onClick={onDuplicate} aria-label={`Дублировать нанесение ${n}`}>
+          <button type="button" className={styles.rowBtn} onClick={onDuplicate} aria-label={`Дублировать нанесение ${n}`}>
             <DesignIcon name="copy" />
           </button>
-          <button type="button" className={styles.iconBtn} onClick={onUnplace} aria-label={`Снять с изделия нанесение ${n}`}>
+          <button type="button" className={styles.rowBtn} onClick={onUnplace} aria-label={`Снять с изделия нанесение ${n}`}>
             <DesignIcon name="close" />
           </button>
-        </>
+        </span>
       )}
     </li>
   );

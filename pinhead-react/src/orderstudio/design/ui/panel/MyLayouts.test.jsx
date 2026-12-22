@@ -59,7 +59,7 @@ describe('MyLayouts (веха 5в, Э8)', () => {
     const { commitPrints } = setup();
     expect(api.listLayoutTemplates).not.toHaveBeenCalled();
     await open();
-    expect(await screen.findByRole('combobox', { name: 'Раскладка' })).toHaveDisplayValue('Грудь · 1 нанесение');
+    expect(await screen.findByRole('combobox', { name: 'Раскладка' })).toHaveDisplayValue('Грудь, 1 нанесение');
     expect(commitPrints).not.toHaveBeenCalled();
     expect(api.listLayoutTemplates).toHaveBeenCalledTimes(1);
   });
@@ -73,7 +73,7 @@ describe('MyLayouts (веха 5в, Э8)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Название новой раскладки' }), { target: { value: 'Команда' } });
     await click(screen.getByRole('button', { name: 'Сохранить раскладку позиции (1 нанесение)' }));
     expect(api.saveLayoutTemplate).toHaveBeenCalledWith(UID, 'Команда', tpl);
-    expect(await screen.findByRole('combobox', { name: 'Раскладка' })).toHaveDisplayValue('Команда · 1 нанесение');
+    expect(await screen.findByRole('combobox', { name: 'Раскладка' })).toHaveDisplayValue('Команда, 1 нанесение');
   });
 
   it('нечего сохранять — кнопка aria-disabled с причиной, запроса нет', async () => {

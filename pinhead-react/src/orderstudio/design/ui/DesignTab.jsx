@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { DesignIcon } from './DesignIcon';
 import ExportPdfButton from './panel/ExportPdfButton';
@@ -7,9 +7,12 @@ import FlatPicker from './panel/FlatPicker';
 import UnplacedList from './panel/UnplacedList';
 import ViewTabs from './panel/ViewTabs';
 import { hasPlacedLayout } from '../model/layoutMark';
+import { placementOf } from '../model/layout';
 import { flatsForModel } from '../catalog/pickFlat';
 import { useDesignTab } from './useDesignTab';
 import { useDesignStore } from '../store/useDesignStore';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import styles from './DesignTab.module.css';
 
 /*
@@ -29,16 +32,18 @@ const DesignSide = lazy(() => import('./panel/DesignSide'));
 const SIDE_FALLBACK = <aside className={styles.side} aria-label="Панель дизайна" aria-busy="true" />;
 /*
  * Части сцены «Дизайн» 2.0 (веха 5в, Э2, флаг `designStudio`) — один ленивый
- * модуль: обе полосы — от одного `import()`, чанк и запрос — один. Из `stage/`
+ * модуль: все они — от одного `import()`, чанк и запрос — один. Из `stage/`
  * сюда не импортируется ничего статически (потолок холста).
  */
 const loadStage = () => import('./stage/StageParts');
-const StageTop = lazy(() => loadStage().then((m) => ({ default: m.StageTop })));
-const StageBelow = lazy(() => loadStage().then((m) => ({ default: m.StageBelow })));
-const ItemTotalBar = lazy(() => loadStage().then((m) => ({ default: m.ItemTotalBar })));
+const part = (name) => lazy(() => loadStage().then((m) => ({ default: m[name] })));
+const Presets = part('Presets');
+const ViewControls = part('ViewControls');
+const CanvasChecks = part('CanvasChecks');
+const ItemTotalBar = part('ItemTotalBar');
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
 const PatternSheet = lazy(() => import('./stage/PatternSheet'));
-const STAGE_TOP_FALLBACK = <div className={styles.stageBarFallback} aria-hidden="true" />;
+const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
 
 /**
  * Вкладка «Дизайн» рабочего места `/sales/:id?tab=design&item=<key>` (веха 5а,
@@ -50,14 +55,17 @@ const STAGE_TOP_FALLBACK = <div className={styles.stageBarFallback} aria-hidden=
  * позиции и пишут через стор дизайна (`commit` → `useSalesStore.edit`).
  * Открытие вкладки ничего не пишет — ни нанесений, ни `flat_id`.
  *
- * - шапка: силуэт, виды (перед, спина, рукава — 5б), отмена и возврат, «Скачать PDF макета»;
+ * - живёт телом панели «Нанесения»: сверху виды (перед, спина, рукава — 5б),
+ *   силуэт, отмена и возврат, «Скачать PDF макета»;
  * - плашки силуэта (`FlatNotices`): модель сменилась, силуэт обновлён до новой
  *   версии, появился точный силуэт; холст — по флэту версии позиции (`useItemFlat`);
- * - холст (`EditorCanvas`) и панель справа (`DesignSide`, своим чанком);
+ * - холст (`EditorCanvas`), колонка шагов и подвал с ценой (`DesignSide`, своим чанком);
  * - ≤ 760 px (`compact`) — только просмотр: статичное превью `<img>`;
- * - только чтение (не черновик) — холст без правки, PDF доступен.
+ * - только чтение (не черновик) — холст без правки, PDF доступен;
+ * - `selectPrint` выделяет нанесение при открытии, `startView` открывает вид;
+ *   выбранное нанесение важнее вида. Ничего из этого не пишется в заказ.
  */
-export default function DesignTab({ order, item, price, readOnly, compact = false, onOpenItem }) {
+export default function DesignTab({ order, item, price, readOnly, compact = false, onOpenItem, selectPrint = null, startView }) {
   const d = useDesignTab({ order, item, readOnly: readOnly || compact });
   const { flats, flat } = d;
   const ro = readOnly || compact;
@@ -66,6 +74,19 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   const forModel = useMemo(() => flatsForModel(flats.catalog, item, d.sku), [flats.catalog, item, d.sku]);
   const { select, undo, redo } = useDesignStore.getState();
 
+  // Один раз за монтаж и только когда флэт пришёл; идёт после `bind` в `useDesignTab`
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !flat) return;
+    opened.current = true;
+    const print = selectPrint ? item.prints.find((p) => p.key === selectPrint) : null;
+    const placed = print ? placementOf(print, flat) : null;
+    const kind = placed?.view ?? startView;
+    const s = useDesignStore.getState();
+    if (kind && d.views.includes(kind)) s.setView(kind);
+    if (placed) s.select(selectPrint);
+  }, [flat, d.views, item.prints, selectPrint, startView]);
+
   let notice = null;
   if (flats.status === 'loading' && !flat) {
     notice = <p className={styles.notice} role="status">Загружаю силуэты изделий…</p>;
@@ -73,14 +94,14 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     notice = (
       <p className={`${styles.notice} ${styles.warn}`} role="alert">
         Силуэты изделий не загрузились.
-        <button type="button" className={styles.btn} onClick={flats.reload}>Повторить</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={flats.reload}>Повторить</button>
       </p>
     );
   } else if (!flat && !item.sku_code) {
     notice = (
       <p className={styles.notice}>
         Сначала выберите модель на вкладке «Изделие».
-        <button type="button" className={styles.btn} onClick={onOpenItem}>Открыть «Изделие»</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть «Изделие»</button>
       </p>
     );
   } else if (!flat && choices.length === 0) {
@@ -94,7 +115,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     notice = (
       <p className={styles.notice}>
         Для этой модели нет силуэта — задайте нанесения строками.
-        <button type="button" className={styles.btn} onClick={onOpenItem}>Открыть нанесения</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenItem}>Открыть нанесения</button>
       </p>
     );
   }
@@ -102,16 +123,16 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   return (
     <section className={styles.tab} data-design-canvas="" aria-label="Дизайн изделия">
       <div className={styles.head}>
-        <FlatPicker flats={forModel} current={flat} readOnly={ro} onPick={d.switchFlat} />
         {flat && !compact && <ViewTabs flat={flat} views={d.views} prints={item.prints} view={d.view} onView={(v) => useDesignStore.getState().setView(v)} />}
+        <FlatPicker flats={forModel} current={flat} readOnly={ro} onPick={d.switchFlat} />
         <span className={styles.headGrow} />
         {flat && !ro && (
-          <div className={styles.row} role="group" aria-label="История правок">
-            <button type="button" className={styles.iconBtn} onClick={undo} disabled={!d.undoLabel}
+          <div className={styles.history} role="group" aria-label="История правок">
+            <button type="button" className={kit.iconBtn} onClick={undo} disabled={!d.undoLabel}
               aria-label={d.undoLabel ? `Отменить: ${d.undoLabel}` : 'Отменить — нечего'}>
               <DesignIcon name="undo" />
             </button>
-            <button type="button" className={styles.iconBtn} onClick={redo} disabled={!d.redoLabel}
+            <button type="button" className={kit.iconBtn} onClick={redo} disabled={!d.redoLabel}
               aria-label={d.redoLabel ? `Вернуть: ${d.redoLabel}` : 'Вернуть — нечего'}>
               <DesignIcon name="redo" />
             </button>
@@ -138,14 +159,10 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
           <DesignPreview orderId={order.id} item={item} flat={flat} colorHex={d.colorHex} />
         </Suspense>
       )}
-      {flat && !compact && d.studio && (
-        <Suspense fallback={STAGE_TOP_FALLBACK}>
-          <StageTop d={d} item={item} readOnly={ro} />
-        </Suspense>
-      )}
       {flat && !compact && (
         <div className={styles.body}>
           <div className={styles.stageCol}>
+            {d.studio && later(<ViewControls d={d} item={item} />)}
             {d.display === 'pattern' ? (
               <Suspense fallback={<p className={styles.muted} role="status">Открываю выкройку…</p>}>
                 <PatternSheet
@@ -178,15 +195,19 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
                 />
               </div>
             )}
-            {d.studio && (
-              <Suspense fallback={null}>
-                <StageBelow d={d} item={item} />
-                <ItemTotalBar d={d} order={order} item={item} price={price} />
-              </Suspense>
-            )}
           </div>
           <Suspense fallback={SIDE_FALLBACK}>
-            <DesignSide d={d} order={order} item={item} price={price} readOnly={ro} onOpenItem={onOpenItem} />
+            <DesignSide
+              d={d}
+              order={order}
+              item={item}
+              price={price}
+              readOnly={ro}
+              onOpenItem={onOpenItem}
+              presets={d.studio && !ro ? later(<Presets d={d} item={item} />) : null}
+              checks={d.studio ? later(<CanvasChecks d={d} item={item} />) : null}
+              total={d.studio ? later(<ItemTotalBar d={d} order={order} item={item} price={price} />) : null}
+            />
           </Suspense>
         </div>
       )}

@@ -250,6 +250,13 @@ export function EditorCanvas({
         aria-describedby={hintId}
         data-ready={ready ? 'true' : 'false'}
         onKeyDown={onKeyDown}
+        // Escape снимает выделение и не закрывает панель: она слушает нативно и иначе успела бы раньше React
+        onKeyDownCapture={(e) => {
+          if (e.key !== 'Escape' || !selected) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onSelect(null);
+        }}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
