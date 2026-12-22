@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../../ui/Icon';
 import kit from '../../../../ui/kit.module.css';
+import { Seg } from '../../../../ui/kit';
+import { SUB_METHODS } from './subMethods';
 import { rub } from '../../../screens/labels';
 import { DesignIcon } from '../DesignIcon';
 import { METHOD_LABELS, METHOD_ORDER, allowedMethods, printMethodProfile } from '../../../model/printMethods';
@@ -28,6 +30,62 @@ function qualityText(pl, profile) {
   return null;
 }
 
+const PLACES_OF_WORK = [{ value: false, label: 'У нас' }, { value: true, label: 'На подряде' }];
+
+/** Предел размера техники под её названием; предела нет — ничего */
+function sizeNote(method) {
+  const size = printMethodProfile(method).size;
+  return size && `от\u00a0${size.minMm}\u00a0мм, до\u00a0${size.maxW}\u00a0×\u00a0${size.maxH}\u00a0мм`;
+}
+
+/**
+ * «Где делаем» (вышивка и DTG): у модели нет признака подряда — он виден по
+ * заполненным полям; пустые поля после «На подряде» держит локальный выбор
+ */
+function WhereMade({ print, readOnly, onContract }) {
+  const [opened, setOpened] = useState(null);
+  const id = useId();
+  const sub = !!print.contractor || print.contractor_days != null || opened === print.key;
+  const edit = (patch) => {
+    setOpened(print.key);
+    onContract(patch);
+  };
+  return (
+    <>
+      <div className={styles.whereMade}>
+        <span className={kit.label} aria-hidden="true">Где делаем</span>
+        <Seg
+          label="Где делаем"
+          value={sub}
+          options={PLACES_OF_WORK}
+          disabled={readOnly}
+          onChange={(next) => {
+            setOpened(next ? print.key : null);
+            if (!next) onContract({ contractor: '', contractor_days: null });
+          }}
+        />
+      </div>
+      {sub && (
+        <div className={kit.fields}>
+          <label className={kit.field} htmlFor={`${id}-who`}>
+            Подрядчик
+            <input id={`${id}-who`} className={kit.input} type="text" value={print.contractor} readOnly={readOnly} autoComplete="off"
+              onChange={(e) => edit({ contractor: e.target.value })} />
+          </label>
+          <label className={kit.field} htmlFor={`${id}-days`}>
+            Срок, дней
+            <input id={`${id}-days`} className={kit.input} type="text" inputMode="numeric" value={print.contractor_days ?? ''} readOnly={readOnly} autoComplete="off"
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 3);
+                edit({ contractor_days: digits ? Number(digits) : null });
+              }} />
+          </label>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * Инспектор выбранного нанесения (перенос DM `PlacementInspector`, геометрия) —
  * шаги «Техника» и «Расположение»: техника списком (недопустимая в зоне — с пометкой), пресеты,
@@ -36,7 +94,7 @@ function qualityText(pl, profile) {
  * и `onMethod(method)`; запись и история — у вкладки.
  */
 export default function GeometryInspector({
-  entry, ctx, rules, readOnly, autoFocus, onFocused, onGeometry, onMethod, unit = null, presets = null, copy = null, extra = null, studio = false,
+  entry, ctx, rules, readOnly, autoFocus, onFocused, onGeometry, onMethod, onContract, prices = {}, presets = null, copy = null, extra = null, studio = false,
 }) {
   const widthRef = useRef(null);
   const [locked, setLocked] = useState(true);
@@ -69,11 +127,13 @@ export default function GeometryInspector({
               <span className={styles.techName}>
                 <b>{METHOD_LABELS[m]}</b>
                 {!allowed.includes(m) && <span className={styles.techOff}>не для этой зоны</span>}
+                {print.method === m && sizeNote(m) && <span className={styles.techOff}>{sizeNote(m)}</span>}
               </span>
-              {print.method === m && unit != null && <small>+{rub(unit)}</small>}
+              {(allowed.includes(m) || print.method === m) && prices[m] != null && <small>+{rub(prices[m])}</small>}
             </label>
           ))}
         </fieldset>
+        {SUB_METHODS.includes(print.method) && <WhereMade print={print} readOnly={readOnly} onContract={onContract} />}
         {!allowed.includes(print.method) && (
           <p className={`${styles.notice} ${styles.warn}`}>Техника «{profile.label}» не&nbsp;для&nbsp;зоны «{area.name}»&nbsp;— проверьте с{'\u00a0'}производством.</p>
         )}

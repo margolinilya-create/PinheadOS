@@ -3,12 +3,9 @@ import { EditorCanvas } from './canvas/EditorCanvas';
 import { DesignIcon } from './DesignIcon';
 import ExportPdfButton from './panel/ExportPdfButton';
 import FlatNotices from './FlatNotices';
-import FlatPicker from './panel/FlatPicker';
 import UnplacedList from './panel/UnplacedList';
-import ViewTabs from './panel/ViewTabs';
 import { hasPlacedLayout } from '../model/layoutMark';
 import { placementOf } from '../model/layout';
-import { flatsForModel } from '../catalog/pickFlat';
 import { useDesignTab } from './useDesignTab';
 import { useDesignStore } from '../store/useDesignStore';
 import kit from '../../../ui/kit.module.css';
@@ -39,6 +36,7 @@ const loadStage = () => import('./stage/StageParts');
 const part = (name) => lazy(() => loadStage().then((m) => ({ default: m[name] })));
 const Presets = part('Presets');
 const ViewControls = part('ViewControls');
+const Places = part('Places');
 const CanvasChecks = part('CanvasChecks');
 const ItemFiles = part('ItemFiles');
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
@@ -46,17 +44,18 @@ const PatternSheet = lazy(() => import('./stage/PatternSheet'));
 const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
 
 /**
- * Вкладка «Дизайн» рабочего места `/sales/:id?tab=design&item=<key>` (веха 5а,
+ * Тело панели «Нанесения» экрана заказа `/sales/:id?tab=design&item=<key>` (веха 5а,
  * задача 6б). Ленивый корень чанка холста: `OrderWorkplace` грузит её через
  * `React.lazy`, konva и панель в оболочку Order не попадают (маркер
  * `data-design-canvas` сторожит `bundle-budget`).
  *
  * Источник правды — заказ: холст и панель выводят размещения из нанесений
  * позиции и пишут через стор дизайна (`commit` → `useSalesStore.edit`).
- * Открытие вкладки ничего не пишет — ни нанесений, ни `flat_id`.
+ * Открытие панели ничего не пишет — ни нанесений, ни `flat_id`.
  *
- * - живёт телом панели «Нанесения»: сверху виды (перед, спина, рукава — 5б),
- *   силуэт, отмена и возврат, «Скачать PDF макета»;
+ * - сверху места изделия (все зоны всех видов), отмена и возврат,
+ *   «Скачать PDF макета»; виды (перед, спина, рукава — 5б) — поверх холста,
+ *   «Силуэт» — внизу колонки шагов;
  * - плашки силуэта (`FlatNotices`): модель сменилась, силуэт обновлён до новой
  *   версии, появился точный силуэт; холст — по флэту версии позиции (`useItemFlat`);
  * - холст (`EditorCanvas`), колонка шагов и подвал с ценой (`DesignSide`, своим чанком);
@@ -69,9 +68,8 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   const d = useDesignTab({ order, item, readOnly: readOnly || compact });
   const { flats, flat } = d;
   const ro = readOnly || compact;
-  // «Справочник пуст» — по всем активным; в выборе — только силуэты этой модели (B1, веха 5в)
+  // «Справочник пуст» — по всем активным
   const choices = useMemo(() => flats.catalog.flats.filter((f) => f.active), [flats.catalog]);
-  const forModel = useMemo(() => flatsForModel(flats.catalog, item, d.sku), [flats.catalog, item, d.sku]);
   const { select, undo, redo } = useDesignStore.getState();
 
   // Один раз за монтаж и только когда флэт пришёл; идёт после `bind` в `useDesignTab`
@@ -123,9 +121,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   return (
     <section className={styles.tab} data-design-canvas="" aria-label="Дизайн изделия">
       <div className={styles.head}>
-        {flat && !compact && <ViewTabs flat={flat} views={d.views} prints={item.prints} view={d.view} onView={(v) => useDesignStore.getState().setView(v)} />}
-        <FlatPicker flats={forModel} current={flat} readOnly={ro} onPick={d.switchFlat} />
-        <span className={styles.headGrow} />
+        <div className={styles.places}>{flat && !compact && later(<Places d={d} item={item} readOnly={ro} />)}</div>
         {flat && !ro && (
           <div className={styles.history} role="group" aria-label="История правок">
             <button type="button" className={kit.iconBtn} onClick={undo} disabled={!d.undoLabel}
@@ -142,7 +138,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
       </div>
 
       {notice}
-      {/* Силуэта нет (снят, не подобрался), а раскладка осталась — на «Изделии» строка заперта: освободить здесь */}
+      {/* Силуэта нет (снят, не подобрался), а раскладка осталась — строка нанесения заперта: освободить здесь */}
       {!flat && flats.status === 'ready' && (
         <UnplacedList
           prints={item.prints.map((print, index) => ({ print, index })).filter(({ print }) => hasPlacedLayout(print.layout, item.flat_id))}
@@ -162,7 +158,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
       {flat && !compact && (
         <div className={styles.body}>
           <div className={styles.stageCol}>
-            {d.studio && later(<ViewControls d={d} item={item} />)}
+            {later(<ViewControls d={d} item={item} />)}
             {d.display === 'pattern' ? (
               <Suspense fallback={<p className={styles.muted} role="status">Открываю выкройку…</p>}>
                 <PatternSheet
@@ -180,6 +176,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
                   view={d.view}
                   prints={item.prints}
                   selectedKey={d.selectedKey}
+                  targetAreaId={d.targetAreaId}
                   readOnly={ro}
                   onSelect={select}
                   onCommit={d.onCanvasCommit}

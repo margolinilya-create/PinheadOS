@@ -196,7 +196,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
 
     await uploadLogo(page, 'logo-300dpi.png', 'image/png');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1, Грудь (перед)');
+    await expect(layers(page).first().getByRole('button', { name: /^Нанесение 1, Грудь \(перед\): logo-300dpi\.png/ })).toBeVisible();
     await settled(page);
 
     const logo = uploads(calls, 'order-artworks');
@@ -245,6 +245,56 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     await expect(offset).toHaveValue(String(before));
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0].offset_mm).toBe(before);
+  });
+});
+
+test.describe('панель «Нанесения»: места, цены техник, замена файла', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне холст только для просмотра');
+
+  test('свободное место принимает макет; цены у техник, подрядчик и «Заменить файл» пишут в то же нанесение', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, designMock(calls));
+    await openDesign(page);
+    const places = page.getByRole('group', { name: 'Места нанесения' });
+
+    await places.getByRole('button', { name: 'Добавить нанесение: Этикетка' }).click();
+    await expect(viewTab(page, 'Спина')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Место: Этикетка')).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(saves(calls)).toEqual([]);
+
+    await uploadLogo(page, 'logo-300dpi.png', 'image/png');
+    await expect(layers(page)).toHaveCount(1);
+    await settled(page);
+    const first = saves(calls).at(-1)!.items[0].prints[0];
+    expect(first.layout).toMatchObject({ view: 'back', area_id: 'label' });
+    await expect(places.getByRole('button', { name: 'Этикетка', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    const techs = page.getByRole('group', { name: 'Техника' });
+    await expect(techs.locator('small').first()).toHaveText(/^\+\d[\d\s]* ₽$/);
+    await techs.getByRole('radio', { name: /^Вышивка/ }).check();
+    await page.getByRole('group', { name: 'Где делаем' }).getByRole('button', { name: 'На подряде' }).click();
+    await page.getByLabel('Подрядчик').fill('Цех-партнёр');
+    await page.getByLabel('Срок, дней').fill('3');
+    await settled(page);
+    expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ method: 'embroidery', contractor: 'Цех-партнёр', contractor_days: 3 });
+    await page.getByRole('group', { name: 'Где делаем' }).getByRole('button', { name: 'У нас' }).click();
+    await settled(page);
+    expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ contractor: '', contractor_days: null });
+    await expect(page.getByLabel('Подрядчик')).toHaveCount(0);
+
+    const before = saves(calls).at(-1)!.items[0].prints[0];
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Заменить файл: нанесение 1' }).click();
+    await (await choosing).setFiles({ name: 'new.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm"/>') });
+    await expect(layers(page).first().getByRole('button', { name: /new\.svg/ })).toBeVisible();
+    await settled(page);
+    const after = saves(calls).at(-1)!.items[0].prints;
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ key: before.key, method: 'embroidery', width_mm: before.width_mm, height_mm: before.width_mm });
+    expect(after[0].artwork_path).toMatch(/-new\.svg$/);
+    expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
+    expect(await axeSerious(page)).toEqual([]);
   });
 });
 
@@ -376,7 +426,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await expect(canvas(page)).toHaveAccessibleName(/вид спина$/);
     await uploadLogo(page, 'logo-evil.svg', 'image/svg+xml');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1, Спина');
+    await expect(layers(page).first().getByRole('button', { name: /^Нанесение 1, Спина: logo-evil\.svg/ })).toBeVisible();
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await settled(page);
 

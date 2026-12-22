@@ -6,7 +6,7 @@ import kit from '../../../../ui/kit.module.css';
 import ui from '../../../../ui/theme.module.css';
 import styles from '../DesignTab.module.css';
 
-const ACCEPT = '.svg,.png,.jpg,.jpeg,.webp,.pdf,.ai,image/svg+xml,image/png,image/jpeg,image/webp,application/pdf';
+export const ACCEPT = '.svg,.png,.jpg,.jpeg,.webp,.pdf,.ai,image/svg+xml,image/png,image/jpeg,image/webp,application/pdf';
 
 /**
  * «Загрузить логотип» и «Логотипы заказа» (план, задача 5: файл — сразу в бакет,

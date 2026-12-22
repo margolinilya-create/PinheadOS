@@ -231,6 +231,9 @@ describe('DesignTab — правка', () => {
     const p = placed();
     setup(item({ flat_id: FLAT_A.id, prints: [p] }));
     await panelReady();
+    // Действия — только у выбранной строки
+    expect(screen.queryByRole('button', { name: 'Снять с изделия нанесение 1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     fireEvent.click(screen.getByRole('button', { name: 'Снять с изделия нанесение 1' }));
     expect(current().prints).toHaveLength(1);
     expect(current().prints[0].layout).toBeNull();

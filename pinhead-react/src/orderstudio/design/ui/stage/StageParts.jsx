@@ -1,7 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
 import { defaultAreaId } from '../../geometry/view';
-import { placementOf } from '../../model/layout';
+import { placementOf, zoneNameOf } from '../../model/layout';
+import { VIEW_LABELS } from '../../catalog/flatLabels';
+import ViewTabs from '../panel/ViewTabs';
+import { Icon } from '../../../../ui/Icon';
 import { garmentHexOf } from '../../assets/garmentHex';
 import { useDesignStore } from '../../store/useDesignStore';
 import { placeGeometry, viewPlacements, whereOf } from '../panel/panelOps';
@@ -161,16 +164,91 @@ export function CanvasChecks({ d, item }) {
   return <Checks d={d} item={item} />;
 }
 
-/** Поверх холста: вид и цвет ткани — только показ; «Выкройка» — только с лекалами */
+/** Зоны всех видов флэта с нанесениями в каждой; свободная недопустимая для модели не показывается */
+function placesOf(d, item, readOnly) {
+  const placed = item.prints.map((p) => placementOf(p, d.ctx.flat)).filter(Boolean);
+  const list = d.views.flatMap((view) => d.flat.views.find((v) => v.kind === view).print_areas.map((area) => ({
+    view,
+    area,
+    name: zoneNameOf(area, d.ctx.zonesCatalog),
+    keys: placed.filter((pl) => pl.view === view && pl.area_id === area.id).map((pl) => pl.print_key),
+  }))).filter((x) => x.keys.length > 0 || (!readOnly && d.ctx.areaAllowed?.(x.area) !== false));
+  // Одно имя на двух видах (служебные зоны) — с видом, иначе две одинаковые кнопки
+  return list.map((x) => (list.some((y) => y !== x && y.name === x.name) ? { ...x, name: `${x.name}, ${VIEW_LABELS[x.view]}` } : x));
+}
+
+/**
+ * «Места» изделия в шапке окна: занятое открывает вид и выбирает верхнее
+ * нанесение, свободное («+») становится местом следующего макета
+ */
+export function Places({ d, item, readOnly }) {
+  if (!d.flat || !d.ctx) return null;
+  const open = (view) => {
+    if (view !== d.view) useDesignStore.getState().setView(view);
+  };
+  return (
+    <div className={kit.groups} role="group" aria-label="Места нанесения">
+      {placesOf(d, item, readOnly).map(({ view, area, name, keys }) => {
+        const id = `${view}:${area.id}`;
+        if (keys.length === 0) {
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`${kit.group} ${styles.place} ${styles.free}`}
+              aria-label={`Добавить нанесение: ${name}`}
+              aria-pressed={view === d.view && d.targetAreaId === area.id}
+              onClick={() => {
+                const s = useDesignStore.getState();
+                // `setView` снимает выбор и место — сначала вид
+                s.setView(view);
+                s.setTargetArea(area.id);
+              }}
+            >
+              <Icon name="plus" />{name}
+            </button>
+          );
+        }
+        const chosen = keys.includes(d.selectedKey);
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`${kit.group} ${styles.place}`}
+            aria-pressed={chosen}
+            onClick={() => {
+              open(view);
+              useDesignStore.getState().select(chosen ? d.selectedKey : keys.at(-1));
+            }}
+          >
+            {name}{keys.length > 1 && <>{' '}<small>{keys.length}</small></>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Поверх холста: вид изделия, режим и цвет ткани — только показ; «Выкройка» — только с лекалами */
 export function ViewControls({ d, item }) {
   const setDisplay = useDesignStore((s) => s.setDisplay);
+  const setView = useDesignStore((s) => s.setView);
   if (!d.flat) return null;
   return (
     <div className={styles.overlay}>
-      <div className={kit.seg}>
-        <Seg label="Вид холста" value={d.display} options={DISPLAYS.filter((x) => x.value !== 'pattern' || d.hasPattern)} onChange={setDisplay} />
+      <div className={styles.switches}>
+        {d.views.length > 1 && (
+          <div className={styles.plate}>
+            <ViewTabs flat={d.flat} views={d.views} prints={item.prints} view={d.view} onView={setView} />
+          </div>
+        )}
+        {d.studio && (
+          <div className={styles.plate}>
+            <Seg label="Вид холста" value={d.display} options={DISPLAYS.filter((x) => x.value !== 'pattern' || d.hasPattern)} onChange={setDisplay} />
+          </div>
+        )}
       </div>
-      <FabricChips d={d} item={item} />
+      {d.studio && <FabricChips d={d} item={item} />}
     </div>
   );
 }

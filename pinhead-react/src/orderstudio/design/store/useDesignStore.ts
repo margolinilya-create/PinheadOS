@@ -52,6 +52,8 @@ interface DesignState {
   itemKey: string | null;
   view: DesignView;
   selectedPrintKey: string | null;
+  /** Место, выбранное в окне для следующего макета (id зоны флэта текущего вида). Только интерфейс */
+  targetAreaId: string | null;
   past: HistoryEntry[];
   future: HistoryEntry[];
   zoom: number;
@@ -69,6 +71,7 @@ interface DesignState {
   bind: (orderId: string | null, itemKey: string | null) => void;
   select: (printKey: string | null) => void;
   setView: (view: DesignView) => void;
+  setTargetArea: (areaId: string | null) => void;
   setZoom: (zoom: number) => void;
   setPan: (pan: { x: number; y: number }) => void;
   setDisplay: (display: DesignDisplay) => void;
@@ -89,6 +92,7 @@ const INITIAL = {
   itemKey: null,
   view: 'front' as DesignView,
   selectedPrintKey: null,
+  targetAreaId: null as string | null,
   past: [] as HistoryEntry[],
   future: [] as HistoryEntry[],
   zoom: 1,
@@ -152,8 +156,9 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({ ...INITIAL, orderId, itemKey, display: s.display, clipboard: s.orderId === orderId ? s.clipboard : null });
     },
 
-    select: (printKey) => set({ selectedPrintKey: printKey }),
-    setView: (view) => set({ view, selectedPrintKey: null }),
+    select: (printKey) => set(printKey ? { selectedPrintKey: printKey, targetAreaId: null } : { selectedPrintKey: null }),
+    setView: (view) => set({ view, selectedPrintKey: null, targetAreaId: null }),
+    setTargetArea: (targetAreaId) => set({ targetAreaId }),
     setZoom: (zoom) => set({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number.isFinite(zoom) ? zoom : 1)) }),
     setPan: (pan) => set({ pan: { x: pan.x, y: pan.y } }),
     setDisplay: (display) => set({ display }),

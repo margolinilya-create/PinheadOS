@@ -23,10 +23,10 @@
   gap: var(--sp-sm) var(--sp-md);
 }
 
-.headGrow { flex: 1; }
+.places { flex: 1 1 0; min-width: 240px; }
 .history { display: flex; gap: var(--sp-xs); }
-.picker { display: flex; align-items: center; gap: var(--sp-sm); min-width: 0; max-width: 100%; }
-.pickerLabel { color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
+.picker { display: flex; min-width: 0; max-width: 100%; }
+.picker > * { flex: 1; min-width: 0; }
 
 .body {
   display: grid;
@@ -252,9 +252,9 @@
 
 .layerMain {
   display: flex;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: var(--sp-2xs);
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--sp-sm-md);
   min-width: 0;
   min-height: var(--ctl-xl);
   padding: var(--sp-sm) var(--sp-md);
@@ -266,6 +266,24 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+
+.layerText { display: flex; flex-direction: column; gap: var(--sp-2xs); min-width: 0; }
+
+/* Миниатюра макета на цвете изделия */
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ctl-xl);
+  height: var(--ctl-xl);
+  overflow: hidden;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.thumb img { max-width: 80%; max-height: 80%; object-fit: contain; }
+
+.whereMade { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-sm); }
 
 .layerMain b { font-weight: 600; }
 .layerMain small { color: var(--mid); font-size: var(--fs-xs); }
@@ -418,6 +436,6 @@
 }
 
 @media (max-width: 760px) {
-  .headGrow { display: none; }
+  .places { min-width: 0; }
   .tab > :not(.body) { margin-right: var(--sp-lg); margin-left: var(--sp-lg); }
 }

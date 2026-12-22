@@ -17,8 +17,16 @@
 }
 
 .overlay > * { pointer-events: auto; }
-/* Обёртка `kit.seg` даёт вид на белой подложке, сам переключатель внутри — без второй */
-.overlay > :first-child { padding: 0; background: var(--card); box-shadow: var(--sh-card); }
+.switches { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-sm); }
+/* Подложка переключателя над холстом */
+.plate { display: flex; border-radius: var(--pill); background: var(--card); box-shadow: var(--sh-card); }
+
+/* Места изделия в шапке: свободное — пунктиром */
+.free { border-style: dashed; }
+
+@media (pointer: coarse) {
+  .place { height: var(--ctl-xl); }
+}
 
 .colors { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
 

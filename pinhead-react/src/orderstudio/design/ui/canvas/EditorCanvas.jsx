@@ -68,7 +68,7 @@ const nodeAttrs = (n) => ({
 });
 
 export function EditorCanvas({
-  flat, view, prints, selectedKey, readOnly, onSelect, onCommit, onDropFile,
+  flat, view, prints, selectedKey, readOnly, onSelect, onCommit, onDropFile, targetAreaId,
   orderId, colorHex = NEUTRAL_GARMENT_HEX, onUndo, onRedo, display = 'markup',
   onDuplicate, onCopyLayer, onPasteLayer,
 }) {
@@ -225,7 +225,7 @@ export function EditorCanvas({
     e.preventDefault();
   };
 
-  const gridAreaId = selected?.pl.area_id ?? defaultAreaId(flat, view);
+  const gridAreaId = selected?.pl.area_id ?? targetAreaId ?? defaultAreaId(flat, view);
   const gridArea = flatView?.print_areas.find((a) => a.id === gridAreaId) ?? null;
   const gridZone = gridArea ? polygonToZone(gridArea.polygon_mm) : null;
   const ready = flatImg.status !== 'loading' && settled;

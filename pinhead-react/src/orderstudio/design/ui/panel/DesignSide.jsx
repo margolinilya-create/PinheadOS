@@ -1,10 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useStore } from '../../../../store/useStore';
+import { makeOrderPricer } from '../../../screens/useOrderPrice';
+import { techUnitPrices } from '../../../pricing/techPrices';
+import { METHOD_ORDER } from '../../../model/printMethods';
+import { flatsForModel } from '../../catalog/pickFlat';
+import { areaFor } from '../../model/areaFor';
+import { placementOf, zoneNameOf } from '../../model/layout';
+import FlatPicker from './FlatPicker';
 import PrintRow from '../../../screens/PrintRow';
 import { ISSUE_LABELS, rub } from '../../../screens/labels';
 import { printTechText } from '../../../pricing/printTech';
-import { placementOf } from '../../model/layout';
 import { useDesignStore } from '../../store/useDesignStore';
 import ArtworkPicker from './ArtworkPicker';
+import { SUB_METHODS } from './subMethods';
 import PreflightList from './PreflightList';
 import CopyToView from './CopyToView';
 import { artContextOf, preflightIssues } from './preflightIssues';
@@ -28,7 +37,7 @@ const MyLayouts = lazy(() => import('./MyLayouts'));
 /**
  * Колонка шагов справа от холста и подвал панели (перенос DM `SidePanel`):
  * «Макет» (слои вида и загрузка), «Техника» и «Расположение» выбранного, его поля
- * строки (Pantone, цвета, эффект), проверка макета, «Без холста»; в подвале —
+ * строки (Pantone, цвета, эффект), проверка макета, «Без холста», «Силуэт»; в подвале —
  * цена изделия, файлы и «Готово». `presets`, `checks`, `files` — ленивые части сцены от панели.
  *
  * Все правки — `d.commitPrints` (история undo вкладки); только чтение —
@@ -58,6 +67,15 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   );
   const unitOf = (key) => price?.prints.find((x) => x.key === key) ?? null;
   const selectedPrice = selected ? unitOf(selected.print.key) : null;
+
+  const catalogs = useStore(useShallow((s) => ({
+    prices: s.prices, skuCatalog: s.skuCatalog, fabricsCatalog: s.fabricsCatalog, trimCatalog: s.trimCatalog,
+    extrasCatalog: s.extrasCatalog, usdRate: s.usdRate, labelLibrary: s.labelLibrary, zonesCatalog: s.zonesCatalog,
+  })));
+  const pricer = useMemo(() => makeOrderPricer(catalogs), [catalogs]);
+  const techPrices = selected ? techUnitPrices(pricer, order, item, selected.print.key, METHOD_ORDER) : {};
+  const destination = areaFor(ctx.flat, view, ctx.areaAllowed, d.targetAreaId);
+  const silhouettes = useMemo(() => flatsForModel(d.flats.catalog, item, d.sku), [d.flats.catalog, item, d.sku]);
 
   useEffect(() => {
     if (d.unplaced) undoRef.current?.focus();
@@ -136,6 +154,10 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
           <section className={styles.stack} aria-label="Нанесения вида">
             <LayerList
               entries={entries}
+              orderId={order.id}
+              colorHex={d.colorHex}
+              busy={d.art.busy}
+              onReplace={d.art.replaceFile}
               selectedKey={selectedKey}
               readOnly={readOnly}
               focusKey={focusKey}
@@ -147,6 +169,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
               statusOf={d.studio ? (key) => printStatus(issues, key) : undefined}
             />
           </section>
+          {!readOnly && destination && <p className={styles.where}>Место: {zoneNameOf(destination, ctx.zonesCatalog)}</p>}
           {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
         </Step>
 
@@ -161,8 +184,13 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
               autoFocus={focusWidth === selected.print.key}
               onFocused={clearWidth}
               onGeometry={(g, label, key) => d.commitPrints(label, (prints) => placeGeometry(prints, selected.print.key, g, ctx), key)}
-              onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, { method }))}
-              unit={unitOf(selected.print.key)?.unit ?? null}
+              onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, {
+                method,
+                // Подрядчик задаётся только у вышивки и DTG: уходя с них, не оставлять его невидимым в ТЗ
+                ...(SUB_METHODS.includes(selected.print.method) && !SUB_METHODS.includes(method) ? { contractor: '', contractor_days: null } : {}),
+              }))}
+              prices={techPrices}
+              onContract={(patch) => d.commitPrints('Подряд', (prints) => patchPrint(prints, selected.print.key, patch), `contractor:${selected.print.key}`)}
               presets={presets}
               copy={copy}
               extra={extra}
@@ -184,6 +212,12 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
           onOpenItem={onOpenItem}
           onRelease={d.releaseLayout}
         />
+        <section className={styles.step}>
+          <h3 className={styles.stepHead}>Силуэт</h3>
+          <div className={styles.stepBody}>
+            <FlatPicker flats={silhouettes} current={d.flat} readOnly={readOnly} onPick={d.switchFlat} />
+          </div>
+        </section>
       </aside>
 
       <footer className={styles.foot}>

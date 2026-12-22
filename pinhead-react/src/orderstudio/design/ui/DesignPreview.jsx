@@ -7,6 +7,8 @@ import { svgToDataUrl } from '../export/flatMarkup';
 import { placementOf } from '../model/layout';
 import { VIEW_NAMES } from './canvas/canvasText';
 import { viewsOf } from './useItemFlat';
+import { typograph } from '../../../utils/typograph';
+import { flatLabel } from '../catalog/flatLabels';
 import styles from './DesignTab.module.css';
 
 async function buildView(orderId, view, placements, colorHex) {
@@ -55,6 +57,7 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
   return (
     <div className={styles.stack}>
       <p className={styles.muted}>На&nbsp;телефоне холст только для&nbsp;просмотра&nbsp;— правка на&nbsp;компьютере или&nbsp;планшете.</p>
+      <p className={styles.muted}>Силуэт: {typograph(flatLabel(flat))}</p>
       <div className={styles.preview}>
         {groups.map(({ view, placements }) => {
           const url = urls[view.kind];
