@@ -1,67 +1,45 @@
-import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
-import { useSalesStore } from '../store/useSalesStore';
+import { storageGetRaw, storageSetRaw } from '../../lib/storage';
 import { useAuthStore } from '../../store/useAuthStore';
-import { EmptyResult, EmptyState } from '../../erp/components/ErpStates';
-/*
- * Скелетон — тот же примитив, что у списков ERP. Импорт держит ErpStates
- * и ErpSkeletons в ОДНОМ общем чанке: с одним ErpStates сборка выносила его
- * в отдельный CSS, и оболочка ERP переходила бюджет CSS на ~400 Б.
- */
-import { TableSkeleton } from '../../erp/components/ErpSkeletons';
-import { parseDateLocal } from '../../utils/date';
+import { useStore } from '../../store/useStore';
+import { Icon } from '../../ui/Icon';
+import ui from '../../ui/theme.module.css';
+import { pluralize } from '../../utils/i18n';
+import { LIST_LIMIT } from '../api/salesOrders';
 import { canCreateOrders, canSeeLaunchQueue, isSalesLead, ordersLabel } from '../layout/orderNav';
-import { STATUS_LABELS, rub } from './labels';
-import { filterFromParams, filterSalesList, isFiltered } from './salesListFilter';
+import { useSalesStore } from '../store/useSalesStore';
+import { ListMenu, OptionGroup } from './orders/ListMenu';
+import { OrderBoard } from './orders/OrderBoard';
+import { OrderTable } from './orders/OrderTable';
+import { ListSkeleton } from './orders/ListSkeleton';
+import styles from './orders/Orders.module.css';
+import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
 import { useNewOrder } from './useNewOrder';
-import styles from './Sales.module.css';
 
-const fmtDate = (d) => {
-  if (!d) return '—';
-  const date = parseDateLocal(d);
-  return date ? date.toLocaleDateString('ru-RU') : '—';
-};
-
-/** «Обновлён»: дата и время правки — список сортируется по нему */
-const fmtUpdated = (ts) => {
-  if (!ts) return '—';
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
-
-const STATUS_OPTIONS = Object.entries(STATUS_LABELS);
-
-/** Оплата строки списка (К22): вид отметки или разрешение «без оплаты» */
-function paymentLabel(row) {
-  if (row.paid_kind === 'full') return 'Оплачен';
-  if (row.paid_kind === 'prepaid') return 'Предоплата';
-  if (row.paid_override_reason) return 'Без оплаты (разрешено)';
-  return 'Не отмечена';
-}
-
-/** «Отправлен»: дата отправки в работу; черновик — прочерк */
-const fmtSent = (ts) => {
-  if (!ts) return '—';
-  const d = new Date(ts);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('ru-RU');
-};
+const VIEW_KEY = 'pinhead_sales_view';
+const VIEWS = [['board', 'Доска'], ['list', 'Список']];
+const SORTS = [{ value: 'updated', label: 'Недавно изменённые' }, { value: 'due', label: 'По\u00a0сроку сдачи' }];
+const optionsOf = (labels, count) => Object.entries(labels).map(([value, label]) => ({ value, label, count: count(value) }));
 
 /**
- * Список заказов v4. Видимость строк решает RLS (продавец — свои,
- * руководство — все); экран добавляет поиск, статус и «Мои / Все»
- * у руководства. Фильтры живут в адресе: ссылка на отфильтрованный список
- * открывает его же.
+ * Заказы раздела доской или списком. Видимость строк решает RLS (продавец —
+ * свои, руководство — все); экран добавляет поиск, этап и фильтры. Они живут
+ * в адресе: ссылка на отфильтрованные заказы открывает их же.
  */
 export default function SalesList() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [view, setView] = useState(() => (storageGetRaw(VIEW_KEY) === 'list' ? 'list' : 'board'));
   const user = useAuthStore((s) => s.user);
-  const { list, listLoading, loadList } = useSalesStore(useShallow((s) => ({
+  const { list, listLoading, listFailed, loadList } = useSalesStore(useShallow((s) => ({
     list: s.list,
     listLoading: s.listLoading,
+    listFailed: s.listFailed,
     loadList: s.loadList,
+  })));
+  const catalogs = useStore(useShallow((s) => ({
+    skuCatalog: s.skuCatalog, suppliers: s.suppliers ?? [], fabricsCatalog: s.fabricsCatalog,
   })));
   const { start: onCreate, busy: creating } = useNewOrder();
 
@@ -69,143 +47,161 @@ export default function SalesList() {
 
   const lead = isSalesLead(user);
   const launcher = canSeeLaunchQueue(user);
-  const filter = filterFromParams(params, lead);
-  // Пресет «К запуску» (К22): статус «ждёт запуска» у МС и руководства производства
-  const queue = launcher && filter.status === 'ready_to_launch';
-  /** Строка, ждущая запуска, у МС ведёт на экран запуска, прочие — в карточку */
-  const rowPath = (o) => (launcher && o.status === 'ready_to_launch' ? `/sales/${o.id}/launch` : `/sales/${o.id}`);
-  const uid = user?.id ?? null;
-  // Строк не больше 200 (`fetchSalesOrders`) — фильтр на каждом рендере дёшев
-  const rows = filterSalesList(list, filter, uid);
-
-  const setParam = (key, value) => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (value) next.set(key, value); else next.delete(key);
-      return next;
-    }, { replace: true });
-  };
-  const resetFilters = () => setParams({}, { replace: true });
-
-  const title = queue ? 'К запуску' : ordersLabel(user);
-  const queueEmpty = 'Заказов к запуску нет — менеджеры ещё не отправили';
-  const createLabel = creating ? 'Открываем…' : 'Новый заказ';
   // МС без признака продавца своих заказов не заводит (`orders_insert`)
   const canCreate = canCreateOrders(user);
-  const createButton = canCreate && (
-    <button type="button" className={`btn btn-primary ${styles.touch}`} onClick={onCreate} disabled={creating}>
-      {createLabel}
-    </button>
-  );
+  const filter = filterFromParams(params, lead);
+  const uid = user?.id ?? null;
+  // Строк не больше LIST_LIMIT — фильтры и счётчики на каждом рендере дёшевы
+  const countWith = (patch) => filterSalesList(list, { ...filter, ...patch }, uid).length;
+  const rows = filterSalesList(list, filter, uid);
+  const stage = filter.status ? stageOf(filter.status) : '';
+  // Пресет «К запуску» (К22): ждут запуска у МС и руководства производства
+  const queue = launcher && filter.status === 'ready_to_launch';
+  /** Заказ, ждущий запуска, у МС открывается на экране запуска, прочие — в карточке */
+  const rowPath = (o) => (launcher && o.status === 'ready_to_launch' ? `/sales/${o.id}/launch` : `/sales/${o.id}`);
+
+  const withParams = (patch) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) next.set(key, value); else next.delete(key);
+    }
+    return next;
+  };
+  const patchParams = (patch) => setParams(withParams(patch), { replace: true });
+  const toggle = (key) => (value) => patchParams({ [key]: params.get(key) === value ? '' : value });
+  const pathWith = (patch) => `/sales?${withParams(patch)}`;
+  const changeView = (next) => { setView(next); storageSetRaw(VIEW_KEY, next); };
+
+  const chosen = [
+    filter.pay && ['pay', PAY_LABELS[filter.pay]],
+    filter.due && ['due', DUE_LABELS[filter.due]],
+  ].filter(Boolean);
+  const narrowed = !!filter.query.trim() || chosen.length > 0 || filter.mine || !!filter.manager;
+  const resetFilters = () => patchParams({ q: '', pay: '', due: '', mine: '', mgr: '' });
+
+  const managers = [...new Set(list.map((o) => o.manager_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const managerOptions = [
+    { value: '', label: 'Все менеджеры', count: countWith({ mine: false, manager: '' }) },
+    { value: 'mine', label: 'Мои заказы', count: countWith({ mine: true, manager: '' }) },
+    ...managers.map((m) => ({ value: `mgr:${m}`, label: m, count: countWith({ mine: false, manager: m }) })),
+  ];
+  const managerValue = filter.mine ? 'mine' : filter.manager && `mgr:${filter.manager}`;
+  const pickManager = (value) => patchParams({ mine: value === 'mine' ? '1' : '', mgr: value.startsWith('mgr:') ? value.slice(4) : '' });
+
+  const waiting = rows.filter((o) => o.status === 'ready_to_launch').length;
+  const total = `${rows.length}\u00a0${pluralize(rows.length, 'заказ', 'заказа', 'заказов')}`;
+  const waitingText = waiting > 0 && !stage ? `, ${waiting}\u00a0${pluralize(waiting, 'ждёт', 'ждут', 'ждут')} запуска` : '';
+  const firstLoad = listLoading && list.length === 0;
+  const isBoard = view === 'board';
 
   return (
-    <div className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <h1 className={styles.title}>{title}</h1>
-          <div className={styles.sub}>Расчёт, КП и ТЗ заказа</div>
-        </div>
-        {createButton}
-      </div>
-
-      {listLoading && list.length === 0 ? (
-        <TableSkeleton label="Загрузка заказов" />
-      ) : list.length === 0 ? (
-        <EmptyState
-          icon="orders"
-          title={queue ? queueEmpty : canCreate ? 'Заказов пока нет' : 'Заказов в работе пока нет'}
-          text={queue
-            ? 'Отправленные заказы появятся здесь по сроку сдачи.'
-            : canCreate
-              ? 'Начните с нового заказа: изделие, клиент и доставка, ТЗ и цена — на одном экране.'
-              : 'Здесь появятся заказы, отправленные в работу.'}
-          action={(!queue && createButton) || undefined}
-        />
-      ) : (
-        <>
-          <div className={styles.filters}>
-            <input
-              type="search"
-              className={styles.search}
-              placeholder="Клиент или номер"
-              aria-label="Поиск по клиенту и номеру"
-              value={filter.query}
-              onChange={(e) => setParam('q', e.target.value)}
-            />
-            <label className={styles.filterLabel}>
-              <span>Статус</span>
-              <select
-                className={styles.select}
-                value={filter.status}
-                onChange={(e) => setParam('status', e.target.value)}
-              >
-                <option value="">Любой</option>
-                {STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            <label className={styles.filterLabel}>
-              <span>Порядок</span>
-              <select
-                className={styles.select}
-                value={filter.sort}
-                onChange={(e) => setParam('sort', e.target.value === 'due' ? 'due' : '')}
-              >
-                <option value="updated">Недавно изменённые</option>
-                <option value="due">По сроку сдачи</option>
-              </select>
+    <>
+      <div className={`${ui.surface} ${styles.head}`}>
+        <div className={styles.headRow}>
+          <div className={styles.title}>
+            <h1>{queue ? 'К запуску' : ordersLabel(user)}</h1>
+            <p role="status">{firstLoad ? 'Загружаем заказы' : listFailed && !list.length ? 'Заказы не\u00a0загрузились' : `${total}${waitingText}`}</p>
+          </div>
+          <div className={styles.tools}>
+            <label className={styles.search}>
+              <Icon name="search" />
+              <input
+                type="search"
+                placeholder="Клиент или номер"
+                aria-label="Поиск по клиенту и номеру"
+                value={filter.query}
+                onChange={(e) => patchParams({ q: e.target.value })}
+              />
             </label>
             {lead && (
-              <div className={styles.segmented} role="group" aria-label="Чьи заказы">
-                <button type="button" aria-pressed={filter.mine} onClick={() => setParam('mine', '1')}>Мои</button>
-                <button type="button" aria-pressed={!filter.mine} onClick={() => setParam('mine', '')}>Все</button>
-              </div>
+              <ListMenu
+                name="Менеджеры"
+                label={filter.mine ? 'Мои заказы' : filter.manager || 'Менеджеры'}
+                active={!!managerValue}
+              >
+                <OptionGroup title="Менеджеры" options={managerOptions} value={managerValue} onPick={pickManager} />
+              </ListMenu>
             )}
+            <ListMenu name="Фильтры" label="Фильтры" icon="filter" active={chosen.length > 0} count={chosen.length} wide>
+              <OptionGroup chips title="Оплата" options={optionsOf(PAY_LABELS, (pay) => countWith({ pay }))} value={filter.pay} onPick={toggle('pay')} />
+              <OptionGroup chips title="Срок сдачи" options={optionsOf(DUE_LABELS, (due) => countWith({ due }))} value={filter.due} onPick={toggle('due')} />
+              {!isBoard && <OptionGroup chips title="Порядок" options={SORTS} value={filter.sort} onPick={(v) => patchParams({ sort: v === 'due' ? 'due' : '' })} />}
+            </ListMenu>
+            <div className={styles.views} role="group" aria-label="Вид">
+              {VIEWS.map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={view === key} aria-label={label} title={label} onClick={() => changeView(key)}>
+                  <Icon name={key} />
+                </button>
+              ))}
+            </div>
           </div>
-
-          {rows.length === 0 && queue && !filter.query.trim() ? (
-            <EmptyState icon="orders" title={queueEmpty} text="Отправленные заказы появятся здесь по сроку сдачи." />
-          ) : rows.length === 0 ? (
-            <EmptyResult query={filter.query} onReset={isFiltered(filter) ? resetFilters : undefined} resetLabel="Сбросить фильтры" />
-          ) : (
-            <table className={`${styles.table} ${styles.listTable}`}>
-              <thead>
-                <tr>
-                  <th>Номер</th>
-                  <th>Клиент</th>
-                  <th>Название</th>
-                  {lead && <th>Менеджер</th>}
-                  <th>Статус</th>
-                  <th>Оплата</th>
-                  <th>Отправлен</th>
-                  <th className={styles.right}>Сумма</th>
-                  <th>Срок</th>
-                  <th>Обновлён</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((o) => (
-                  <tr key={o.id}>
-                    <td className={styles.num} data-label="Номер">
-                      <button type="button" className={styles.link} onClick={() => navigate(rowPath(o))}>
-                        {o.order_number || 'без номера'}
-                      </button>
-                    </td>
-                    <td data-label="Клиент">{o.customer || '—'}</td>
-                    <td data-label="Название">{o.title || <span className={styles.muted}>без названия</span>}</td>
-                    {lead && <td data-label="Менеджер">{o.manager_name || '—'}</td>}
-                    <td data-label="Статус"><span className={styles.badge}>{STATUS_LABELS[o.status] ?? o.status}</span></td>
-                    <td data-label="Оплата">{paymentLabel(o)}</td>
-                    <td className={styles.num} data-label="Отправлен">{fmtSent(o.sent_at)}</td>
-                    <td className={`${styles.num} ${styles.right}`} data-label="Сумма">{rub(o.price_total)}</td>
-                    <td className={styles.num} data-label="Срок">{fmtDate(o.due_date)}</td>
-                    <td className={styles.num} data-label="Обновлён">{fmtUpdated(o.updated_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <Link to="/express" className={`${ui.btn} ${styles.express}`}>Экспресс-расчёт</Link>
+          {canCreate && (
+            <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onCreate} disabled={creating}>
+              <Icon name="plus" />{creating ? 'Открываем…' : 'Новый заказ'}
+            </button>
           )}
-        </>
+        </div>
+        {(!isBoard || stage) && (
+          <nav className={styles.stages} aria-label="Этап">
+            {[{ key: '', label: 'Все' }, ...STAGES].map((s) => (
+              <Link key={s.key} to={pathWith({ status: s.key })} replace aria-current={s.key === stage ? 'true' : undefined}>
+                {s.key && <span className={styles.dot} data-stage={s.key} />}{s.label}<small>{countWith({ status: s.key })}</small>
+              </Link>
+            ))}
+          </nav>
+        )}
+        {chosen.length > 0 && (
+          <div className={styles.chosen} role="group" aria-label="Выбранные фильтры">
+            {chosen.map(([key, label]) => (
+              <button key={key} type="button" aria-label={`Убрать фильтр: ${label}`} onClick={() => patchParams({ [key]: '' })}>{label}<Icon name="x" /></button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {firstLoad ? <ListSkeleton board={isBoard} />
+        : listFailed && list.length === 0 ? (
+          <div className={`${ui.surface} ${styles.empty}`} role="alert">
+            <b>Заказы не&nbsp;загрузились</b>
+            <p>Проверьте связь и&nbsp;попробуйте ещё раз.</p>
+            <button type="button" className={ui.btn} onClick={loadList}><Icon name="refresh" />Повторить</button>
+          </div>
+        ) : rows.length === 0 && narrowed ? (
+          <div className={`${ui.surface} ${styles.empty}`}>
+            <b>Ничего не&nbsp;нашлось</b>
+            <p>Проверьте номер или название клиента либо снимите фильтры.</p>
+            <button type="button" className={ui.btn} onClick={resetFilters}>Сбросить фильтры</button>
+          </div>
+        ) : rows.length === 0 && queue ? (
+          <div className={`${ui.surface} ${styles.empty}`}>
+            <b>Заказов к запуску нет — менеджеры ещё не отправили</b>
+            <p>Отправленные заказы появятся здесь по&nbsp;сроку сдачи.</p>
+          </div>
+        ) : list.length === 0 ? (
+          <div className={`${ui.surface} ${styles.empty}`}>
+            <b>{canCreate ? 'Заказов пока нет' : 'Заказов в работе пока нет'}</b>
+            <p>{canCreate ? 'Начните с\u00a0нового заказа: изделие, клиент и\u00a0доставка, ТЗ и\u00a0цена\u00a0— на\u00a0одном экране.' : 'Здесь появятся заказы, отправленные в\u00a0работу.'}</p>
+          </div>
+        ) : isBoard ? (
+          <OrderBoard
+            rows={rows}
+            stage={stage}
+            filtered={narrowed}
+            allDonePath={pathWith({ status: 'done' })}
+            onNewOrder={canCreate ? onCreate : undefined}
+            creating={creating}
+            catalogs={catalogs}
+            showManager={lead}
+            rowPath={rowPath}
+          />
+        ) : rows.length === 0 ? (
+          <div className={`${ui.surface} ${styles.empty}`}><b>На&nbsp;этом этапе заказов нет</b></div>
+        ) : <OrderTable rows={rows} catalogs={catalogs} showManager={lead} rowPath={rowPath} />}
+
+      {list.length >= LIST_LIMIT && (
+        <p className={styles.limit}>Показаны {LIST_LIMIT} последних изменённых заказов.</p>
       )}
-    </div>
+    </>
   );
 }

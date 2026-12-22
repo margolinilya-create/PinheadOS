@@ -3,6 +3,7 @@ import { SIZES } from '../../data';
 import { sizeOrder } from './helpers';
 import type { CustomSize, LabelConfig } from '../../types/order';
 import type { SkuItem, CategoryRules } from '../../types/catalog';
+import { skuGarmentType } from '../../utils/garmentType';
 import { getEffectiveRules } from '../../utils/skuRules';
 
 type SetFn = (update: Record<string, unknown> | ((s: Record<string, unknown>) => Record<string, unknown>)) => void;
@@ -13,13 +14,7 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
 
   // ─── SKU selection ───
   selectSku: (sku: SkuItem) => set((s: Record<string, unknown>) => {
-    const CAT_TO_TYPE: Record<string, string> = {
-      tshirts:'tee', longsleeves:'longsleeve', polo:'polo',
-      hoodies:'hoodie', sweatshirts:'sweat', ziphoodies:'zip-hoodie',
-      halfzips:'half-zip', bombers:'bomber',
-      pants:'pants', shorts:'shorts', accessories:'shopper',
-    };
-    const type = sku.mockupType || CAT_TO_TYPE[sku.category] || sku.category;
+    const type = skuGarmentType(sku);
     const prevType = s.type as string;
     const currentSku = s.sku as SkuItem | null;
     const needReset = prevType !== type || !currentSku || currentSku.code !== sku.code;

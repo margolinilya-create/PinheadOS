@@ -1,393 +1,57 @@
-/* Оболочка раздела «ТЗ» в стиле ERP.
-   Правила ниже — СНИМОК из `erp/erp.module.css` (палитра `.shell`, каркас, шапка,
-   сайдбар, мобильное меню). Модуль ERP отсюда не импортируется: общий модуль,
-   нужный и оболочке ERP, и ленивому чанку Order, сборщик выносит в отдельный чанк
-   критического пути ERP — «Оболочка ERP, CSS» вырастала с 15905 до 16309 Б gzip
-   (бюджет 16000). Правка вида ERP сюда не приезжает сама: сверять руками.
-   Без свёрнутого сайдбара, счётчиков и цехов — их в разделе нет. */
+/* Оболочка раздела «Оформление заказа» на новом дизайне. Меню, шапка телефона
+   и токены общие с доской задач (`src/ui`), здесь — только отличия раздела:
+   прокручивается `main`, а не страница, поэтому меню всегда на месте. */
 
-/* Палитра раздела: бумага и краска, как у ERP */
-:global(html) .shell {
-  --accent: #2B2BF0;
-  --accent-light: rgba(43, 43, 240, 0.07);
-  --accent-hover: #1E1ED4;
-  --btn-primary-bg: #2B2BF0;
-  --btn-primary-fg: #ffffff;
-  --btn-primary-hover-bg: #1E1ED4;
-  --btn-primary-active-bg: #1717AE;
-  --bg: #F4F1EA;
-  --card: #ffffff;
-  --surface: #EBE7DD;
-  --border-light: #E0DBCF;
-  --border-mid: #CDC6B5;
-  --text: #16130E;
-  --text-mid: #5A5348;
-  --text-dim: #6A6357;
-  --border-control: #8A8272;
-  --color-success: #10A34A;
-  --color-warning: #F59E0B;
-  --color-error: #EF4444;
-  --color-info: #2563EB;
-  --color-violet: #8B5CF6;
-  --bg-success: #ECFDF3;
-  --bg-warning: #FFF7ED;
-  --bg-error: #FEF2F2;
-  --bg-info: #EFF6FF;
-  --bg-violet: #F5F3FF;
-  --bg-cyan: #ECFEFF;
-  --color-success-ink: #067647;
-  --color-warning-ink: #B45309;
-  --color-error-ink:   #B42318;
-  --color-info-ink:    #1D4ED8;
-  --color-violet-ink:  #6D28D9;
-  --color-cyan-ink:    #0E7490;
-  --text-muted: #6A6357;
-  --btn-danger-bg: #DC2626;
-  --btn-danger-fg: #ffffff;
-  --shadow-card: 0 1px 2px rgba(36, 28, 16, 0.05), 0 1px 3px rgba(36, 28, 16, 0.08);
-  --nav-bg: #16130E;
-  --nav-ink: #EDE8DD;
-  --nav-ink-mid: #BDB5A7;
-  --nav-ink-dim: #9A9184;
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --nav-active-bg: #2B2BF0;
-  --nav-active-ink: #ffffff;
-  --nav-accent: #7B7BFF;
-  --nav-border: rgba(255, 255, 255, 0.10);
+:global(html) .frame { gap: 0; height: 100dvh; padding: 0; overflow: hidden; }
+:global(html) .side { margin: var(--sp-lg) 0 var(--sp-lg) var(--sp-lg); height: calc(100dvh - var(--sp-2xl)); }
+
+.nav { display: flex; flex-direction: column; gap: var(--sp-2xs); text-wrap: balance; }
+.navLabel {
+  padding: var(--sp-sm) var(--sp-md) var(--sp-2xs);
+  color: color-mix(in srgb, var(--on-dark) 70%, var(--side)); font-size: var(--fs-xs);
 }
-:global(html[data-theme='dark']) .shell {
-  --accent: #8C8CFF;
-  --accent-light: rgba(140, 140, 255, 0.16);
-  --accent-hover: #A9A9FF;
-  --btn-primary-bg: #2B2BF0;
-  --btn-primary-fg: #ffffff;
-  --btn-primary-hover-bg: #4242F5;
-  --btn-primary-active-bg: #1E1ED4;
-  --bg: #14120E;
-  --card: #1D1A15;
-  --surface: #26221B;
-  --border-light: #302B23;
-  --border-mid: #403A30;
-  --text: #EDE8DE;
-  --text-mid: #B3AB9C;
-  --text-dim: #978E7F;
-  --color-success: #22C55E;
-  --color-warning: #F59E0B;
-  --color-error: #F87171;
-  --color-info: #3B82F6;
-  --color-violet: #A78BFA;
-  --bg-success: #0E2A1B;
-  --bg-warning: #2A2210;
-  --bg-error: #2A1416;
-  --bg-info: #12233F;
-  --bg-violet: #211B3A;
-  --bg-cyan: #0C2A30;
-  --color-success-ink: #22C55E;
-  --color-warning-ink: #F59E0B;
-  --color-error-ink:   #F87171;
-  --color-info-ink:    #60A5FA;
-  --color-violet-ink:  #A78BFA;
-  --color-cyan-ink:    #22D3EE;
-  --text-muted: #978E7F;
-  --border-control: #7C7361;
-  --btn-danger-bg: #B91C1C;
-  --btn-danger-fg: #ffffff;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --nav-bg: #100E0A;
-  --nav-ink: #EDE8DD;
-  --nav-ink-mid: #BDB5A7;
-  --nav-ink-dim: #948B7D;
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --nav-active-bg: #2B2BF0;
-  --nav-active-ink: #ffffff;
-  --nav-accent: #8C8CFF;
-  --nav-border: rgba(255, 255, 255, 0.16);
+.count {
+  display: inline-grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md);
+  margin-left: auto; padding: 0 var(--sp-xs-sm); border-radius: var(--pill);
+  background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+[aria-current] > .count { background: var(--on-accent); color: var(--accent); }
+:global(html[data-theme='dark']) [aria-current] > .count { background: var(--accent); color: var(--on-accent); }
+
+/* Высота шапки обнуляется: липкие панели визарда и каталога считают отступ от `--header-h` */
+.main { --header-h: 0px; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--sp-lg); overflow-y: auto; outline: none; }
+
+/*
+ * Экраны, которые ещё не переехали: прежняя вёрстка, но цвета, шрифты
+ * и скругления нового дизайна под старыми именами токенов. `--accent`, `--card`
+ * и `--ink` называются одинаково и приходят из темы сами. Экран переехал —
+ * убрать его из этого режима (`isMigrated` в OrderLayout.jsx).
+ */
+.legacy {
+  --bg: var(--page); --bg1: var(--soft); --bg2: var(--soft); --bg3: var(--line); --surface: var(--card);
+  --text: var(--ink); --text-mid: var(--mid); --text-dim: var(--dim); --text-muted: var(--dim); --text-secondary: var(--mid);
+  --border: var(--ink); --border-light: var(--line); --border-mid: var(--line-strong); --border-control: var(--line-ctl);
+  --accent-light: var(--accent-soft);
+  --btn-primary-bg: var(--accent); --btn-primary-fg: var(--on-accent);
+  --btn-primary-hover-bg: var(--accent-hover); --btn-primary-active-bg: var(--accent-hover);
+  --color-success: var(--ok); --color-success-ink: var(--ok); --bg-success: var(--ok-soft);
+  --color-warning: var(--warn); --color-warning-ink: var(--warn); --bg-warning: var(--warn-soft);
+  --color-error: var(--err); --color-error-ink: var(--err); --bg-error: var(--err-soft);
+  --color-info: var(--accent); --color-info-ink: var(--accent); --bg-info: var(--accent-soft);
+  --color-violet: var(--violet); --color-violet-ink: var(--violet); --bg-violet: var(--violet-soft);
+  --shadow-card: var(--sh-card); --shadow-raise: var(--sh-raise);
+  --radius-sm: var(--r-sm); --radius-md: var(--r-md); --radius-lg: var(--r-lg);
+  --font-body: var(--font); --font-display: var(--font-hero);
+  --focus-ring: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+  --focus-ring-error: 0 0 0 2px var(--card), 0 0 0 4px var(--err);
+  display: block; padding: var(--space-lg) 28px var(--space-3xl); color: var(--text);
 }
 
-.shell {
-  height: 100dvh;
-  display: flex;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
+@media (max-width: 1024px) {
+  :global(html) .frame { grid-template-rows: auto minmax(0, 1fr); }
+  :global(html) .top { margin: var(--sp-sm) var(--sp-sm) 0; }
+  :global(html) .side { height: auto; margin: 0; }
+  .main { gap: var(--sp-sm); padding: var(--sp-sm); }
+  .legacy { padding: var(--space-lg) 14px var(--space-3xl); }
 }
-
-.rightcol {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  position: relative;
-  height: 60px;
-  flex-shrink: 0;
-  padding: 0 var(--space-xl);
-  border-bottom: 1px solid var(--border-light);
-  background: var(--card);
-}
-
-.spacer { flex: 1; }
-
-.sectionTitle {
-  /* Сжимается многоточием, а не выталкивает кнопки за край (481–560 px) */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--type-h3);
-  text-transform: uppercase;
-  letter-spacing: 0;
-}
-
-.iconBtn {
-  flex-shrink: 0;
-  position: relative;
-  width: 38px;
-  height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-mid);
-  cursor: pointer;
-  font-size: var(--type-title);
-}
-.iconBtn:hover { background: var(--surface); }
-
-/* «в Производство»: иконка и подпись; на ≤ 480 px — только иконка 44 px (подпись — читалке) */
-.prodBtn {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  height: 38px;
-  padding: 0 var(--space-md);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-mid);
-  font: inherit;
-  font-size: var(--type-body-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.prodBtn:hover { background: var(--surface); color: var(--text); }
-.prodBtn:focus-visible,
-.iconBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-
-.userChip {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-left: var(--space-md);
-  margin-left: var(--space-xs);
-  border-left: 1px solid var(--border-light);
-  font-size: var(--type-body-sm);
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.25;
-}
-.userRole {
-  font-size: var(--type-label);
-  font-weight: 500;
-  color: var(--text-dim);
-}
-
-/* Прокручивается `.main`, а не окно, и шапка не липкая: липкие панели визарда
-   и каталога (`ProgressBar`, `.pe-tabs`, `.sku-ed-rate-bar`) считают отступ
-   от `--header-h` и без обнуления оставили бы щель в 52 px под шапкой. */
-.orderMain {
-  --header-h: 0px;
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--space-xl) 28px var(--space-3xl);
-}
-
-/* Панель навигации — плоскость краски: цвета только из --nav-* */
-.sidebar {
-  width: 236px;
-  flex-shrink: 0;
-  background: var(--nav-bg);
-  border-right: 1px solid var(--nav-border);
-  color: var(--nav-ink);
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  transition: width var(--dur-base) var(--ease-out);
-}
-.sidebarBrand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 60px;
-  padding: 0 18px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--nav-border);
-  color: var(--nav-ink);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.sidebarBrand:hover { background: var(--nav-hover); }
-/* Кольцо фокуса на чернилах — токеном панели: --accent там даёт 2.39:1 */
-.sidebarBrand:focus-visible,
-.sidebar .navLink:focus-visible {
-  outline: 2px solid var(--nav-accent);
-  outline-offset: -2px;
-}
-.sidebarLogo {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 2px;
-  background: var(--nav-active-bg);
-  transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
-  color: var(--nav-active-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--type-h4);
-  line-height: 1;
-  box-shadow: 2px 2px 0 rgba(123, 123, 255, 0.35);
-}
-.sidebarBrand:hover .sidebarLogo {
-  box-shadow: 3px 3px 0 rgba(123, 123, 255, 0.55);
-}
-.sidebarBrandText {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--type-h4);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.sidebarNav {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: var(--space-sm);
-  scrollbar-width: thin;
-}
-.navGroup {
-  font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 600;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  padding: var(--space-lg) var(--space-md) var(--space-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  color: var(--nav-ink-dim);
-}
-.navLink {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  height: 38px;
-  padding: 0 var(--space-md);
-  margin: 2px 0;
-  border-radius: var(--radius-md);
-  font-size: var(--type-body-sm);
-  font-weight: 500;
-  color: var(--nav-ink-mid);
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-.navLink:hover { background: var(--nav-hover); color: var(--nav-ink); }
-.navLinkActive,
-.navLinkActive:hover {
-  background: var(--nav-active-bg);
-  color: var(--nav-active-ink);
-  font-weight: 600;
-}
-.navIcon {
-  width: 20px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.navLabel { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-/* Пункт-действие («Новый заказ») — кнопка с видом ссылки меню */
-.navButton {
-  width: 100%;
-  border: none;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.navButton:disabled { cursor: progress; opacity: 0.7; }
-
-@media (max-width: 768px) {
-  .userChip { display: none; }
-  .topbar { padding: 0 14px; gap: var(--space-sm); }
-  .orderMain { padding: var(--space-lg) 14px var(--space-3xl); }
-}
-@media (max-width: 480px) {
-  .orderMain { padding: var(--space-md) 10px 40px; }
-  .navLink { padding: 0 10px; gap: 6px; }
-  /* Заголовок раздела не помещается рядом с кнопками (бургер 44 + заголовок ≈ 180
-     + кнопки > 343 px): контекст дают h1 страницы и пункт меню */
-  .sectionTitle { display: none; }
-  .prodBtn { width: 44px; height: 44px; padding: 0; justify-content: center; }
-  /* Та же форма, что `.srOnly` в `orderstudio/ui/a11y.module.css`, — но только до 480 px */
-  .prodLabel {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-  }
-}
-
-/* Тач: цель нажатия не меньше 44 px */
-@media (pointer: coarse) {
-  .navLink { min-height: 44px; height: auto; }
-  .iconBtn,
-  .prodBtn { min-width: 44px; min-height: 44px; }
-  .sidebarBrand { min-height: 44px; }
-}
-
-/* Бургер нужен только там, где сайдбар стал оверлеем */
-.navToggle { display: none; }
-@media (max-width: 1024px), (pointer: coarse) {
-  .sidebar {
-    position: fixed;
-    z-index: var(--z-drawer);
-    top: 0;
-    left: 0;
-    transform: translateX(-100%);
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-  /* Тень — только у открытого: у закрытого она ложилась полосой на край контента */
-  .sidebarOpen { transform: translateX(0); box-shadow: var(--shadow-modal); }
-  .sidebarScrim {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--z-drawer) - 1);
-    background: var(--overlay);
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-  .navToggle { display: inline-flex; }
-}
+@media (max-width: 480px) { .legacy { padding: var(--space-md) 10px 40px; } }

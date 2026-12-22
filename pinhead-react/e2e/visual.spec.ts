@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { installSupabaseMock, FX_CREATED, type MockExtras } from './support/mockSupabase';
 import { seedFlatsCatalog } from './support/flatsFixture';
 import { FLATS_ITEM, FLATS_ORDER, darkTheme, dbCatalogs, designExtras } from './support/visualStudioFx';
-import { orderCatalogs, staffFx } from './support/orderCatalogFx';
+import { draftOrder, hoodieItem, orderCatalogs, staffFx } from './support/orderCatalogFx';
 import { TEE, adminExtras, teeObjects, teeV2WithHistory } from './support/flatsAdminFx';
 import { flowMock } from './support/orderFlowFx';
 import { buildOrder, launchButton, markPrepaid, openLaunchAsMs, sentOrder, openSection } from './support/orderFlowUi';
@@ -50,7 +50,7 @@ async function shoot(page: Page, name: string, target?: Locator, mask: Locator[]
   await page.mouse.move(2000, 2000);
   /*
    * `target` — снимок ЭЛЕМЕНТА, а не страницы. Нужен оболочке Order: там
-   * прокручивается `.orderMain`, а не окно, и `fullPage` снял бы ровно
+   * прокручивается `main` раздела, а не окно, и `fullPage` снял бы ровно
    * высоту окна — то же, что без него, только с ложным обещанием «всё».
    */
   const subject = target ?? page;
@@ -294,7 +294,7 @@ test('visual: studio-express-dark', async ({ page }, info) => {
 /**
  * Рабочее место заказа v4 (`/sales/:id`, веха 3): вкладка «Изделие» —
  * список позиций и панели визарда. Снимается прокручиваемый контейнер
- * оболочки (`main#main-content`, класс `.orderMain`), а не страница:
+ * оболочки (`main#main-content`), а не страница:
  * окно в оболочке Order не прокручивается. Эталоны (desktop/mobile)
  * снимает владелец — `update_snapshots` визуальной джобы CI.
  */
@@ -346,6 +346,38 @@ test('visual: studio-workplace-dark', async ({ page }, info) => {
   skipUntilBaseline('studio-workplace-dark');
   await darkTheme(page);
   await shootWorkplace(page, 'studio-workplace-dark');
+});
+
+/** Доска заказов `/sales`: по заказу на этап, сроки не заданы — эталон не зависит от дня съёмки */
+async function shootOrders(page: Page, name: string) {
+  const at = (n: number, customer: string, status: string, extra: object = {}) => ({
+    ...draftOrder(`6f1c2d3e-0000-4000-8000-00000000091${n}`, [hoodieItem(`6f1c2d3e-0000-4000-8000-00000000092${n}`, n % 2 ? 'Чёрный (40-01)' : 'Белый (01-01)')]),
+    order_number: `PH-910${n}`, customer, status, price_total: 25000 * n, manager_name: 'Анна Продавец', ...extra,
+  });
+  await installSupabaseMock(page, {
+    catalogs: orderCatalogs(),
+    salesOrders: [
+      at(1, 'ООО Ромашка', 'draft'),
+      at(2, 'ИП Лютиков', 'ready_to_launch', { paid_kind: 'prepaid' }),
+      at(3, 'АО Василёк', 'production', { paid_kind: 'full' }),
+      at(4, 'Клуб «Клевер»', 'done', { paid_kind: 'full' }),
+    ],
+  });
+  await page.goto('/sales?studio=1');
+  await expect(page.getByRole('link', { name: /PH-9104/ })).toBeVisible();
+  await shoot(page, name);
+}
+
+test('visual: studio-orders', async ({ page }) => {
+  skipUntilBaseline('studio-orders');
+  await shootOrders(page, 'studio-orders');
+});
+
+test('visual: studio-orders-dark', async ({ page }, info) => {
+  test.skip(desktopOnly(info.project.name), 'Тёмная тема — на десктопе; телефон снимается в светлой');
+  skipUntilBaseline('studio-orders-dark');
+  await darkTheme(page);
+  await shootOrders(page, 'studio-orders-dark');
 });
 
 /**

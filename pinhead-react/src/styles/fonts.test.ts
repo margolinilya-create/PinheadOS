@@ -44,8 +44,9 @@ function cssFiles(dir: string, out: string[] = []): string[] {
 }
 
 /**
- * Все `@font-face`: общие из `index.css` и свои у доски задач (новый дизайн,
- * `src/devboard/theme.module.css`). Шрифты доски едут её ленивым чанком: в общем
+ * Все `@font-face`: общие из `index.css` и свои у нового дизайна
+ * (`src/ui/theme.module.css`). Его шрифты едут ленивыми чанками доски задач
+ * и «Оформления заказа»: в общем
  * CSS они раздули бы оболочку ERP, которой не нужны.
  */
 const FACES = cssFiles(SRC).map((f) => withoutComments(readFileSync(f, 'utf8'))).join('\n');

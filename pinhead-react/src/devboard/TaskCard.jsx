@@ -1,7 +1,7 @@
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import { COLUMNS, PRIORITY_LABELS, dueTone, formatDueOn, keepShortWords } from './boardModel';
 import styles from './DevBoard.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 const PRIORITY_CLASS = { high: ui.warn, low: '' };
 const DUE_CLASS = { overdue: `${ui.badge} ${ui.err}`, soon: `${ui.badge} ${ui.warn}` };

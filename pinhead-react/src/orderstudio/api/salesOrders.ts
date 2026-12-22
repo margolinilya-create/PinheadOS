@@ -67,10 +67,23 @@ export interface SalesOrderListRow {
   sent_at: string | null;
   /** Заказ ERP после запуска */
   erp_order_id: string | null;
+  /** Изделия карточки доски: силуэты, число изделий и штук */
+  order_items: SalesListItem[];
+}
+
+export interface SalesListItem {
+  id: string;
+  sort_order: number;
+  sku_code: string;
+  fabric_code: string;
+  size_grid: SalesGrid;
 }
 
 /** Литерал целиком: по нему supabase-js выводит тип строки (склейка дала бы `GenericStringError`) */
 export const LIST_COLUMNS = 'id, order_number, title, customer, status, price_total, due_date, updated_at, created_by, manager_name, paid_kind, paid_override_reason, sent_at, erp_order_id';
+const LIST_SELECT = `${LIST_COLUMNS}, order_items!order_items_order_id_fkey(id, sort_order, sku_code, fabric_code, size_grid)` as const;
+/** Больше строк список не берёт — экран говорит об этом */
+export const LIST_LIMIT = 200;
 /**
  * Связи названы явно (`!fkey`): у `order_notes_cards` два внешних ключа —
  * к заказу и составной к позиции, и без подсказки PostgREST мог бы счесть
@@ -344,17 +357,20 @@ export function salesOrderToPayload(order: SalesOrder, price?: OrderPrice | null
 export async function fetchSalesOrders(): Promise<SalesOrderListRow[] | null> {
   const { data, error } = await supabase
     .from('orders')
-    .select(LIST_COLUMNS)
+    .select(LIST_SELECT)
     .eq('schema_version', 4)
     .is('archived_at', null)
     .order('updated_at', { ascending: false })
-    .limit(200);
+    .limit(LIST_LIMIT);
   if (error) {
     console.error('fetchSalesOrders', error);
     toast.error('Не удалось загрузить заказы v4');
     return null;
   }
-  return (data ?? []) as SalesOrderListRow[];
+  return (data ?? []).map((row) => ({
+    ...row,
+    order_items: [...(row.order_items ?? [])].sort(bySort).map((it) => ({ ...it, size_grid: gridFromRow(it.size_grid) })),
+  })) as SalesOrderListRow[];
 }
 
 /** Ответ поиска своего пустого черновика: `ok: false` — запрос упал (тост уже показан) */

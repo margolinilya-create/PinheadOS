@@ -5,14 +5,16 @@ import { readSource, sourceFiles, SRC_DIR } from '../../testutil/sourceFiles';
 
 /**
  * Сторож стилей оболочки «ТЗ».
- *  1. `.orderMain` обязан обнулять `--header-h`: липкие панели визарда и каталога
+ *  1. `.main` обязан обнулять `--header-h`: липкие панели визарда и каталога
  *     считают отступ от шапки в 52 px, а в оболочке шапка не липкая — без нуля
  *     под ней остаётся щель.
  *  2. `--preview-bar-h` (превью роли убрано) не встречается ни в одном CSS.
- *  3. Палитра `.shell` в `OrderLayout.module.css` — снимок ERP; расхождение
- *     с `erp/erp.module.css` ловится здесь, ERP при этом только читается.
+ *  3. Экраны, которые ещё не переехали на новый дизайн, живут на именах токенов
+ *     ERP; каждое имя обязано быть у `.legacy` или в `src/ui/theme.module.css`,
+ *     иначе экран молча возьмёт значение из `:root`.
  */
 const ORDER_CSS = readSource(join(SRC_DIR, 'orderstudio', 'layout', 'OrderLayout.module.css'));
+const THEME_CSS = readSource(join(SRC_DIR, 'ui', 'theme.module.css'));
 const ERP_CSS = readSource(join(SRC_DIR, 'erp', 'erp.module.css'));
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -36,8 +38,8 @@ function customProps(body: string): Record<string, string> {
 }
 
 describe('OrderLayout.module.css', () => {
-  it('.orderMain обнуляет --header-h', () => {
-    expect(block(ORDER_CSS, '.orderMain')).toMatch(/--header-h:\s*0px;/);
+  it('.main обнуляет --header-h', () => {
+    expect(block(ORDER_CSS, '.main')).toMatch(/--header-h:\s*0px;/);
   });
 
   it('--preview-bar-h не встречается ни в одном CSS', () => {
@@ -46,39 +48,14 @@ describe('OrderLayout.module.css', () => {
     expect(offenders).toEqual([]);
   });
 
-  for (const [name, selector] of [
-    ['светлая', ':global(html) .shell'],
-    ['тёмная', ":global(html[data-theme='dark']) .shell"],
-  ] as const) {
-    it(`палитра ${name} совпадает с ERP`, () => {
-      const erp = customProps(block(ERP_CSS, selector));
-      const mine = customProps(block(ORDER_CSS, selector));
-      expect(Object.keys(erp).length).toBeGreaterThan(30);
-      expect(
-        mine,
-        'Палитра оболочки ERP изменилась — обновите снимок в OrderLayout.module.css',
-      ).toEqual(erp);
-    });
-  }
-
-  /** Тело блоков `@media (<условие>) { … }` подряд — грубо, но без вложенных @media в этом файле */
-  function mediaBody(css: string, condition: string): string {
-    const clean = stripComments(css);
-    let out = '';
-    let at = clean.indexOf(condition);
-    while (at >= 0) {
-      const open = clean.indexOf('{', at);
-      let depth = 1;
-      let i = open + 1;
-      for (; i < clean.length && depth > 0; i += 1) {
-        if (clean[i] === '{') depth += 1;
-        else if (clean[i] === '}') depth -= 1;
-      }
-      out += clean.slice(open + 1, i - 1);
-      at = clean.indexOf(condition, i);
-    }
-    return out;
-  }
+  it('у непереехавших экранов есть каждый токен палитры ERP — старым именем в .legacy или в теме', () => {
+    const erp = Object.keys(customProps(block(ERP_CSS, ':global(html) .shell')));
+    const mine = { ...customProps(block(ORDER_CSS, '.legacy')), ...customProps(stripComments(THEME_CSS)) };
+    expect(erp.length).toBeGreaterThan(30);
+    // Меню ERP сюда не попадает, голубой и «опасная» кнопка одинаковы в обоих разделах — берутся из `index.css`
+    const common = /^--(nav-|bg-cyan$|color-cyan-ink$|btn-danger-)/;
+    expect(erp.filter((name) => !(name in mine) && !common.test(name))).toEqual([]);
+  });
 
   /**
    * Доступ к разделу читает входной чанк (`config/shellChoice.ts`, веха 8, К1)
@@ -104,23 +81,5 @@ describe('OrderLayout.module.css', () => {
     const shell = readSource(join(SRC_DIR, 'config', 'shellChoice.ts'));
     expect(shell).toMatch(/from '\.\.\/orderstudio\/layout\/salesAccess'/);
     expect(shell).not.toMatch(/layout\/orderNav/);
-  });
-
-  // Веха 8, задача 5: шапка и сайдбар на 375 px
-  it('тень у сайдбара — только у открытого (.sidebarOpen), у закрытого её нет', () => {
-    const overlay = mediaBody(ORDER_CSS, '@media (max-width: 1024px), (pointer: coarse)');
-    expect(block(overlay, '.sidebar')).not.toMatch(/box-shadow/);
-    expect(block(ORDER_CSS, '.sidebar')).not.toMatch(/box-shadow/);
-    expect(overlay).toMatch(/\.sidebarOpen\s*\{[^}]*box-shadow:\s*var\(--shadow-modal\)/);
-  });
-
-  it('на ≤ 480 px заголовок раздела скрыт, «Производство» — иконкой 44 px', () => {
-    const narrow = mediaBody(ORDER_CSS, '@media (max-width: 480px)');
-    expect(block(narrow, '.sectionTitle')).toMatch(/display:\s*none/);
-    expect(block(narrow, '.prodBtn')).toMatch(/width:\s*44px/);
-    expect(block(narrow, '.prodBtn')).toMatch(/height:\s*44px/);
-    // Подпись не пропадает для читалки: клип, а не display: none
-    expect(block(narrow, '.prodLabel')).toMatch(/clip:/);
-    expect(block(narrow, '.prodLabel')).not.toMatch(/display:\s*none/);
   });
 });

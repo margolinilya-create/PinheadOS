@@ -1,6 +1,7 @@
 // E2E smoke tests: navigation between core routes
 
 import { test, expect } from '@playwright/test';
+import { openOrderMenu } from './support/orderMenu';
 
 test.use({ actionTimeout: 10000 });
 
@@ -9,6 +10,7 @@ test.describe('Core navigation', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/sales$/);
     await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
+    await openOrderMenu(page);
     const nav = page.getByRole('navigation', { name: 'Разделы заказа' });
     await expect(nav.getByRole('button', { name: 'Новый заказ' })).toBeVisible();
   });

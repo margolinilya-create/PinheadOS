@@ -1,17 +1,43 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Icon } from '../../erp/components/Icon';
-import styles from './OrderLayout.module.css';
+import { ROLE_LABELS } from '../../data/roles';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { NEW_ORDER, navFor } from './orderNav';
+import { useTheme } from '../../hooks/useTheme';
+import { useAuthStore } from '../../store/useAuthStore';
+import { confirm } from '../../store/useConfirmStore';
+import { Icon } from '../../ui/Icon';
+import shell from '../../ui/Shell.module.css';
 import { useNewOrder } from '../screens/useNewOrder';
+import { useSalesStore } from '../store/useSalesStore';
+import { switchToProduction } from '../switchToProduction';
+import { LAUNCH_QUEUE_PATH, NEW_ORDER, canUseSales, navFor } from './orderNav';
+import styles from './OrderLayout.module.css';
+
+/** Роли руководства: их подпись главнее отметок продаж (`is_sales`/`is_ms`) */
+const LEAD_ROLES = ['admin', 'director', 'rop'];
 
 /**
- * Сайдбар раздела «ТЗ». Разметка — по образцу `erp/layout/Sidebar.jsx`
- * (импортировать его нельзя: он тянет стор ERP), без цехов, счётчиков
- * и сворачивания. Классы — снимок ERP в `OrderLayout.module.css`, поэтому вид и поведение
- * на узком экране те же: выезжающий оверлей, любой переход его закрывает (onClick на ссылках, а не на <aside>:
- * так линт не ругается на клик по неинтерактивному элементу).
+ * Подпись роли: в разделе важна роль продаж; код роли человек не читает (обход, M-2).
+ * Руководство с отметкой «Ведёт заказы» остаётся «РОП»/«Админ»/«Директор» — отметка
+ * добавляет ему работу, а не меняет должность (раунд 1).
  */
+function roleCaption(user) {
+  if (!user) return '';
+  if (LEAD_ROLES.includes(user.role)) return ROLE_LABELS[user.role];
+  if (user.is_ms) return 'Менеджер сопровождения';
+  if (user.is_sales) return 'Менеджер продаж';
+  return ROLE_LABELS[user.role] ?? user.role ?? '';
+}
+
+/** Выход переспрашивает: промах пальцем стоил бы сессии и набранного в формах */
+async function askLogout() {
+  const ok = await confirm({
+    title: 'Выйти из системы?',
+    message: 'Несохранённые правки в открытых формах будут потеряны.',
+    confirmLabel: 'Выйти',
+  });
+  if (ok) useAuthStore.getState().logout();
+}
+
 /**
  * Пункт-пресет (адрес с `?…`, «К запуску») активен, когда путь и все его
  * параметры совпали с адресом. NavLink сравнивает только путь — горели бы оба
@@ -25,58 +51,77 @@ function presetMatches(to, loc) {
   return [...new URLSearchParams(to.slice(at))].every(([k, v]) => here.get(k) === v);
 }
 
-export function OrderSidebar({ user, open = false, onNavigate }) {
-  // Ловушка фокуса только пока меню открыто как оверлей
-  const trapRef = useFocusTrap(open, onNavigate);
+/** Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает его на телефоне */
+export function OrderSidebar({ user, open, onClose }) {
+  // Ловушка фокуса только пока меню открыто поверх страницы
+  const trapRef = useFocusTrap(open, onClose);
   const { start: startNewOrder, busy } = useNewOrder();
+  const { theme, toggleTheme } = useTheme();
   const loc = useLocation();
+  const total = useSalesStore((s) => s.list.length);
+  const waiting = useSalesStore((s) => s.list.filter((o) => o.status === 'ready_to_launch').length);
+  const counts = { '/sales': total, [LAUNCH_QUEUE_PATH]: waiting };
   const groups = navFor(user);
   const preset = groups.flatMap((g) => g.items).find((i) => i.to?.includes('?') && presetMatches(i.to, loc));
   // Как NavLink без `end`: путь пункта или вложенный; пресет перекрывает обычный пункт
-  const activeOf = (n) => (n.to?.includes('?')
+  const isActive = (n) => (n.to?.includes('?')
     ? n === preset
     : !preset && (loc.pathname === n.to || loc.pathname.startsWith(`${n.to}/`)));
-  return (
-    <aside
-      ref={trapRef}
-      className={[styles.sidebar, open ? styles.sidebarOpen : ''].filter(Boolean).join(' ')}
-    >
-      <Link to="/" onClick={onNavigate} className={styles.sidebarBrand} title="На главную раздела заказов" aria-label="На главную раздела заказов">
-        <span className={styles.sidebarLogo}>P</span>
-        <span className={styles.sidebarBrandText}>PINHEAD ORDER</span>
-      </Link>
+  const name = user?.name || user?.email || '';
 
-      <nav className={styles.sidebarNav} aria-label="Разделы заказа">
-        {groups.map((g) => (
-          <div key={g.title}>
-            <div className={styles.navGroup}>{g.title}</div>
+  return (
+    <aside ref={trapRef} id="order-menu" className={`${shell.side} ${styles.side} ${open ? shell.open : ''}`} aria-label="Меню">
+      <div className={shell.sideHead}>
+        <Link to="/" onClick={onClose} className={shell.brand} aria-label="На главную раздела заказов">
+          <span className={shell.logo} />
+        </Link>
+        <button type="button" className={`${shell.iconBtn} ${shell.close}`} aria-label="Закрыть меню" onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      </div>
+
+      <nav aria-label="Разделы заказа">
+        {groups.map((g, i) => (
+          <div key={g.title} className={styles.nav}>
+            {i > 0 && (
+              <>
+                <div className={shell.sep} />
+                <div className={styles.navLabel}>{g.title}</div>
+              </>
+            )}
             {g.items.map((n) => (n.action === NEW_ORDER ? (
               /* «Новый заказ» — действие: свой пустой черновик либо новый заказ */
-              <button
-                key={n.action}
-                type="button"
-                className={`${styles.navLink} ${styles.navButton}`}
-                disabled={busy}
-                onClick={() => { onNavigate?.(); startNewOrder(); }}
-              >
-                <span className={styles.navIcon}><Icon name={n.icon} size={19} /></span>
-                <span className={styles.navLabel}>{n.label}</span>
+              <button key={n.action} type="button" className={shell.item} disabled={busy} onClick={() => { onClose(); startNewOrder(); }}>
+                <Icon name={n.icon} />{n.label}
               </button>
             ) : (
-              <Link
-                key={n.to}
-                to={n.to}
-                onClick={onNavigate}
-                aria-current={activeOf(n) ? 'page' : undefined}
-                className={activeOf(n) ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
-              >
-                <span className={styles.navIcon}><Icon name={n.icon} size={19} /></span>
-                <span className={styles.navLabel}>{n.label}</span>
+              <Link key={n.to} to={n.to} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={shell.item}>
+                <Icon name={n.icon} />{n.label}
+                {counts[n.to] > 0 && <span className={styles.count} aria-hidden="true">{counts[n.to]}</span>}
               </Link>
             )))}
           </div>
         ))}
       </nav>
+
+      <div className={shell.sep} />
+      {/* Помнит ли выбор, решает `switchToProduction`: admin/director — да, продавец/МС/rop — один заход */}
+      {canUseSales(user) && (
+        <button type="button" className={shell.item} title="Перейти в раздел Производство" aria-label="Перейти в раздел Производство" onClick={() => switchToProduction('/', user)}>
+          <Icon name="factory" />Производство
+        </button>
+      )}
+      <button type="button" role="switch" aria-checked={theme === 'dark'} className={shell.item} onClick={toggleTheme}>
+        <Icon name="moon" />Тёмная тема<span className={shell.track} />
+      </button>
+
+      <div className={shell.user}>
+        <b aria-hidden="true">{name.charAt(0).toUpperCase()}</b>
+        <span>{name}<small>{roleCaption(user)}</small></span>
+        <button type="button" className={shell.iconBtn} aria-label="Выйти" title="Выйти" onClick={askLogout}>
+          <Icon name="power" />
+        </button>
+      </div>
     </aside>
   );
 }

@@ -99,6 +99,8 @@ export interface OpenOptions {
 interface SalesState {
   list: SalesOrderListRow[];
   listLoading: boolean;
+  /** Последняя загрузка списка не удалась */
+  listFailed: boolean;
   current: SalesOrder | null;
   currentLoading: boolean;
   saveState: SaveState;
@@ -272,6 +274,7 @@ export const useSalesStore = create<SalesState>((set, get) => {
   return {
     list: [],
     listLoading: false,
+    listFailed: false,
     current: null,
     currentLoading: false,
     saveState: 'clean',
@@ -283,7 +286,7 @@ export const useSalesStore = create<SalesState>((set, get) => {
       set({ listLoading: true });
       const rows = await fetchSalesOrders();
       if (myEpoch !== epoch) return;
-      set({ listLoading: false, ...(rows ? { list: rows } : {}) });
+      set({ listLoading: false, listFailed: !rows, ...(rows ? { list: rows } : {}) });
     },
 
     open: async (id, opts) => {
@@ -377,7 +380,17 @@ export const useSalesStore = create<SalesState>((set, get) => {
       } else if (prev === 'locked') {
         saveState = 'clean';
       }
-      set({ current: next, saveState });
+      // Числа меню и доска считаются по списку — строка заказа получает тот же ответ
+      const list = get().list.map((row) => (row.id === next.id ? {
+        ...row,
+        status: next.status,
+        updated_at: next.updated_at ?? row.updated_at,
+        sent_at: next.sent_at,
+        erp_order_id: next.erp_order_id,
+        paid_kind: next.paid_kind,
+        paid_override_reason: next.paid_override_reason,
+      } : row));
+      set({ current: next, saveState, list });
     },
 
     beginSend: (id) => {
@@ -418,7 +431,7 @@ function resetSalesStore(): void {
   session += 1;
   epoch += 1;
   useSalesStore.setState({
-    list: [], listLoading: false, current: null, currentLoading: false, saveState: 'clean', sending: false,
+    list: [], listLoading: false, listFailed: false, current: null, currentLoading: false, saveState: 'clean', sending: false,
   });
 }
 

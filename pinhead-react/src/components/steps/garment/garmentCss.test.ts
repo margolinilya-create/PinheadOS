@@ -169,7 +169,8 @@ const contrast = (a: string, b: string) => {
 };
 
 const INDEX = strip(readFileSync(join(ROOT, 'src/index.css'), 'utf8'));
-const SHELL = strip(readFileSync(join(ROOT, 'src/orderstudio/layout/OrderLayout.module.css'), 'utf8'));
+const LAYOUT = strip(readFileSync(join(ROOT, 'src/orderstudio/layout/OrderLayout.module.css'), 'utf8'));
+const THEME = strip(readFileSync(join(ROOT, 'src/ui/theme.module.css'), 'utf8'));
 
 function blockAt(css: string, marker: string): string {
   const start = css.indexOf(marker);
@@ -178,13 +179,20 @@ function blockAt(css: string, marker: string): string {
 }
 const tokenIn = (b: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,6})\\s*;`).exec(b)?.[1];
 
-/** Палитра темы: оболочка раздела поверх index.css (то, что видит рабочее место) */
+/** Палитра темы: режим раздела поверх index.css (то, что видит рабочее место) */
 function palette(theme: 'light' | 'dark') {
   const root = blockAt(INDEX, theme === 'light' ? ':root {' : 'html[data-theme="dark"] {');
   const rootLight = blockAt(INDEX, ':root {');
-  const shell = blockAt(SHELL, theme === 'light' ? ':global(html) .shell {' : ":global(html[data-theme='dark']) .shell {");
+  // Экран в режиме `.legacy`: старое имя токена → цвет темы нового дизайна
+  const legacy = blockAt(LAYOUT, '.legacy {');
+  const themeLight = blockAt(THEME, '\n.theme {');
+  const themed = theme === 'light' ? themeLight : blockAt(THEME, ":global(html[data-theme='dark']) .theme {");
+  const inShell = (name: string) => {
+    const alias = new RegExp(`--${name}:\\s*var\\(--([\\w-]+)\\)`).exec(legacy)?.[1] ?? name;
+    return tokenIn(themed, alias) ?? tokenIn(themeLight, alias);
+  };
   const get = (name: string, layered: boolean) => {
-    const v = (layered ? tokenIn(shell, name) : undefined) ?? tokenIn(root, name) ?? tokenIn(rootLight, name);
+    const v = (layered ? inShell(name) : undefined) ?? tokenIn(root, name) ?? tokenIn(rootLight, name);
     if (!v) throw new Error(`токен --${name} (${theme}) не найден`);
     return v;
   };

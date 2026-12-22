@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { growIn, shrinkOut } from './growFrom';
+import { growIn, shrinkOut } from '../ui/growFrom';
 
 /** Открытие и закрытие панели. `closing` — ref: панель уже сжимается, прикладывать к ней поздно */
 export function usePanel(opener, onClose) {

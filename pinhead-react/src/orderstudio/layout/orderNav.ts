@@ -138,7 +138,7 @@ export interface NavItem {
   /** Кнопка вместо ссылки (`NEW_ORDER`) */
   action?: typeof NEW_ORDER;
   label: string;
-  /** Имя иконки из `erp/components/icons.js` */
+  /** Имя иконки из `src/ui/Icon.jsx` (Lucide) */
   icon: string;
   /** Кому пункт: admin/director, руководство продаж (сотрудники, справочники заказа), кто заводит заказы или МС и руководство производства («К запуску») */
   access?: 'admin' | 'lead' | 'create' | 'launch';
@@ -166,7 +166,7 @@ export const ORDER_NAV: NavGroup[] = [
   {
     title: 'Инструменты',
     items: [
-      { to: '/express', label: 'Экспресс', icon: 'tag' },
+      { to: '/express', label: 'Экспресс-расчёт', icon: 'calculator' },
     ],
   },
   {
@@ -175,7 +175,7 @@ export const ORDER_NAV: NavGroup[] = [
       { to: '/sku', label: 'Каталог моделей и цен', icon: 'shirt', access: 'admin' },
       { to: '/order-settings', label: 'Справочники заказа', icon: 'box', access: 'lead' },
       { to: '/sales-staff', label: 'Сотрудники продаж', icon: 'users', access: 'lead' },
-      { to: '/admin', label: 'Админка', icon: 'settings', access: 'admin' },
+      { to: '/admin', label: 'Админка', icon: 'sliders', access: 'admin' },
     ],
   },
 ];

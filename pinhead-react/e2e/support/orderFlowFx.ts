@@ -92,10 +92,15 @@ export function artworkObject(extra: MockExtras, path: string): Buffer {
 export async function smallTargets(page: Page, scope = 'main'): Promise<string[]> {
   const out: string[] = [];
   for (const el of await page.locator(`${scope} button:visible, ${scope} a[href]:visible, ${scope} summary:visible, ${scope} input[type="date"]:visible`).all()) {
+    // Ссылка, растянутая псевдоэлементом на карточку или строку, нажимается во всю их высоту
+    const height = await el.evaluate((node) => {
+      const after = getComputedStyle(node, '::after');
+      return after.content !== 'none' && after.position === 'absolute' ? Math.max(node.getBoundingClientRect().height, parseFloat(after.height) || 0) : node.getBoundingClientRect().height;
+    });
     const box = await el.boundingBox();
-    if (!box || box.height >= 44) continue;
+    if (!box || height >= 44) continue;
     const name = (await el.getAttribute('aria-label')) ?? (await el.innerText()).trim();
-    out.push(`${name || '(без имени)'}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+    out.push(`${name || '(без имени)'}: ${Math.round(box.width)}×${Math.round(height)}`);
   }
   return out;
 }

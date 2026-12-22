@@ -14,10 +14,11 @@ vi.mock('../api/salesOrders', async (orig) => ({
 }));
 
 const ME = 'u-me';
+const item = (id, qty) => ({ id, sort_order: 0, sku_code: '', fabric_code: '', size_grid: { sizes: ['M'], rows: [{ color: 'Чёрный', sizes: { M: qty } }] } });
 const ROWS = [
-  { id: 'o-1', order_number: 'PH-0101', title: 'Футболки', customer: 'Ромашка', status: 'draft', price_total: 10000, due_date: '2026-11-01', updated_at: '2026-10-16T10:00:00Z', created_by: ME, manager_name: 'Анна' },
-  { id: 'o-2', order_number: 'PH-0102', title: 'Худи', customer: 'Василёк', status: 'quoted', price_total: 25000, due_date: null, updated_at: '2026-10-15T10:00:00Z', created_by: 'u-other', manager_name: 'Борис' },
-  { id: 'o-3', order_number: 'PH-0103', title: '', customer: 'Ромашка-2', status: 'production', price_total: 5000, due_date: null, updated_at: '2026-10-14T10:00:00Z', created_by: 'u-other', manager_name: 'Борис' },
+  { id: 'o-1', order_number: 'PH-0101', title: 'Футболки', customer: 'Ромашка', status: 'draft', price_total: 10000, due_date: '2026-11-01', updated_at: '2026-10-16T10:00:00Z', created_by: ME, manager_name: 'Анна', order_items: [item('i', 5)] },
+  { id: 'o-2', order_number: 'PH-0102', title: 'Худи', customer: 'Василёк', status: 'quoted', price_total: 25000, due_date: null, updated_at: '2026-10-15T10:00:00Z', created_by: 'u-other', manager_name: 'Борис', order_items: [item('i', 5)] },
+  { id: 'o-3', order_number: 'PH-0103', title: '', customer: 'Ромашка-2', status: 'production', price_total: 5000, due_date: null, updated_at: '2026-10-14T10:00:00Z', created_by: 'u-other', manager_name: 'Борис', order_items: [item('i', 5)] },
 ];
 
 function Where() {
@@ -42,23 +43,29 @@ const ADMIN = { id: ME, role: 'admin', name: 'Илья', active: true, approved:
 const ROP = { id: ME, role: 'rop', name: 'Ольга', active: true, approved: true, is_sales: false };
 const SELLER = { id: ME, role: 'manager', name: 'Анна', active: true, approved: true, is_sales: true };
 
-const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
+/** Заказы колонки доски: по номерам, сверху вниз */
+const column = (name) => within(screen.getByRole('region', { name }))
+  .queryAllByRole('article').map((c) => c.querySelector('[data-order]').dataset.order);
+const cards = () => screen.queryAllByRole('article');
+const tableOrders = () => [...screen.getByRole('table').querySelectorAll('[data-order]')].map((a) => a.dataset.order);
 
 beforeEach(() => {
+  localStorage.clear();
   __resetSalesStoreForTests();
   vi.mocked(fetchSalesOrders).mockReset().mockResolvedValue(ROWS.map((r) => ({ ...r })));
   vi.mocked(findOwnEmptyDraft).mockReset();
   vi.mocked(saveSalesOrder).mockReset();
 });
 
-describe('SalesList — заголовок и колонки по роли', () => {
-  it('admin: «Все заказы», колонка «Менеджер», фильтр «Мои / Все»', async () => {
+describe('SalesList — доска по роли', () => {
+  it('руководство: заказы лежат по этапам, статус согласования — в «Черновиках» с пометкой', async () => {
     renderList(ADMIN);
     expect(await screen.findByRole('heading', { name: 'Все заказы' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Менеджер' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Мои' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'true');
-    expect(bodyRows()).toHaveLength(3);
+    expect(column('Черновики')).toEqual(['PH-0101', 'PH-0102']);
+    expect(column('В производстве')).toEqual(['PH-0103']);
+    expect(column('К запуску')).toEqual([]);
+    expect(screen.getByRole('link', { name: 'Ромашка, PH-0101' })).toHaveAttribute('href', '/sales/o-1');
+    expect(screen.getAllByText('Борис').length).toBeGreaterThan(0);
   });
 
   it('rop: «Заказы отдела»', async () => {
@@ -66,60 +73,83 @@ describe('SalesList — заголовок и колонки по роли', () 
     expect(await screen.findByRole('heading', { name: 'Заказы отдела' })).toBeInTheDocument();
   });
 
-  it('продавец: «Мои заказы», без колонки «Менеджер» и без фильтра «Мои / Все»', async () => {
+  it('продавец: «Мои заказы», без менеджеров', async () => {
     renderList(SELLER);
     expect(await screen.findByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Менеджер' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Мои' })).toBeNull();
+    await screen.findByText('PH-0101');
+    expect(screen.queryByText('Менеджеры')).toBeNull();
+    expect(screen.queryByText('Борис')).toBeNull();
   });
 
-  it('колонки: номер, клиент, название, статус, оплата, отправлен, сумма, срок, обновлён', async () => {
-    renderList(SELLER);
+  it('сданных на доске пять последних, остальные — по ссылке', async () => {
+    const done = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...ROWS[0], id: `d-${n}`, order_number: `PH-030${n}`, status: 'done' }));
+    vi.mocked(fetchSalesOrders).mockResolvedValue(done);
+    renderList(ADMIN);
+    await screen.findByText('PH-0301');
+    expect(column('Сданы')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('link', { name: /Все сданные, 7/ }));
+    expect(column('Сданы')).toHaveLength(7);
+  });
+
+  it('список: выбор вида запоминается', async () => {
+    const { unmount } = renderList(ADMIN);
     await screen.findByText('PH-0101');
-    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
-    expect(heads).toEqual(['Номер', 'Клиент', 'Название', 'Статус', 'Оплата', 'Отправлен', 'Сумма', 'Срок', 'Обновлён']);
+    fireEvent.click(screen.getByRole('button', { name: 'Список' }));
+    expect(tableOrders()).toEqual(['PH-0101', 'PH-0102', 'PH-0103']);
+    unmount();
+    renderList(ADMIN);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 });
 
 describe('SalesList — фильтры', () => {
-  it('поиск по клиенту', async () => {
-    renderList(ADMIN);
-    await screen.findByText('PH-0101');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' }), { target: { value: 'ромашка' } });
-    expect(bodyRows()).toHaveLength(2);
-  });
+  const search = (value) => fireEvent.change(screen.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' }), { target: { value } });
 
-  it('поиск по номеру — и без префикса PH', async () => {
+  it('поиск по клиенту и по номеру без префикса PH', async () => {
     renderList(ADMIN);
     await screen.findByText('PH-0101');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' }), { target: { value: '0102' } });
-    expect(bodyRows()).toHaveLength(1);
+    search('ромашка');
+    expect(cards()).toHaveLength(2);
+    search('0102');
+    expect(cards()).toHaveLength(1);
     expect(screen.getByText('Василёк')).toBeInTheDocument();
   });
 
-  it('фильтр статуса', async () => {
+  it('«Мои заказы» и имя менеджера у руководства', async () => {
     renderList(ADMIN);
     await screen.findByText('PH-0101');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Статус' }), { target: { value: 'quoted' } });
-    expect(bodyRows()).toHaveLength(1);
-    expect(screen.getByText('PH-0102')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Мои заказы/ }));
+    expect(cards()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Борис/ }));
+    expect(column('Черновики')).toEqual(['PH-0102']);
+    expect(column('В производстве')).toEqual(['PH-0103']);
   });
 
-  it('«Мои» у руководства — только заказы, заведённые мной', async () => {
+  it('фильтр снимается повторным выбором и плашкой', async () => {
+    vi.mocked(fetchSalesOrders).mockResolvedValue([{ ...ROWS[0], paid_kind: 'full' }, { ...ROWS[1] }]);
     renderList(ADMIN);
     await screen.findByText('PH-0101');
-    fireEvent.click(screen.getByRole('button', { name: 'Мои' }));
-    expect(bodyRows()).toHaveLength(1);
-    expect(screen.getByText('PH-0101')).toBeInTheDocument();
+    const paid = screen.getByRole('button', { name: /^Оплачен/ });
+    fireEvent.click(paid);
+    expect(cards()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать фильтр: Оплачен' }));
+    expect(cards()).toHaveLength(2);
   });
 
   it('под фильтр ничего не попало — пустой результат со сбросом', async () => {
     renderList(ADMIN);
     await screen.findByText('PH-0101');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' }), { target: { value: 'нет такого' } });
-    expect(screen.queryByRole('table')).toBeNull();
+    search('нет такого');
+    expect(cards()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Сбросить фильтры' }));
-    expect(bodyRows()).toHaveLength(3);
+    expect(cards()).toHaveLength(3);
+  });
+
+  it('список не загрузился — «Повторить» загружает его снова', async () => {
+    vi.mocked(fetchSalesOrders).mockResolvedValueOnce(null);
+    renderList(ADMIN);
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText('PH-0101')).toBeInTheDocument();
   });
 
   it('заказов нет — пустое состояние с кнопкой «Новый заказ»', async () => {
@@ -174,18 +204,19 @@ describe('SalesList — пресет «К запуску» (веха 6+7, К22)'
     vi.mocked(fetchSalesOrders).mockResolvedValue(QUEUE.map((r) => ({ ...r })));
     renderList(MS, '/sales?status=ready_to_launch&sort=due');
     expect(await screen.findByRole('heading', { name: 'К запуску' })).toBeInTheDocument();
-    const rows = bodyRows();
-    expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['PH-0202', 'PH-0201']);
-    expect(within(rows[0]).getByText('Без оплаты (разрешено)')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Оплачен')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('17.10.2026')).toBeInTheDocument();
-    expect(screen.getByLabelText('Порядок')).toHaveValue('due');
+    expect(column('К запуску')).toEqual(['PH-0202', 'PH-0201']);
+    fireEvent.click(screen.getByRole('button', { name: 'Список' }));
+    expect(tableOrders()).toEqual(['PH-0202', 'PH-0201']);
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Без оплаты (разрешено)')).toBeInTheDocument();
+    expect(table.getByText('Оплачен')).toBeInTheDocument();
+    expect(table.getByText('17.10.2026')).toBeInTheDocument();
   });
 
   it('строка, ждущая запуска, у МС ведёт на экран запуска', async () => {
     vi.mocked(fetchSalesOrders).mockResolvedValue(QUEUE.map((r) => ({ ...r })));
     renderList(MS, '/sales?status=ready_to_launch&sort=due');
-    fireEvent.click(await screen.findByRole('button', { name: 'PH-0202' }));
+    fireEvent.click(await screen.findByRole('link', { name: /PH-0202/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/sales/q-2/launch');
   });
 
@@ -193,7 +224,7 @@ describe('SalesList — пресет «К запуску» (веха 6+7, К22)'
     vi.mocked(fetchSalesOrders).mockResolvedValue(QUEUE.map((r) => ({ ...r })));
     renderList(SELLER, '/sales?status=ready_to_launch');
     expect(await screen.findByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'PH-0202' }));
+    fireEvent.click(await screen.findByRole('link', { name: /PH-0202/ }));
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/sales\/q-2$/);
   });
 
@@ -211,10 +242,11 @@ describe('SalesList — пресет «К запуску» (веха 6+7, К22)'
     expect(screen.queryByText(/Начните с нового заказа/)).not.toBeInTheDocument();
   });
 
-  it('порядок «По сроку сдачи» пишется в адрес', async () => {
+  it('порядок списка «По сроку сдачи»', async () => {
     renderList(ADMIN);
     await screen.findByText('PH-0101');
-    fireEvent.change(screen.getByLabelText('Порядок'), { target: { value: 'due' } });
-    await waitFor(() => expect(bodyRows().map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['PH-0101', 'PH-0102', 'PH-0103']));
+    fireEvent.click(screen.getByRole('button', { name: 'Список' }));
+    fireEvent.click(screen.getByRole('button', { name: /^По\sсроку сдачи/ }));
+    expect(tableOrders()).toEqual(['PH-0101', 'PH-0102', 'PH-0103']);
   });
 });

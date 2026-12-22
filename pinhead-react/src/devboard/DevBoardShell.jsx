@@ -3,9 +3,9 @@ import { ROLE_LABELS } from '../data/roles';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useTheme } from '../hooks/useTheme';
 import { useAuthStore } from '../store/useAuthStore';
-import { Icon } from './Icon';
-import styles from './Shell.module.css';
-import ui from './theme.module.css';
+import { Icon } from '../ui/Icon';
+import styles from '../ui/Shell.module.css';
+import ui from '../ui/theme.module.css';
 
 /** Оболочка нового дизайна: меню слева, до 1024 px — шапка с выезжающим меню */
 export function DevBoardShell({ user, children }) {

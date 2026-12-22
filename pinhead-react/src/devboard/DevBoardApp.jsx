@@ -5,13 +5,13 @@ import { pluralize } from '../utils/i18n';
 import { updateTask } from './boardApi';
 import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
 import { DevBoardShell } from './DevBoardShell';
-import { Icon } from './Icon';
+import { Icon } from '../ui/Icon';
 import { NewTaskPanel } from './NewTaskPanel';
 import { TaskCard } from './TaskCard';
 import { TaskPanel } from './TaskPanel';
 import { useBoard } from './useBoard';
 import styles from './DevBoard.module.css';
-import ui from './theme.module.css';
+import ui from '../ui/theme.module.css';
 
 /** Карточка, перед которой встанет перетаскиваемая; `null` — конец колонки */
 function beforeAtPointer(column, y) {

@@ -33,6 +33,11 @@ function shade(hex: string, amt: number): string {
   return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
+const DARK_CHANNEL_MAX = 90;
+function isDark(hex: string): boolean {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return Math.max(n >> 16, (n >> 8) & 0xff, n & 0xff) < DARK_CHANNEL_MAX;
+}
 
 // Recolor designer SVG: replace gray fill with user color, black stroke with darker shade
 function recolorSVG(svg: string, color: string, strokeColor: string): string {
@@ -48,8 +53,10 @@ function recolorSVG(svg: string, color: string, strokeColor: string): string {
 export function getGarmentSVG(type: string | null | undefined, colorCode: string): string {
   if (!type) return '';
   const colorEntry = findColorEntry(colorCode);
-  const c = sanitizeHex(colorEntry ? colorEntry.hex : '#ccc');
-  const str = sanitizeHex(shade(c, -55));
+  // Цвет приходит кодом старой палитры или готовым HEX (палитра поставщика)
+  const c = sanitizeHex(colorEntry ? colorEntry.hex : colorCode);
+  // На тёмной ткани контур темнее не виден — берём светлее
+  const str = sanitizeHex(shade(c, isDark(c) ? 80 : -55));
 
   // Use designer SVG if available
   const designerSVG = DESIGNER_SVGS[type];
