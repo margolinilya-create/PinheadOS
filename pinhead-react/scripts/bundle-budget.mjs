@@ -372,6 +372,10 @@ checkRestyle({ manifest, staticGraph, report, check, fail, findKey, entryKey, or
 // ── Веха 8, задача 9: подмена профиля dev-автологина не в сборке (все js `dist/assets`) ──
 const distJs = readdirSync(join(DIST, 'assets')).filter((f) => f.endsWith('.js'))
   .map((f) => ({ name: `assets/${f}`, text: readFileSync(join(DIST, 'assets', f), 'utf8') }));
+// Прототип открыт без входа и содержит цены поставщиков: на сайт он не выкладывается
+if (existsSync(join(DIST, 'mockup'))) fail('прототип public/mockup попал в сборку — см. withoutMockup в vite.config.js');
+else console.log('✓ прототипа public/mockup в сборке нет');
+
 checkNoDevProfiles({ files: distJs, fail, log: console.log });
 const konvaFile = Object.values(manifest).find((v) => v.name === 'vendor-konva')?.file;
 console.log('\nРазница с базой (справочно, потолки — выше)');
