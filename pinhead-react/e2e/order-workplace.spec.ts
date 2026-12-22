@@ -3,13 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { installSupabaseMock, FX_CREATED, type MockCall } from './support/mockSupabase';
 import { hoodieItem, orderCatalogs } from './support/orderCatalogFx';
 import { seedFlatObjects, seedFlatsCatalog } from './support/flatsFixture';
-
-/** Раздел вкладки «Изделие» (конструктор 10.12): заполненные свёрнуты — раскрыть, если закрыт */
-async function openSection(page: Page, title: string) {
-  const section = page.locator('details').filter({ has: page.locator('summary', { hasText: title }) }).first();
-  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('summary').click();
-}
-
+import { openSection } from './support/orderFlowUi';
 
 /**
  * Рабочее место заказа v4 `/sales/:id` (веха 3, задача 7): настоящий

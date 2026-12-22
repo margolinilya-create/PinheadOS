@@ -6,7 +6,7 @@ import { FLATS_ITEM, FLATS_ORDER, darkTheme, dbCatalogs, designExtras } from './
 import { orderCatalogs, staffFx } from './support/orderCatalogFx';
 import { TEE, adminExtras, teeObjects, teeV2WithHistory } from './support/flatsAdminFx';
 import { flowMock } from './support/orderFlowFx';
-import { buildOrder, launchButton, markPrepaid, openLaunchAsMs, sentOrder } from './support/orderFlowUi';
+import { buildOrder, launchButton, markPrepaid, openLaunchAsMs, sentOrder, openSection } from './support/orderFlowUi';
 import { TZ_VISUAL_NOW, renderTz67108 } from './support/tzPdfVisualFx';
 
 /**
@@ -330,6 +330,7 @@ async function shootWorkplace(page: Page, name: string) {
   });
   await page.goto(`/sales/${id}?tab=item&studio=1`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
+  await openSection(page, 'Размеры и тираж');
   await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
   await shoot(page, name, page.locator('#main-content'));
 }
