@@ -2607,6 +2607,13 @@
       "files": [
         "20261222090000_dev_board.sql"
       ]
+    },
+    {
+      "version": "20261222120000",
+      "name": "dev_board_discussion",
+      "files": [
+        "20261222120000_dev_board_discussion.sql"
+      ]
     }
   ]
 }
