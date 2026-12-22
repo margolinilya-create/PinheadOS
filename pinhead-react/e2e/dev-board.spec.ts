@@ -131,7 +131,7 @@ test('закрытое окно и меню возвращают фокус ту
   await expect(menu).toBeFocused();
 });
 
-test('не участник видит отказ, а не пустую доску', async ({ page }) => {
+test('без нужной роли виден отказ, а не пустую доску', async ({ page }) => {
   await installDevBoardMock(page, { members: [] });
   await page.goto('/dev-board');
   await expect(page.getByText('Нет доступа к доске', { exact: true })).toBeVisible();
