@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { uploadSkuPhoto, deleteSkuPhotoByUrl } from '../../../../lib/storage';
 import { toast } from '../../../../store/useToastStore';
 import { mockupSrc } from '../../../steps/garment/garmentMockup';
-import { Button } from '../../../../erp/components/Button';
-import { Icon } from '../../../../erp/components/Icon';
+import kit from '../../../../ui/kit.module.css';
+import { Icon } from '../../../../ui/Icon';
 import m from '../SkuModal.module.css';
 
 export const MAX_PHOTOS = 4;
@@ -91,7 +91,7 @@ export default function PhotosSection({ sku, skuIndex, onUpdate, onPersist }) {
               <img src={url} alt="" />
             </button>
             <div className={m.photoTools}>
-              <Button iconOnly icon="trash" aria-label={`Удалить фото ${i + 1}`} onClick={() => remove(i)} />
+              <button type="button" className={kit.iconBtn} aria-label={`Удалить фото ${i + 1}`} onClick={() => remove(i)}><Icon name="trash" /></button>
             </div>
             {i === 0 && <span className={m.photoBadge}>Главное</span>}
           </div>
@@ -100,8 +100,8 @@ export default function PhotosSection({ sku, skuIndex, onUpdate, onPersist }) {
           <div className={m.photo}>
             <img className={m.photoImg} src={preview.objectUrl} alt="Предпросмотр нового фото" />
             <div className={m.photoTools}>
-              <Button variant="primary" iconOnly icon="check" aria-label="Загрузить фото" onClick={confirmUpload} />
-              <Button iconOnly icon="x" aria-label="Отменить загрузку" onClick={cancelPreview} />
+              <button type="button" className={`${kit.iconBtn} ${m.confirm}`} aria-label="Загрузить фото" onClick={confirmUpload}><Icon name="check" /></button>
+              <button type="button" className={kit.iconBtn} aria-label="Отменить загрузку" onClick={cancelPreview}><Icon name="x" /></button>
             </div>
           </div>
         )}
@@ -117,7 +117,7 @@ export default function PhotosSection({ sku, skuIndex, onUpdate, onPersist }) {
           >
             {uploading ? 'Загрузка…' : (
               <>
-                {mockup ? <img className={m.mockup} src={mockup} alt="" /> : <Icon name="plus" size={24} />}
+                {mockup ? <img className={m.mockup} src={mockup} alt="" /> : <Icon name="plus" />}
                 <span>Добавить фото</span>
               </>
             )}

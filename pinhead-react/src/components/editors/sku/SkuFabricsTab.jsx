@@ -1,8 +1,8 @@
 import { FABRIC_SUPPLIERS } from '../../../data/fabricsCatalog';
-import { SearchInput } from '../../../erp/components/SearchInput';
 import ScrollTable from './ScrollTable';
-import { Button } from '../../../erp/components/Button';
-import a11y from '../../../orderstudio/ui/a11y.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import SupplierName from './SupplierName';
 import t from './skuTable.module.css';
 
@@ -22,24 +22,28 @@ export default function SkuFabricsTab({
 }) {
   return (
     <div className={t.body}>
+    <div className={`${kit.card} ${kit.block}`}>
       <div className={t.toolbar}>
-        <div className={t.chips} role="group" aria-label="Поставщик">
+        <div className={`${kit.seg} ${t.tabs}`} role="group" aria-label="Поставщик">
           {['all', ...FABRIC_SUPPLIERS].map((s) => (
-            <button key={s} type="button" className={t.chip} aria-pressed={fabricSupplierFilter === s}
+            <button key={s} type="button" aria-pressed={fabricSupplierFilter === s}
               onClick={() => setFabricSupplierFilter(s)}>
               {s === 'all' ? 'Все' : s}
             </button>
           ))}
         </div>
-        <SearchInput value={fabricSearch} onChange={setFabricSearch}
-          placeholder="Модель, поставщик, ткань: «худи медас футер»" ariaLabel="Поиск тканей" />
+        <input type="search" className={`${kit.input} ${t.search}`} value={fabricSearch}
+          onChange={(e) => setFabricSearch(e.target.value)}
+          placeholder="Модель, поставщик, ткань: «худи медас футер»" aria-label="Поиск тканей" />
         <span className={t.count}>Тканей: {filteredFabrics.length}</span>
         <span className={t.spacer} />
-        {!readOnly && <Button icon="plus" onClick={addFabric}>Добавить ткань</Button>}
+        {!readOnly && (
+          <button type="button" className={ui.btn} onClick={addFabric}><Icon name="plus" />Добавить ткань</button>
+        )}
       </div>
 
         <ScrollTable label="Основные ткани" readOnly={readOnly}>
-          <table className={t.table}>
+          <table className={`${kit.table} ${t.table}`}>
             <thead>
               <tr>
                 <th scope="col">Название</th>
@@ -49,8 +53,8 @@ export default function SkuFabricsTab({
                 <th scope="col">Используется в</th>
                 <th scope="col">₽ за пог. м</th>
                 <th scope="col">м/кг</th>
-                <th scope="col">≈ ₽/кг</th>
-                <th scope="col"><span className={a11y.srOnly}>Удалить</span></th>
+                <th scope="col" className={kit.right}>≈ ₽/кг</th>
+                <th scope="col"><span className={kit.srOnly}>Удалить</span></th>
               </tr>
             </thead>
             <tbody>
@@ -63,9 +67,11 @@ export default function SkuFabricsTab({
                     <td className={t.num}>{f.density ? `${f.density} г/м²` : '—'}</td>
                     <td><SupplierName name={f.supplier} /></td>
                     <td>
-                      {(f.forCategories || []).map((c) => (
-                        <span key={c} className={t.pill}>{CATEGORY_NAMES[c] || c}</span>
-                      ))}
+                      <div className={t.pills}>
+                        {(f.forCategories || []).map((c) => (
+                          <span key={c} className={kit.chip}>{CATEGORY_NAMES[c] || c}</span>
+                        ))}
+                      </div>
                     </td>
                     <td>
                       <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={f.priceRub ?? ''}
@@ -80,12 +86,12 @@ export default function SkuFabricsTab({
                         aria-label={`Метров в килограмме: ${f.name}`}
                         onChange={(e) => updateFabric(realIdx, 'mPerKg', Number(e.target.value) || null)} />
                     </td>
-                    <td className={`${t.num} ${t.right}`}>
+                    <td className={`${t.num} ${kit.right}`}>
                       {f.priceRub > 0 && f.mPerKg > 0 ? `${Math.round(f.priceRub * f.mPerKg)} ₽` : '—'}
                     </td>
                     <td>
-                      <Button variant="ghost" icon="trash" iconOnly aria-label={`Удалить ткань: ${f.name}`}
-                        onClick={() => deleteFabric(realIdx)} />
+                      <button type="button" className={kit.iconBtn} aria-label={`Удалить ткань: ${f.name}`}
+                        onClick={() => deleteFabric(realIdx)}><Icon name="trash" /></button>
                     </td>
                   </tr>
                 );
@@ -97,6 +103,7 @@ export default function SkuFabricsTab({
         <p className={t.hint} role="status">Ткань не найдена — уточните запрос: модель, поставщик, название или плотность.</p>
       )}
       <p className={t.hint}>Цена — за 1 погонный метр. «м/кг» нужен только для пересчёта при закупке в килограммах; цену за кг сюда не вписывать.</p>
+    </div>
     </div>
   );
 }

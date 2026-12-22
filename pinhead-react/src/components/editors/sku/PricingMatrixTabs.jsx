@@ -2,7 +2,9 @@
 // «Доп» и «История» — вынесены из `PricingTabContent.jsx` (веха 8, задача 3):
 // экран не растёт. Правку передают наверх `onMatrix` / `onScalar` / `onUndo`.
 import { FLEX_MATRIX as DEFAULT_FLEX_MATRIX } from '../../../data/prices';
-import { Button } from '../../../erp/components/Button';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import ScrollTable from './ScrollTable';
 import { useReadOnly } from './readOnlyContext';
 import p from './Pricing.module.css';
@@ -19,7 +21,7 @@ function Matrix({ title, tiers, rows, label, onChange }) {
     <div className={p.block}>
       <h4 className={p.blockTitle}>{title}</h4>
       <ScrollTable className={p.scroll} label={`${label} ${title}`}>
-        <table className={p.matrix} aria-label={`${label} ${title}`}>
+        <table className={`${kit.table} ${p.matrix}`} aria-label={`${label} ${title}`}>
           <thead>
             <tr>
               <th scope="col">Цвета</th>
@@ -32,7 +34,7 @@ function Matrix({ title, tiers, rows, label, onChange }) {
                 <th scope="row" className={p.label}>{colors}</th>
                 {values.map((val, ti) => (
                   <td key={ti}>
-                    <input type="number" className={p.cell} value={val} disabled={readOnly}
+                    <input type="number" className={`${kit.input} ${p.cell}`} value={val} disabled={readOnly}
                       aria-label={`${label} ${title}, ${colors} цв., тираж ${tiers[ti]}+`}
                       onChange={(e) => onChange(title, String(colors), ti, e.target.value)} />
                   </td>
@@ -51,7 +53,7 @@ function Scalar({ label, value, onChange, step, unit }) {
   return (
     <label className={p.row}>
       <span className={p.rowLabel}>{label}</span>
-      <input type="number" className={p.field} step={step} value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} />
+      <input type="number" className={`${kit.input} ${p.field}`} step={step} value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} />
       {unit && <span className={p.unit}>{unit}</span>}
     </label>
   );
@@ -125,7 +127,7 @@ export function HistoryTab({ history, onUndo, readOnly }) {
     <div className={p.section}>
       <h3 className={p.title}>История изменений</h3>
       {history.length === 0 ? (
-        <p className={p.empty}>Изменений пока нет</p>
+        <p className={kit.empty}>Изменений пока нет</p>
       ) : (
         <ul className={p.history}>
           {history.map((h, i) => (
@@ -135,7 +137,9 @@ export function HistoryTab({ history, onUndo, readOnly }) {
                 <span className={p.was}>{h.was}</span> → {h.now}
               </span>
               <span className={p.historyTime}>{h.date} {h.time}</span>
-              {!readOnly && <Button icon="undo" onClick={() => onUndo(h)}>Отменить</Button>}
+              {!readOnly && (
+                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onUndo(h)}><Icon name="undo" />Отменить</button>
+              )}
             </li>
           ))}
         </ul>

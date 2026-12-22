@@ -10,7 +10,7 @@ import { readSource, sourceFiles, SRC_DIR } from '../../../testutil/sourceFiles'
  * Глобальный `styles/editors.css` удалён: каждое его правило действовало на
  * всю вкладку, включая экраны ERP после `/admin`. Возврат глобальных классов
  * или инлайн-стилей вернул бы и ту ловушку, и обход токенов. Проверяется
- * результат: файла нет, модули — только токены, разметка — без инлайн-стилей
+ * результат: файла нет, модули — только токены новой темы (`src/ui`), разметка — без инлайн-стилей
  * (кроме вычисляемого цвета образца), без кликабельных `div`, глифов-иконок
  * и HTML строкой; карточка модели разрезана.
  */
@@ -36,7 +36,8 @@ export function cssOffences(css: string): string[] {
   if (/#[0-9a-fA-F]{3,8}\b/.test(text)) out.push('цвет литералом (#…)');
   if (/\brgba?\(|\bhsla?\(/.test(text)) out.push('цвет литералом (rgb/hsl)');
   const sizes = [...text.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
-  if (sizes.some((v) => !v.startsWith('var(--type-'))) out.push('кегль не токеном --type-*');
+  if (sizes.some((v) => !v.startsWith('var(--fs-'))) out.push('кегль не токеном --fs-*');
+  if (/var\(\s*--(?:text|bg\d|space|type|radius|control|color)\b/.test(text)) out.push('токен прежней темы');
   return out;
 }
 
@@ -70,7 +71,7 @@ describe('«Каталог моделей и цен» — без глобаль�
     expect(JSX.length).toBeGreaterThanOrEqual(15);
   });
 
-  it('CSS-модули — только токены и ≤ 400 строк', () => {
+  it('CSS-модули — только токены новой темы (`src/ui`) и ≤ 400 строк', () => {
     const bad = CSS.flatMap((p) => {
       const css = readSource(p);
       const lines = css.split('\n').length;
@@ -93,10 +94,11 @@ describe('«Каталог моделей и цен» — без глобаль�
 
   it('сторож ловит нарушения (мутация)', () => {
     expect(cssOffences('.a { color: #2B2BF0 }')).toContain('цвет литералом (#…)');
-    expect(cssOffences('.a { font-size: 9px }')).toContain('кегль не токеном --type-*');
+    expect(cssOffences('.a { font-size: 9px }')).toContain('кегль не токеном --fs-*');
     expect(cssOffences('.a { color: var(--ink, #000) }')).toContain('фолбэк var(--x, …)');
     expect(cssOffences('.a :global(.btn) { margin: 0 }')).toContain(':global');
-    expect(cssOffences('.a { font-size: var(--type-label); color: var(--text) }')).toEqual([]);
+    expect(cssOffences('.a { color: var(--text-dim) }')).toContain('токен прежней темы');
+    expect(cssOffences('.a { font-size: var(--fs-sm); color: var(--ink) }')).toEqual([]);
     expect(jsxOffences('<td style={{ fontSize: 11 }}>')).toContain('инлайн-стиль');
     expect(jsxOffences('<button style={swatchColor(c.hex)} />')).toEqual([]);
     expect(jsxOffences('<div className="x" onClick={go}>')).toContain('<div onClick>');

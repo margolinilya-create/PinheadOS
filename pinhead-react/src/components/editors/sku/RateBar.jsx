@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import t from './skuTable.module.css';
 import { factoryToday } from '../../../utils/date';
 import { storageGet, storageSet } from '../../../lib/storage';
 import { toast } from '../../../store/useToastStore';
@@ -44,7 +46,7 @@ export default function RateBar({ usdRate, onRateChange, readOnly }) {
           id={id}
           type="number"
           min="1"
-          className={styles.rateInput}
+          className={`${kit.input} ${t.short}`}
           value={usdRate}
           disabled={readOnly}
           onChange={(e) => onRateChange(Math.max(1, Number(e.target.value) || 1))}
@@ -53,8 +55,8 @@ export default function RateBar({ usdRate, onRateChange, readOnly }) {
       <p className={styles.rateCb}>
         {cb.rate ? `Курс ЦБ: ${fmtRate(cb.rate)} ₽/$${cb.date ? ` (${cb.date})` : ''}` : 'Курс ЦБ ещё не загружен'}
       </p>
-      <button type="button" className={styles.iconBtn} onClick={refresh} aria-label="Обновить курс ЦБ" title="Обновить курс ЦБ">
-        <Icon name="refresh" size={16} />
+      <button type="button" className={kit.iconBtn} onClick={refresh} aria-label="Обновить курс ЦБ" title="Обновить курс ЦБ">
+        <Icon name="refresh" />
       </button>
     </div>
   );

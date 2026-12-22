@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { TZ_ROW_LABELS, tzRowOfZone } from '../../../orderstudio/catalog/tzRows';
 import { sortedZones } from '../../../orderstudio/admin/flats/zonesEdit';
+import kit from '../../../ui/kit.module.css';
 import ScrollTable from './ScrollTable';
 import r from './CategoryRules.module.css';
 
@@ -28,7 +29,7 @@ function categoriesText(zone) {
 export default function ZonesCatalogTab({ zonesCatalog }) {
   const zones = sortedZones(zonesCatalog || []);
   return (
-    <div className={r.root}>
+    <div className={`${kit.card} ${kit.block}`}>
       <p className={r.hint}>
         Справочник зон нанесения — только просмотр. Зоны нанесения правятся в{' '}
         <Link to={ZONES_EDIT_HREF}>«Справочниках заказа» → «Флэты и зоны»</Link>.
@@ -38,7 +39,7 @@ export default function ZonesCatalogTab({ zonesCatalog }) {
         <p className={r.hint}>Зон нанесения пока нет</p>
       ) : (
         <ScrollTable className={r.scroll} label="Справочник зон нанесения">
-        <table className={r.table} aria-label="Справочник зон нанесения">
+        <table className={`${kit.table} ${r.table}`} aria-label="Справочник зон нанесения">
           <thead>
             <tr>
               <th scope="col">ID</th>
@@ -53,7 +54,7 @@ export default function ZonesCatalogTab({ zonesCatalog }) {
               <tr key={z.id}>
                 <td className={r.id}>{z.id}</td>
                 <td>{z.name}</td>
-                <td>{categoriesText(z)}</td>
+                <td className={r.cats}>{categoriesText(z)}</td>
                 <td>{TZ_ROW_LABELS[tzRowOfZone(z)]}</td>
                 <td className={z.active === false ? r.off : undefined}>{z.active === false ? 'снята' : 'предлагается'}</td>
               </tr>

@@ -2,7 +2,9 @@ import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getAvailableZonesForSku } from '../../../utils/skuRules';
 import { Modal } from '../../../erp/components/Modal';
-import { Button } from '../../../erp/components/Button';
+import { Select } from '../../../ui/kit';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import PhotosSection from './skuDetail/PhotosSection';
 import SizeChartSection from './skuDetail/SizeChartSection';
 import PricingSection from './skuDetail/PricingSection';
@@ -19,7 +21,8 @@ const FITS = [['', '—'], ['classic', 'Classic'], ['regular', 'Regular'], ['fre
  * на экране сразу; в базу — «Сохранить каталог» (фото сохраняют каталог сами).
  *
  * Разрезана в вехе 8 (задача 3): было 629 строк одним файлом, секции —
- * в `skuDetail/`. Оболочка окна — примитив ERP `Modal`.
+ * в `skuDetail/`. Оболочка окна — примитив ERP `Modal`,
+ * вид — `SkuModal.module.css`.
  */
 export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPersist }) {
   const { fabricsCatalog, trimCatalog, extrasCatalog, usdRate, categoryRules, zonesCatalog } = useStore(
@@ -42,21 +45,21 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
   };
 
   return (
-    <Modal title={`Модель: ${sku.name}`} onClose={onClose} className={m.wide}>
+    <Modal title={`Модель: ${sku.name}`} onClose={onClose} className={`${m.dialog} ${m.wide}`}>
       <p className={m.code}>Артикул {sku.code}</p>
 
       <PhotosSection sku={sku} skuIndex={skuIndex} onUpdate={onUpdate} onPersist={onPersist} />
 
       <section className={m.section} aria-labelledby="sku-detail-desc">
         <h3 id="sku-detail-desc" className={m.sectionHead}>Описание</h3>
-        <div className={m.field}>
-          <label htmlFor="sku-detail-short" className={m.label}>Коротко — строка в списке моделей</label>
-          <input id="sku-detail-short" className={m.input} value={sku.shortDesc || ''} onChange={set('shortDesc')}
+        <div className={kit.field}>
+          <label htmlFor="sku-detail-short">Коротко — строка в списке моделей</label>
+          <input id="sku-detail-short" type="text" className={kit.input} value={sku.shortDesc || ''} onChange={set('shortDesc')}
             placeholder="Например, плотная футболка свободного кроя" />
         </div>
-        <div className={m.field}>
-          <label htmlFor="sku-detail-full" className={m.label}>Полное описание</label>
-          <textarea id="sku-detail-full" className={m.input} rows={4} value={sku.description || ''} onChange={set('description')}
+        <div className={kit.field}>
+          <label htmlFor="sku-detail-full">Полное описание</label>
+          <textarea id="sku-detail-full" className={kit.input} rows={4} value={sku.description || ''} onChange={set('description')}
             placeholder="Крой, материал, особенности, уход" />
         </div>
       </section>
@@ -83,24 +86,24 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
       <section className={m.section} aria-labelledby="sku-detail-params">
         <h3 id="sku-detail-params" className={m.sectionHead}>Параметры</h3>
         <div className={m.grid}>
-          <div className={m.field}>
-            <label htmlFor="sku-detail-name" className={m.label}>Название</label>
-            <input id="sku-detail-name" className={m.input} value={sku.name} onChange={set('name')} />
+          <div className={kit.field}>
+            <label htmlFor="sku-detail-name">Название</label>
+            <input id="sku-detail-name" type="text" className={kit.input} value={sku.name} onChange={set('name')} />
           </div>
-          <div className={m.field}>
-            <label htmlFor="sku-detail-fit" className={m.label}>Fit</label>
-            <select id="sku-detail-fit" className={m.input} value={sku.fit || ''}
+          <div className={kit.field}>
+            <label htmlFor="sku-detail-fit">Fit</label>
+            <Select id="sku-detail-fit" value={sku.fit || ''}
               onChange={(e) => onUpdate(skuIndex, 'fit', e.target.value || null)}>
               {FITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            </Select>
           </div>
-          <div className={m.field}>
-            <label htmlFor="sku-detail-sewing" className={m.label}>Пошив, ₽</label>
-            <input id="sku-detail-sewing" className={m.input} type="number" value={sku.sewingPrice} onChange={setNum('sewingPrice')} />
+          <div className={kit.field}>
+            <label htmlFor="sku-detail-sewing">Пошив, ₽</label>
+            <input id="sku-detail-sewing" className={kit.input} type="number" value={sku.sewingPrice} onChange={setNum('sewingPrice')} />
           </div>
-          <div className={m.field}>
-            <label htmlFor="sku-detail-usage" className={m.label}>Расход ткани, м</label>
-            <input id="sku-detail-usage" className={m.input} type="number" step="0.1" value={sku.mainFabricUsage}
+          <div className={kit.field}>
+            <label htmlFor="sku-detail-usage">Расход ткани, м</label>
+            <input id="sku-detail-usage" className={kit.input} type="number" step="0.1" value={sku.mainFabricUsage}
               onChange={setNum('mainFabricUsage')} />
           </div>
         </div>
@@ -108,7 +111,7 @@ export default function SkuDetailModal({ sku, skuIndex, onUpdate, onClose, onPer
 
       <div className={m.actions}>
         <span className={m.hint}>Изменения применены — сохраните каталог</span>
-        <Button onClick={onClose}>Закрыть</Button>
+        <button type="button" className={ui.btn} onClick={onClose}>Закрыть</button>
       </div>
     </Modal>
   );

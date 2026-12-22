@@ -1,6 +1,8 @@
 import ScrollTable from './ScrollTable';
-import { Button } from '../../../erp/components/Button';
-import a11y from '../../../orderstudio/ui/a11y.module.css';
+import { Icon } from '../../../ui/Icon';
+import { Select } from '../../../ui/kit';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import SupplierName from './SupplierName';
 import t from './skuTable.module.css';
 
@@ -8,13 +10,16 @@ import t from './skuTable.module.css';
 export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, addTrim, deleteTrim, readOnly = false }) {
   return (
     <div className={t.body}>
+    <div className={`${kit.card} ${kit.block}`}>
       <div className={t.toolbar}>
         <span className={t.count}>Отделок: {trimCatalog.length}</span>
         <span className={t.spacer} />
-        {!readOnly && <Button icon="plus" onClick={addTrim}>Добавить отделку</Button>}
+        {!readOnly && (
+          <button type="button" className={ui.btn} onClick={addTrim}><Icon name="plus" />Добавить отделку</button>
+        )}
       </div>
         <ScrollTable label="Отделочные ткани" readOnly={readOnly}>
-          <table className={t.table}>
+          <table className={`${kit.table} ${t.table}`}>
             <thead>
               <tr>
                 <th scope="col">Название</th>
@@ -23,7 +28,7 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                 <th scope="col">Цена, ₽</th>
                 <th scope="col">Ед.</th>
                 <th scope="col">м/кг</th>
-                <th scope="col"><span className={a11y.srOnly}>Удалить</span></th>
+                <th scope="col"><span className={kit.srOnly}>Удалить</span></th>
               </tr>
             </thead>
             <tbody>
@@ -32,13 +37,13 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                   <td>{tr.name}</td>
                   <td><SupplierName name={tr.supplier} /></td>
                   <td>
-                    <select className={t.select} value={tr.kind || ''} aria-label={`Вид отделки: ${tr.name}`}
+                    <Select value={tr.kind || ''} aria-label={`Вид отделки: ${tr.name}`}
                       onChange={(e) => updateTrim(i, 'kind', e.target.value || null)}>
                       <option value="">по названию</option>
                       <option value="ribana">рибана</option>
                       <option value="kashkorse">кашкорсе</option>
                       <option value="collar">воротник</option>
-                    </select>
+                    </Select>
                   </td>
                   <td>
                     <input className={`${t.input} ${t.numInput}`} type="number" step="0.01" min="0" value={tr.priceRub ?? ''}
@@ -49,11 +54,11 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                     )}
                   </td>
                   <td>
-                    <select className={t.select} value={tr.unit || 'm'} aria-label={`Единица: ${tr.name}`}
+                    <Select value={tr.unit || 'm'} aria-label={`Единица: ${tr.name}`}
                       onChange={(e) => updateTrim(i, 'unit', e.target.value)}>
                       <option value="m">за метр</option>
                       <option value="pcs">за штуку</option>
-                    </select>
+                    </Select>
                   </td>
                   <td>
                     {tr.unit === 'pcs' ? <span className={t.dim}>—</span> : (
@@ -63,15 +68,16 @@ export default function SkuTrimsTab({ trimCatalog, changedTrims, updateTrim, add
                     )}
                   </td>
                   <td>
-                    <Button variant="ghost" icon="trash" iconOnly aria-label={`Удалить отделку: ${tr.name}`}
-                      onClick={() => deleteTrim(i)} />
+                    <button type="button" className={kit.iconBtn} aria-label={`Удалить отделку: ${tr.name}`}
+                      onClick={() => deleteTrim(i)}><Icon name="trash" /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </ScrollTable>
-      <p className={t.hint}>Рибана — футболкам и лонгам, кашкорсе — худи и свитшотам, воротник — поло и регбийкам (в штуках). Отделка берётся у поставщика выбранной ткани.</p>
+      <p className={t.hint}>Рибана — футболкам и лонгам, кашкорсе — худи и свитшотам, воротник — поло и регбийкам (в&nbsp;штуках). Отделка берётся у&nbsp;поставщика выбранной ткани.</p>
+    </div>
     </div>
   );
 }

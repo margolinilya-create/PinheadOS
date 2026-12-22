@@ -63,7 +63,7 @@ describe('SkuEditor', () => {
 
   it('шапка — h1 «Каталог моделей и цен», кнопки называют действие, без глифов', () => {
     renderSkuEditor();
-    expect(screen.getByRole('heading', { level: 1, name: 'Каталог моделей и цен' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Каталог моделей и\sцен$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Выгрузить в Excel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Загрузить из Excel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Сохранить каталог' })).toBeInTheDocument();

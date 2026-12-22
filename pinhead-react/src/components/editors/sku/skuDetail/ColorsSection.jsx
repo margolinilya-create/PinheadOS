@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useStore } from '../../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { sanitizeHex } from '../../../../utils/sanitizeHex';
-import { Icon } from '../../../../erp/components/Icon';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
+import { Icon } from '../../../../ui/Icon';
 import { modelPalettes, paletteCodes } from './modelPalette';
-import t from '../skuTable.module.css';
 import m from '../SkuModal.module.css';
 
 /** Цвет образца — вычисляемым `--swatch-color`; hex только через sanitizeHex */
@@ -39,12 +40,12 @@ export default function ColorsSection({ sku, onChange, onClear }) {
     <div className={m.swatchGroup}>
       <div className={m.row}>
         <span className={m.rowLabel}>Цвета</span>
-        <button type="button" className={t.chip} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className={`${kit.group} ${m.toggle}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {hasOverride ? `${shownCount} из ${all.length}` : `все цвета (${all.length})`}{' '}
-          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} />
+          <Icon name="chevronDown" />
         </button>
         {hasOverride && (
-          <button type="button" className={t.chip} onClick={() => { onClear(); setOpen(false); }}>Сбросить</button>
+          <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { onClear(); setOpen(false); }}>Сбросить</button>
         )}
       </div>
       {open && (

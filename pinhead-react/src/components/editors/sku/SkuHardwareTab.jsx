@@ -1,7 +1,8 @@
 import { HARDWARE_GROUPS } from '../../../data/extras';
 import ScrollTable from './ScrollTable';
-import { Button } from '../../../erp/components/Button';
-import a11y from '../../../orderstudio/ui/a11y.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import t from './skuTable.module.css';
 
 /** Вкладка «Фурнитура»: комплектующие по группам, цена за штуку */
@@ -11,7 +12,7 @@ export default function SkuHardwareTab({ hardwareCatalog, updateHardware, addHar
       {HARDWARE_GROUPS.map((g) => {
         const items = hardwareCatalog.filter((h) => h.group === g.id);
         return (
-          <section key={g.id} className={t.group} aria-labelledby={`sku-hw-${g.id}`}>
+          <section key={g.id} className={`${kit.card} ${kit.block}`} aria-labelledby={`sku-hw-${g.id}`}>
             <div className={t.toolbar}>
               <h2 id={`sku-hw-${g.id}`} className={t.groupHead}>
                 {g.name}
@@ -19,18 +20,20 @@ export default function SkuHardwareTab({ hardwareCatalog, updateHardware, addHar
               </h2>
               <span className={t.spacer} />
               {!readOnly && (
-                <Button icon="plus" onClick={() => addHardware(g.id)} aria-label={`Добавить: ${g.name}`}>Добавить</Button>
+                <button type="button" className={ui.btn} onClick={() => addHardware(g.id)} aria-label={`Добавить: ${g.name}`}>
+                  <Icon name="plus" />Добавить
+                </button>
               )}
             </div>
             <ScrollTable label={`Фурнитура: ${g.name}`} readOnly={readOnly}>
-              <table className={t.table}>
+              <table className={`${kit.table} ${t.table}`}>
                 <thead>
                   <tr>
                     <th scope="col">№</th>
                     <th scope="col">Код</th>
                     <th scope="col">Название</th>
                     <th scope="col">Цена, ₽</th>
-                    <th scope="col"><span className={a11y.srOnly}>Удалить</span></th>
+                    <th scope="col"><span className={kit.srOnly}>Удалить</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -49,8 +52,8 @@ export default function SkuHardwareTab({ hardwareCatalog, updateHardware, addHar
                             onChange={(e) => updateHardware(realIdx, 'price', Number(e.target.value) || 0)} />
                         </td>
                         <td>
-                          <Button variant="ghost" icon="trash" iconOnly aria-label={`Удалить: ${h.name}`}
-                            onClick={() => deleteHardware(realIdx)} />
+                          <button type="button" className={kit.iconBtn} aria-label={`Удалить: ${h.name}`}
+                            onClick={() => deleteHardware(realIdx)}><Icon name="trash" /></button>
                         </td>
                       </tr>
                     );

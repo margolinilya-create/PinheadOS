@@ -11,8 +11,10 @@ import { patchPrices, PRICE_RULE_KEYS } from '../../../orderstudio/api/catalogAd
 import { sameJson } from '../../../utils/sameJson';
 import { EmbroideryTab, DtfTab, DtgTab, MarkupGroupsTab } from './PricingRulesTabs';
 import { ScreenTab, FlexTab, ExtrasTab, HistoryTab } from './PricingMatrixTabs';
-import { Tabs, TabPanel } from '../../../erp/components/Tabs';
-import { Button } from '../../../erp/components/Button';
+import { SegTabs, SegPanel } from './SegTabs';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import { ReadOnlyContext } from './readOnlyContext';
 import p from './Pricing.module.css';
 import { setIn, getIn } from '../../../utils/pathSet';
@@ -247,43 +249,43 @@ export default function PricingTabContent({ onDirtyChange, readOnly = false }) {
   return (
     <div className={p.root}>
       {loaded.state === 'conflict' && (
-        <div className={p.notice} role="alert">
-          <p>Прайс уже изменили — в другой вкладке, другой администратор или ERP. Ваши правки не сохранены. Загрузите свежую версию и внесите их снова.</p>
-          <Button onClick={reload}>Загрузить свежую версию</Button>
+        <div className={`${kit.card} ${p.notice} ${p.noticeWarn}`} role="alert">
+          <p>Прайс уже изменили — в&nbsp;другой вкладке, другой администратор или ERP. Ваши правки не&nbsp;сохранены. Загрузите свежую версию и&nbsp;внесите их снова.</p>
+          <button type="button" className={ui.btn} onClick={reload}>Загрузить свежую версию</button>
         </div>
       )}
       {loaded.state === 'fallback' && (
-        <div className={p.notice} role="status">
-          <p>Прайс не загрузился — сохранение недоступно, чтобы не записать встроенные значения поверх базы.</p>
-          <Button onClick={reload}>Загрузить снова</Button>
+        <div className={`${kit.card} ${p.notice} ${p.noticeWarn}`} role="status">
+          <p>Прайс не&nbsp;загрузился — сохранение недоступно, чтобы не&nbsp;записать встроенные значения поверх базы.</p>
+          <button type="button" className={ui.btn} onClick={reload}>Загрузить снова</button>
         </div>
       )}
 
-      <div className={p.actions}>
-        <span aria-live="polite">{changed > 0 && <span className={p.changed}>{changed} изм.</span>}</span>
-        <div className={p.actionsRight}>
-          <Button icon="download" onClick={exportJSON}>Выгрузить JSON</Button>
-          {!readOnly && (
-            <>
-              <Button icon="undo" onClick={reset}>Сбросить к умолчаниям</Button>
-              <Button icon="arrowUpToLine" onClick={importJSON}>Загрузить JSON</Button>
-              <Button variant="primary" onClick={save} loading={saving} disabled={loaded.state !== 'ready'}>
-                {saving ? 'Сохраняю…' : 'Сохранить цены'}
-              </Button>
-            </>
-          )}
+      <div className={`${kit.card} ${kit.block}`}>
+        <div className={p.actions}>
+          <span aria-live="polite">{changed > 0 && <span className={`${ui.badge} ${ui.warn}`}>{changed} изм.</span>}</span>
+          <div className={p.actionsRight}>
+            <button type="button" className={ui.btn} onClick={exportJSON}><Icon name="download" />Выгрузить JSON</button>
+            {!readOnly && (
+              <>
+                <button type="button" className={ui.btn} onClick={reset}><Icon name="undo" />Сбросить к умолчаниям</button>
+                <button type="button" className={ui.btn} onClick={importJSON}><Icon name="upload" />Загрузить JSON</button>
+                <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={save}
+                  aria-busy={saving || undefined} disabled={saving || loaded.state !== 'ready'}>
+                  {saving ? 'Сохраняю…' : 'Сохранить цены'}
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        <SegTabs idPrefix="sku-pricing" label="Разделы прайса" tabs={TABS} active={tab} onSelect={setTab} />
       </div>
 
-      <div className={p.subTabs}>
-        <Tabs idPrefix="sku-pricing" label="Разделы прайса" tabs={TABS} active={tab} onSelect={setTab} />
-      </div>
-
-      <TabPanel idPrefix="sku-pricing" active={tab} className={p.body}>
+      <SegPanel idPrefix="sku-pricing" active={tab} className={`${kit.card} ${kit.block}`}>
         <ReadOnlyContext.Provider value={readOnly}>
           {tabBody[tab]?.()}
         </ReadOnlyContext.Provider>
-      </TabPanel>
+      </SegPanel>
     </div>
   );
 }

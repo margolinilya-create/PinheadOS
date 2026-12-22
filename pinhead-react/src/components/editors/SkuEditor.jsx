@@ -19,11 +19,11 @@ import RateBar from './sku/RateBar';
 import { exportCatalogExcel, importCatalogExcel } from './sku/skuExcel';
 import { searchFabrics } from '../../utils/materialSearch';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { PageHead } from '../../erp/components/PageHead';
-import { Tabs, TabPanel } from '../../erp/components/Tabs';
-import { Button } from '../../erp/components/Button';
-import a11y from '../../orderstudio/ui/a11y.module.css';
-import base from '../../orderstudio/screens/Sales.module.css';
+import { PageHead } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import { SegTabs, SegPanel } from './sku/SegTabs';
 import styles from './SkuEditor.module.css';
 
 const TABS = [
@@ -249,59 +249,67 @@ export default function SkuEditor() {
     label: dirtyOf(t.id) ? (
       <>
         <span aria-hidden="true">{t.name}<span className={styles.dirtyDot} /></span>
-        <span className={a11y.srOnly}>{t.name}, есть несохранённые правки</span>
+        <span className={kit.srOnly}>{t.name}, есть несохранённые правки</span>
       </>
     ) : t.name,
   }));
 
+  const anyDirty = TABS.some((t) => dirtyOf(t.id));
+
   return (
-    <div className={`${base.page} ${styles.page}`}>
-      <div className={styles.head}>
-        <PageHead title="Каталог моделей и цен" sub="Модели, ткани, обработки и цены для заказа" />
+    <div className={styles.page}>
+      <PageHead title={'Каталог моделей и\u00a0цен'} text={'Модели, ткани, обработки и\u00a0цены для заказа'}>
         <div className={styles.actions}>
-          <Button icon="download" onClick={exportExcel}>Выгрузить в Excel</Button>
+          <span role="status">
+            {anyDirty && <span className={`${ui.badge} ${ui.warn}`}>Есть несохранённые правки</span>}
+          </span>
+          <button type="button" className={ui.btn} onClick={exportExcel}>
+            <Icon name="download" />Выгрузить в Excel
+          </button>
           {!readOnly && (
             <>
-              <Button icon="arrowUpToLine" onClick={importExcel}>Загрузить из Excel</Button>
-              <Button variant="primary" onClick={saveAll} loading={saving} disabled={blocked}>
+              <button type="button" className={ui.btn} onClick={importExcel}>
+                <Icon name="upload" />Загрузить из Excel
+              </button>
+              <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={saveAll}
+                aria-busy={saving || undefined} disabled={saving || blocked}>
                 {saving ? 'Сохраняю…' : 'Сохранить каталог'}
-              </Button>
+              </button>
             </>
           )}
         </div>
-      </div>
+      </PageHead>
 
       {readOnly && (
-        <p className={styles.readOnlyNote} role="note">
+        <p className={`${kit.card} ${styles.notice}`} role="note">
           На телефоне каталог только для просмотра. Править — с компьютера.
         </p>
       )}
 
       {blocked && (
-        <div className={styles.notice} role="status">
+        <div className={`${kit.card} ${styles.notice} ${styles.noticeWarn}`} role="status">
           <p>Каталог не загрузился из базы — сохранение недоступно, чтобы не записать локальную копию поверх базы. Обновите страницу.</p>
         </div>
       )}
 
       {failed.length > 0 && (
-        <div className={`${styles.notice} ${styles.noticeError}`} role="alert">
+        <div className={`${kit.card} ${styles.notice} ${styles.noticeError}`} role="alert">
           <p>Не сохранено: {failureText(failed)}. Правки на экране остались.</p>
           {hasConflict && (
             <>
               <p>Свежая версия заменит ваши правки в изменённых справочниках — внесите их снова поверх неё.</p>
-              <Button onClick={reloadConflicts}>Загрузить свежую версию</Button>
+              <button type="button" className={ui.btn} onClick={reloadConflicts}>Загрузить свежую версию</button>
             </>
           )}
         </div>
       )}
 
-      <RateBar usdRate={usdRate} readOnly={readOnly} onRateChange={(v) => setField('usdRate', v)} />
-
-      <div className={styles.tabs}>
-        <Tabs idPrefix="sku" label="Разделы каталога" tabs={tabs} active={tab} onSelect={setTab} />
+      <div className={`${kit.card} ${kit.block}`}>
+        <SegTabs idPrefix="sku" label="Разделы каталога" tabs={tabs} active={tab} onSelect={setTab} />
+        <RateBar usdRate={usdRate} readOnly={readOnly} onRateChange={(v) => setField('usdRate', v)} />
       </div>
 
-      <TabPanel idPrefix="sku" active={tab} className={styles.panel}>
+      <SegPanel idPrefix="sku" active={tab} className={styles.panel}>
         {tab === 'items' && (
           <SkuItemsTab
             search={search} setSearch={setSearch} catFilter={catFilter} setCatFilter={setCatFilter}
@@ -370,7 +378,7 @@ export default function SkuEditor() {
           // Только просмотр: справочник зон правится во «Флэтах и зонах» (веха 5б)
           <ZonesCatalogTab zonesCatalog={zonesCatalog} />
         )}
-      </TabPanel>
+      </SegPanel>
 
       {showAddModal && (
         <AddSkuModal

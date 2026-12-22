@@ -1,82 +1,18 @@
-/*
- * Вкладка «Обработки» каталога (`/sku`, веха 8, задача 3; было — `extras-*`
- * из `styles/editors.css`). Только токены `:root`.
- */
+/* Вкладка «Обработки» каталога (`/sku`): список флажков и форма одной обработки */
 
-.cats { margin-bottom: var(--space-md); }
-
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-xs) var(--space-md);
-}
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-field), 1fr)); gap: var(--sp-sm); }
 
 .item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--control-h-md);
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  font-size: var(--type-body-sm);
-  cursor: pointer;
+  display: flex; align-items: center; gap: var(--sp-sm-md); min-height: var(--ctl-xl); padding: var(--sp-sm) var(--sp-md);
+  border: var(--border-ctl) solid var(--line); border-radius: var(--r-md); font-size: var(--fs-body); cursor: pointer;
 }
-
-.item:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+.item:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .item:has(input:disabled) { cursor: default; }
-.item input { width: auto; margin: 0; flex: 0 0 auto; }
+.item input { flex: none; width: var(--mark-sm); height: var(--mark-sm); margin: 0; accent-color: var(--accent); }
 
 .name { flex: 1 1 auto; min-width: 0; }
+.price { color: var(--mid); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.price {
-  font-family: var(--mono);
-  font-size: var(--type-label);
-  color: var(--text-mid);
-  white-space: nowrap;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-md);
-}
-
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.detailHead,
-.addForm {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-}
-
-.addForm { margin-top: var(--space-lg); }
-.addRow { margin-top: var(--space-lg); }
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.label {
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.field .input {
-  min-width: 220px;
-  min-height: var(--control-h-md);
-}
-
-.field .num { min-width: 0; width: 120px; font-family: var(--mono); }
+.detail { display: flex; flex-direction: column; gap: var(--sp-lg); }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-md); }
+.wide { flex: 1 1 var(--w-col-min); max-width: var(--w-filters); }

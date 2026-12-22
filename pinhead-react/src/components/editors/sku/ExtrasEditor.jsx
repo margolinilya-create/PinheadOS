@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { confirm } from '../../../store/useConfirmStore';
-import { Button } from '../../../erp/components/Button';
-import a11y from '../../../orderstudio/ui/a11y.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import t from './skuTable.module.css';
 import x from './Extras.module.css';
 
@@ -55,11 +56,11 @@ export default function ExtrasEditor({ extras, onUpdate, onAdd, onDelete, onTogg
   const current = extras[selectedIdx] || null;
 
   return (
-    <div className={t.body}>
+    <div className={`${kit.card} ${kit.block}`}>
       <div className={t.toolbar}>
-        <div className={t.chips} role="group" aria-label="Вид списка">
+        <div className={kit.seg} role="group" aria-label="Вид списка">
           {MODES.map(([id, label]) => (
-            <button key={id} type="button" className={t.chip} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>
+            <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>
           ))}
         </div>
         <span className={t.count}>Обработок: {extras.length}</span>
@@ -67,57 +68,68 @@ export default function ExtrasEditor({ extras, onUpdate, onAdd, onDelete, onTogg
 
       {mode === 'by-category' && (
         <>
-          <div className={`${t.chips} ${x.cats}`} role="group" aria-label="Категория">
+          <div className={kit.groups} role="group" aria-label="Категория">
             {SKU_CATEGORIES.map((c) => (
-              <button key={c.id} type="button" className={t.chip} aria-pressed={selectedCat === c.id}
+              <button key={c.id} type="button" className={kit.group} aria-pressed={selectedCat === c.id}
                 onClick={() => setSelectedCat(c.id)}>
                 {c.name}
               </button>
             ))}
           </div>
-          <fieldset className={`${t.fieldset} ${x.list}`} disabled={readOnly}>
-            <legend className={a11y.srOnly}>
+          <fieldset className={t.fieldset} disabled={readOnly}>
+            <legend className={kit.srOnly}>
               Обработки категории «{SKU_CATEGORIES.find((c) => c.id === selectedCat)?.name}»
             </legend>
-            {extras.map((e, i) => (
-              <CatCheck key={e.code + i} checked={(e.forCategories || []).includes(selectedCat)}
-                onChange={() => onToggleCat(i, selectedCat)} price={e.price}>
-                {e.name}
-              </CatCheck>
-            ))}
+            <div className={x.list}>
+              {extras.map((e, i) => (
+                <CatCheck key={e.code + i} checked={(e.forCategories || []).includes(selectedCat)}
+                  onChange={() => onToggleCat(i, selectedCat)} price={e.price}>
+                  {e.name}
+                </CatCheck>
+              ))}
+            </div>
           </fieldset>
         </>
       )}
 
       {mode === 'by-extra' && (
         <>
-          <div className={x.nav}>
-            <Button icon="chevronLeft" disabled={selectedIdx <= 0} onClick={() => setSelectedIdx(selectedIdx - 1)}>Предыдущая</Button>
+          <div className={t.toolbar}>
+            <button type="button" className={ui.btn} disabled={selectedIdx <= 0} onClick={() => setSelectedIdx(selectedIdx - 1)}>
+              <Icon name="arrowLeft" />Предыдущая
+            </button>
             <span className={t.count} aria-live="polite">{current ? `${selectedIdx + 1} из ${extras.length}` : '—'}</span>
-            <Button icon="chevronRight" disabled={selectedIdx >= extras.length - 1} onClick={() => setSelectedIdx(selectedIdx + 1)}>Следующая</Button>
+            <button type="button" className={ui.btn} disabled={selectedIdx >= extras.length - 1} onClick={() => setSelectedIdx(selectedIdx + 1)}>
+              Следующая<Icon name="arrowRight" />
+            </button>
           </div>
           {current && (
-            <fieldset className={`${t.fieldset} ${x.detail}`} disabled={readOnly}>
-              <legend className={a11y.srOnly}>Обработка «{current.name}»</legend>
-              <div className={x.detailHead}>
-                <label className={x.field}>
-                  <span className={x.label}>Название</span>
-                  <input className={x.input} value={current.name} onChange={(e) => onUpdate(selectedIdx, 'name', e.target.value)} />
-                </label>
-                <label className={x.field}>
-                  <span className={x.label}>Цена, ₽</span>
-                  <input className={`${x.input} ${x.num}`} type="number" value={current.price}
-                    onChange={(e) => onUpdate(selectedIdx, 'price', Number(e.target.value) || 0)} />
-                </label>
-                <Button variant="ghost" icon="trash" onClick={() => handleDelete(selectedIdx)}>Удалить обработку</Button>
-              </div>
-              <div className={x.list} role="group" aria-label="Категории обработки">
-                {SKU_CATEGORIES.map((c) => (
-                  <CatCheck key={c.id} checked={(current.forCategories || []).includes(c.id)}
-                    onChange={() => onToggleCat(selectedIdx, c.id)}>
-                    {c.name}
-                  </CatCheck>
-                ))}
+            <fieldset className={t.fieldset} disabled={readOnly}>
+              <legend className={kit.srOnly}>Обработка «{current.name}»</legend>
+              <div className={x.detail}>
+                <div className={x.row}>
+                  <label className={`${kit.field} ${x.wide}`}>
+                    <span>Название</span>
+                    <input type="text" className={kit.input} value={current.name}
+                      onChange={(e) => onUpdate(selectedIdx, 'name', e.target.value)} />
+                  </label>
+                  <label className={kit.field}>
+                    <span>Цена, ₽</span>
+                    <input type="number" className={`${kit.input} ${t.short}`} value={current.price}
+                      onChange={(e) => onUpdate(selectedIdx, 'price', Number(e.target.value) || 0)} />
+                  </label>
+                  <button type="button" className={ui.btn} onClick={() => handleDelete(selectedIdx)}>
+                    <Icon name="trash" />Удалить обработку
+                  </button>
+                </div>
+                <div className={x.list} role="group" aria-label="Категории обработки">
+                  {SKU_CATEGORIES.map((c) => (
+                    <CatCheck key={c.id} checked={(current.forCategories || []).includes(c.id)}
+                      onChange={() => onToggleCat(selectedIdx, c.id)}>
+                      {c.name}
+                    </CatCheck>
+                  ))}
+                </div>
               </div>
             </fieldset>
           )}
@@ -125,21 +137,23 @@ export default function ExtrasEditor({ extras, onUpdate, onAdd, onDelete, onTogg
       )}
 
       {!readOnly && (showAddForm ? (
-        <form className={x.addForm} onSubmit={handleAdd}>
-          <label className={x.field}>
-            <span className={x.label}>Название обработки</span>
-            <input className={x.input} value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
+        <form className={x.row} onSubmit={handleAdd}>
+          <label className={`${kit.field} ${x.wide}`}>
+            <span>Название обработки</span>
+            <input type="text" className={kit.input} value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
           </label>
-          <label className={x.field}>
-            <span className={x.label}>Цена, ₽</span>
-            <input className={`${x.input} ${x.num}`} type="number" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
+          <label className={kit.field}>
+            <span>Цена, ₽</span>
+            <input type="number" className={`${kit.input} ${t.short}`} value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
           </label>
-          <Button type="submit" variant="primary" disabled={!newName.trim()}>Добавить</Button>
-          <Button onClick={() => setShowAddForm(false)}>Отмена</Button>
+          <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!newName.trim()}>Добавить</button>
+          <button type="button" className={ui.btn} onClick={() => setShowAddForm(false)}>Отмена</button>
         </form>
       ) : (
-        <div className={x.addRow}>
-          <Button icon="plus" onClick={() => setShowAddForm(true)}>Добавить обработку</Button>
+        <div>
+          <button type="button" className={ui.btn} onClick={() => setShowAddForm(true)}>
+            <Icon name="plus" />Добавить обработку
+          </button>
         </div>
       ))}
     </div>

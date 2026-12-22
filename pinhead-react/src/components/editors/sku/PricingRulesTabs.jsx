@@ -9,6 +9,7 @@ import {
   EMB_TIERS, EMB_RATES, EMB_SURCHARGES, EMB_MODE_LABELS, DTF_STEPS,
   DTG_TIERS, DTG_TABLE, DTG_SIZES, DTG_PLACEMENT_MULT,
 } from '../../../utils/printRules';
+import kit from '../../../ui/kit.module.css';
 import ScrollTable from './ScrollTable';
 import { useReadOnly } from './readOnlyContext';
 import p from './Pricing.module.css';
@@ -20,7 +21,7 @@ function Num({ value, onChange, label, step = 1, unit }) {
   return (
     <label className={p.row}>
       <span className={p.rowLabel}>{label}</span>
-      <input type="number" className={p.field} step={step} min="0" disabled={readOnly} value={value ?? ''} onChange={e => onChange(Number(e.target.value))} />
+      <input type="number" className={`${kit.input} ${p.field}`} step={step} min="0" disabled={readOnly} value={value ?? ''} onChange={e => onChange(Number(e.target.value))} />
       {unit && <span className={p.unit}>{unit}</span>}
     </label>
   );
@@ -30,7 +31,7 @@ function Cell({ value, onChange, label, step = 1 }) {
   const readOnly = useReadOnly();
   return (
     <td>
-      <input type="number" className={p.cell} step={step} min="0" disabled={readOnly} value={value ?? ''}
+      <input type="number" className={`${kit.input} ${p.cell}`} step={step} min="0" disabled={readOnly} value={value ?? ''}
         aria-label={label} onChange={e => onChange(Number(e.target.value))} />
     </td>
   );
@@ -67,7 +68,7 @@ export function MarkupGroupsTab({ prices, setAt }) {
       <h3 className={p.title}>Наценка по группам и тиражу</h3>
       <p className={p.hint}>В % к себестоимости с накладными. Ниже первой ступени — её ставка. Олимпийка в группе А полем модели.</p>
       <ScrollTable className={p.scroll} label="Наценка по группам и тиражу">
-      <table className={p.matrix} aria-label="Наценка по группам и тиражу">
+      <table className={`${kit.table} ${p.matrix}`} aria-label="Наценка по группам и тиражу">
         <thead>
           <tr><th>Группа</th>{tiers.map((t, i) => <th key={i}>{t}+</th>)}</tr>
         </thead>
@@ -102,7 +103,7 @@ export function EmbroideryTab({ prices, setAt }) {
     <div className={p.section}>
       <h3 className={p.title}>Вышивка — ₽ за 1000 стежков</h3>
       <ScrollTable className={p.scroll} label="Вышивка — ₽ за 1000 стежков">
-      <table className={p.matrix}>
+      <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Способ</th>{tiers.map((t, i) => <th key={i}>{tierLabel(i)} шт.</th>)}</tr></thead>
         <tbody>
           {Object.keys(EMB_MODE_LABELS).map(m => (
@@ -142,7 +143,7 @@ export function DtfTab({ prices, setAt }) {
     <div className={p.section}>
       <h3 className={p.title}>DTF — ступени цены за погонный метр</h3>
       <ScrollTable className={p.scroll} label="DTF — ступени цены">
-      <table className={p.matrix}>
+      <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Метраж от, м</th><th>Цена, ₽/м</th></tr></thead>
         <tbody>
           {steps.map(([from, price], i) => (
@@ -173,7 +174,7 @@ export function DtgTab({ prices, setAt }) {
     <div className={p.section}>
       <h3 className={p.title}>DTG — цена за одно нанесение, ₽</h3>
       <ScrollTable className={p.scroll} label="DTG — цена за нанесение">
-      <table className={p.matrix}>
+      <table className={`${kit.table} ${p.matrix}`}>
         <thead><tr><th>Размер</th><th>Текстиль</th>{tiers.map((t, i) => <th key={i}>{tierLabel(i)}</th>)}</tr></thead>
         <tbody>
           {DTG_SIZES.flatMap(sz => ['white', 'color'].map(tx => (
