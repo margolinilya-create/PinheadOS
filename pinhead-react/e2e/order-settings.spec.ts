@@ -299,7 +299,7 @@ test('телефон: справочники только для просмот�
   await page.goto('/order-settings?tab=pricing&studio=1');
   await expect(page.getByRole('note').filter({ hasText: 'На телефоне справочники только для просмотра' })).toBeVisible();
   await expect(page.getByLabel('DTF', { exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Сохранить правила цены' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Сохранить правила цены' })).toHaveCount(0);
 });
 
 test.describe('доступность', () => {

@@ -77,7 +77,7 @@
 }
 :global(html[data-theme='dark']) .theme {
   --page: #0A0A0A; --card: #111113; --soft: #1A1A1D; --line: #27272A; --line-strong: #393A43; --line-ctl: #70707A;
-  --ink: #FFFFFF; --mid: #98989A; --dim: #909095; --on-accent: #050505;
+  --ink: #FFFFFF; --mid: #98989A; --dim: #96969B; --on-accent: #050505;
   --accent: #B4FB53; --accent-hover: #C8FC82;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--card)); --accent-line: color-mix(in srgb, var(--accent) 45%, var(--card));
   --ok: #4ADE9A; --warn: #F4B448; --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--card));
@@ -97,6 +97,8 @@
 
 .theme :focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
 .theme :is(button, select, input, textarea) { font-family: inherit; }
+/* Ссылка в тексте; у ссылки со своим классом вид задаёт он */
+:where(.theme p) a { color: var(--accent); text-underline-offset: .2em; }
 
 .icon {
   flex: none; width: var(--icon-btn); height: var(--icon-btn);

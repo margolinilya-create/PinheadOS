@@ -135,6 +135,8 @@ const viewTab = (page: Page, label: string) => page.getByRole('tablist', { name:
 /** Поля мм свёрнуты в «Точные размеры» шага «Расположение» */
 const openExact = (page: Page) => page.locator('details', { hasText: 'Точные размеры' })
   .evaluate((el) => { (el as HTMLDetailsElement).open = true; });
+/** Поле выбранного нанесения: «Ширина, мм» есть и в упаковке изделия под окном */
+const exactField = (page: Page, label: string) => page.getByRole('region', { name: /: размер и место$/ }).getByLabel(label, { exact: true });
 const layers = (page: Page) => page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem');
 const pricePerUnit = (page: Page) => page.getByTestId('design-unit');
 
@@ -217,7 +219,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
 
     // Новое нанесение выбрано, фокус — в «Ширине»
     await openExact(page);
-    const width = page.getByLabel('Ширина, мм', { exact: true });
+    const width = exactField(page, 'Ширина, мм');
     await expect(width).toBeFocused();
     // Шелкография до А4 считается по А4 (51 × 25 и 200 × 100 — одна цена), DTF — по площади:
     // техника DTF, затем ширина 200 — цена за штуку на панели меняется
@@ -227,7 +229,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     const priceBefore = await pricePerUnit(page).textContent();
     await width.fill('200');
     await width.press('Enter');
-    await expect(page.getByLabel('Высота, мм', { exact: true })).toHaveValue('100');
+    await expect(exactField(page, 'Высота, мм')).toHaveValue('100');
     await expect(pricePerUnit(page)).not.toHaveText(priceBefore ?? '');
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ width_mm: 200, height_mm: 100 });
@@ -550,7 +552,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await layers(page).first().getByRole('button').first().click();
     await openExact(page);
-    await expect(page.getByLabel('Ширина, мм', { exact: true })).toBeVisible();
+    await expect(exactField(page, 'Ширина, мм')).toBeVisible();
     const report = await axeSerious(page);
     expect(report, `нарушения:\n${report.join('\n')}`).toEqual([]);
   });
