@@ -20,8 +20,12 @@ function springTiming({ stiffness, damping }: Spring): { duration: number; easin
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Панель задачи на телефоне — лист снизу: он выезжает из-за края, а не из кнопки */
+const isSheet = (box: HTMLElement) => 'sheet' in box.dataset && matchMedia('(max-width: 760px)').matches;
+
 /** Положение окна, сжатого в кнопку; кнопки на экране нет — окно чуть меньше и ниже своего места */
 function atOpener(box: HTMLElement, opener: Element | null): string {
+  if (isSheet(box)) return 'translate(0, 100%)';
   const b = opener?.isConnected ? opener.getBoundingClientRect() : null;
   if (!b?.width || b.bottom < 0 || b.top > innerHeight) return 'translate(0, 12px) scale(.97)';
   const d = box.getBoundingClientRect();

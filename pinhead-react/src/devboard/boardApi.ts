@@ -66,8 +66,8 @@ const shotCache = new Map<string, Promise<Blob>>();
 
 const WEBP_QUALITY = 0.9;
 
-/** WEBP тех же размеров в несколько раз легче PNG; не вышло или не легче — исходный файл */
-async function shrinkShot(shot: Blob): Promise<Blob> {
+/** WEBP тех же размеров в несколько раз легче PNG; не вышло или не легче — `null` */
+async function shrinkShot(shot: Blob): Promise<Blob | null> {
   try {
     const bitmap = await createImageBitmap(shot);
     const canvas = document.createElement('canvas');
@@ -77,19 +77,22 @@ async function shrinkShot(shot: Blob): Promise<Blob> {
     bitmap.close();
     const small = await new Promise<Blob | null>((resolve) => { canvas.toBlob(resolve, 'image/webp', WEBP_QUALITY); });
     // Браузер без записи WEBP молча отдаёт PNG
-    return small?.type === 'image/webp' && small.size < shot.size ? small : shot;
+    return small?.type === 'image/webp' && small.size < shot.size ? small : null;
   } catch {
-    return shot;
+    return null;
   }
 }
 
-export async function uploadShot(file: Blob, contentType: string): Promise<string> {
+export async function uploadShot(file: Blob, sniffedType: string): Promise<string> {
   // Тип формы загрузки клиент берёт у самого Blob, а не из `contentType`
-  const body = await shrinkShot(new Blob([file], { type: contentType }));
-  const path = `${crypto.randomUUID()}.${SHOT_TYPES[body.type]}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: body.type });
+  const original = new Blob([file], { type: sniffedType });
+  const small = await shrinkShot(original);
+  const shot = small ?? original;
+  const contentType = small ? 'image/webp' : sniffedType;
+  const path = `${crypto.randomUUID()}.${SHOT_TYPES[contentType]}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, shot, { contentType });
   if (error) throw error;
-  shotCache.set(path, Promise.resolve(body));
+  shotCache.set(path, Promise.resolve(shot));
   return path;
 }
 

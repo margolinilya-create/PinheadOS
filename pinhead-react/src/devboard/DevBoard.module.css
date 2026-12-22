@@ -54,6 +54,7 @@
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 .card:hover { border-color: var(--line-strong); box-shadow: var(--sh-raise); }
+.opened, .opened:hover { border-color: var(--accent); }
 .lifted { border: var(--border-ctl) dashed var(--line-strong); box-shadow: none; opacity: var(--o-disabled); }
 .dropBefore::before {
   content: ''; position: absolute; inset: calc(-1 * var(--sp-xs-sm)) var(--sp-sm) auto; height: var(--bar-xs);

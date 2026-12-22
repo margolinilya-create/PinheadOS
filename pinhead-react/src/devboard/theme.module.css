@@ -51,11 +51,11 @@
   /* Шрифты и кегли */
   --font: Onest, system-ui, sans-serif;
   --font-hero: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  --fs-hero: 32px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px;
+  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px;
   /* Размеры */
   --ctl-sm: 32px; --ctl-md: 36px; --ctl-xl: 44px; --mark-md: 22px; --mark-lg: 24px; --dot-md: 8px;
   --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --icon-btn: 16px; --icon-nav: 20px;
-  --w-side: 248px; --w-col: 300px; --w-col-min: 240px; --w-dialog: 520px; --w-dialog-wide: 980px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
+  --w-side: 248px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
   --r-xl: 32px; --r-lg: 20px; --r-md: 12px; --r-xs: 4px; --pill: 999px;
   --o-soft: .7; --o-muted: .55; --o-disabled: .4;
   /* Отступы */

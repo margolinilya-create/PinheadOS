@@ -15,7 +15,7 @@ async function addTask(page: Page, title: string, fields: { due?: string; assign
   if (fields.due) await dialog.getByLabel('Срок').fill(fields.due);
   if (fields.assignee) await dialog.getByLabel('Ответственный').selectOption({ label: fields.assignee });
   if (fields.project) await dialog.getByLabel('Проект').fill(fields.project);
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await dialog.getByRole('button', { name: 'Добавить' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
 }
@@ -99,11 +99,18 @@ test('сбой не теряет ввод и не двигает карточк�
   const dialog = page.getByRole('dialog', { name: 'Задача' });
   await dialog.getByLabel('Название').fill('Новое имя');
   state.offline = true;
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Не удалось сохранить');
+  await expect(dialog.getByText('Не удалось сохранить')).toBeVisible();
+  // Несохранённое не пропадает молча: закрытие спрашивает
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Закрыть без них' })).toBeVisible();
   await expect(dialog.getByLabel('Название')).toHaveValue('Новое имя');
+  await dialog.getByLabel('Колонка').selectOption('done');
+  await expect(dialog.getByText('Не удалось сменить колонку')).toBeVisible();
   state.offline = false;
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await dialog.getByRole('button', { name: 'Повторить' }).click();
+  await expect(dialog.getByText('Сохранено')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(titles(page, 'Бэклог')).toHaveText(['Новое имя']);
 
   await page.route('**/rest/v1/rpc/dev_board_move', (route) => route.fulfill({ status: 500, json: {} }));
@@ -117,7 +124,7 @@ test('закрытое окно и меню возвращают фокус ту
   await page.goto('/dev-board');
   await addTask(page, 'Первая');
   await page.getByRole('button', { name: 'Первая', exact: true }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Скопировать ссылку' })).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Задача' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Первая', exact: true })).toBeFocused();
@@ -155,18 +162,19 @@ test('комментарий со скриншотом и ссылкой ост�
     id: 'c-anna', task_id: 'task-1', body: 'Макет: https://example.com/a?b=1.', images: [], author_id: 'u-anna', created_at: '2026-12-22T08:00:00Z',
   });
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
-  const talk = page.getByRole('dialog', { name: 'Задача' }).getByRole('region', { name: 'Обсуждение' });
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  const talk = dialog.getByRole('region', { name: 'Обсуждение' });
   await expect(talk.getByRole('link', { name: 'https://example.com/a?b=1', exact: true })).toHaveAttribute('href', 'https://example.com/a?b=1');
 
   await page.getByLabel('Новый комментарий').fill('Готово, смотрите');
   await pasteShot(page, 'Новый комментарий');
-  await expect(talk.getByRole('button', { name: 'Убрать скриншот 1' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Убрать скриншот 1' })).toBeVisible();
   // Пока комментарий уходит, его скриншот не убрать и окно не закрыть
   let release = () => {};
   state.commentGate = new Promise((resolve) => { release = resolve; });
-  await talk.getByRole('button', { name: 'Отправить' }).click();
-  await expect(talk.getByRole('button', { name: 'Убрать скриншот 1' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Отмена' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog.getByRole('button', { name: 'Убрать скриншот 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Закрыть', exact: true })).toBeDisabled();
   release();
   await expect(talk.getByRole('listitem').filter({ hasText: 'Готово, смотрите' })).toContainText('Саша');
   await expect(page.getByLabel('Новый комментарий')).toHaveValue('');
@@ -195,23 +203,23 @@ test('при медленной сети свой скриншот виден с
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Задача' });
   const talk = dialog.getByRole('region', { name: 'Обсуждение' });
-  await expect(dialog.getByText('Все изменения сохранены.')).toBeVisible();
+  await expect(dialog.getByText('Сохранено')).toBeVisible();
 
   await pasteShot(page, 'Новый комментарий');
-  await expect(talk.getByRole('img', { name: 'Скриншот загружается' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: 'Скриншот загружается' })).toBeVisible();
   upload();
-  await expect(talk.getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
   // Сжат перед отправкой
   expect([...state.files.keys()]).toEqual([expect.stringMatching(/\.webp$/)]);
-  await expect(talk.getByText('Комментарий ещё не отправлен.')).toBeVisible();
-  await talk.getByRole('button', { name: 'Отправить' }).click();
-  await expect(talk.getByText('Комментарий отправлен.')).toBeVisible();
+  await expect(dialog.getByText('Комментарий ещё не отправлен.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog.getByText('Комментарий отправлен.')).toBeVisible();
   await expect(talk.getByRole('listitem').getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
 
   await dialog.getByLabel('Название').fill('Первая и вторая');
-  await expect(dialog.getByText('Изменения ещё не сохранены.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(page.getByText('Задача сохранена')).toBeVisible();
+  await expect(dialog.getByText('Сохраняем…')).toBeVisible();
+  await expect(dialog.getByText('Сохранено')).toBeVisible();
+  expect(state.tasks[0].title).toBe('Первая и вторая');
 
   // Чужой или давний скриншот качается: вместо пустого места видно, что идёт загрузка
   await page.reload();
@@ -230,7 +238,7 @@ test('скриншот прикладывается к задаче и откр�
   await created.locator('input[type=file]').setInputFiles([PNG, PNG]);
   await created.getByRole('button', { name: 'Убрать скриншот 2' }).click();
   await expect(created.getByRole('button', { name: /^Открыть скриншот/ })).toHaveCount(1);
-  await created.getByRole('button', { name: 'Сохранить' }).click();
+  await created.getByRole('button', { name: 'Добавить' }).click();
   await expect(created).toBeHidden();
   expect(state.files.size).toBe(1);
 
@@ -254,16 +262,50 @@ test('скриншот прикладывается к задаче и откр�
   await dialog.getByRole('button', { name: 'Скриншот 1 не загрузился. Повторить' }).click();
   await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
 
-  // «Отмена» возвращает убранный скриншот: файл не тронут. Escape окно не закрывает и дважды подряд
+  // Убранный скриншот можно вернуть, пока панель открыта; файл удаляется при закрытии
   await dialog.getByRole('button', { name: 'Убрать скриншот 1' }).click();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect.poll(() => state.tasks[0].images).toEqual([]);
+  await dialog.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' }).locator('img')).toBeVisible();
+  await expect.poll(() => state.tasks[0].images).toEqual([key]);
+  await dialog.getByRole('button', { name: 'Убрать скриншот 1' }).click();
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).toBeHidden();
-  expect(state.files.size).toBe(1);
-  await page.getByRole('button', { name: 'С картинкой', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
+  await expect.poll(() => state.files.size).toBe(0);
+  expect(state.tasks[0].images).toEqual([]);
+});
+
+test('правки сохраняются сами, даже если панель закрыть сразу', async ({ page }, testInfo) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  await dialog.getByLabel('Колонка').selectOption('review');
+  await expect.poll(() => state.tasks[0].status).toBe('review');
+  await dialog.getByLabel('Ответственный').selectOption({ label: 'Анна' });
+  await dialog.getByLabel('Приоритет').selectOption('high');
+  await dialog.getByLabel('Срок').fill('2027-01-15');
+  await dialog.getByLabel('Проект').fill('Pinhead OS');
+  // Пустое название не сохраняется: возвращается прежнее
+  await dialog.getByLabel('Название').fill('');
+  await dialog.getByLabel('Название').blur();
+  await expect(dialog.getByLabel('Название')).toHaveValue('Первая');
+  await dialog.getByRole('button', { name: 'Добавить описание' }).click();
+  await dialog.getByLabel('Описание').fill('Смотри https://example.com/a');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(state.tasks[0]).toMatchObject({
+    title: 'Первая', description: 'Смотри https://example.com/a', status: 'review', assignee_id: 'u-anna', priority: 'high', due_on: '2027-01-15', project: 'Pinhead OS',
+  });
+  await expect(titles(page, 'На проверке')).toHaveText(['Первая']);
+
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  await dialog.getByText('Смотри').click({ position: { x: 5, y: 8 } });
+  await expect(dialog.getByLabel('Описание')).toBeFocused();
+  // Нажатие мимо панели закрывает её; на телефоне над листом остаётся узкая полоса
+  await page.mouse.click(testInfo.project.name === 'mobile' ? 180 : 60, testInfo.project.name === 'mobile' ? 4 : 400);
+  await expect(dialog).toBeHidden();
 });
 
 test('файл, догрузившийся во время закрытия окна, не остаётся в хранилище', async ({ page }) => {
@@ -315,7 +357,7 @@ test('сбой не теряет комментарий, неотправлен�
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Задача' });
   const field = dialog.getByLabel('Новый комментарий');
-  await expect(dialog.getByText('Комментариев пока нет.')).toBeVisible();
+  await expect(dialog.getByText('Комментариев пока нет.')).toBeAttached();
   await field.fill('Важное');
   state.offline = true;
   await dialog.getByRole('button', { name: 'Отправить' }).click();
@@ -325,12 +367,14 @@ test('сбой не теряет комментарий, неотправлен�
   await expect(dialog.getByRole('alert').filter({ hasText: 'Не удалось загрузить скриншот' })).toBeVisible();
   state.offline = false;
 
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await page.keyboard.press('Escape');
   await expect(dialog.getByRole('alert').filter({ hasText: 'Комментарий не отправлен' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('button', { name: 'Закрыть без него' })).toBeVisible();
   await expect(field).toHaveValue('Важное');
   await dialog.getByRole('button', { name: 'Отправить' }).click();
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Важное' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(dialog.getByRole('button', { name: 'Закрыть без него' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).toBeHidden();
 });

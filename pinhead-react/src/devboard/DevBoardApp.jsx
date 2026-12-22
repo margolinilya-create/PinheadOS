@@ -6,8 +6,9 @@ import { updateTask } from './boardApi';
 import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
 import { DevBoardShell } from './DevBoardShell';
 import { Icon } from './Icon';
+import { NewTaskPanel } from './NewTaskPanel';
 import { TaskCard } from './TaskCard';
-import { TaskDialog } from './TaskDialog';
+import { TaskPanel } from './TaskPanel';
 import { useBoard } from './useBoard';
 import styles from './DevBoard.module.css';
 import ui from './theme.module.css';
@@ -21,7 +22,7 @@ function beforeAtPointer(column, y) {
   return next?.dataset.task ?? null;
 }
 
-function Columns({ tasks, names, onOpen, move }) {
+function Columns({ tasks, names, openedId, onOpen, move }) {
   const [drag, setDrag] = useState(null);
   const [drop, setDrop] = useState(null);
   const [announcement, setAnnouncement] = useState('');
@@ -87,6 +88,7 @@ function Columns({ tasks, names, onOpen, move }) {
                     canUp={i > 0}
                     canDown={i < rows.length - 1}
                     dragging={drag === task.id}
+                    opened={openedId === task.id}
                     dropBefore={over && drop.before === task.id && drag !== task.id}
                     onOpen={(opener) => onOpen(task, opener)}
                     onStatus={(status) => place(task, status, null, `[data-open="${task.id}"]`)}
@@ -195,7 +197,7 @@ export default function DevBoardApp({ user }) {
   const taskId = params.get('task');
   const opened = all.find((t) => t.id === taskId);
   const openTask = (task, from) => { setOpener(from); setParam('task', task.id); };
-  const closeDialog = () => {
+  const closePanel = () => {
     setCreating(false);
     if (taskId) setParam('task', '');
     void load();
@@ -243,6 +245,7 @@ export default function DevBoardApp({ user }) {
       <Columns
         tasks={shown}
         names={new Map(members.map((m) => [m.user_id, m.name]))}
+        openedId={opened?.id}
         onOpen={openTask}
         move={move}
       />
@@ -292,15 +295,11 @@ export default function DevBoardApp({ user }) {
         </div>
       )}
       {content()}
-      {(creating || opened) && (
-        <TaskDialog
-          key={opened?.id ?? 'new'}
-          task={opened ?? null}
-          me={user?.id}
-          opener={opener}
-          members={members}
-          projects={projects}
-          onClose={closeDialog}
+      {creating && !opened && <NewTaskPanel opener={opener} members={members} projects={projects} onClose={closePanel} />}
+      {opened && (
+        <TaskPanel
+          key={opened.id} task={opened} me={user?.id} opener={opener} members={members} projects={projects}
+          onMove={(status) => move(opened.id, status, null)} onSaved={load} onClose={closePanel}
         />
       )}
     </DevBoardShell>

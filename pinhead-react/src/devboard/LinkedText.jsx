@@ -1,5 +1,5 @@
 import { keepShortWords, splitLinks } from './boardModel';
-import styles from './TaskDialog.module.css';
+import styles from './TaskPanel.module.css';
 
 export function LinkedText({ text }) {
   return (

@@ -11,14 +11,14 @@ const DUE_CLASS = { overdue: `${ui.badge} ${ui.err}`, soon: `${ui.badge} ${ui.wa
  * список внизу карточки, место в колонке — стрелки.
  */
 export function TaskCard({
-  task, assignee, canUp, canDown, dropBefore, dragging,
+  task, assignee, canUp, canDown, dropBefore, dragging, opened,
   onOpen, onStatus, onUp, onDown, onDragStart, onDragEnd,
 }) {
   const tone = dueTone(task);
   return (
     <li
       data-task={task.id}
-      className={[styles.card, dropBefore && styles.dropBefore, dragging && styles.lifted].filter(Boolean).join(' ')}
+      className={[styles.card, dropBefore && styles.dropBefore, dragging && styles.lifted, opened && styles.opened].filter(Boolean).join(' ')}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
