@@ -1,0 +1,54 @@
+import { useEffect, useRef, useState } from 'react';
+import { removeShots, uploadShot } from './boardApi';
+import { MAX_SHOTS, shotProblem, shotType } from './boardModel';
+
+/**
+ * Скриншоты формы: файл уходит в хранилище сразу при выборе, вставке или
+ * перетаскивании. Убранный до сохранения файл удаляется; уже сохранённые
+ * (`saved`) трогает только тот, кто сохраняет форму. `frozen` — форма уходит
+ * на сервер: набор файлов в ней уже не меняется.
+ */
+export function useShots(images, setImages, { saved = [], frozen = false } = {}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const add = async (files) => {
+    if (files.length === 0) return;
+    if (uploading || frozen) {
+      setError('Дождитесь окончания загрузки и\u00A0добавьте скриншот ещё раз.');
+      return;
+    }
+    setUploading(true);
+    const room = MAX_SHOTS - images.length;
+    const checked = await Promise.all(files.map(async (file) => {
+      const type = await shotType(file).catch(() => '');
+      return { file, type, problem: shotProblem(file, type) };
+    }));
+    const problem = checked.map((item) => item.problem).find(Boolean)
+      || (files.length > room ? `К\u00A0одной записи — не\u00A0больше ${MAX_SHOTS}\u00A0скриншотов.` : '');
+    setError(problem);
+    for (const { file, type } of checked.filter((item) => !item.problem).slice(0, room)) {
+      try {
+        const path = await uploadShot(file, type);
+        // Окно закрыли, пока файл грузился: прикладывать его уже некуда
+        if (mounted.current) setImages((prev) => [...prev, path]);
+        else void removeShots([path]);
+      } catch {
+        setError('Не\u00A0удалось загрузить скриншот. Попробуйте ещё раз.');
+      }
+    }
+    setUploading(false);
+  };
+
+  const remove = (path) => {
+    setImages((prev) => prev.filter((p) => p !== path));
+    if (!saved.includes(path)) void removeShots([path]);
+  };
+
+  return { images, uploading, frozen, error, add, remove };
+}

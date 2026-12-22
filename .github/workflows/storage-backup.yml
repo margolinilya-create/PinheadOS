@@ -94,8 +94,10 @@ jobs:
           });
           // order-artworks (веха 2) — приватный, как и копия: ключ service_role
           // читает его без политик, макеты клиента наружу не выходят;
-          // garment-flats (веха 5а, миграция H) — приватные флэты изделий
-          const SOURCES = ['erp-attachments', 'sku-photos', 'order-artworks', 'garment-flats'];
+          // garment-flats (веха 5а, миграция H) — приватные флэты изделий;
+          // dev-board — скриншоты доски задач. Стоит последним: если бакета в проекте
+          // ещё нет, остальные уже скопированы
+          const SOURCES = ['erp-attachments', 'sku-photos', 'order-artworks', 'garment-flats', 'dev-board'];
           const TARGET = 'storage-backup';
 
           /**

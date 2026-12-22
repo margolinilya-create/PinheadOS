@@ -1,5 +1,9 @@
 import { supabase } from '../lib/supabase';
-import type { BoardMember, BoardTask, TaskDraft, TaskStatus } from './boardModel';
+import { SHOT_TYPES } from './boardModel';
+import type { BoardMember, BoardTask, TaskComment, TaskDraft, TaskStatus } from './boardModel';
+
+const BUCKET = 'dev-board';
+const COMMENT_FIELDS = 'id, body, images, author_id, created_at';
 
 /** Ошибки бросаются: экран сам решает, показать «Повторить» или сообщение */
 export async function fetchBoard(): Promise<{ members: BoardMember[]; tasks: BoardTask[] }> {
@@ -7,14 +11,17 @@ export async function fetchBoard(): Promise<{ members: BoardMember[]; tasks: Boa
     supabase.rpc('dev_board_people'),
     supabase
       .from('dev_board_tasks')
-      .select('id, title, description, status, priority, due_on, assignee_id, project, position, archived_at')
+      .select('id, title, description, status, priority, due_on, assignee_id, project, images, position, archived_at, created_by, created_at, comments:dev_board_comments(count)')
       .order('position')
       .order('created_at')
       .order('id'),
   ]);
   if (members.error) throw members.error;
   if (tasks.error) throw tasks.error;
-  return { members: members.data as BoardMember[], tasks: tasks.data as BoardTask[] };
+  return {
+    members: members.data as BoardMember[],
+    tasks: tasks.data.map(({ comments, ...task }) => ({ ...task, comment_count: comments[0]?.count ?? 0 }) as BoardTask),
+  };
 }
 
 export async function createTask(draft: TaskDraft): Promise<void> {
@@ -33,4 +40,43 @@ export async function updateTask(
 export async function moveTaskOnServer(id: string, status: TaskStatus, beforeId: string | null): Promise<void> {
   const { error } = await supabase.rpc('dev_board_move', { p_id: id, p_status: status, p_before: beforeId });
   if (error) throw error;
+}
+
+export async function fetchComments(taskId: string): Promise<TaskComment[]> {
+  const { data, error } = await supabase
+    .from('dev_board_comments').select(COMMENT_FIELDS).eq('task_id', taskId).order('created_at').order('id');
+  if (error) throw error;
+  return data as TaskComment[];
+}
+
+export async function addComment(taskId: string, body: string, images: string[]): Promise<TaskComment> {
+  const { data, error } = await supabase
+    .from('dev_board_comments').insert({ task_id: taskId, body, images }).select(COMMENT_FIELDS).single();
+  if (error) throw error;
+  return data as TaskComment;
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  const { error } = await supabase.from('dev_board_comments').delete().eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
+export async function uploadShot(file: Blob, contentType: string): Promise<string> {
+  const path = `${crypto.randomUUID()}.${SHOT_TYPES[contentType]}`;
+  // Тип формы загрузки клиент берёт у самого Blob, а не из `contentType`
+  const body = new Blob([file], { type: contentType });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, body, { contentType });
+  if (error) throw error;
+  return path;
+}
+
+export async function downloadShot(path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error) throw error;
+  return data;
+}
+
+/** Уборка за собой: сбой оставит лишний файл в закрытом бакете, человеку о нём знать незачем */
+export async function removeShots(paths: string[]): Promise<void> {
+  if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }

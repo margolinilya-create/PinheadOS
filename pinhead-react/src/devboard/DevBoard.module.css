@@ -88,7 +88,12 @@
 .archive { margin: 0; padding: var(--sp-sm) 0; list-style: none; }
 .archive li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); padding: var(--sp-md) var(--sp-xl); }
 .archive li + li { border-top: var(--hair) solid var(--line); }
-.archive span { min-width: 0; overflow-wrap: anywhere; font-weight: 500; text-wrap: pretty; }
+.archiveTitle {
+  min-width: 0; min-height: var(--ctl-xl); padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit;
+  font-size: inherit; font-weight: 500; text-align: left; text-wrap: pretty; overflow-wrap: anywhere; cursor: pointer;
+}
+.archiveTitle:hover { color: var(--accent); }
+.talkCount { display: inline-flex; align-items: center; gap: var(--sp-xs); }
 .state { display: flex; flex-direction: column; align-items: center; gap: var(--sp-xs); padding: var(--sp-2xl) var(--sp-xl); color: var(--mid); text-align: center; text-wrap: balance; }
 .state b { color: var(--ink); font-size: var(--fs-section); font-weight: 600; }
 .state button { margin-top: var(--sp-md); }
@@ -97,35 +102,6 @@
 .skShort { width: 55%; }
 @keyframes pulse { to { opacity: var(--o-muted); } }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* Окно задачи */
-.dialog {
-  width: min(var(--w-dialog), calc(100% - 2 * var(--sp-lg))); max-width: none; max-height: calc(100dvh - var(--sp-2xl)); margin: auto; padding: var(--sp-xl);
-  border: 0; border-radius: var(--r-xl); background: var(--card); color: var(--ink); box-shadow: var(--sh-modal);
-  overflow: auto; overscroll-behavior: contain;
-}
-.dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: var(--scrim-blur); backdrop-filter: var(--scrim-blur); }
-.dialog h2 { margin: 0; font-size: var(--fs-heading); font-weight: 600; letter-spacing: -.02em; }
-.form { display: flex; flex-direction: column; gap: var(--sp-lg); }
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-md) var(--sp-lg); }
-.field { display: flex; flex-direction: column; gap: var(--sp-xs-sm); min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
-.field .input {
-  width: 100%; min-width: 0; height: var(--ctl-xl); padding: 0 var(--sp-md-lg);
-  border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--r-md); background: var(--card); color: var(--ink);
-  font-size: var(--fs-body); font-weight: 400; outline: 0;
-}
-.field textarea.input { height: auto; min-height: 88px; padding: var(--sp-sm-md) var(--sp-md-lg); line-height: 1.45; resize: vertical; }
-:global(html[data-theme='dark']) .field .input { background: var(--soft); }
-.field .input:focus { border: var(--border-ctl) solid var(--accent); outline: var(--bar-xs) solid var(--focus); }
-.field .input[aria-invalid='true'] { border-color: var(--err); }
-.select { position: relative; display: grid; align-items: center; color: var(--mid); }
-.select select.input { appearance: none; padding-right: 34px; }
-.select svg { position: absolute; right: var(--sp-md-lg); pointer-events: none; }
-.error { color: var(--err); font-size: var(--fs-sm); font-weight: 400; text-wrap: pretty; }
-.error:empty { display: none; }
-.dialogFoot { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
-.dialogFoot button { flex: 1 1 auto; }
-:global(html:has(dialog[open])) { overflow: hidden; }
 
 /* Четырём колонкам тесно — листаем вбок, колонка прилипает к краю */
 @container (max-width: 940px) {
@@ -149,7 +125,6 @@
   .column { flex: 0 0 min(var(--w-col), 82vw); }
   .archive li { padding: var(--sp-md) var(--sp-lg); }
 }
-@media (max-width: 480px) { .dialog { padding: var(--sp-lg); } .fields { gap: var(--sp-md); } }
 @media (pointer: coarse) {
   /* Палец попадает и рядом с названием, а высота строки остаётся по тексту */
   .card .cardTitle { position: relative; min-height: 0; }
@@ -157,6 +132,6 @@
   .move, .arrow { height: var(--ctl-xl); }
   .arrow { width: var(--ctl-xl); }
   /* Кегль меньше 16 px iOS при фокусе приближает */
-  .field .input, .move select, .filter select { font-size: var(--fs-section); }
+  .move select, .filter select { font-size: var(--fs-section); }
 }
 @media (prefers-reduced-motion: reduce) { .column, .card, .filter { transition: none; } .sk { animation: none; } }

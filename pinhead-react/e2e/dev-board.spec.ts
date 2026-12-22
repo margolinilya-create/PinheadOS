@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
-import { installDevBoardMock } from './support/mock/devBoard';
+import { SHOT, installDevBoardMock } from './support/mock/devBoard';
 
 const column = (page: Page, name: string) => page.getByRole('region', { name });
 const titles = (page: Page, name: string) => column(page, name).locator('[data-open]');
@@ -117,7 +117,7 @@ test('закрытое окно и меню возвращают фокус ту
   await page.goto('/dev-board');
   await addTask(page, 'Первая');
   await page.getByRole('button', { name: 'Первая', exact: true }).press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Задача' }).getByLabel('Название')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Скопировать ссылку' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Первая', exact: true })).toBeFocused();
@@ -136,4 +136,138 @@ test('без нужной роли виден отказ, а не пустую �
   await page.goto('/dev-board');
   await expect(page.getByText('Нет доступа к доске', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить задачу' })).toHaveCount(0);
+});
+
+const PNG = { name: 'Снимок экрана.png', mimeType: 'image/png', buffer: SHOT };
+
+/** Вставка картинки из буфера обмена в поле */
+const pasteShot = (page: Page, label: string) => page.getByLabel(label).evaluate((field) => {
+  const data = new DataTransfer();
+  data.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'image.png', { type: 'image/png' }));
+  field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+});
+
+test('комментарий со скриншотом и ссылкой остаётся в задаче, удалить можно только свой', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  state.comments.push({
+    id: 'c-anna', task_id: 'task-1', body: 'Макет: https://example.com/a?b=1.', images: [], author_id: 'u-anna', created_at: '2026-12-22T08:00:00Z',
+  });
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  const talk = page.getByRole('dialog', { name: 'Задача' }).getByRole('region', { name: 'Обсуждение' });
+  await expect(talk.getByRole('link', { name: 'https://example.com/a?b=1', exact: true })).toHaveAttribute('href', 'https://example.com/a?b=1');
+
+  await page.getByLabel('Новый комментарий').fill('Готово, смотрите');
+  await pasteShot(page, 'Новый комментарий');
+  await expect(talk.getByRole('button', { name: 'Убрать скриншот 1' })).toBeVisible();
+  // Пока комментарий уходит, его скриншот не убрать и окно не закрыть
+  let release = () => {};
+  state.commentGate = new Promise((resolve) => { release = resolve; });
+  await talk.getByRole('button', { name: 'Отправить' }).click();
+  await expect(talk.getByRole('button', { name: 'Убрать скриншот 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Отмена' })).toBeDisabled();
+  release();
+  await expect(talk.getByRole('listitem').filter({ hasText: 'Готово, смотрите' })).toContainText('Саша');
+  await expect(page.getByLabel('Новый комментарий')).toHaveValue('');
+
+  await page.reload();
+  const mine = talk.getByRole('listitem').filter({ hasText: 'Готово, смотрите' });
+  await expect(mine.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
+  await expect(talk.getByRole('listitem').filter({ hasText: 'Макет' }).getByRole('button', { name: 'Удалить' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(column(page, 'Бэклог').getByText('Комментариев: 2')).toBeAttached();
+
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  await mine.getByRole('button', { name: 'Удалить' }).click();
+  await mine.getByRole('button', { name: 'Точно удалить' }).click();
+  await expect(mine).toHaveCount(0);
+  expect(state.files.size).toBe(0);
+});
+
+test('скриншот прикладывается к задаче и открывается крупно', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await page.getByRole('button', { name: 'Добавить задачу' }).first().click();
+  const created = page.getByRole('dialog', { name: 'Новая задача' });
+  await created.getByLabel('Название').fill('С картинкой');
+  await created.locator('input[type=file]').setInputFiles({ name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from('%PDF') });
+  await expect(created.getByRole('alert').filter({ hasText: 'PNG, JPG или WEBP' })).toBeVisible();
+  await created.locator('input[type=file]').setInputFiles([PNG, PNG]);
+  await created.getByRole('button', { name: 'Убрать скриншот 2' }).click();
+  await expect(created.getByRole('button', { name: /^Открыть скриншот/ })).toHaveCount(1);
+  await created.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(created).toBeHidden();
+  expect(state.files.size).toBe(1);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'С картинкой', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  await dialog.getByRole('button', { name: 'Открыть скриншот 1' }).click();
+  const large = page.getByRole('dialog', { name: 'Скриншот 1' });
+  await expect(large.getByRole('img', { name: 'Скриншот 1' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(large).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeFocused();
+
+  // «Отмена» возвращает убранный скриншот: файл не тронут. Escape окно не закрывает и дважды подряд
+  await dialog.getByRole('button', { name: 'Убрать скриншот 1' }).click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(dialog).toBeHidden();
+  expect(state.files.size).toBe(1);
+  await page.getByRole('button', { name: 'С картинкой', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
+});
+
+test('ссылка открывает задачу, в том числе из архива', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  await expect(page).toHaveURL(/task=task-1/);
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  await expect(dialog.getByLabel('Название')).toHaveValue('Первая');
+  await expect(dialog).toContainText('Саша');
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(page).not.toHaveURL(/task=/);
+
+  state.tasks[0].archived_at = '2026-12-22T10:00:00Z';
+  await page.goto('/dev-board?task=task-1');
+  await dialog.getByRole('button', { name: 'Вернуть на доску' }).click();
+  await expect(titles(page, 'Бэклог')).toHaveText(['Первая']);
+
+  await page.goto('/dev-board?task=net-takoy');
+  await expect(page.getByText('Задача по этой ссылке не найдена.')).toBeVisible();
+});
+
+test('сбой не теряет комментарий, неотправленный не пропадает при сохранении', async ({ page }) => {
+  const state = await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Задача' });
+  const field = dialog.getByLabel('Новый комментарий');
+  await expect(dialog.getByText('Комментариев пока нет.')).toBeVisible();
+  await field.fill('Важное');
+  state.offline = true;
+  await dialog.getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Не удалось отправить' })).toBeVisible();
+  await expect(field).toHaveValue('Важное');
+  await pasteShot(page, 'Новый комментарий');
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Не удалось загрузить скриншот' })).toBeVisible();
+  state.offline = false;
+
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Комментарий не отправлен' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(field).toHaveValue('Важное');
+  await dialog.getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Важное' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(dialog).toBeHidden();
 });

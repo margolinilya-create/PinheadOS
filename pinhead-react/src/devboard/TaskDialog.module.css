@@ -1,0 +1,99 @@
+/* Окно задачи: форма, рядом — обсуждение; уже 900 px обсуждение под формой */
+.dialog {
+  width: min(var(--w-dialog), calc(100% - 2 * var(--sp-lg))); max-width: none; max-height: calc(100dvh - var(--sp-2xl)); margin: auto; padding: var(--sp-xl);
+  border: 0; border-radius: var(--r-xl); background: var(--card); color: var(--ink); box-shadow: var(--sh-modal);
+  overflow: auto; overscroll-behavior: contain;
+}
+.dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: var(--scrim-blur); backdrop-filter: var(--scrim-blur); }
+.wide { width: min(var(--w-dialog-wide), calc(100% - 2 * var(--sp-lg))); }
+.dialog h2 { margin: 0; font-size: var(--fs-heading); font-weight: 600; letter-spacing: -.02em; }
+.dialog h3 { margin: 0; font-size: var(--fs-section); font-weight: 600; }
+.dialogHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-xs) var(--sp-md); }
+.dialogHead .hint { flex: 1 1 100%; }
+.form { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-lg); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-md) var(--sp-lg); }
+.field { display: flex; flex-direction: column; gap: var(--sp-xs-sm); min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+.dialog .input {
+  width: 100%; min-width: 0; height: var(--ctl-xl); padding: 0 var(--sp-md-lg);
+  border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--r-md); background: var(--card); color: var(--ink);
+  font-size: var(--fs-body); font-weight: 400; outline: 0;
+}
+.dialog textarea.input { height: auto; min-height: 88px; padding: var(--sp-sm-md) var(--sp-md-lg); line-height: 1.45; resize: vertical; }
+:global(html[data-theme='dark']) .dialog .input { background: var(--soft); }
+.dialog .input:focus { border: var(--border-ctl) solid var(--accent); outline: var(--bar-xs) solid var(--focus); }
+.dialog .input[aria-invalid='true'] { border-color: var(--err); }
+.select { position: relative; display: grid; align-items: center; color: var(--mid); }
+.dialog select.input { appearance: none; padding-right: 34px; }
+.select svg { position: absolute; right: var(--sp-md-lg); pointer-events: none; }
+.error { color: var(--err); font-size: var(--fs-sm); font-weight: 400; text-wrap: pretty; }
+.error:empty { display: none; }
+.dialogFoot { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+.dialogFoot button { flex: 1 1 auto; }
+:global(html:has(dialog[open])) { overflow: hidden; }
+
+.labelRow { display: flex; justify-content: space-between; gap: var(--sp-md); }
+.hint { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 400; text-wrap: pretty; }
+.text { margin: 0; font-size: var(--fs-body); font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.text a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.textBtn {
+  position: relative; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--mid);
+  font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
+}
+/* Размер — по тексту и значку: общее правило телефона раздуло бы их до 44 px, палец попадает в поле вокруг */
+.dialog .textBtn, .dialog .shotRemove { min-width: 0; min-height: 0; }
+.textBtn:hover { color: var(--accent); }
+
+/* Скриншоты */
+.zone { display: flex; flex-direction: column; gap: var(--sp-sm); border-radius: var(--r-md); }
+.zoneOver { outline: var(--bar-xs) solid var(--accent); outline-offset: var(--sp-xs); }
+.attach { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-md); }
+.shots { display: flex; flex-wrap: wrap; gap: var(--sp-sm); margin: 0; padding: 0; list-style: none; }
+.shot { position: relative; }
+.shotOpen {
+  display: grid; place-items: center; width: var(--w-shot); height: var(--h-shot); padding: 0; overflow: hidden;
+  border: var(--hair) solid var(--line-strong); border-radius: var(--r-md); background: var(--soft); color: var(--mid); cursor: zoom-in;
+}
+.shotOpen img { width: 100%; height: 100%; object-fit: cover; }
+.shotOpen:hover { border-color: var(--accent); }
+.shotRemove {
+  position: absolute; top: var(--sp-xs); right: var(--sp-xs); display: grid; place-items: center; width: var(--mark-lg); height: var(--mark-lg); padding: 0;
+  border: 0; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sh-card); cursor: pointer;
+}
+.shotRemove:hover { color: var(--err); }
+.lightbox {
+  max-width: calc(100% - 2 * var(--sp-lg)); max-height: calc(100dvh - var(--sp-2xl)); margin: auto; padding: var(--sp-md);
+  border: 0; border-radius: var(--r-xl); background: var(--card); color: var(--ink); box-shadow: var(--sh-modal); overflow: hidden;
+}
+.lightbox[open] { display: flex; flex-direction: column; gap: var(--sp-md); }
+.lightbox::backdrop { background: var(--scrim); }
+.lightbox img { min-height: 0; max-width: 100%; margin: 0 auto; border-radius: var(--r-md); object-fit: contain; }
+.lightboxFoot { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-sm); }
+.lightboxFoot a { text-decoration: none; }
+
+/* Обсуждение */
+.talk { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; padding-top: var(--sp-lg); border-top: var(--hair) solid var(--line); }
+.talk > .hint { margin: 0; }
+.comments { display: flex; flex-direction: column; gap: var(--sp-sm); margin: 0; padding: 0; list-style: none; }
+.comment { display: flex; flex-direction: column; gap: var(--sp-xs-sm); padding: var(--sp-md); border-radius: var(--r-md); background: var(--soft); }
+.commentHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-sm); font-size: var(--fs-sm); }
+.commentHead b { font-weight: 600; }
+.commentHead time { color: var(--mid); }
+.commentHead .textBtn { margin-left: auto; }
+
+.columns { display: grid; gap: var(--sp-xl); }
+@media (min-width: 900px) {
+  /* Столбцы прокручиваются порознь: поле ответа всегда на виду */
+  .wide { padding: 0; overflow: hidden; }
+  .wide .columns { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 0; max-height: calc(100dvh - var(--sp-2xl)); }
+  .wide .form { padding: var(--sp-xl); overflow-y: auto; overscroll-behavior: contain; }
+  .wide .talk { min-height: 0; padding: var(--sp-xl); border-top: 0; border-left: var(--hair) solid var(--line); }
+  .wide .talkList { flex: 1 1 0; min-height: var(--h-shot); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 480px) { .dialog { padding: var(--sp-lg); } .fields { gap: var(--sp-md); } }
+@media (pointer: coarse) {
+  /* Кегль меньше 16 px iOS при фокусе приближает */
+  .dialog .input { font-size: var(--fs-section); }
+  .attach .pasteHint { display: none; }
+  .textBtn::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-md)); }
+  .shotRemove::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-sm-md)); }
+}

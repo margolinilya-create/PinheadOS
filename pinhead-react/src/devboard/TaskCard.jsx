@@ -52,11 +52,17 @@ export function TaskCard({
           )}
         </div>
       )}
-      {(assignee || task.priority !== 'normal') && (
+      {(assignee || task.priority !== 'normal' || task.comment_count > 0) && (
         <div className={styles.meta}>
           {assignee && (
             <span className={styles.person}>
               <span className={styles.avatar} aria-hidden="true">{assignee.charAt(0)}</span>{assignee}
+            </span>
+          )}
+          {task.comment_count > 0 && (
+            <span className={styles.talkCount}>
+              <Icon name="message" /><span aria-hidden="true">{task.comment_count}</span>
+              <span className={styles.srOnly}>Комментариев: {task.comment_count}</span>
             </span>
           )}
           {task.priority !== 'normal' && (
