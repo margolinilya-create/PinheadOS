@@ -40,7 +40,7 @@ export default function FlatPreview({ flat, flatId, onBack, onTabKeys }) {
   return (
     <div className={`${kit.card} ${kit.block}`}>
       <button type="button" className={`${kit.back} ${styles.self}`} onClick={onBack}>← Все флэты</button>
-      <h2 className={styles.title}>{flat.name}</h2>
+      <h2>{flat.name}</h2>
       <p className={kit.muted}>{`Версия ${flat.version}`}</p>
       {!flat.active && <p className={kit.note}>{OFF_TEXT}</p>}
       <div className={kit.seg} role="tablist" aria-label="Виды флэта" onKeyDown={onTabKeys} tabIndex={-1}>

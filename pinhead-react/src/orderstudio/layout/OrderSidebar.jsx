@@ -125,8 +125,8 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
 
       <div className={`${shell.user} ${styles.user}`}>
         <b aria-hidden="true" title={tip(name)}>{name.charAt(0).toUpperCase()}</b>
-        <span>{name}<small>{roleCaption(user)}</small></span>
-        <button type="button" className={shell.iconBtn} aria-label="Выйти" title="Выйти" onClick={askLogout}>
+        <span className={styles.label}>{name}<small>{roleCaption(user)}</small></span>
+        <button type="button" className={`${shell.iconBtn} ${styles.exit}`} aria-label="Выйти" title="Выйти" onClick={askLogout}>
           <Icon name="power" />
         </button>
       </div>

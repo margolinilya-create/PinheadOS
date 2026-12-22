@@ -108,7 +108,7 @@ function KindSection({ kind, edit }) {
   return (
     <section className={`${kit.card} ${kit.block} ${kind.active ? '' : styles.off}`} aria-labelledby={headId}>
       <div className={styles.kindHead}>
-        <h3 id={headId} className={styles.kindTitle}>{kind.name}</h3>
+        <h2 id={headId} className={styles.kindTitle}>{kind.name}</h2>
         <ActiveToggle
           checked={kind.active}
           onChange={(active) => edit((l) => patchKind(l, kind.type, { active }))}
@@ -116,7 +116,7 @@ function KindSection({ kind, edit }) {
         />
       </div>
 
-      <h4 className={shared.subhead}>Варианты <span className={kit.muted}>(цена за&nbsp;штуку, ₽)</span></h4>
+      <h3 className={shared.subhead}>Варианты <span className={kit.muted}>(цена за&nbsp;штуку, ₽)</span></h3>
       {kind.variants.length === 0 && <p className={kit.muted}>Вариантов нет&nbsp;— бирка этого вида стоит 0&nbsp;₽.</p>}
       <ul className={styles.list}>
         {kind.variants.map((v, i) => <VariantRow key={v.id} kind={kind} v={v} i={i} edit={edit} />)}
@@ -125,7 +125,7 @@ function KindSection({ kind, edit }) {
         + Вариант: {kind.name}
       </button>
 
-      <h4 className={shared.subhead}>Материалы <span className={kit.muted}>(надбавка к&nbsp;цене варианта «с&nbsp;материалом», ₽)</span></h4>
+      <h3 className={shared.subhead}>Материалы <span className={kit.muted}>(надбавка к&nbsp;цене варианта «с&nbsp;материалом», ₽)</span></h3>
       <ul className={styles.list}>
         {kind.materials.map((m, i) => <MaterialRow key={m.key} kind={kind} m={m} i={i} edit={edit} />)}
       </ul>
@@ -140,7 +140,7 @@ function SchemesSection({ schemes, edit }) {
   return (
     <section className={`${kit.card} ${kit.block}`} aria-labelledby="labels-schemes">
       <div className={styles.kindHead}>
-        <h3 id="labels-schemes" className={styles.kindTitle}>Схемы притачивания</h3>
+        <h2 id="labels-schemes" className={styles.kindTitle}>Схемы притачивания</h2>
       </div>
       <ul className={styles.list}>
         {schemes.map((s, i) => (

@@ -194,7 +194,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
         )}
       </fieldset>
 
-      <h3 className={shared.subhead}>Цвета палитры</h3>
+      <h2>Цвета палитры</h2>
       <div className={styles.toolbar}>
         <input
           className={`${kit.input} ${styles.search}`}

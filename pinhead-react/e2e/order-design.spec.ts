@@ -298,6 +298,45 @@ test.describe('панель «Нанесения»: места, цены тех�
     expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
     expect(await axeSerious(page)).toEqual([]);
   });
+
+  test('замена на PDF держит место; чужой формат и сбой загрузки оставляют прежний файл', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, designMock(calls, 'draft', [placedPrint()]));
+    await openDesign(page);
+    const row = layers(page).first();
+    await row.getByRole('button', { name: /logo\.png/ }).click();
+    const replace = async (name: string, mimeType: string, buffer: Buffer) => {
+      const choosing = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Заменить файл: нанесение 1' }).click();
+      await (await choosing).setFiles({ name, mimeType, buffer });
+    };
+
+    await replace('notes.txt', 'text/plain', Buffer.from('заметка'));
+    await expect(page.getByText('Этот формат нельзя поставить на изделие')).toBeVisible();
+
+    const uploadUrl = '**/storage/v1/object/order-artworks/**';
+    await page.route(uploadUrl, (route) => (route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { statusCode: '500', error: 'Internal', message: 'диск недоступен' } })
+      : route.fallback()));
+    await replace('logo.pdf', 'application/pdf', fixture('logo.pdf'));
+    await expect(page.getByText('диск недоступен')).toBeVisible();
+    await expect(row.getByRole('button', { name: /logo\.png/ })).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(saves(calls)).toEqual([]);
+
+    await page.unroute(uploadUrl);
+    await replace('logo.pdf', 'application/pdf', fixture('logo.pdf'));
+    await expect(row.getByRole('button', { name: /logo\.pdf/ })).toBeVisible();
+    await settled(page);
+    const { prints } = saves(calls).at(-1)!.items[0];
+    expect(prints).toHaveLength(1);
+    expect(prints[0]).toMatchObject({
+      method: 'dtf', width_mm: 200,
+      layout: { view: 'front', area_id: 'chest', x_mm: 377.6, y_mm: 198.8, asset: { source_file: 'logo.pdf', has_preview: true } },
+    });
+    expect(prints[0].artwork_path).toMatch(/-logo\.pdf$/);
+    expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
+  });
 });
 
 /**

@@ -19,7 +19,7 @@ function Matrix({ title, tiers, rows, label, onChange }) {
   const readOnly = useReadOnly();
   return (
     <div className={p.block}>
-      <h4 className={p.blockTitle}>{title}</h4>
+      <h3 className={p.blockTitle}>{title}</h3>
       <ScrollTable label={`${label} ${title}`}>
         <table className={`${kit.table} ${p.matrix}`} aria-label={`${label} ${title}`}>
           <thead>
@@ -74,14 +74,14 @@ export function ScreenTab({ prices, onMatrix, onScalar }) {
   const colors = Array.from({ length: prices.screenMaxColors || 8 }, (_, c) => c + 1);
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Матрица шелкографии</h3>
+      <h2 className={p.title}>Матрица шелкографии</h2>
       <p className={p.hint}>Пороги тиража: {tiers.join(', ')}</p>
       {(prices.screenFormats || SCREEN_FORMATS).map((fmt) => (
         <Matrix key={fmt} title={fmt} tiers={tiers} label="Шелкография"
           rows={colors.map((c) => ({ colors: c, values: prices.screenMatrix?.[fmt]?.[c] || [] }))}
           onChange={(f, c, ti, v) => onMatrix('screenMatrix', f, c, ti, v)} />
       ))}
-      <h3 className={p.title}>Наценки шелкографии</h3>
+      <h2 className={p.title}>Наценки шелкографии</h2>
       <p className={p.hint}>Надбавки «цветной» и&nbsp;«футер» не&nbsp;складываются&nbsp;— берётся большая, затем коэффициент эффекта.</p>
       <div className={p.grid}>
         {SCREEN_MULTS.map(([key, label, def, step]) => (
@@ -97,7 +97,7 @@ export function FlexTab({ prices, onMatrix }) {
   const colors = Array.from({ length: FLEX_MAX_COLORS }, (_, c) => c + 1);
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Матрица флекс-печати</h3>
+      <h2 className={p.title}>Матрица флекс-печати</h2>
       <p className={p.hint}>Пороги тиража: {FLEX_TIERS.join(', ')}</p>
       {FLEX_FORMATS.map((fmt) => (
         <Matrix key={fmt} title={fmt} tiers={FLEX_TIERS} label="Флекс"
@@ -111,12 +111,12 @@ export function FlexTab({ prices, onMatrix }) {
 export function ExtrasTab({ prices, onScalar }) {
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Дополнительные услуги</h3>
+      <h2 className={p.title}>Дополнительные услуги</h2>
       <div className={p.grid}>
         <Scalar label="Бирка" unit="₽" value={prices.label ?? 30} onChange={(v) => onScalar('label', v)} />
         <Scalar label="Упаковка" unit="₽" value={prices.pack ?? 15} onChange={(v) => onScalar('pack', v)} />
       </div>
-      <h3 className={p.title}>Минимальный тираж по технике</h3>
+      <h2 className={p.title}>Минимальный тираж по технике</h2>
       <p className={p.hint}>Настраивается через конфигурацию заказа</p>
     </div>
   );
@@ -125,7 +125,7 @@ export function ExtrasTab({ prices, onScalar }) {
 export function HistoryTab({ history, onUndo, readOnly }) {
   return (
     <div className={p.section}>
-      <h3 className={p.title}>История изменений</h3>
+      <h2 className={p.title}>История изменений</h2>
       {history.length === 0 ? (
         <p className={kit.empty}>Изменений пока нет</p>
       ) : (

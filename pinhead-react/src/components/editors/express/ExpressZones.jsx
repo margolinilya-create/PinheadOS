@@ -69,10 +69,10 @@ function ZoneBlock({ id, entry, surcharge, screenWarn, onTech, onParam }) {
   const Params = PARAMS[entry.tech];
   return (
     <section className={s.zone} aria-labelledby={headId}>
-      <h3 id={headId} className={s.zoneHead}>
+      <h2 id={headId} className={s.zoneHead}>
         <span>{zoneName(id)}</span>
         <span className={s.zonePrice}>{fmtPerUnit(surcharge)}</span>
-      </h3>
+      </h2>
       <OptionGroup label="Техника" options={TECH_OPTIONS} value={entry.tech} onChange={onTech} />
       {Params && <Params entry={entry} onParam={onParam} />}
       {screenWarn && <p className={`${kit.note} ${kit.noteWarn}`}>Шелкография&nbsp;— тираж от&nbsp;{SCREEN_MIN_QTY}&nbsp;шт</p>}
