@@ -27,12 +27,16 @@ var PH = (() => {
     DEFAULT_USD_RATE: () => DEFAULT_USD_RATE,
     DEPARTMENTS: () => DEPARTMENTS,
     DEPT_SHORT_NAMES: () => DEPT_SHORT_NAMES,
+    DTG_SIZES: () => DTG_SIZES,
+    EMB_MODE_LABELS: () => EMB_MODE_LABELS,
     EMB_TIERS: () => EMB_TIERS,
     EXTRAS_CATALOG_DEFAULT: () => EXTRAS_CATALOG_DEFAULT,
     EXTRAS_GROUPS: () => EXTRAS_GROUPS,
     FABRICS_CATALOG_DEFAULT: () => FABRICS_CATALOG_DEFAULT,
     FLEX_MAX_COLORS: () => FLEX_MAX_COLORS,
     GARMENT_FLATS: () => GARMENT_FLATS,
+    HARDWARE_CATALOG_DEFAULT: () => HARDWARE_CATALOG_DEFAULT,
+    HARDWARE_GROUPS: () => HARDWARE_GROUPS,
     LABEL_LIBRARY_SEED: () => LABEL_LIBRARY_SEED,
     MARKUP_GROUPS: () => MARKUP_GROUPS,
     MARKUP_GROUP_OF: () => MARKUP_GROUP_OF,
@@ -43,6 +47,7 @@ var PH = (() => {
     PACK_OPTIONS_SEED: () => PACK_OPTIONS_SEED,
     PRICES: () => PRICES,
     PRINT_METHOD_PROFILES: () => PRINT_METHOD_PROFILES,
+    SCREEN_FX: () => SCREEN_FX,
     SCREEN_MAX_COLORS: () => SCREEN_MAX_COLORS,
     SCREEN_MIN_QTY: () => SCREEN_MIN_QTY,
     SIZES: () => SIZES,
@@ -57,17 +62,20 @@ var PH = (() => {
     URGENT_BY_DAYS: () => URGENT_BY_DAYS,
     ZONES_CATALOG_DEFAULT: () => ZONES_CATALOG_DEFAULT,
     autoPickFlat: () => autoPickFlat,
+    calcZonePriceDirect: () => calcZonePriceDirect,
     colorDensitiesText: () => colorDensitiesText,
     colorInDensity: () => colorInDensity,
     densityTier: () => densityTier,
     findLabelKind: () => findLabelKind,
     fitFormat: () => fitFormat,
     flatsForModel: () => flatsForModel,
+    garmentSellPrice: () => garmentSellPrice,
     getSkuFromPrice: () => getSkuFromPrice,
     gridQty: () => gridQty,
     groupByDensity: () => groupByDensity,
     joinLabelVariant: () => joinLabelVariant,
     leadDaysOf: () => leadDaysOf,
+    markupFor: () => markupFor,
     methodSizeIssue: () => methodSizeIssue,
     newSalesItem: () => newSalesItem,
     newSalesLabel: () => newSalesLabel,
@@ -215,6 +223,11 @@ var PH = (() => {
   function screenTextileRate(colored, futer, isColored, isFuter) {
     return Math.max(isColored ? colored : 0, isFuter ? futer : 0);
   }
+  var EMB_MODE_LABELS = {
+    cut: "На крое и полотне",
+    garment: "На готовом изделии",
+    patch: "Шевроны (нашивки)"
+  };
   var EMB_TIERS = [50, 100, 500, 1e3];
   var EMB_RATES = {
     cut: [15, 11, 7, 5],
@@ -501,6 +514,14 @@ var PH = (() => {
   var SCREEN_FUTHER_MULT = 1.5;
   var isFutherFabric = (code) => /futher/i.test(code || "");
   var SCREEN_FX_DEFAULTS = SCREEN_FX_MULT;
+  var SCREEN_FX = [
+    { key: "none", label: "Нет", mult: 1 },
+    { key: "stone", label: "К. база", mult: 2 },
+    { key: "puff", label: "PUFF", mult: 1.5 },
+    { key: "metallic", label: "Металлик", mult: 1.2 },
+    { key: "fluor", label: "Флюр", mult: 1.2 },
+    { key: "discharge", label: "Вытравка", mult: 1.35 }
+  ];
   var SCREEN_FX_PRICE_KEYS = {
     stone: "screenFxStoneMult",
     puff: "screenFxPuffMult",
@@ -1308,6 +1329,37 @@ var PH = (() => {
       ]
     }
   };
+  var HARDWARE_GROUPS = [
+    { id: "zippers", name: "Молнии" },
+    { id: "cords", name: "Шнурки и завязки" },
+    { id: "elastic", name: "Резинки" },
+    { id: "metal", name: "Металлическая фурнитура" },
+    { id: "plastic", name: "Пластиковая фурнитура" },
+    { id: "labels", name: "Этикетки и бирки" }
+  ];
+  var HARDWARE_CATALOG_DEFAULT = [
+    { code: "zipper-ykk", name: "Молния YKK", price: 80, group: "zippers" },
+    { code: "zipper-auto", name: "Замок автомат", price: 45, group: "zippers" },
+    { code: "zipper-reverse", name: "Молния реверсивная", price: 90, group: "zippers" },
+    { code: "lace-waxed", name: "Шнурок вощёный", price: 25, group: "cords" },
+    { code: "lace-flat", name: "Шнурок плоский", price: 20, group: "cords" },
+    { code: "lace-round", name: "Шнурок круглый", price: 20, group: "cords" },
+    { code: "drawstring", name: "Кулиска", price: 15, group: "cords" },
+    { code: "elastic-waist", name: "Резинка в пояс", price: 20, group: "elastic" },
+    { code: "elastic-cuff", name: "Резинка манжетная", price: 15, group: "elastic" },
+    { code: "elastic-hem", name: "Резинка подол", price: 15, group: "elastic" },
+    { code: "grommet", name: "Люверсы", price: 35, group: "metal" },
+    { code: "snap-button", name: "Кнопка кольцевая", price: 20, group: "metal" },
+    { code: "d-ring", name: "Полукольцо D", price: 15, group: "metal" },
+    { code: "hook", name: "Карабин", price: 25, group: "metal" },
+    { code: "cord-stopper", name: "Фиксатор шнурка", price: 10, group: "plastic" },
+    { code: "buckle", name: "Фастекс", price: 20, group: "plastic" },
+    { code: "cord-end", name: "Наконечник шнурка", price: 8, group: "plastic" },
+    { code: "label-woven", name: "Нашивка тканая", price: 30, group: "labels" },
+    { code: "label-printed", name: "Бирка печатная", price: 15, group: "labels" },
+    { code: "label-leather", name: "Кожаная нашивка", price: 40, group: "labels" },
+    { code: "hangtag", name: "Хенгтег (бирка навес.)", price: 10, group: "labels" }
+  ];
 
   // src/data/constants.js
   var SIZES = ["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL"];
