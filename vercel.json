@@ -32,6 +32,14 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "pinhead-os.vercel.app" }],
+      "destination": "https://os.pnhd.ru/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/((?!assets/|fonts/).*)", "destination": "/index.html" }
   ]
