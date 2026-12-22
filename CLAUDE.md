@@ -70,7 +70,7 @@ pinhead-react/src/
 ├── components/
 │   ├── auth/                # AuthScreen, AdminPanel (вкладка ERP «Заказы ТЗ»: старые заказы v3 только просмотр, примитивы ERP, веха 8)
 │   ├── steps/               # Шаги визарда v3 убраны в вехе 3 (17.10); остались панели:
-│   │   └── garment/         # SkuList, FabricGrid, ColorPicker, SizeTable, ExtrasAccordion — разделы экрана заказа (readOnly, reorderable, showPrice); свои *.module.css, палитра модели — `allowedFor`
+│   │   └── garment/         # SkuList, FabricGrid, ColorPicker, SizeTable, ExtrasAccordion — разделы экрана заказа (readOnly, reorderable); свои *.module.css, палитра модели — `allowedFor`
 │   ├── editors/             # SkuEditor («Каталог моделей и цен», 8 вкладок; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт») — на деталях `src/ui/` (23.12), свои *.module.css
 │   │   ├── express/         # expressModel (чистая модель цены экспресса), OptionGroup (radiogroup), ExpressSilk/Flex/Dtf/Dtg/Embroidery, ExpressZones, ExpressExtras, ExpressTotals, ExpressField
 │   │   └── sku/             # SkuItemsTab, SkuFabricsTab, SkuTrimsTab, ExtrasEditor, SkuHardwareTab, PricingTabContent (+ PricingMatrixTabs, PricingRulesTabs), CategoryRulesTab, ZonesCatalogTab (просмотр, веха 5б), AddSkuModal, ZonesModal, SkuDetailModal (+ skuDetail/ — секции карточки, modelPalette), RateBar, ScrollTable, skuExcel, useSkuSave
@@ -122,10 +122,10 @@ pinhead-react/src/
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
                              # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
-                             # PrintRow/LabelRow), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
+                             # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
                              # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы
-                             # + GarmentPanel, OrderTotal — «Итог» справа, ClientPanel — панель клиента, SaveIndicator,
-                             # orderFacts — подписи и силуэты, itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
+                             # + GarmentPanel + QtyScale (шкала тиража), OrderTotal — «Итог» справа, ClientPanel — панель клиента, SaveIndicator,
+                             # screens/orders/orderFacts — подписи и силуэты, itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
                              # admin/SalesStaff (/sales-staff), api/salesStaff, leaveGuard, switchToProduction;
                              # веха 4: catalog/ (типы и сиды справочников, suppliers — палитры, labels — бирки),
                              # api/catalogAdmin (catalog_put/prices_patch — единственный писатель справочников),
@@ -135,7 +135,7 @@ pinhead-react/src/
                              # useFlatsCatalog), assets/ (sanitizeSvg, sniff, loadPdf, кэши картинок, useAddArtwork),
                              # model/ (layout + layoutMark — разбор без zod, placeArtwork, offset), store/useDesignStore
                              # (выбор, вид, undo; запись — только commit → useSalesStore.edit), ui/ (DesignTab, canvas/,
-                             # panel/, DesignPreview, свои иконки designIcons), export/ (PDF макета, сцена, шрифты),
+                             # panel/, DesignPreview), export/ (PDF макета, сцена, шрифты),
                              # seed/ (35 флэтов, 67 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
                              # garment-flats), model/printMethods (профили 8 техник, DPI, TECH_TO_METHOD),
                              # admin/tabs/FlatsTab (/order-settings?tab=flats);
@@ -145,7 +145,7 @@ pinhead-react/src/
                              # flatLabels; catalog/tzRows (строки матрицы ТЗ, ZONE_ID_RE); admin/flats/ — редактор
                              # флэта (ленивые FlatEditor с холстом canvas/ и FlatPreview без konva для телефона,
                              # saveFlat + useFlatEditor — файлы → версия → справочник, ZonesCatalogEditor + zonesEdit,
-                             # свои иконки flatIcons); api/garmentFlatsRead (чтение бакета для холста);
+                             # иконки — общие `src/ui/Icon`); api/garmentFlatsRead (чтение бакета для холста);
                              # веха 6+7: tz/ — ТЗ в PDF (model/ — группы tzGroups, документ tzDocument, раскладка
                              # layoutTz/layoutTzPrints/layoutPager, fitText, глифы, хэш tzHash, имя tzFileName,
                              # чек-лист sendChecklist, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только

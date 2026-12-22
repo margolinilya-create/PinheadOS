@@ -1,9 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { EditorCanvas } from './canvas/EditorCanvas';
-import { DesignIcon } from './DesignIcon';
+import { Icon } from '../../../ui/Icon';
 import ExportPdfButton from './panel/ExportPdfButton';
 import FlatNotices from './FlatNotices';
-import UnplacedList from './panel/UnplacedList';
 import { hasPlacedLayout } from '../model/layoutMark';
 import { placementOf } from '../model/layout';
 import { useDesignTab } from './useDesignTab';
@@ -39,6 +38,8 @@ const ViewControls = part('ViewControls');
 const Places = part('Places');
 const CanvasChecks = part('CanvasChecks');
 const ItemFiles = part('ItemFiles');
+/* «Без холста» нужен редко (силуэт снят, рукав без вида) — своим чанком, запрос только когда список есть */
+const UnplacedList = lazy(() => import('./panel/UnplacedList'));
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
 const PatternSheet = lazy(() => import('./stage/PatternSheet'));
 const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
@@ -118,6 +119,10 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     );
   }
 
+  // Силуэта нет (снят, не подобрался), а раскладка осталась — строка нанесения заперта: освободить здесь
+  const stuck = flat || flats.status !== 'ready' ? []
+    : item.prints.map((print, index) => ({ print, index })).filter(({ print }) => hasPlacedLayout(print.layout, item.flat_id));
+
   const pdf = <ExportPdfButton order={order} item={item} flat={flat} disabled={flats.status === 'loading'} />;
 
   return (
@@ -129,11 +134,11 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
             <div className={styles.history} role="group" aria-label="История правок">
               <button type="button" className={kit.iconBtn} onClick={undo} disabled={!d.undoLabel}
                 aria-label={d.undoLabel ? `Отменить: ${d.undoLabel}` : 'Отменить — нечего'}>
-                <DesignIcon name="undo" />
+                <Icon name="undo" />
               </button>
               <button type="button" className={kit.iconBtn} onClick={redo} disabled={!d.redoLabel}
                 aria-label={d.redoLabel ? `Вернуть: ${d.redoLabel}` : 'Вернуть — нечего'}>
-                <DesignIcon name="redo" />
+                <Icon name="redo" />
               </button>
             </div>
           )}
@@ -142,15 +147,8 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
       )}
 
       {notice}
-      {/* Силуэта нет (снят, не подобрался), а раскладка осталась — строка нанесения заперта: освободить здесь */}
-      {!flat && flats.status === 'ready' && (
-        <UnplacedList
-          prints={item.prints.map((print, index) => ({ print, index })).filter(({ print }) => hasPlacedLayout(print.layout, item.flat_id))}
-          flatId={item.flat_id}
-          readOnly={ro}
-          onOpenItem={onOpenItem}
-          onRelease={d.releaseLayout}
-        />
+      {stuck.length > 0 && later(
+        <UnplacedList prints={stuck} flatId={item.flat_id} readOnly={ro} onOpenItem={onOpenItem} onRelease={d.releaseLayout} />,
       )}
       <FlatNotices d={d} readOnly={ro} />
 

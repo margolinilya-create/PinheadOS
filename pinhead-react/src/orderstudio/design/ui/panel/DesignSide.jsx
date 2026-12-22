@@ -21,7 +21,6 @@ import { useArtStats } from './useArtStats';
 import { isLightFabric } from '../../assets/artStats';
 import { printStatus } from './printStatus';
 import LayerList from './LayerList';
-import UnplacedList from './UnplacedList';
 import Step from './Step';
 import { Icon } from '../../../../ui/Icon';
 import ui from '../../../../ui/theme.module.css';
@@ -31,6 +30,8 @@ import styles from '../DesignTab.module.css';
 
 /* Инспектор нужен только при выбранном нанесении — своим чанком (потолок холста 100 кБ) */
 const GeometryInspector = lazy(() => import('./GeometryInspector'));
+/* «Без холста» — тот же чанк, что у холста (`DesignTab`): список бывает редко */
+const UnplacedList = lazy(() => import('./UnplacedList'));
 /* «Мои раскладки» (Э8) — своим чанком: API таблицы и раскладка грузятся только в черновике «Дизайна» 2.0 */
 const MyLayouts = lazy(() => import('./MyLayouts'));
 
@@ -205,13 +206,11 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
         )}
 
         {d.studio ? checks : <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
-        <UnplacedList
-          prints={free}
-          flatId={item.flat_id}
-          readOnly={readOnly}
-          onOpenItem={onOpenItem}
-          onRelease={d.releaseLayout}
-        />
+        {free.length > 0 && (
+          <Suspense fallback={null}>
+            <UnplacedList prints={free} flatId={item.flat_id} readOnly={readOnly} onOpenItem={onOpenItem} onRelease={d.releaseLayout} />
+          </Suspense>
+        )}
         <section className={styles.step}>
           <h3 className={styles.stepHead}>Силуэт</h3>
           <div className={styles.stepBody}>

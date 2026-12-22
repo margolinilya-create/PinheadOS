@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
 import styles from './FlatEditor.module.css';
 
@@ -45,7 +45,7 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
             <li key={code} className={styles.chip}>
               {byCode.get(code) ? `${code} — ${byCode.get(code).name}` : code}
               <button type="button" className={styles.chipX} aria-label={`Убрать модель ${code}`} onClick={() => onChange(value.filter((c) => c !== code))}>
-                <FlatIcon name="close" size={14} />
+                <Icon name="x" />
               </button>
             </li>
           ))}

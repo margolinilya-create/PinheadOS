@@ -265,7 +265,7 @@ describe('DesignTab — правка', () => {
   it('строка без вида — в «Без холста»; поля строки выбранного — под раскрытием', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed(), newSalesPrint({ zone: 'Рукав левый' })] }));
     await panelReady();
-    const free = screen.getByRole('region', { name: 'Нанесения без холста' });
+    const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).getByText(/Нанесение 2, Рукав левый/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     expect(await screen.findByText('Цвета, Pantone, комментарий')).toBeInTheDocument();
@@ -294,7 +294,7 @@ describe('DesignTab — раскладка, которую холст не по�
     h.catalog = catalog([{ ...FLAT_A, active: false }]);
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     expect(screen.queryByRole('application')).toBeNull();
-    const free = screen.getByRole('region', { name: 'Нанесения без холста' });
+    const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).getByText(/раскладка для силуэта, которого здесь нет/)).toBeInTheDocument();
     fireEvent.click(within(free).getByRole('button', { name: 'Освободить раскладку нанесения 1' }));
     expect(current().prints).toHaveLength(1);
@@ -308,15 +308,15 @@ describe('DesignTab — раскладка, которую холст не по�
     h.catalog = catalog([v2]);
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
-    const free = screen.getByRole('region', { name: 'Нанесения без холста' });
+    const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     fireEvent.click(within(free).getByRole('button', { name: 'Освободить раскладку нанесения 1' }));
     expect(current().prints[0].layout).toBeNull();
   });
 
-  it('только чтение — причина видна, кнопки нет', () => {
+  it('только чтение — причина видна, кнопки нет', async () => {
     h.catalog = catalog([{ ...FLAT_A, active: false }]);
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }), { status: 'production', saveState: 'locked', readOnly: true });
-    const free = screen.getByRole('region', { name: 'Нанесения без холста' });
+    const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).getByText(/раскладка для силуэта, которого здесь нет/)).toBeInTheDocument();
     expect(within(free).queryByRole('button', { name: /Освободить раскладку/ })).toBeNull();
   });
@@ -324,7 +324,7 @@ describe('DesignTab — раскладка, которую холст не по�
   it('обычная строка без холста (рукав) — без «Освободить раскладку»', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed(), newSalesPrint({ zone: 'Рукав левый' })] }));
     await panelReady();
-    const free = screen.getByRole('region', { name: 'Нанесения без холста' });
+    const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).queryByRole('button', { name: /Освободить раскладку/ })).toBeNull();
   });
 });

@@ -44,6 +44,10 @@ const REMOVED = [
   'styles/express.css',
   'styles/garment.css',
   // 23.12: раздел целиком на новом дизайне — экран заказа без вкладок, общие детали в `src/ui/`
+  'orderstudio/admin/flats/FlatIcon.jsx',
+  'orderstudio/admin/flats/flatIcons.ts',
+  'orderstudio/design/ui/DesignIcon.jsx',
+  'orderstudio/design/ui/designIcons.ts',
   'orderstudio/launch/LaunchSide.jsx',
   'orderstudio/screens/PricePanel.jsx',
   'orderstudio/screens/Sales.module.css',

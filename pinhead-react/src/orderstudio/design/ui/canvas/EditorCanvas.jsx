@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Stage, Layer, Image as KImage, Transformer } from '../konva';
-import { DesignIcon } from '../DesignIcon';
+import { Icon } from '../../../../ui/Icon';
 import { placementOf } from '../../model/layout';
 import { defaultAreaId } from '../../geometry/view';
 import { polygonToZone } from '../../geometry/coords';
@@ -342,14 +342,14 @@ export function EditorCanvas({
 
       <div className={styles.zoomBar} role="group" aria-label="Масштаб холста">
         <button type="button" className={styles.zoomBtn} onClick={() => vp.zoomBy(-1)} aria-label="Уменьшить">
-          <DesignIcon name="zoomOut" />
+          <Icon name="zoomOut" />
         </button>
         <output className={styles.zoomValue} aria-live="off">{Math.round(vp.zoom * 100)} %</output>
         <button type="button" className={styles.zoomBtn} onClick={() => vp.zoomBy(1)} aria-label="Увеличить">
-          <DesignIcon name="zoomIn" />
+          <Icon name="zoomIn" />
         </button>
         <button type="button" className={styles.zoomBtn} onClick={vp.fit} aria-label="Вписать в окно">
-          <DesignIcon name="fit" />
+          <Icon name="fit" />
         </button>
       </div>
 

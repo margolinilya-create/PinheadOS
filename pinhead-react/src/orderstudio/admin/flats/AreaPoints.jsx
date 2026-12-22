@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { insertPoint, movePoint, removePoint } from '../../design/edit/flatEdit';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import { MAX_POLYGON_POINTS } from '../../design/limits';
 import { MmField } from './flatFields';
 import { areaFieldId } from './flatEditorView';
@@ -58,7 +58,7 @@ export default function AreaPoints({ ctx, kind, area, errors }) {
               onClick={() => remove(i)}
               disabled={pts.length <= 3}
             >
-              <FlatIcon name="trash" />
+              <Icon name="trash" />
             </button>
           </li>
         ))}

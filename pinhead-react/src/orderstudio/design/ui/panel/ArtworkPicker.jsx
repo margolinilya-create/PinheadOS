@@ -1,6 +1,5 @@
 import { useId, useMemo, useRef } from 'react';
 import { Icon } from '../../../../ui/Icon';
-import { DesignIcon } from '../DesignIcon';
 import { orderArtworks } from '../../model/orderArtworks';
 import kit from '../../../../ui/kit.module.css';
 import ui from '../../../../ui/theme.module.css';
@@ -43,7 +42,7 @@ export default function ArtworkPicker({ order, art, onAdded }) {
         aria-label={art.busy ? 'Загружаю логотип…' : 'Загрузить логотип'}
         aria-describedby={blocked ? `${reasonId} ${formatsId}` : formatsId}
       >
-        <DesignIcon name="upload" />
+        <Icon name="upload" />
         <b>{art.busy ? 'Загружаю логотип…' : 'Загрузить логотип'}</b>
         <small id={formatsId}>{'PNG, JPEG, WEBP, SVG, PDF или\u00a0AI\u00a0(PDF-совместимый) до\u00a025\u00a0МБ. Можно перетащить на\u00a0холст или\u00a0вставить Ctrl+V.'}</small>
       </button>

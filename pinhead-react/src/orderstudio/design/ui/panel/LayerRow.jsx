@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { Icon } from '../../../../ui/Icon';
-import { DesignIcon } from '../DesignIcon';
 import { printMethodProfile } from '../../../model/printMethods';
 import { useArtworkImage } from '../../assets/useArtworkImage';
 import { PRINT_STATUS_TEXT } from './printStatus';
@@ -56,16 +55,16 @@ export default function LayerRow({
             <Icon name="refresh" />
           </button>
           <button type="button" className={styles.rowBtn} onClick={onUp} disabled={last} aria-label={`Выше: нанесение ${n}`} title="Выше">
-            <DesignIcon name="chevronUp" />
+            <Icon name="chevronUp" />
           </button>
           <button type="button" className={styles.rowBtn} onClick={onDown} disabled={first} aria-label={`Ниже: нанесение ${n}`} title="Ниже">
-            <DesignIcon name="chevronDown" />
+            <Icon name="chevronDown" />
           </button>
           <button type="button" className={styles.rowBtn} onClick={onDuplicate} aria-label={`Дублировать нанесение ${n}`} title="Дублировать">
-            <DesignIcon name="copy" />
+            <Icon name="copy" />
           </button>
           <button type="button" className={styles.rowBtn} onClick={onUnplace} aria-label={`Снять с изделия нанесение ${n}`} title="Снять с изделия">
-            <DesignIcon name="close" />
+            <Icon name="x" />
           </button>
         </span>
       )}

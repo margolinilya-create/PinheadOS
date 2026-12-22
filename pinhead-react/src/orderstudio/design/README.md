@@ -73,7 +73,6 @@
 | `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), сетка, зоны, оси, размеры, привязки |
 | `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
 | `ui/canvas/canvasMath.ts`, `canvasChange.ts`, `canvasText.ts` | чистая математика, правки `dragend`/`transformend` → поля нанесения, тексты для читалки |
-| `ui/DesignIcon.jsx`, `ui/designIcons.ts` | свой набор иконок Order (20 форм в стиле ERP `icons.js`, сторож `styles/iconSets.test.ts`) |
 
 ## PDF макета (задача 7, 17.10)
 
@@ -143,13 +142,20 @@ for s in ('Regular','Bold'):
 
 ### Панель «Нанесения» (23.12)
 
-- **Сверху** — виды (`ViewTabs`), силуэт (`FlatPicker`), отмена и возврат, «Скачать PDF макета».
-- **Слева** — холст или «Выкройка», под ним проверки. **Справа** (`DesignSide`) — карточки-шаги `Step`: файл, место
-  и размер, техника, слои, «Мои раскладки».
+- **Сверху** — места нанесения (`Places` в `ui/stage/StageParts`): занятое место выбирает нанесение, свободное ставит
+  `targetAreaId` в `useDesignStore` — следующий файл ляжет туда (`model/areaFor.ts`). Рядом отмена, возврат,
+  «Скачать PDF макета».
+- **Слева** — холст или «Выкройка»; поверх холста `ViewControls`: вид, режим показа, цвет ткани.
+- **Справа** (`ui/panel/DesignSide`) — шаги `Step`: «Макет» (`LayerList`, `LayerRow` с заменой файла, `ArtworkPicker`),
+  «Техника» с ценами (`pricing/techPrices`) и подрядом (`subMethods`), «Размер» и «Расположение» (`GeometryInspector`,
+  `Presets`), «Цвета, Pantone, комментарий» (`PrintRow embedded`), «Мои раскладки», проверки (`CanvasChecks`),
+  «Силуэт» (`FlatPicker`).
 - **Подвал** — «Это нанесение», «Цена за штуку», «Итог за тираж», мокапы и файлы печати (`ItemFiles`), «Готово».
+- Макет бирки грузит `screens/LabelArt` через `assets/useAddArtwork.storeFile(file, orderId, 'label')`: проверки
+  и бакет те же, папка — `label/`.
 - `onClose` закрывает панель, `onOpenItem` ведёт к строкам раздела «Нанесения», `selectPrint` и `startView` выбирают
   нанесение и вид при открытии. В заказ открытие ничего не пишет.
-- Телефон (≤ 760 px) — только просмотр: превью `<img>`.
+- Телефон (≤ 760 px) — только просмотр: превью `<img>`, пояснения, «Скачать PDF макета» последней строкой.
 - Перед и спина на самом экране заказа — `preview/FlatViews` (ленивый, без konva).
 
 ### Бюджет холста после 6б, раунд 1 ревью (сборка с фиксированным SHA)
@@ -406,16 +412,14 @@ ISO-времени даёт другой gzip входа (±20 Б), поэтом
 выносит такой модуль в отдельный чанк, граф холста считает его целиком и сжатым отдельно.
 Запасной путь плана («Риски и откат»: `admin/flats` берёт у дизайна только `konva.ts`,
 `flatVersion`, `resolveFlat`, прочее — свои модули):
-- иконки редактора — свой набор `admin/flats/{flatIcons.ts,FlatIcon.jsx}`; иконки только
-  редактора (`plus`, `trash`, `arrowUp`, `arrowDown`, `anchor`, `ruler`) ушли из `ui/designIcons`;
-  общие имена (`close`, `warning`) сверяет `FlatIcon.test.jsx`;
+- иконки редактора были своим набором; с 23.12 и редактор, и холст берут общий `src/ui/Icon.jsx` —
+  он в оболочке Order, поэтому холсту ничего не стоит;
 - кэш справочника флэтов холста редактор сбрасывает событием окна `FLATS_SAVED_EVENT`, а не
   импортом `catalog/useFlatsCatalog` (строку события сверяет `saveFlat.test.ts`);
 - чтение бакета флэтов — `api/garmentFlatsRead.ts` (холст берёт только его); писатель
   по-прежнему один — `api/garmentFlats.ts`, он реэкспортирует чтение (`flatsWrites.test.ts`:
   имя бакета строкой — в двух модулях бакета, модуль чтения не пишет);
-- сторож `admin/flats/flatsAdminGuards.test.ts`: редактор не импортирует `ui/DesignIcon`
-  и `catalog/useFlatsCatalog`.
+- сторож `admin/flats/flatsAdminGuards.test.ts`: редактор не импортирует `catalog/useFlatsCatalog`.
 
 Отвергнуто: `manualChunks` для общих модулей дизайна — Rollup затягивает в ручной чанк их
 зависимости из входа (`lib/supabase`, `useToastStore`, `i18n`), и вход импортирует чанк

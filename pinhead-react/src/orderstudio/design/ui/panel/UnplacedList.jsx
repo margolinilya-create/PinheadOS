@@ -15,7 +15,6 @@ import styles from '../DesignTab.module.css';
  * ставится на холст заново. Без этого её можно было бы только удалить.
  */
 export default function UnplacedList({ prints, flatId, readOnly, onOpenItem, onRelease }) {
-  if (prints.length === 0) return null;
   return (
     <section className={styles.block} aria-label="Нанесения без холста">
       <h3 className={styles.blockTitle}>Без холста</h3>

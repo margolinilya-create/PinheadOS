@@ -149,8 +149,9 @@ admin/director — Производство. Подробно — корнево
   Веха 3 (17.10, экран переделан 23.12): `workplace/` — экран заказа `/sales/:id` без вкладок. OrderWorkplace держит
   адрес (`item`, `tab=client|design|summary`), буфер и панели; OrderHead — шапка и плитки; ItemList — лента изделий;
   ItemPreview — перед и спина (ленивый `design/preview/FlatViews`), меню изделия; ItemTab — разделы на `Section`
-  (GarmentPanel на панелях визарда, PrintLine, бирки, упаковка); OrderTotal — «Итог» справа (готовность, оплата, цена,
-  отправка); ClientPanel — ленивая панель «Заказ и клиент»; `orderFacts` — подписи и силуэты в цвете ткани;
+  (GarmentPanel на панелях визарда, QtyScale — шкала тиража на `pricing/qtyScale`, PrintLine, `screens/LabelCards` —
+  бирки карточками, `screens/LabelArt` — макет бирки, упаковка с ценами); OrderTotal — «Итог» справа (готовность, оплата,
+  цена, отправка); ClientPanel — ленивая панель «Заказ и клиент»; `screens/orders/orderFacts` — подписи и силуэты в цвете ткани;
   `itemSummary` — что внутри свёрнутого раздела; SaveIndicator; `itemBuffer` — буфер позиции в `useStore`;
   `screens/SalesList` — «Мои / Отдела / Все заказы»; `admin/SalesStaff` (`/sales-staff`,
   признак `profiles.is_sales`); `model/itemOps` (копия в другом цвете, разнесение);
@@ -179,7 +180,7 @@ admin/director — Производство. Подробно — корнево
   Веха 5б (18.10): админка «Флэты и зоны» — `admin/flats/` (ленивые `FlatEditor` с холстом konva
   `canvas/` и `FlatPreview` без konva для ≤ 760 px; `saveFlat` + `useFlatEditor` — файлы всех видов
   → `putCatalog` одного флэта; `ZonesCatalogEditor` + `zonesEdit` — справочник зон с `tz_row`
-  и «снять / вернуть»; свои иконки `flatIcons`), чистое ядро `design/edit/` (виды, зоны, якоря,
+  и «снять / вернуть»), чистое ядро `design/edit/` (виды, зоны, якоря,
   размеры, id, новый флэт из SVG, зеркальный рукав, калибровка, `validateFlat`), версии —
   `design/catalog/flatVersion.ts` (`history[]`, `flatAtVersion`, `geometryOf`); строки ТЗ —
   `catalog/tzRows.ts`. Адрес: `?tab=flats&flat=<id>&view=<вид>`, `flat=new`, `part=zones`.
@@ -235,10 +236,10 @@ admin/director — Производство. Подробно — корнево
 ## Структура src/
 - components/ — UI-компоненты
   - steps/garment/ — панели визарда: SkuList (expandable cards; `readOnly`, `reorderable`), FabricGrid,
-    ColorPicker, SizeTable (`readOnly`, `showPrice`), ExtrasAccordion — разделы экрана заказа
+    ColorPicker, SizeTable (`readOnly`, `children` — шкала тиража под сеткой), ExtrasAccordion — разделы экрана заказа
     (шаги визарда v3 убраны в вехе 3)
   - editors/ — SkuEditor («Каталог моделей и цен», 8 вкладок; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт»); CSS-модули (веха 8)
-  - editors/express/ — expressModel (модель цены), OptionGroup, блоки техник, зон, обработок и итога
+  - editors/express/ — четыре режима `?t=` (ItemMode, PrintMode, WorksMode, FabricMode; кроме первого — ленивые), модели expressModel / printModel / worksModel / fabricModel, OptionGroup, ModelSelect, QtyField, блоки техник, зон, обработок и итога
   - editors/sku/ — SkuItemsTab, SkuFabricsTab, SkuTrimsTab, ExtrasEditor, SkuHardwareTab, PricingTabContent (+ PricingMatrixTabs, PricingRulesTabs), CategoryRulesTab, ZonesCatalogTab (просмотр со ссылкой, веха 5б), AddSkuModal, ZonesModal, SkuDetailModal (+ skuDetail/), RateBar, ScrollTable, skuExcel, useSkuSave
   - auth/ — AuthScreen, AdminPanel (старые заказы v3 — только просмотр, примитивы ERP)
   - shared/ — ErrorBoundary, Toast, Skeleton, UpdateBanner, ConfirmDialog (PageHeader удалён в вехе 8)

@@ -3,7 +3,7 @@ import { VIEW_LABELS } from '../../design/catalog/flatLabels';
 import { removedText } from '../../design/edit/newFlat';
 import { MAX_SCALE_MM_PER_UNIT } from '../../design/limits';
 import { FLAT_VIEW_KINDS } from '../../design/types';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import AnchorFields from './AnchorFields';
 import { FieldErrors, MmField } from './flatFields';
 import {
@@ -75,7 +75,7 @@ export default function FlatViewsSection({ ctx, view }) {
         onCommit={(w) => width && calibrate(w / width)}
       />
       <button type="button" className={`${ui.btn} ${styles.self}`} aria-pressed={ctx.mode === 'calibrate'} onClick={() => ctx.setMode('calibrate')}>
-        <FlatIcon name="ruler" />
+        <Icon name="ruler" />
         Калибровать по размеру
       </button>
       <details className={styles.details}>
@@ -102,7 +102,7 @@ export default function FlatViewsSection({ ctx, view }) {
         disabled={draft.views.length <= 1}
         onClick={(e) => ctx.actions.dropView(kind, e.currentTarget)}
       >
-        <FlatIcon name="trash" />
+        <Icon name="trash" />
         Удалить вид
       </button>
       </div>

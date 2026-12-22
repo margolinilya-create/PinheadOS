@@ -4,7 +4,6 @@ import kit from '../../../../ui/kit.module.css';
 import { Seg } from '../../../../ui/kit';
 import { SUB_METHODS } from './subMethods';
 import { rub } from '../../../screens/labels';
-import { DesignIcon } from '../DesignIcon';
 import { METHOD_LABELS, METHOD_ORDER, allowedMethods, printMethodProfile } from '../../../model/printMethods';
 import { printQuality } from '../../catalog/dpi';
 import MmField from './MmField';
@@ -185,19 +184,19 @@ export default function GeometryInspector({
               <div className={styles.tools}>
                 <button type="button" className={kit.iconBtn} aria-pressed={locked} onClick={() => setLocked((x) => !x)}
                   aria-label={locked ? 'Пропорции связаны — развязать' : 'Пропорции свободны — связать'}>
-                  <DesignIcon name={locked ? 'lock' : 'unlock'} />
+                  <Icon name={locked ? 'lock' : 'unlock'} />
                 </button>
                 <button type="button" className={kit.iconBtn} onClick={() => geo(rotated(pl, -90), 'Поворот')} aria-label="Повернуть на 90° против часовой">
-                  <DesignIcon name="rotateCcw" />
+                  <Icon name="rotateCcw" />
                 </button>
                 <button type="button" className={kit.iconBtn} onClick={() => geo(rotated(pl, 90), 'Поворот')} aria-label="Повернуть на 90° по часовой">
-                  <DesignIcon name="rotateCw" />
+                  <Icon name="rotateCw" />
                 </button>
                 <button type="button" className={kit.iconBtn} aria-pressed={pl.flip_h} onClick={() => geo({ ...pl, flip_h: !pl.flip_h }, 'Отражение')} aria-label="Отразить по горизонтали">
-                  <DesignIcon name="flipH" />
+                  <Icon name="flipH" />
                 </button>
                 <button type="button" className={kit.iconBtn} aria-pressed={pl.flip_v} onClick={() => geo({ ...pl, flip_v: !pl.flip_v }, 'Отражение')} aria-label="Отразить по вертикали">
-                  <DesignIcon name="flipV" />
+                  <Icon name="flipV" />
                 </button>
               </div>
             )}

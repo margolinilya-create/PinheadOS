@@ -1,5 +1,5 @@
 import { VIEW_LABELS } from '../../design/catalog/flatLabels';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
 import checks from './FlatChecks.module.css';
@@ -14,7 +14,7 @@ function Group({ id, title, icon, items, onGo }) {
   return (
     <div className={checks.checkGroup} data-kind={id}>
       <h4 id={`flat-checks-${id}`} className={checks.checkTitle}>
-        <FlatIcon name={icon} />
+        <Icon name={icon} />
         {`${title} (${items.length})`}
       </h4>
       <ul aria-labelledby={`flat-checks-${id}`}>
@@ -41,8 +41,8 @@ export default function FlatChecks({ check, onGo }) {
   if (!check.errors.length && !check.warnings.length) return null;
   return (
     <div className={checks.checks2} id="flat-checks">
-      <Group id="errors" title="Нужно исправить" icon="close" items={check.errors} onGo={onGo} />
-      <Group id="warnings" title="Стоит проверить" icon="warning" items={check.warnings} onGo={onGo} />
+      <Group id="errors" title="Нужно исправить" icon="x" items={check.errors} onGo={onGo} />
+      <Group id="warnings" title="Стоит проверить" icon="alert" items={check.warnings} onGo={onGo} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { addArea, moveArea, rectArea, removeArea } from '../../design/edit/flatEdit';
-import { FlatIcon } from './FlatIcon';
+import { Icon } from '../../../ui/Icon';
 import AreaFields from './AreaFields';
 import { areaFieldId, areaRowId, GEOMETRY_HINT, NO_AREAS_TEXT } from './flatEditorView';
 import kit from '../../../ui/kit.module.css';
@@ -68,19 +68,19 @@ export default function AreasSection({ ctx, view }) {
               {a.zone_id === null && <span className={styles.tag}>служебная</span>}
             </button>
             <button type="button" className={kit.iconBtn} aria-label={`Поднять зону «${a.name}»`} disabled={i === 0} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, -1))}>
-              <FlatIcon name="arrowUp" />
+              <Icon name="arrowUp" />
             </button>
             <button type="button" className={kit.iconBtn} aria-label={`Опустить зону «${a.name}»`} disabled={i === areas.length - 1} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, 1))}>
-              <FlatIcon name="arrowDown" />
+              <Icon name="arrowDown" />
             </button>
             <button type="button" className={kit.iconBtn} aria-label={`Удалить зону «${a.name}»`} disabled={areas.length <= 1} onClick={() => remove(i)}>
-              <FlatIcon name="trash" />
+              <Icon name="trash" />
             </button>
           </li>
         ))}
       </ul>
       <button type="button" id={ADD_ID} className={ui.btn} onClick={add} disabled={areas.length >= 32}>
-        <FlatIcon name="plus" />
+        <Icon name="plus" />
         Добавить зону
       </button>
       </div>
