@@ -33,15 +33,15 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  background: var(--stage);
+  border-radius: var(--r-lg);
   outline: none;
   touch-action: none;
 }
 
 .canvas:focus-visible {
-  box-shadow: var(--focus-ring);
+  outline: var(--bar-xs) solid var(--focus);
+  outline-offset: calc(-1 * var(--bar-xs));
 }
 
 .canvas[data-mode='calibrate'] {
@@ -52,18 +52,18 @@
 .notice {
   position: absolute;
   z-index: 1;
-  top: var(--space-md);
+  top: var(--sp-md);
   left: 50%;
-  max-width: calc(100% - 2 * var(--space-lg));
+  max-width: calc(100% - 2 * var(--sp-lg));
   margin: 0;
-  padding: var(--space-xs) var(--space-md);
-  font-size: var(--type-body-sm);
-  color: var(--text-mid);
+  padding: var(--sp-xs) var(--sp-md);
+  font-size: var(--fs-sm);
+  color: var(--mid);
   text-align: center;
   background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-card);
   transform: translateX(-50%);
   pointer-events: none;
 }

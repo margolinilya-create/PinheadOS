@@ -5,6 +5,9 @@ import { scaleFromKnownLength } from '../../design/edit/calibrate';
 import FlatCanvas from './canvas/FlatCanvas';
 import { MmField } from './flatFields';
 import { CALIBRATE_HINT, calibrateFlatView, viewOrder, viewTabId } from './flatEditorView';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
 import styles from './FlatEditor.module.css';
 
 const MODES = [['select', 'Выбор'], ['points', 'Точки'], ['calibrate', 'Калибровка по размеру']];
@@ -20,9 +23,9 @@ function ViewTabs({ kinds, kind, onSelect }) {
     document.getElementById(viewTabId(next))?.focus();
   };
   return (
-    <div className={styles.tabs} role="tablist" aria-label="Виды флэта">
+    <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Виды флэта">
       {kinds.map((k, i) => (
-        <button key={k} type="button" role="tab" id={viewTabId(k)} className={styles.tab}
+        <button key={k} type="button" role="tab" id={viewTabId(k)}
           aria-selected={k === kind} aria-controls="flat-canvas-panel" tabIndex={k === kind ? 0 : -1}
           onClick={() => onSelect(k)} onKeyDown={(e) => key(e, i)}>
           {VIEW_LABELS[k]}
@@ -55,22 +58,22 @@ export default function FlatCanvasPane({ ctx, view }) {
   return (
     <div className={styles.canvasCol}>
       <ViewTabs kinds={viewOrder(draft)} kind={kind} onSelect={ctx.setKind} />
-      <div className={styles.modes} role="group" aria-label="Режим холста">
+      <div className={`${kit.seg} ${shared.scrollSeg}`} role="group" aria-label="Режим холста">
         {MODES.map(([m, label]) => (
-          <button key={m} type="button" className={styles.toggle} aria-pressed={ctx.mode === m} onClick={() => ctx.setMode(m)} disabled={ctx.readOnly}>
+          <button key={m} type="button" aria-pressed={ctx.mode === m} onClick={() => ctx.setMode(m)} disabled={ctx.readOnly}>
             {label}
           </button>
         ))}
       </div>
-      {ctx.mode === 'calibrate' && <p className={styles.hint} id="flat-calibrate-hint">{CALIBRATE_HINT}</p>}
+      {ctx.mode === 'calibrate' && <p className={kit.muted} id="flat-calibrate-hint">{CALIBRATE_HINT}</p>}
       <div className={styles.canvasWrap} role="tabpanel" id="flat-canvas-panel" aria-labelledby={viewTabId(kind)}>
         {ctx.markup.state === 'error' && (
           <div className={styles.inlineNotice} role="alert">
             <p>Силуэт вида не загрузился.</p>
-            <button type="button" className="btn" onClick={ctx.markup.retry}>Загрузить снова</button>
+            <button type="button" className={ui.btn} onClick={ctx.markup.retry}>Загрузить снова</button>
           </div>
         )}
-        {ctx.markup.state === 'loading' && <p className={styles.hint} role="status">Загружаю силуэт…</p>}
+        {ctx.markup.state === 'loading' && <p className={`${kit.muted} ${styles.loading}`} role="status">Загружаю силуэт…</p>}
         {flatMm && (
           <FlatCanvas
             markup={ctx.markup.markup}
@@ -91,10 +94,10 @@ export default function FlatCanvasPane({ ctx, view }) {
       </div>
       {measured !== null && (
         <div className={styles.inline} role="group" aria-label="Калибровка по размеру">
-          <p className={styles.hint}>{`Отмерено на холсте: ${Math.round(measured * 10) / 10} мм`}</p>
+          <p className={kit.muted}>{`Отмерено на холсте: ${Math.round(measured * 10) / 10} мм`}</p>
           <MmField id="flat-calibrate-real" label="Настоящая длина, мм" value={real} min={0.1} optional onCommit={setReal} />
-          <button type="button" className="btn btn-primary" onClick={apply} disabled={!real}>Применить</button>
-          <button type="button" className="btn" onClick={() => { setMeasured(null); ctx.setMode('select'); }}>Отмена</button>
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={apply} disabled={!real}>Применить</button>
+          <button type="button" className={ui.btn} onClick={() => { setMeasured(null); ctx.setMode('select'); }}>Отмена</button>
         </div>
       )}
     </div>

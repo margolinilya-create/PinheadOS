@@ -1,6 +1,7 @@
 import { setAnchors, setAxes } from '../../design/edit/flatEdit';
 import { MmField } from './flatFields';
 import { errorsAt, GEOMETRY_HINT, viewFieldId } from './flatEditorView';
+import kit from '../../../ui/kit.module.css';
 import styles from './FlatEditor.module.css';
 
 const isSleeve = (k) => k === 'sleeve_left' || k === 'sleeve_right';
@@ -18,7 +19,7 @@ export default function AnchorFields({ ctx, view }) {
   const first = viewFieldId(kind, 'anchors');
 
   return (
-    <fieldset className={styles.group}>
+    <fieldset className={`${kit.card} ${styles.group}`}>
       <legend>Якоря</legend>
       <p className={styles.geoHint}>{GEOMETRY_HINT}</p>
       {isSleeve(kind) ? (

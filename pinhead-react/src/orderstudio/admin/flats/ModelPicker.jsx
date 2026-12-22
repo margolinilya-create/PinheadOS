@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FlatIcon } from './FlatIcon';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
 import styles from './FlatEditor.module.css';
 
 const MAX_HITS = 8;
@@ -22,9 +22,9 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
 
   return (
     <div className={styles.models}>
-      <label className={base.field} htmlFor={id}>
+      <label className={kit.field} htmlFor={id}>
         {label}
-        <input id={id} className={base.input} type="search" value={query} placeholder="Код или название модели"
+        <input id={id} className={kit.input} type="search" value={query} placeholder="Код или название модели"
           onChange={(e) => setQuery(e.target.value)} aria-describedby={describedBy} aria-invalid={describedBy ? true : undefined} />
       </label>
       {hits.length > 0 && (
@@ -38,7 +38,7 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
           ))}
         </ul>
       )}
-      {q && hits.length === 0 && <p className={styles.hint}>Моделей не найдено</p>}
+      {q && hits.length === 0 && <p className={kit.muted}>Моделей не найдено</p>}
       {value.length > 0 && (
         <ul className={styles.chips} aria-label="Выбранные модели">
           {value.map((code) => (

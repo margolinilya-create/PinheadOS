@@ -4,7 +4,9 @@ import { pieceSizeText, toPatternPieces, UNIT_TO_MM } from '../../design/edit/pa
 import { MmField } from './flatFields';
 import { GEOMETRY_HINT } from './flatEditorView';
 import { alignToView, shiftPattern, unfold } from './patternAlign';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import { Select } from '../../../ui/kit';
 import styles from './FlatEditor.module.css';
 
 /** Файл лекал — до 2 МБ (DXF детали футболки — десятки кБ) */
@@ -115,10 +117,10 @@ export default function PatternSection({ ctx }) {
   const withPattern = draft.views.filter((v) => v.pattern);
 
   return (
-    <section className={styles.section} aria-labelledby={`${id}-head`}>
-      <h3 id={`${id}-head`} className={styles.sectionHead}>Лекала деталей</h3>
+    <section className={`${kit.card} ${kit.block}`} aria-labelledby={`${id}-head`}>
+      <h3 id={`${id}-head`}>Лекала деталей</h3>
       <p className={styles.geoHint}>{GEOMETRY_HINT}</p>
-      <p className={styles.hint}>
+      <p className={kit.muted}>
         Файл конструктора DXF (AAMA/ASTM) или SVG. Деталь ставится по оси и опорам вида приблизительно —
         проверьте контур поверх флэта на холсте и сдвиньте при необходимости.
       </p>
@@ -132,13 +134,13 @@ export default function PatternSection({ ctx }) {
             return (
               <li key={v.kind} className={styles.patternRow}>
                 <PiecePreview contour={v.pattern.contour_mm} />
-                <span>{`${VIEW_LABELS[v.kind]} · ${size} · крой: ${v.pattern.count}`}</span>
+                <span>{`${VIEW_LABELS[v.kind]}, ${size}, крой: ${v.pattern.count}`}</span>
                 <div className={styles.inline}>
                   <MmField id={`${id}-${v.kind}-dx`} label="Сдвинуть по X, мм" value={0} min={-500} max={500}
                     onCommit={(dx) => dx && editView(v.kind, (w) => ({ ...w, pattern: shiftPattern(w.pattern, dx, 0) }))} />
                   <MmField id={`${id}-${v.kind}-dy`} label="Сдвинуть по Y, мм" value={0} min={-500} max={500}
                     onCommit={(dy) => dy && editView(v.kind, (w) => ({ ...w, pattern: shiftPattern(w.pattern, 0, dy) }))} />
-                  <button type="button" className="btn" onClick={() => editView(v.kind, ({ pattern: _drop, ...w }) => w)}>
+                  <button type="button" className={ui.btn} onClick={() => editView(v.kind, ({ pattern: _drop, ...w }) => w)}>
                     {`Убрать лекало «${VIEW_LABELS[v.kind]}»`}
                   </button>
                 </div>
@@ -148,48 +150,48 @@ export default function PatternSection({ ctx }) {
         </ul>
       )}
 
-      <div className={base.field}>
+      <div className={kit.field}>
         <label htmlFor={`${id}-file`}>Загрузить лекала (DXF или SVG)</label>
-        <input id={`${id}-file`} type="file" accept=".dxf,.svg,image/svg+xml" onChange={pick}
+        <input id={`${id}-file`} className={styles.file} type="file" accept=".dxf,.svg,image/svg+xml" onChange={pick}
           aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} />
-        {error && <span id={`${id}-err`} className={styles.fieldError} role="alert">{error}</span>}
+        {error && <span id={`${id}-err`} className={kit.fieldError} role="alert">{error}</span>}
       </div>
 
       {file && (
         <>
-          {file.notes.map((n) => <p key={n} className={styles.warnText}>{n}</p>)}
+          {file.notes.map((n) => <p key={n} className={`${kit.note} ${kit.noteWarn}`}>{n}</p>)}
           {!file.known && (
-            <div className={base.field}>
+            <div className={kit.field}>
               <label htmlFor={`${id}-unit`}>Единицы файла (в файле не указаны)</label>
-              <select id={`${id}-unit`} className={base.select} value={unit} onChange={(e) => setUnit(e.target.value)}>
+              <Select id={`${id}-unit`} value={unit} onChange={(e) => setUnit(e.target.value)}>
                 {Object.entries(UNIT_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
+              </Select>
             </div>
           )}
           <ul className={styles.patternList} aria-label="Детали из файла">
             {pieces.map((p, i) => (
               <li key={`${p.name}-${i}`} className={styles.patternRow}>
                 <PiecePreview contour={p.contour_mm} />
-                <span>{`${p.name} · ${pieceSizeText(p)}`}</span>
+                <span>{`${p.name}, ${pieceSizeText(p)}`}</span>
                 <div className={styles.inline}>
-                  <div className={base.field}>
+                  <div className={kit.field}>
                     <label htmlFor={`${id}-role-${i}`}>Деталь</label>
-                    <select id={`${id}-role-${i}`} className={base.select} value={rows[i]?.role ?? SKIP} onChange={(e) => setRow(i, { role: e.target.value })}>
+                    <Select id={`${id}-role-${i}`} value={rows[i]?.role ?? SKIP} onChange={(e) => setRow(i, { role: e.target.value })}>
                       <option value={SKIP}>Не брать</option>
                       {kinds.map((k) => <option key={k} value={k}>{VIEW_LABELS[k]}</option>)}
-                    </select>
+                    </Select>
                   </div>
-                  <div className={base.field}>
+                  <div className={kit.field}>
                     <label htmlFor={`${id}-fold-${i}`}>Форма</label>
-                    <select id={`${id}-fold-${i}`} className={base.select} value={rows[i]?.fold ?? 'none'} onChange={(e) => setRow(i, { fold: e.target.value })}>
+                    <Select id={`${id}-fold-${i}`} value={rows[i]?.fold ?? 'none'} onChange={(e) => setRow(i, { fold: e.target.value })}>
                       <option value="none">Целая деталь</option>
                       <option value="right">Половина, сгиб справа</option>
                       <option value="left">Половина, сгиб слева</option>
-                    </select>
+                    </Select>
                   </div>
-                  <div className={base.field}>
+                  <div className={kit.field}>
                     <label htmlFor={`${id}-count-${i}`}>В крое, шт</label>
-                    <input id={`${id}-count-${i}`} className={base.input} type="number" min="1" max="8" value={rows[i]?.count ?? 1}
+                    <input id={`${id}-count-${i}`} className={kit.input} type="number" min="1" max="8" value={rows[i]?.count ?? 1}
                       onChange={(e) => setRow(i, { count: Math.min(8, Math.max(1, Math.round(Number(e.target.value) || 1))) })} />
                   </div>
                 </div>
@@ -197,13 +199,13 @@ export default function PatternSection({ ctx }) {
             ))}
           </ul>
           <div className={styles.inline}>
-            <button type="button" className="btn btn-primary" aria-disabled={blocked ? 'true' : undefined}
+            <button type="button" className={`${ui.btn} ${ui.primary}`} aria-disabled={blocked ? 'true' : undefined}
               aria-describedby={blocked ? `${id}-why` : undefined} onClick={apply}>
               Поставить лекала на виды
             </button>
-            <button type="button" className="btn" onClick={() => { setFile(null); setRows([]); }}>Отмена</button>
+            <button type="button" className={ui.btn} onClick={() => { setFile(null); setRows([]); }}>Отмена</button>
           </div>
-          {blocked && <p id={`${id}-why`} className={styles.hint}>{blocked}</p>}
+          {blocked && <p id={`${id}-why`} className={kit.muted}>{blocked}</p>}
         </>
       )}
     </section>

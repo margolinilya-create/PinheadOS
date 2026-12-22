@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { zonesCount } from '../tabs/flatsView';
 import { flatHref, flatLinkId } from './flatsListView';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
 import styles from '../tabs/FlatsTab.module.css';
 
 /**
@@ -20,10 +23,10 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
     return (
       <ul className={styles.cards} aria-label={`Флэтов в справочнике: ${rows.length}`}>
         {rows.map((r) => (
-          <li key={r.id} className={r.active ? styles.card : `${styles.card} ${styles.off}`}>
+          <li key={r.id} className={r.active ? undefined : styles.off}>
             <Link id={flatLinkId(r.id)} to={flatHref(r.id)} className={styles.cardLink}>
               <span className={styles.cardName}>{r.name}</span>
-              <span className={styles.code}>{`${r.type} · версия ${r.version}${r.active ? '' : ' · снят'}`}</span>
+              <span className={styles.code}>{`${r.type}, версия ${r.version}${r.active ? '' : ', снят'}`}</span>
             </Link>
           </li>
         ))}
@@ -34,8 +37,8 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
   return (
     // Таблица шире окна прокручивается сама: область в порядке Tab и с именем (axe, как PaletteEditor)
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
-    <div className={styles.scroll} role="region" aria-labelledby="flats-caption" tabIndex={0}>
-      <table className={styles.table}>
+    <div className={shared.scroll} role="region" aria-labelledby="flats-caption" tabIndex={0}>
+      <table className={`${kit.table} ${styles.table}`}>
         <caption id="flats-caption" className={styles.caption}>{`Флэтов в справочнике: ${rows.length}`}</caption>
         <thead>
           <tr>
@@ -53,7 +56,7 @@ export default function FlatsList({ rows, compact, focusId, onFocused }) {
               <th scope="row">
                 <Link id={flatLinkId(r.id)} to={flatHref(r.id)} className={styles.rowLink}>{r.name}</Link>
                 <span className={styles.code}>{r.id}</span>
-                {!r.active && <span className={styles.badge}>Снят</span>}
+                {!r.active && <span className={ui.badge}>Снят</span>}
               </th>
               <td>{r.type}</td>
               <td>

@@ -1,22 +1,22 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 /*
- * БЮДЖЕТ ОБОЛОЧКИ ERP (замер 17.10): `Tabs` тянет `erp/styles`. Если в этом
- * ленивом чанке нет и `ErpStates`, Rollup выносит `erp.module.css` из CSS-чанка
- * `ErpStates` в отдельный — CSS оболочки ERP +404 Б gzip, бюджет 16000 не
- * проходит. Раньше `ErpStates` тянула заглушка `tabs/TabStub`; с вехи 4 все
- * вкладки настоящие, и `EmptyState` держит здесь запасная панель неизвестной
- * вкладки. Убирая её, сверять `npm run bundle:budget`.
+ * БЮДЖЕТ ОБОЛОЧКИ ERP (замер 17.10): если в этом ленивом чанке нет `ErpStates`,
+ * Rollup выносит `erp.module.css` из CSS-чанка `ErpStates` в отдельный — CSS
+ * оболочки ERP +404 Б gzip, бюджет 16000 не проходит. `EmptyState` держит его
+ * запасной панелью неизвестной вкладки. Убирая её, сверять `npm run bundle:budget`.
  */
-import { Tabs, TabPanel } from '../../erp/components/Tabs';
 import { EmptyState } from '../../erp/components/ErpStates';
 import { useAuthStore } from '../../store/useAuthStore';
 import { confirm } from '../../store/useConfirmStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { catalogHasUnsaved, CATALOG_LEAVE_TEXT } from '../leaveGuard';
 import { ORDER_SETTINGS_TABS, tabFromSearch } from './orderSettingsTabs';
-import base from '../screens/Sales.module.css';
-import styles from './OrderSettings.module.css';
+import { PageHead } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
+import { HeadSlot } from './headSlot';
+import { onTabKeys } from './tabKeys';
+import styles from './admin.module.css';
 import SuppliersTab from './tabs/SuppliersTab';
 import LabelsTab from './tabs/LabelsTab';
 import PackagingTab from './tabs/PackagingTab';
@@ -62,6 +62,12 @@ export default function OrderSettings() {
   const readOnly = useMediaQuery(COMPACT);
   const role = useAuthStore((s) => s.user?.role);
   const Panel = PANELS[active];
+  const [headSlot, setHeadSlot] = useState(null);
+
+  // На узком ряд вкладок прокручивается — открытая из адреса должна быть видна
+  useEffect(() => {
+    document.getElementById(`order-settings-tab-${active}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
 
   const select = async (id) => {
     if (id === active) return;
@@ -85,44 +91,59 @@ export default function OrderSettings() {
   };
 
   return (
-    <div className={base.page}>
-      <div className={base.head}>
-        <div>
-          <h1 className={base.title}>Справочники заказа</h1>
-          <p className={`${base.sub} ${styles.subLine}`}>
-            {SKU_ROLES.includes(role) ? (
-              <>Ткани и цены моделей — в <Link to="/sku">«Каталоге моделей и цен»</Link></>
-            ) : (
-              <>Ткани и цены моделей — в «Каталоге моделей и цен» (его правят администратор и директор)</>
-            )}
-          </p>
+    <div className={styles.page}>
+      <PageHead
+        title="Справочники заказа"
+        text={SKU_ROLES.includes(role) ? (
+          <>Ткани и&nbsp;цены моделей&nbsp;— в&nbsp;<Link to="/sku">«Каталоге моделей и&nbsp;цен»</Link></>
+        ) : (
+          <>Ткани и&nbsp;цены моделей&nbsp;— в&nbsp;«Каталоге моделей и&nbsp;цен» (его правят администратор и&nbsp;директор)</>
+        )}
+      >
+        <div ref={setHeadSlot} className={styles.headSlot} />
+        <div className={styles.headTabs}>
+          <div className={kit.seg} role="tablist" aria-label="Справочники заказа" onKeyDown={onTabKeys} tabIndex={-1}>
+            {ORDER_SETTINGS_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`order-settings-tab-${t.id}`}
+                aria-controls="order-settings-tabpanel"
+                aria-selected={active === t.id}
+                tabIndex={active === t.id ? 0 : -1}
+                onClick={() => select(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </PageHead>
 
       {readOnly && (
-        <p className={styles.readOnlyNote} role="note">
-          На телефоне справочники только для просмотра. Править — с компьютера.
+        <p className={kit.note} role="note">
+          На&nbsp;телефоне справочники только для просмотра. Править&nbsp;— с&nbsp;компьютера.
         </p>
       )}
 
-      <div className={styles.tabs}>
-        <Tabs
-          idPrefix="order-settings"
-          label="Справочники заказа"
-          tabs={ORDER_SETTINGS_TABS}
-          active={active}
-          onSelect={select}
-        />
+      <div
+        id="order-settings-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`order-settings-tab-${active}`}
+        tabIndex={-1}
+        className={styles.panel}
+      >
+        <HeadSlot.Provider value={headSlot}>
+          {Panel ? (
+            <Suspense fallback={<p className={kit.muted} role="status">Загрузка вкладки…</p>}>
+              <Panel readOnly={readOnly} />
+            </Suspense>
+          ) : (
+            <EmptyState icon="settings" title="Справочник не найден" text="Выберите вкладку выше." />
+          )}
+        </HeadSlot.Provider>
       </div>
-      <TabPanel idPrefix="order-settings" active={active} className={styles.panel}>
-        {Panel ? (
-          <Suspense fallback={<p className={styles.loading} role="status">Загрузка вкладки…</p>}>
-            <Panel readOnly={readOnly} />
-          </Suspense>
-        ) : (
-          <EmptyState icon="settings" title="Справочник не найден" text="Выберите вкладку выше." />
-        )}
-      </TabPanel>
     </div>
   );
 }

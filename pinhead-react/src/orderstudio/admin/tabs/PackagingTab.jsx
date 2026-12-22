@@ -3,8 +3,9 @@ import CatalogNotice from '../CatalogNotice';
 import SaveBar from './SaveBar';
 import { packRows, packRowError, packInvalid, parseNumberInput, canEdit } from './rulesForm';
 import { PACK_OPTIONS_SEED } from '../../catalog/seeds';
-import base from '../../screens/Sales.module.css';
-import styles from './RulesTabs.module.css';
+import kit from '../../../ui/kit.module.css';
+import styles from '../admin.module.css';
+import rules from './RulesTabs.module.css';
 
 const NAME = 'Упаковка';
 
@@ -29,22 +30,22 @@ export default function PackagingTab({ readOnly }) {
   }));
 
   return (
-    <section className={base.panel} aria-labelledby="packaging-head">
-      <h2 id="packaging-head" className={base.panelTitle}>Упаковка</h2>
+    <section className={`${kit.card} ${kit.block}`} aria-labelledby="packaging-head">
+      <h2 id="packaging-head">Упаковка</h2>
       <CatalogNotice editor={editor} name={NAME} />
-      <p className={styles.intro}>
+      <p className={`${kit.muted} ${styles.intro}`}>
         Подпись видит менеджер в заказе, цена за штуку входит в цену позиции. Виды упаковки
         совпадают с производством — их набор не меняется. «Другая» — по договорённости,
         её описывают в требованиях к заказу.
       </p>
       {editor.state !== 'loading' && (
-        <div className={styles.scroll}>
-          <table className={styles.table}>
+        <div className={kit.tableScroll}>
+          <table className={`${kit.table} ${rules.table}`}>
             <thead>
               <tr>
                 <th scope="col">Вид</th>
                 <th scope="col">Подпись в заказе</th>
-                <th scope="col" className={styles.priceCell}>Цена, ₽ за штуку</th>
+                <th scope="col" className={rules.priceCell}>Цена, ₽ за штуку</th>
               </tr>
             </thead>
             <tbody>
@@ -57,11 +58,11 @@ export default function PackagingTab({ readOnly }) {
                   <tr key={r.key}>
                     <th scope="row">
                       {KIND[r.key]}
-                      <span className={styles.code}>код в производстве: {r.key}</span>
+                      <span className={rules.code}>код в производстве: {r.key}</span>
                     </th>
                     <td>
                       <input
-                        className={base.input}
+                        className={kit.input}
                         value={r.name}
                         aria-label={`Подпись: ${KIND[r.key]}`}
                         aria-invalid={badName ? 'true' : undefined}
@@ -72,9 +73,9 @@ export default function PackagingTab({ readOnly }) {
                       />
                       {err && <p id={errId} className={styles.error}>{err}</p>}
                     </td>
-                    <td className={styles.priceCell}>
+                    <td className={rules.priceCell}>
                       <input
-                        className={base.input}
+                        className={kit.input}
                         type="number"
                         min="0"
                         step="1"

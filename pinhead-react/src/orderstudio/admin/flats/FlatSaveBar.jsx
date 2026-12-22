@@ -4,6 +4,8 @@ import { pluralize } from '../../../utils/i18n';
 import { revertGeometry } from '../../design/edit/flatEdit';
 import FlatChecks from './FlatChecks';
 import { releaseHint, saveButtonLabel, saveDoneText, saveProgressText, spokenSaveText } from './flatEditorView';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import styles from './FlatEditor.module.css';
 
 const SAVABLE = ['ready', 'error'];
@@ -46,12 +48,12 @@ export default function FlatSaveBar({ ed, check, isNew, readOnly, onGo, focusSoo
   };
 
   return (
-    <div className={styles.saveBar}>
+    <div className={`${kit.card} ${styles.saveBar}`}>
       <FlatChecks check={check} onGo={onGo} />
       <div className={styles.saveRow}>
         <button
           type="button"
-          className="btn btn-primary"
+          className={`${ui.btn} ${ui.primary}`}
           onClick={save}
           disabled={disabled}
           aria-busy={ed.state === 'saving' || undefined}
@@ -60,13 +62,13 @@ export default function FlatSaveBar({ ed, check, isNew, readOnly, onGo, focusSoo
           {saveButtonLabel({ isNew, geometry: ed.geometry, nextVersion: ed.nextVersion })}
         </button>
         {release && !readOnly && (
-          <button type="button" className="btn" onClick={revert}>Отменить правки силуэта</button>
+          <button type="button" className={ui.btn} onClick={revert}>Отменить правки силуэта</button>
         )}
-        {ed.state === 'saving' && <span className={styles.status} aria-hidden="true">{saveProgressText(ed.progress) || 'Сохраняю…'}</span>}
+        {ed.state === 'saving' && <span className={kit.muted} aria-hidden="true">{saveProgressText(ed.progress) || 'Сохраняю…'}</span>}
       </div>
-      {why && <p id="flat-save-why" className={styles.hint}>{why}</p>}
-      {release && <p id="flat-release-hint" className={styles.hint}>{releaseHint(ed.base?.version ?? 1)}</p>}
-      <p className={styles.srOnly} role="status" aria-live="polite">{ed.state === 'saving' ? spokenSaveText(ed.progress) : ''}</p>
+      {why && <p id="flat-save-why" className={kit.muted}>{why}</p>}
+      {release && <p id="flat-release-hint" className={kit.muted}>{releaseHint(ed.base?.version ?? 1)}</p>}
+      <p className={kit.srOnly} role="status" aria-live="polite">{ed.state === 'saving' ? spokenSaveText(ed.progress) : ''}</p>
     </div>
   );
 }

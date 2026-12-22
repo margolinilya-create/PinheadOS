@@ -1,209 +1,36 @@
-/* Вкладка «Флэты и зоны» (веха 5а, задача 4). Панель, пустое состояние —
-   из Sales.module.css, плашки — из OrderSettings.module.css. */
+/* Вкладка «Флэты и зоны» (веха 5а, задача 4) */
 
-.intro {
-  margin: 0 0 var(--space-md);
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-  max-width: 72ch;
-}
-
-/* Таблица флэтов: на узком экране — прокрутка таблицы, а не страницы.
-   Область в порядке Tab (прокрутка с клавиатуры) — кольцо фокуса видно */
-.scroll { overflow-x: auto; }
-.scroll:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-.table {
-  width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
-  font-size: var(--type-body);
-}
-
-.caption {
-  caption-side: top;
-  text-align: left;
-  padding: 0 0 var(--space-sm);
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-.table th,
-.table td {
-  padding: var(--space-sm);
-  border-bottom: 1px solid var(--border-light);
-  text-align: left;
-  vertical-align: top;
-}
-
-.table thead th {
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.table tbody th {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.code {
-  display: block;
-  font-size: var(--type-body-sm);
-  font-weight: 400;
-  color: var(--text-dim);
-}
+.table { min-width: 640px; }
+.table caption { padding: 0 0 var(--sp-sm); color: var(--dim); font-size: var(--fs-sm); text-align: left; caption-side: top; }
+.table td, .table tbody th { vertical-align: top; }
+.code { display: block; color: var(--dim); font-size: var(--fs-xs); font-weight: 400; }
 
 /* Снятый флэт виден, но приглушён и подписан словом — не только цветом */
-.off { color: var(--text-dim); }
-
-.badge {
-  display: inline-block;
-  margin-top: var(--space-xs);
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-sm);
-  font-size: var(--type-label);
-  font-weight: 600;
-}
-
-.issues {
-  margin-bottom: var(--space-lg);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--card);
-  border: 1px solid var(--border-mid);
-  border-left-width: 4px;
-  border-radius: var(--radius-md);
-  font-size: var(--type-body-sm);
-}
-
-.issues p { margin: 0 0 var(--space-sm); }
-
-.issues ul {
-  margin: var(--space-sm) 0 0;
-  padding-left: var(--space-lg);
-  color: var(--text-dim);
-}
-
-.seed {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm) var(--space-md);
-  flex-wrap: wrap;
-  margin-top: var(--space-lg);
-}
-
-.hint {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-  max-width: 60ch;
-}
-
-.progress {
-  flex: 1 1 100%;
-  max-width: 480px;
-  height: var(--space-sm);
-}
-
-.status {
-  flex: 1 1 100%;
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-/* Область `aria-live` для диктора: всегда в дереве доступности (не `display: none`),
-   иначе первое объявление теряется; видна только диктору */
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* Переключатель «Флэты | Зоны нанесения» (веха 5б) */
-.parts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-md);
-}
-
-.part {
-  font: inherit;
-  font-size: var(--type-body);
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-md);
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.part[aria-selected='true'] {
-  border-color: var(--accent);
-  background: var(--accent-light);
-  font-weight: 600;
-}
-
-.part:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.off { color: var(--dim); }
 
 /* Вся строка — ссылка на флэт: ссылка в названии растянута на строку */
 .row { position: relative; }
-.row:hover { background: var(--bg2); }
-
-.rowLink {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.rowLink::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
+.row:hover { background: var(--soft); }
+.rowLink { color: var(--ink); font-weight: 600; text-decoration: none; }
+.rowLink::after { content: ''; position: absolute; inset: 0; }
 .rowLink:hover { text-decoration: underline; }
 .rowLink:focus-visible { outline: none; }
-.rowLink:focus-visible::after { box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.rowLink:focus-visible::after { outline: var(--bar-xs) solid var(--focus); outline-offset: calc(-1 * var(--bar-xs)); border-radius: var(--r-sm); }
 
-/* Телефон: карточки вместо таблицы */
-.cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.card {
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.cardLink {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  min-height: 44px;
-  padding: var(--space-sm) var(--space-md);
-  color: var(--ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.cardLink:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-md); }
-
+/* Телефон: строки списком вместо таблицы */
+.cards { margin: 0; padding: 0; list-style: none; }
+.cards li { border-bottom: var(--hair) solid var(--line); }
+.cardLink { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-xs); min-height: var(--ctl-xl); padding: var(--sp-sm-md) 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .cardName { font-weight: 600; }
 
-/* Тач-цель ≥ 44 px */
-@media (pointer: coarse) {
-  .seed :global(.btn),
-  .part { min-height: 44px; }
-}
+.issues p { margin: 0 0 var(--sp-sm); }
+.issues ul { margin: var(--sp-sm) 0 0; padding-left: var(--sp-lg); }
+
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm) var(--sp-md); }
+.seedHint { max-width: 60ch; }
+.progress { flex: 1 1 100%; max-width: var(--w-panel); height: var(--sp-sm); accent-color: var(--accent); }
+.status { flex: 1 1 100%; margin: 0; color: var(--dim); font-size: var(--fs-sm); }
+
+/* Область `aria-live` для диктора: всегда в дереве доступности (не `display: none`),
+   иначе первое объявление теряется; видна только диктору */
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

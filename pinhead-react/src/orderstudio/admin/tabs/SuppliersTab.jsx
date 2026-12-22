@@ -7,6 +7,10 @@ import {
   addSupplier, bindFabricName, defaultSupplier, fabricSupplierNamesOf, offeredColors,
   setDefaultSupplier, updateSupplier, validateSuppliers,
 } from '../../catalog/suppliers';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import InHead from '../headSave';
+import shared from '../admin.module.css';
 import PaletteEditor from './PaletteEditor';
 import styles from './SuppliersTab.module.css';
 
@@ -24,60 +28,64 @@ function bindableNames(fabricNames, list) {
 function SupplierCard({ list, supplier, names, editable, onChange }) {
   const ownerOf = (name) => list.find((s) => s.id !== supplier.id && s.fabricSupplierNames.includes(name));
   return (
-    <fieldset className={styles.card} disabled={!editable}>
-      <legend className={styles.srOnly}>Поставщик {supplier.name}</legend>
-      <div className={styles.cardRow}>
-        <label className={styles.field} htmlFor={`supplier-name-${supplier.id}`}>Название поставщика</label>
-        <input
-          id={`supplier-name-${supplier.id}`}
-          className={styles.input}
-          value={supplier.name}
-          onChange={(e) => onChange(updateSupplier(list, supplier.id, { name: e.target.value }))}
-        />
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={supplier.isDefault}
-            disabled={supplier.isDefault}
-            aria-describedby="supplier-default-hint"
-            onChange={() => onChange(setDefaultSupplier(list, supplier.id))}
-          />
-          Палитра по умолчанию
-        </label>
-        {editable && !supplier.isDefault && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => onChange(updateSupplier(list, supplier.id, { active: !supplier.active }))}
-          >
-            {supplier.active ? 'Снять поставщика с продажи' : 'Вернуть поставщика'}
-          </button>
-        )}
-      </div>
-      <p id="supplier-default-hint" className={styles.muted}>
-        Палитру по умолчанию получают ткани без привязки. Она ровно одна — отметьте другую, чтобы сменить.
-      </p>
-
-      <fieldset className={styles.binding}>
-        <legend className={styles.legend}>Ткани каких поставщиков получают эту палитру</legend>
-        {names.length === 0 && <p className={styles.muted}>В каталоге тканей нет поставщиков.</p>}
-        <div className={styles.bindList}>
-          {names.map((n) => {
-            const owner = ownerOf(n);
-            return (
-              <label key={n} className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={supplier.fabricSupplierNames.includes(n)}
-                  onChange={(e) => onChange(bindFabricName(list, supplier.id, n, e.target.checked))}
-                />
-                {n}
-                {owner && <span className={styles.muted}> (сейчас — {owner.name})</span>}
-              </label>
-            );
-          })}
+    <fieldset className={shared.plain} disabled={!editable}>
+      <legend className={kit.srOnly}>Поставщик {supplier.name}</legend>
+      <div className={`${kit.card} ${kit.block}`}>
+        <div className={styles.cardRow}>
+          <div className={`${kit.field} ${styles.nameField}`}>
+            <label htmlFor={`supplier-name-${supplier.id}`}>Название поставщика</label>
+            <input
+              id={`supplier-name-${supplier.id}`}
+              className={kit.input}
+              value={supplier.name}
+              onChange={(e) => onChange(updateSupplier(list, supplier.id, { name: e.target.value }))}
+            />
+          </div>
+          <label className={kit.check}>
+            <input
+              type="checkbox"
+              checked={supplier.isDefault}
+              disabled={supplier.isDefault}
+              aria-describedby="supplier-default-hint"
+              onChange={() => onChange(setDefaultSupplier(list, supplier.id))}
+            />
+            Палитра по умолчанию
+          </label>
+          {editable && !supplier.isDefault && (
+            <button
+              type="button"
+              className={ui.btn}
+              onClick={() => onChange(updateSupplier(list, supplier.id, { active: !supplier.active }))}
+            >
+              {supplier.active ? 'Снять поставщика с продажи' : 'Вернуть поставщика'}
+            </button>
+          )}
         </div>
-      </fieldset>
+        <p id="supplier-default-hint" className={kit.muted}>
+          Палитру по&nbsp;умолчанию получают ткани без привязки. Она ровно одна&nbsp;— отметьте другую, чтобы сменить.
+        </p>
+
+        <fieldset className={shared.group}>
+          <legend>Ткани каких поставщиков получают эту палитру</legend>
+          {names.length === 0 && <p className={kit.muted}>В каталоге тканей нет поставщиков.</p>}
+          <div className={styles.bindList}>
+            {names.map((n) => {
+              const owner = ownerOf(n);
+              return (
+                <label key={n} className={kit.check}>
+                  <input
+                    type="checkbox"
+                    checked={supplier.fabricSupplierNames.includes(n)}
+                    onChange={(e) => onChange(bindFabricName(list, supplier.id, n, e.target.checked))}
+                  />
+                  {n}
+                  {owner && <span className={kit.muted}> (сейчас&nbsp;— {owner.name})</span>}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </div>
     </fieldset>
   );
 }
@@ -106,7 +114,7 @@ export default function SuppliersTab({ readOnly }) {
 
   const mark = readOnly ? 'true' : undefined;
   if (!list) {
-    return <div className={styles.tab} data-readonly={mark}><CatalogNotice editor={editor} name={NAME} /></div>;
+    return <div className={shared.stack} data-readonly={mark}><CatalogNotice editor={editor} name={NAME} /></div>;
   }
 
   const editable = !readOnly && (editor.state === 'ready' || editor.state === 'error');
@@ -129,48 +137,49 @@ export default function SuppliersTab({ readOnly }) {
   };
 
   return (
-    <div className={styles.tab} data-readonly={mark}>
+    <div className={shared.stack} data-readonly={mark}>
       <CatalogNotice editor={editor} name={NAME} />
 
-      <div className={styles.suppliers} role="group" aria-label="Поставщики">
-        {list.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={styles.supplierBtn}
-            aria-pressed={supplier?.id === s.id}
-            onClick={() => setSelectedId(s.id)}
-          >
-            {s.name || 'Без названия'}
-            <span className={styles.badges}>
-              {' '}· {offeredColors(s).length} цв.
-              {s.isDefault && ' · по умолчанию'}
-              {!s.active && ' · снят с продажи'}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {editable && (
-        <div className={styles.addSupplier}>
-          <label className={styles.field} htmlFor="supplier-new">Новый поставщик</label>
-          <input
-            id="supplier-new"
-            className={styles.input}
-            value={newName}
-            placeholder="Название"
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-          />
-          <button type="button" className="btn" disabled={!newName.trim()} onClick={add}>Добавить поставщика</button>
+      <div className={`${kit.card} ${kit.block}`}>
+        <div className={kit.groups} role="group" aria-label="Поставщики">
+          {list.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={kit.group}
+              aria-pressed={supplier?.id === s.id}
+              onClick={() => setSelectedId(s.id)}
+            >
+              {s.name || 'Без названия'}
+              {' '}
+              <small>{offeredColors(s).length}&nbsp;цв.{s.isDefault && ', по\u00a0умолчанию'}{!s.active && ', снят с\u00a0продажи'}</small>
+            </button>
+          ))}
         </div>
-      )}
 
-      {check.unbound.length > 0 && (
-        <p className={styles.warn} role="note">
-          Без привязки — получают палитру по умолчанию{fallbackPalette ? ` «${fallbackPalette.name}»` : ''}: {check.unbound.join(', ')}
-        </p>
-      )}
+        {editable && (
+          <div className={styles.addSupplier}>
+            <div className={`${kit.field} ${styles.nameField}`}>
+              <label htmlFor="supplier-new">Новый поставщик</label>
+              <input
+                id="supplier-new"
+                className={kit.input}
+                value={newName}
+                placeholder="Название"
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+              />
+            </div>
+            <button type="button" className={ui.btn} disabled={!newName.trim()} onClick={add}>Добавить поставщика</button>
+          </div>
+        )}
+
+        {check.unbound.length > 0 && (
+          <p className={`${kit.note} ${kit.noteWarn}`} role="note">
+            Без привязки&nbsp;— получают палитру по&nbsp;умолчанию{fallbackPalette ? ` «${fallbackPalette.name}»` : ''}: {check.unbound.join(', ')}
+          </p>
+        )}
+      </div>
 
       {supplier && (
         <>
@@ -187,23 +196,25 @@ export default function SuppliersTab({ readOnly }) {
       )}
 
       {check.errors.length > 0 && (
-        <ul id="suppliers-errors" className={styles.errors}>
+        <ul id="suppliers-errors" className={`${kit.note} ${kit.noteErr} ${shared.list}`}>
           {check.errors.map((e) => <li key={e}>{e}</li>)}
         </ul>
       )}
       {!readOnly && (
-        <div className={styles.saveBar}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!canSave}
-            aria-describedby={check.errors.length ? 'suppliers-errors' : undefined}
-            onClick={save}
-          >
-            Сохранить поставщиков
-          </button>
-          {editor.state === 'saving' && <span className={styles.muted} role="status">Сохраняем…</span>}
-        </div>
+        <InHead>
+          <div className={`${shared.row} ${shared.end}`} data-unsaved={editor.dirty ? '' : undefined}>
+            {editor.state === 'saving' && <span className={shared.status} role="status">Сохраняем…</span>}
+            <button
+              type="button"
+              className={`${ui.btn} ${ui.primary}`}
+              disabled={!canSave}
+              aria-describedby={check.errors.length ? 'suppliers-errors' : undefined}
+              onClick={save}
+            >
+              Сохранить поставщиков
+            </button>
+          </div>
+        </InHead>
       )}
     </div>
   );

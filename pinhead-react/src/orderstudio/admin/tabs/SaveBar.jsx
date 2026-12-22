@@ -1,11 +1,14 @@
 import { toast } from '../../../store/useToastStore';
+import ui from '../../../ui/theme.module.css';
+import InHead from '../headSave';
 import { SAVABLE } from './rulesForm';
-import styles from './RulesTabs.module.css';
+import styles from '../admin.module.css';
 
 /**
- * Низ вкладки справочника: кнопка, называющая результат («Сохранить упаковку»),
- * и строка состояния. Закрыта на телефоне, без правок, с ошибкой в полях
- * и пока справочник не прочитан из базы (запасной путь, конфликт).
+ * Сохранение вкладки справочника (в шапке страницы): кнопка, называющая
+ * результат («Сохранить упаковку»), и строка состояния. Закрыта на телефоне,
+ * без правок, с ошибкой в полях и пока справочник не прочитан из базы
+ * (запасной путь, конфликт).
  */
 export default function SaveBar({ editor, label, done, invalid = false, readOnly = false }) {
   const disabled = readOnly || invalid || !editor.dirty || !SAVABLE.includes(editor.state);
@@ -14,12 +17,14 @@ export default function SaveBar({ editor, label, done, invalid = false, readOnly
   };
   let status = '';
   if (editor.state === 'saving') status = 'Сохраняю…';
-  else if (invalid) status = 'Исправьте поля, отмеченные выше';
+  else if (invalid) status = 'Исправьте поля, отмеченные ниже';
   else if (editor.dirty && SAVABLE.includes(editor.state)) status = 'Есть несохранённые правки';
   return (
-    <div className={styles.footer}>
-      <button type="button" className="btn btn-primary" onClick={save} disabled={disabled}>{label}</button>
-      {status && <span className={styles.status} role="status">{status}</span>}
-    </div>
+    <InHead>
+      <div className={`${styles.row} ${styles.end}`} data-unsaved={editor.dirty ? '' : undefined}>
+        {status && <span className={styles.status} role="status">{status}</span>}
+        <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={save} disabled={disabled}>{label}</button>
+      </div>
+    </InHead>
   );
 }

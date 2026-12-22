@@ -10,7 +10,9 @@ import {
   calibrateFlatView, errorsAt, GEOMETRY_HINT, GRADE_TEXT, mirrorButtonLabel, NO_SLEEVES_TEXT,
   removedSummary, silhouetteWidth, viewFieldId,
 } from './flatEditorView';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import { Select } from '../../../ui/kit';
 import styles from './FlatEditor.module.css';
 
 const isSleeve = (k) => k === 'sleeve_left' || k === 'sleeve_right';
@@ -25,11 +27,11 @@ function SvgInput({ id, label, onFile }) {
     setError(await onFile(file));
   };
   return (
-    <div className={base.field}>
+    <div className={kit.field}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="file" accept=".svg,image/svg+xml" onChange={pick}
+      <input id={id} className={styles.file} type="file" accept=".svg,image/svg+xml" onChange={pick}
         aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : undefined} />
-      {error && <span id={`${id}-err`} className={styles.fieldError} role="alert">{error}</span>}
+      {error && <span id={`${id}-err`} className={kit.fieldError} role="alert">{error}</span>}
     </div>
   );
 }
@@ -51,7 +53,8 @@ export default function FlatViewsSection({ ctx, view }) {
 
   return (
     <section className={styles.section} aria-labelledby="flat-view-head">
-      <h3 id="flat-view-head" className={styles.sectionHead}>{`Вид «${VIEW_LABELS[kind]}»`}</h3>
+      <div className={`${kit.card} ${kit.block}`}>
+      <h3 id="flat-view-head">{`Вид «${VIEW_LABELS[kind]}»`}</h3>
       <p className={styles.geoHint}>{GEOMETRY_HINT}</p>
       <SvgInput id={viewFieldId(kind, 'svg_path')} label={`Заменить SVG вида «${VIEW_LABELS[kind]}»`} onFile={(f) => ctx.actions.replaceFile(kind, f)} />
       {removed.length > 0 && (
@@ -60,7 +63,7 @@ export default function FlatViewsSection({ ctx, view }) {
           <ul>{removed.map((r) => <li key={r.label}>{removedText(r)}</li>)}</ul>
         </div>
       )}
-      <p className={styles.srOnly} aria-live="polite">{removedSummary(removed)}</p>
+      <p className={kit.srOnly} aria-live="polite">{removedSummary(removed)}</p>
 
       <MmField
         id={`${viewFieldId(kind, 'scale_mm_per_unit')}-w`}
@@ -71,7 +74,7 @@ export default function FlatViewsSection({ ctx, view }) {
         hint={width ? 'Все зоны и якоря вида растянутся вместе с силуэтом' : 'Ширина появится, когда загрузится силуэт'}
         onCommit={(w) => width && calibrate(w / width)}
       />
-      <button type="button" className="btn" aria-pressed={ctx.mode === 'calibrate'} onClick={() => ctx.setMode('calibrate')}>
+      <button type="button" className={`${ui.btn} ${styles.self}`} aria-pressed={ctx.mode === 'calibrate'} onClick={() => ctx.setMode('calibrate')}>
         <FlatIcon name="ruler" />
         Калибровать по размеру
       </button>
@@ -80,18 +83,21 @@ export default function FlatViewsSection({ ctx, view }) {
         <MmField id={viewFieldId(kind, 'scale_mm_per_unit')} label="Масштаб, мм на единицу SVG" value={view.scale_mm_per_unit}
           min={0.0001} max={MAX_SCALE_MM_PER_UNIT} errors={scaleErr} onCommit={(s) => calibrate(s / view.scale_mm_per_unit)} />
       </details>
+      </div>
 
       <AnchorFields ctx={ctx} view={view} />
-      {(view.grade_rule || view.size_anchors) && <p className={styles.hint}>{GRADE_TEXT}</p>}
+      {(view.grade_rule || view.size_anchors) && <p className={kit.note}>{GRADE_TEXT}</p>}
+
+      <div className={styles.actions}>
 
       {isSleeve(kind) && (
-        <button type="button" className="btn" onClick={(e) => ctx.actions.mirror(kind, e.currentTarget)}>
+        <button type="button" className={ui.btn} onClick={(e) => ctx.actions.mirror(kind, e.currentTarget)}>
           {mirrorButtonLabel(kind)}
         </button>
       )}
       <button
         type="button"
-        className="btn"
+        className={ui.btn}
         aria-label={`Удалить вид «${VIEW_LABELS[kind]}»`}
         disabled={draft.views.length <= 1}
         onClick={(e) => ctx.actions.dropView(kind, e.currentTarget)}
@@ -99,16 +105,17 @@ export default function FlatViewsSection({ ctx, view }) {
         <FlatIcon name="trash" />
         Удалить вид
       </button>
+      </div>
 
       {missing.length > 0 && (
-        <fieldset className={styles.group}>
+        <fieldset className={`${kit.card} ${styles.group}`}>
           <legend>Добавить вид</legend>
-          {!draft.views.some((v) => isSleeve(v.kind)) && <p className={styles.hint}>{NO_SLEEVES_TEXT}</p>}
-          <label className={base.field} htmlFor="flat-add-view-kind">
+          {!draft.views.some((v) => isSleeve(v.kind)) && <p className={kit.muted}>{NO_SLEEVES_TEXT}</p>}
+          <label className={kit.field} htmlFor="flat-add-view-kind">
             Какой вид
-            <select id="flat-add-view-kind" className={base.select} value={chosen} onChange={(e) => setAddKind(e.target.value)}>
+            <Select id="flat-add-view-kind" value={chosen} onChange={(e) => setAddKind(e.target.value)}>
               {missing.map((k) => <option key={k} value={k}>{VIEW_LABELS[k]}</option>)}
-            </select>
+            </Select>
           </label>
           <SvgInput id="flat-add-view-file" label={`SVG вида «${VIEW_LABELS[chosen]}»`} onFile={(f) => ctx.actions.addViewFrom(chosen, f)} />
         </fieldset>

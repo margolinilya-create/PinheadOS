@@ -2,8 +2,7 @@ import { useCatalogEditor } from '../useCatalogEditor';
 import CatalogNotice from '../CatalogNotice';
 import SaveBar from './SaveBar';
 import { footerOf, withFooter, FOOTER_MAX, canEdit } from './rulesForm';
-import base from '../../screens/Sales.module.css';
-import styles from './RulesTabs.module.css';
+import kit from '../../../ui/kit.module.css';
 
 const NAME = 'Подвал ТЗ';
 
@@ -19,15 +18,15 @@ export default function TzTab({ readOnly }) {
   const over = text.length > FOOTER_MAX;
 
   return (
-    <section className={base.panel} aria-labelledby="tz-footer-head">
-      <h2 id="tz-footer-head" className={base.panelTitle}>Подвал ТЗ</h2>
+    <section className={`${kit.card} ${kit.block}`} aria-labelledby="tz-footer-head">
+      <h2 id="tz-footer-head">Подвал ТЗ</h2>
       <CatalogNotice editor={editor} name={NAME} />
       {editor.state !== 'loading' && (
         <>
-          <label className={base.field}>
+          <label className={kit.field}>
             Текст подвала
             <textarea
-              className={base.textarea}
+              className={kit.input}
               rows={4}
               value={text}
               maxLength={FOOTER_MAX}
@@ -36,7 +35,7 @@ export default function TzTab({ readOnly }) {
               onChange={(e) => editor.setValue((prev) => withFooter(prev, e.target.value))}
             />
           </label>
-          <p id="tz-footer-hint" className={styles.hint}>
+          <p id="tz-footer-hint" className={kit.muted}>
             Печатается внизу каждой страницы ТЗ, в три строки; что не влезет, уйдёт на страницу «Продолжение». До {FOOTER_MAX.toLocaleString('ru-RU')} знаков, сейчас {text.length.toLocaleString('ru-RU')}.
           </p>
         </>

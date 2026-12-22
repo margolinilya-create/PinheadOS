@@ -16,6 +16,10 @@ import { useFlatEditor } from './useFlatEditor';
 import { useFlatViewActions } from './useFlatViewActions';
 import { useFocusSoon } from './useFocusSoon';
 import { useViewMarkup } from './useViewMarkup';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
+import { onTabKeys } from '../tabKeys';
 import styles from './FlatEditor.module.css';
 
 const NO_CHECK = { errors: [], warnings: [] };
@@ -86,34 +90,34 @@ export default function FlatEditor({ flatId, view: viewParam, onView, onBack, re
   };
 
   return (
-    <div className={styles.editor}>
-      <header className={styles.head}>
-        <button type="button" className={styles.back} onClick={onBack}>← Все флэты</button>
+    <div className={`${shared.stack} ${styles.editor}`}>
+      <header className={`${kit.card} ${styles.head}`}>
+        <button type="button" className={`${kit.back} ${styles.back}`} onClick={onBack}>← Все флэты</button>
         <h2 id="flat-editor-title" className={styles.title} tabIndex={-1}>{draft.name || 'Новый флэт'}</h2>
-        <span id="flat-version-badge" className={styles.badge} tabIndex={-1} role="status">
+        <span id="flat-version-badge" className={`${ui.badge} ${ui.info}`} tabIndex={-1} role="status">
           {isNew ? 'Новый, ещё не сохранён' : `Версия ${base.version}`}
         </span>
-        {ed.dirty && <span className={styles.unsaved}>Есть несохранённые правки</span>}
+        {ed.dirty && <span className={`${ui.badge} ${ui.warn}`}>Есть несохранённые правки</span>}
       </header>
-      {readOnly && <p className={styles.hint}>{READ_ONLY_TEXT}</p>}
+      {readOnly && <p className={kit.note}>{READ_ONLY_TEXT}</p>}
       <FlatNotice ed={ed} />
 
       <div className={styles.columns}>
-        <div className={styles.sticky}>
+        <div className={`${kit.card} ${styles.sticky}`}>
           {view && <FlatCanvasPane ctx={ctx} view={view} />}
         </div>
         <div className={styles.side}>
-          <div className={styles.tabs} role="tablist" aria-label="Панель флэта">
+          <div className={`${kit.seg} ${shared.scrollSeg}`} role="tablist" aria-label="Панель флэта" onKeyDown={onTabKeys} tabIndex={-1}>
             {PANELS.map((p) => (
-              <button key={p} type="button" role="tab" id={`flat-panel-tab-${p}`} className={styles.tab}
+              <button key={p} type="button" role="tab" id={`flat-panel-tab-${p}`} tabIndex={panel === p ? 0 : -1}
                 aria-selected={panel === p} aria-controls="flat-panel" onClick={() => setPanel(p)}>
                 {PANEL_LABELS[p]}
               </button>
             ))}
           </div>
           <div role="tabpanel" id="flat-panel" aria-labelledby={`flat-panel-tab-${panel}`}>
-            <fieldset className={styles.plain} disabled={readOnly}>
-              <legend className={styles.srOnly}>{PANEL_LABELS[panel]}</legend>
+            <fieldset className={shared.plain} disabled={readOnly}>
+              <legend className={kit.srOnly}>{PANEL_LABELS[panel]}</legend>
               {panel === 'zones' && view && <AreasSection ctx={ctx} view={view} />}
               {panel === 'view' && view && <FlatViewsSection ctx={ctx} view={view} />}
               {panel === 'pattern' && <PatternSection ctx={ctx} />}

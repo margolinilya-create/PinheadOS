@@ -1,11 +1,12 @@
 import { VIEW_LABELS } from '../../design/catalog/flatLabels';
 import { FlatIcon } from './FlatIcon';
-import styles from './FlatEditor.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import checks from './FlatChecks.module.css';
 
 /** Где замечание: «Перед · зона chest» */
 function where(i) {
-  return [i.view ? VIEW_LABELS[i.view] : null, i.areaId ? `зона ${i.areaId}` : null].filter(Boolean).join(' · ');
+  return [i.view ? VIEW_LABELS[i.view] : null, i.areaId ? `зона ${i.areaId}` : null].filter(Boolean).join(', ');
 }
 
 function Group({ id, title, icon, items, onGo }) {
@@ -21,9 +22,9 @@ function Group({ id, title, icon, items, onGo }) {
           <li key={`${n}-${i.text}`} className={checks.checkItem}>
             <span>
               {i.text}
-              {where(i) && <span className={styles.hint}>{` — ${where(i)}`}</span>}
+              {where(i) && <span className={kit.muted}>{` — ${where(i)}`}</span>}
             </span>
-            <button type="button" className={styles.goBtn} onClick={() => onGo(i)} aria-label={`Перейти: ${i.text}`}>Перейти</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onGo(i)} aria-label={`Перейти: ${i.text}`}>Перейти</button>
           </li>
         ))}
       </ul>

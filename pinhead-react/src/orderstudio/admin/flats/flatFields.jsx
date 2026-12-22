@@ -1,8 +1,7 @@
 import BufferedInput from '../../screens/BufferedInput';
 import { errorTextId, fieldAria, hintTextId } from './flatEditorView';
 import { parseMm } from './flatParse';
-import base from '../../screens/Sales.module.css';
-import styles from './FlatEditor.module.css';
+import kit from '../../../ui/kit.module.css';
 
 /**
  * Показ мм: до сотых, без хвоста плавающей точки (рамка зоны — разность углов:
@@ -13,7 +12,7 @@ const formatMm = (v) => (v == null || Number.isNaN(v) ? '' : String(Math.round(v
 /** Текст ошибок поля — по нему `aria-describedby` */
 export function FieldErrors({ id, errors }) {
   if (!errors?.length) return null;
-  return <span id={errorTextId(id)} className={styles.fieldError}>{errors.join('; ')}</span>;
+  return <span id={errorTextId(id)} className={kit.fieldError}>{errors.join('; ')}</span>;
 }
 
 /**
@@ -22,10 +21,10 @@ export function FieldErrors({ id, errors }) {
  */
 export function Field({ id, label, hint, errors, children }) {
   return (
-    <div className={base.field}>
+    <div className={kit.field}>
       <label htmlFor={id}>{label}</label>
       {children}
-      {hint && <span id={hintTextId(id)} className={styles.hint}>{hint}</span>}
+      {hint && <span id={hintTextId(id)} className={kit.hint}>{hint}</span>}
       <FieldErrors id={id} errors={errors} />
     </div>
   );
@@ -40,7 +39,7 @@ export function MmField({ id, label, value, onCommit, min = 0, max = 5000, error
     <Field id={id} label={label} hint={hint} errors={errors}>
       <BufferedInput
         {...fieldAria(id, errors, hint)}
-        className={base.input}
+        className={kit.input}
         inputMode="decimal"
         value={value}
         format={formatMm}

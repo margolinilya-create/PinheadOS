@@ -21,6 +21,7 @@ describe('FlatsTab.module.css', () => {
   });
 
   it('прокручиваемая область таблицы показывает кольцо фокуса', () => {
-    expect(CSS).toMatch(/\.scroll:focus-visible\s*\{[^}]*var\(--focus-ring\)/);
+    const shared = readSource(join(SRC_DIR, 'orderstudio', 'admin', 'admin.module.css'));
+    expect(shared).toMatch(/\.scroll:focus-visible\s*\{[^}]*var\(--focus\)/);
   });
 });

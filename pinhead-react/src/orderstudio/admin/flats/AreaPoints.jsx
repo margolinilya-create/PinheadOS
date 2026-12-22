@@ -4,6 +4,8 @@ import { FlatIcon } from './FlatIcon';
 import { MAX_POLYGON_POINTS } from '../../design/limits';
 import { MmField } from './flatFields';
 import { areaFieldId } from './flatEditorView';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import styles from './FlatEditor.module.css';
 
 const pointFieldId = (kind, areaId, i, axis) => `${areaFieldId(kind, areaId, 'polygon_mm')}-${i}-${axis}`;
@@ -51,7 +53,7 @@ export default function AreaPoints({ ctx, kind, area, errors }) {
             <MmField id={pointFieldId(kind, area.id, i, 'y')} label="Y, мм" value={y} onCommit={(v) => move(i, 'y', v)} />
             <button
               type="button"
-              className={styles.iconBtn}
+              className={kit.iconBtn}
               aria-label={`Удалить точку ${i + 1}`}
               onClick={() => remove(i)}
               disabled={pts.length <= 3}
@@ -61,7 +63,7 @@ export default function AreaPoints({ ctx, kind, area, errors }) {
           </li>
         ))}
       </ol>
-      <button type="button" id={addPointId(kind, area.id)} className="btn" onClick={add} disabled={pts.length >= MAX_POLYGON_POINTS}>
+      <button type="button" id={addPointId(kind, area.id)} className={ui.btn} onClick={add} disabled={pts.length >= MAX_POLYGON_POINTS}>
         Добавить точку после выбранной
       </button>
     </div>

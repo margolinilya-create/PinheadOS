@@ -1,6 +1,8 @@
 import { STAFF_EVENTS_LIMIT } from '../api/salesStaff';
 import { eventText } from './SalesStaffJournalText';
-import base from '../screens/Sales.module.css';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 import styles from './SalesStaff.module.css';
 
 /**
@@ -14,22 +16,24 @@ export default function SalesStaffJournal({ events, rows, onRetry }) {
   const names = new Map((rows ?? []).map((r) => [r.id, r.name || r.email || 'без имени']));
   const nameOf = (id) => names.get(id) ?? 'профиль не найден';
   return (
-    <details className={styles.journal}>
-      <summary className={styles.journalSummary}>Кто и когда менял (последние {STAFF_EVENTS_LIMIT})</summary>
-      {events === undefined ? (
-        <p className={base.muted}>Загрузка…</p>
-      ) : events === null ? (
-        <div className={styles.journalEmpty}>
-          <p>Журнал не загрузился.</p>
-          <button type="button" className="btn" onClick={onRetry}>Загрузить журнал снова</button>
-        </div>
-      ) : events.length === 0 ? (
-        <p className={base.muted}>Отметок ещё не меняли</p>
-      ) : (
-        <ol className={styles.journalList}>
-          {events.map((ev) => <li key={ev.id} className={styles.journalItem}>{eventText(ev, nameOf)}</li>)}
-        </ol>
-      )}
+    <details className={`${kit.card} ${styles.journal}`}>
+      <summary>Кто и&nbsp;когда менял (последние {STAFF_EVENTS_LIMIT})<Icon name="chevronDown" /></summary>
+      <div className={styles.journalBody}>
+        {events === undefined ? (
+          <p className={kit.muted}>Загрузка…</p>
+        ) : events === null ? (
+          <div className={styles.journalEmpty}>
+            <p>Журнал не загрузился.</p>
+            <button type="button" className={ui.btn} onClick={onRetry}>Загрузить журнал снова</button>
+          </div>
+        ) : events.length === 0 ? (
+          <p className={kit.muted}>Отметок ещё не меняли</p>
+        ) : (
+          <ol className={styles.journalList}>
+            {events.map((ev) => <li key={ev.id} className={styles.journalItem}>{eventText(ev, nameOf)}</li>)}
+          </ol>
+        )}
+      </div>
     </details>
   );
 }

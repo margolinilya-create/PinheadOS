@@ -11,7 +11,7 @@ import { DEFAULT_TOKENS, TOKEN_NAMES, type CanvasTokens } from './useCanvasToken
  * Палитра холста — токены `--flat-*` в `.root` модуля; значения `var(--x)`
  * разворачиваются по НАСТОЯЩЕЙ цепочке каскада отдельно для светлой и тёмной темы
  * и для двух мест холста: сам по себе (`index.css`) и внутри оболочки Order Studio —
- * режим `.legacy` в `OrderLayout.module.css` отдаёт цвета темы `src/ui` под именами
+ * мост `.bridge` в `OrderLayout.module.css` отдаёт цвета темы `src/ui` под именами
  * `index.css` (в тёмной теме — светлыми …-ink: ревью 6а, раунд 1). Затем считаются пары WCAG: обводки зон, safe-зоны, якорей и отмера — к бумаге
  * и к силуэту (≥ 3:1, графика), подпись ручки — к её подложке (≥ 4,5:1, текст).
  * Плюс: значения по умолчанию хука (среда без CSS) совпадают с модулем, диктор — sr-only,
@@ -36,7 +36,7 @@ function block(css: string, head: string): string {
 
 const INDEX_LIGHT = block(INDEX, ':root {');
 const INDEX_DARK = block(INDEX, 'html[data-theme="dark"] {');
-const LEGACY = block(SHELL, '.legacy {');
+const LEGACY = block(SHELL, '.bridge {');
 const THEME_LIGHT = block(THEME, '\n.theme {');
 const THEME_DARK = block(THEME, ":global(html[data-theme='dark']) .theme {");
 
@@ -144,7 +144,7 @@ describe('FlatCanvas.module.css', () => {
   });
 
   it('кольцо фокуса и жесты пальцем у области холста', () => {
-    expect(MODULE).toMatch(/\.canvas:focus-visible\s*\{[^}]*var\(--focus-ring\)/);
+    expect(MODULE).toMatch(/\.canvas:focus-visible\s*\{[^}]*var\(--focus\)/);
     expect(rule(MODULE, '.canvas')).toMatch(/touch-action:\s*none/);
   });
 });

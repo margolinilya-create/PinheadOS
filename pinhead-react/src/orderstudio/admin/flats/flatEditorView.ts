@@ -95,7 +95,7 @@ export function tooBigText(bytes: number): string {
 export function historyText(e: FlatHistoryEntry): string {
   const views = e.views.length;
   const zones = e.views.reduce((n, v) => n + v.print_areas.length, 0);
-  return `Версия ${e.version} · ${views} ${pluralize(views, 'вид', 'вида', 'видов')} · ${zones} ${pluralize(zones, 'зона', 'зоны', 'зон')}`
+  return `Версия ${e.version}, ${views} ${pluralize(views, 'вид', 'вида', 'видов')}, ${zones} ${pluralize(zones, 'зона', 'зоны', 'зон')}`
     + ` — по ней рисуются нанесения, размещённые на версии ${e.version}`;
 }
 

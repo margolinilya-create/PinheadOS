@@ -2,6 +2,8 @@ import { addArea, moveArea, rectArea, removeArea } from '../../design/edit/flatE
 import { FlatIcon } from './FlatIcon';
 import AreaFields from './AreaFields';
 import { areaFieldId, areaRowId, GEOMETRY_HINT, NO_AREAS_TEXT } from './flatEditorView';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import styles from './FlatEditor.module.css';
 
 const ADD_ID = 'flat-add-area';
@@ -48,9 +50,10 @@ export default function AreasSection({ ctx, view }) {
 
   return (
     <section className={styles.section} aria-labelledby="flat-areas-head">
-      <h3 id="flat-areas-head" className={styles.sectionHead}>Зоны вида</h3>
+      <div className={`${kit.card} ${kit.block}`}>
+      <h3 id="flat-areas-head">Зоны вида</h3>
       <p className={styles.geoHint}>{`Набор зон и их рамки: ${GEOMETRY_HINT.toLowerCase()}`}</p>
-      {areas.length === 0 && <p className={styles.warnText}>{NO_AREAS_TEXT}</p>}
+      {areas.length === 0 && <p className={`${kit.note} ${kit.noteWarn}`}>{NO_AREAS_TEXT}</p>}
       <ul className={styles.areaList}>
         {areas.map((a, i) => (
           <li key={a.id} className={styles.areaRow}>
@@ -64,22 +67,23 @@ export default function AreasSection({ ctx, view }) {
               {a.name}
               {a.zone_id === null && <span className={styles.tag}>служебная</span>}
             </button>
-            <button type="button" className={styles.iconBtn} aria-label={`Поднять зону «${a.name}»`} disabled={i === 0} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, -1))}>
+            <button type="button" className={kit.iconBtn} aria-label={`Поднять зону «${a.name}»`} disabled={i === 0} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, -1))}>
               <FlatIcon name="arrowUp" />
             </button>
-            <button type="button" className={styles.iconBtn} aria-label={`Опустить зону «${a.name}»`} disabled={i === areas.length - 1} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, 1))}>
+            <button type="button" className={kit.iconBtn} aria-label={`Опустить зону «${a.name}»`} disabled={i === areas.length - 1} onClick={() => ctx.edit((f) => moveArea(f, kind, a.id, 1))}>
               <FlatIcon name="arrowDown" />
             </button>
-            <button type="button" className={styles.iconBtn} aria-label={`Удалить зону «${a.name}»`} disabled={areas.length <= 1} onClick={() => remove(i)}>
+            <button type="button" className={kit.iconBtn} aria-label={`Удалить зону «${a.name}»`} disabled={areas.length <= 1} onClick={() => remove(i)}>
               <FlatIcon name="trash" />
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" id={ADD_ID} className="btn" onClick={add} disabled={areas.length >= 32}>
+      <button type="button" id={ADD_ID} className={ui.btn} onClick={add} disabled={areas.length >= 32}>
         <FlatIcon name="plus" />
         Добавить зону
       </button>
+      </div>
       {selected && <AreaFields key={`${kind}:${selected.id}`} ctx={ctx} kind={kind} area={selected} />}
     </section>
   );

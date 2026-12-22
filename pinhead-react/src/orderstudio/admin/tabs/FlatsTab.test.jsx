@@ -309,7 +309,7 @@ describe('FlatsTab — режимы по адресу (веха 5б)', () => {
   it('телефон: список — карточки с версией и статусом, без «Новый флэт»', async () => {
     renderTab('admin', { readOnly: true });
     const card = await screen.findByRole('link', { name: /Футболка Regular/ });
-    expect(card).toHaveTextContent('Футболка · версия 1');
+    expect(card).toHaveTextContent('Футболка, версия 1');
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Новый флэт' })).toBeNull();
   });
