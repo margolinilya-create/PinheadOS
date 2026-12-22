@@ -211,6 +211,15 @@ test('скриншот прикладывается к задаче и откр�
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeFocused();
 
+  // Не картинка вместо скриншота не показывается, что бы ни сказал сервер о её типе
+  const [key] = state.files.keys();
+  state.files.set(key, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'));
+  await page.reload();
+  await expect(dialog.getByRole('button', { name: 'Скриншот 1 не загрузился. Повторить' })).toBeVisible();
+  state.files.set(key, SHOT);
+  await dialog.getByRole('button', { name: 'Скриншот 1 не загрузился. Повторить' }).click();
+  await expect(dialog.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
+
   // «Отмена» возвращает убранный скриншот: файл не тронут. Escape окно не закрывает и дважды подряд
   await dialog.getByRole('button', { name: 'Убрать скриншот 1' }).click();
   await page.keyboard.press('Escape');

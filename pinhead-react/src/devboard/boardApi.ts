@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { SHOT_TYPES } from './boardModel';
+import { SHOT_TYPES, shotType } from './boardModel';
 import type { BoardMember, BoardTask, TaskComment, TaskDraft, TaskStatus } from './boardModel';
 
 const BUCKET = 'dev-board';
@@ -73,7 +73,10 @@ export async function uploadShot(file: Blob, contentType: string): Promise<strin
 export async function downloadShot(path: string): Promise<Blob> {
   const { data, error } = await supabase.storage.from(BUCKET).download(path);
   if (error) throw error;
-  return data;
+  // Файл открывают и отдельной вкладкой нашего адреса: SVG или HTML выполнил бы там скрипт
+  const type = await shotType(data);
+  if (!type) throw new Error('Not an image');
+  return new Blob([data], { type });
 }
 
 /** Уборка за собой: сбой оставит лишний файл в закрытом бакете, человеку о нём знать незачем */

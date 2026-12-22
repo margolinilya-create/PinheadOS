@@ -5,7 +5,8 @@
 -- открыты на вставку только задача, текст и скриншоты. Комментарий не правят,
 -- удалить можно только свой.
 --
--- Скриншоты лежат в закрытом бакете `dev-board`, строки хранят их ключи.
+-- Скриншоты лежат в закрытом бакете `dev-board`, строки хранят их ключи —
+-- только вида `<uuid>.<png|jpg|webp>`: ключ с `../` увёл бы чтение в другой бакет.
 -- Загружать и удалять файлы может тот же круг людей, удалять — только свои.
 --
 -- ПРИМЕНЕНИЕ — до выкладки сайта: сухой прогон (`begin; … rollback;`),
@@ -17,13 +18,21 @@
 -- и снятием четырёх политик `dev_board_files_*` на `storage.objects`.
 
 alter table public.dev_board_tasks
-  add column images text[] not null default '{}' check (cardinality(images) <= 10);
+  add column images text[] not null default '{}' check (
+    cardinality(images) <= 10
+    and '' <> all (images)
+    and array_to_string(images, ',', '?') ~ '^([0-9a-f-]{36}\.(png|jpg|webp)(,[0-9a-f-]{36}\.(png|jpg|webp))*)?$'
+  );
 
 create table public.dev_board_comments (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.dev_board_tasks(id) on delete cascade,
   body text not null default '' check (char_length(body) <= 5000),
-  images text[] not null default '{}' check (cardinality(images) <= 10),
+  images text[] not null default '{}' check (
+    cardinality(images) <= 10
+    and '' <> all (images)
+    and array_to_string(images, ',', '?') ~ '^([0-9a-f-]{36}\.(png|jpg|webp)(,[0-9a-f-]{36}\.(png|jpg|webp))*)?$'
+  ),
   author_id uuid default auth.uid() references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   constraint dev_board_comments_not_empty check (btrim(body) <> '' or cardinality(images) > 0)
