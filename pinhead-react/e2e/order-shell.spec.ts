@@ -34,6 +34,22 @@ test('оболочка раздела ТЗ: сайдбар и список за�
   await expect(nav.getByRole('link', { name: 'Все заказы' })).toBeVisible();
 });
 
+test('меню сворачивается до значков и остаётся таким после перезагрузки', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1025, 'на телефоне и планшете меню открывается поверх страницы');
+  await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
+  await page.goto('/sales?studio=1');
+  const width = async () => (await page.getByRole('main').boundingBox())!.width;
+  const before = await width();
+  await page.getByRole('button', { name: 'Свернуть меню' }).click();
+  await expect.poll(width).toBeGreaterThan(before + 150);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Развернуть меню' })).toBeVisible();
+  // Значок без видимой подписи всё равно назван и ведёт в раздел
+  await page.getByRole('link', { name: 'Экспресс-расчёт' }).click();
+  await expect(page).toHaveURL(/\/express/);
+});
+
 test('/ раздела ТЗ ведёт в список заказов', async ({ page }) => {
   await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
   await page.goto('/?studio=1');

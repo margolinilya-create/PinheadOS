@@ -1,0 +1,29 @@
+/* Шкала тиража: ступени цены отметками, заливка — сколько набрано */
+
+.scale { display: flex; flex-direction: column; gap: var(--sp-sm-md); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-xs) var(--sp-md); margin: 0; color: var(--mid); font-size: var(--fs-sm); }
+.head b { color: var(--ink); font-size: var(--fs-lead); font-variant-numeric: tabular-nums; }
+.hint { color: var(--ok); font-weight: 500; text-wrap: pretty; }
+
+.track { position: relative; height: var(--bar-md); margin-bottom: var(--sp-lg-xl); border-radius: var(--pill); background: var(--soft); }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--pill); background: var(--ok); }
+.mark {
+  position: absolute;
+  top: calc((var(--bar-md) - var(--icon-2xs)) / 2);
+  width: var(--bar-2xs);
+  height: var(--icon-2xs);
+  margin-left: calc(-1 * var(--hair));
+  border-radius: var(--pill);
+  background: var(--line-strong);
+}
+.mark[data-on] { background: var(--ok); }
+.mark em {
+  position: absolute;
+  top: calc(100% + var(--sp-2xs));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--dim);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  white-space: nowrap;
+}

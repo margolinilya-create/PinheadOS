@@ -166,7 +166,7 @@ test('сбой перехода после erp_create_order: повтор — п
   await failOnce(page, 'order_v4_transition', (b) => b.p_to === 'production');
 
   await launchButton(page).click();
-  await expect(page.getByRole('alert').filter({ hasText: /статус не обновился/ })).toBeFocused();
+  await expect(page.getByRole('alert').filter({ hasText: /статус\sне\sобновился/ })).toBeFocused();
   const uploads = [...erpUploadsByAttempt(extra).values()].reduce((a, b) => a + b, 0);
   calls.splice(0);
 

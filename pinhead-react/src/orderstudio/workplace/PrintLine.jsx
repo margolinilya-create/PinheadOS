@@ -1,25 +1,11 @@
-import { useEffect, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
-import { artworkPreviewPath, artworkSignedUrl } from '../api/artworks';
 import { methodSizeIssue } from '../model/printMethods';
 import PrintRow from '../screens/PrintRow';
+import { useArtworkThumb } from '../screens/useArtworkThumb';
 import { METHOD_LABELS, rub } from '../screens/labels';
 import styles from './ItemTab.module.css';
-
-/** Картинка макета: растр и SVG — сам файл, PDF и AI — готовое превью рядом; прочее и без файла — `null` */
-function useArtworkThumb(path) {
-  const source = /\.(png|jpe?g|webp|svg)$/i.test(path) ? path : /\.(pdf|ai)$/i.test(path) ? artworkPreviewPath(path) : '';
-  const [loaded, setLoaded] = useState(null);
-  useEffect(() => {
-    if (!source) return undefined;
-    let alive = true;
-    artworkSignedUrl(source).then((url) => { if (alive) setLoaded({ source, url }); });
-    return () => { alive = false; };
-  }, [source]);
-  return loaded?.source === source ? loaded.url : null;
-}
 
 /** Нанесение строкой: картинка, место, техника и размер, цена; нажатие раскрывает все поля (`PrintRow`) */
 export default function PrintLine({ print, index, open, onToggle, readOnly, unitPrice, ...rowProps }) {

@@ -3,10 +3,10 @@ import { installSupabaseMock } from './support/mockSupabase';
 
 /**
  * Конструктор изделия (10.12): разделы строками одной карточки с пометками,
- * следующий обязательный раскрывается сам, «Кастом» добавляет поля ТЗ.
+ * следующий обязательный раскрывается сам, необязательные ждут внизу.
  */
 
-test('разделы идут по порядку, «Кастом» добавляет поля ТЗ', async ({ page }) => {
+test('разделы идут по порядку, поля ТЗ и упаковка — ниже, по желанию', async ({ page }) => {
   await installSupabaseMock(page);
   await page.goto('/sales?studio=1');
   await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
@@ -23,10 +23,9 @@ test('разделы идут по порядку, «Кастом» добавл
   await expect(page.locator('#item-sec-fabric')).toHaveAttribute('open', '');
   await expect(page.locator('#item-sec-sizes')).not.toHaveAttribute('open', '');
 
-  // Поля кроя и упаковки — только в «Кастоме»
-  await expect(page.locator('#item-sec-tz')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'Кастом' }).click();
-  await expect(page.getByRole('radio', { name: 'Кастом' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#item-sec-tz summary')).toContainText('Крой и пошив для ТЗ');
+  // Поля кроя и упаковка есть всегда, но свёрнуты и заполнять их не просят
+  await expect(page.locator('#item-sec-tz summary')).toContainText(/Крой и\sпошив для\sТЗ/);
+  await expect(page.locator('#item-sec-tz')).not.toHaveAttribute('open', '');
   await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка изделия');
+  await expect(page.locator('#item-sec-pack summary')).not.toContainText('Заполнить');
 });

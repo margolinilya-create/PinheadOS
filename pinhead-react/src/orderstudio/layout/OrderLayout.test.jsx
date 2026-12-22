@@ -116,6 +116,18 @@ describe('OrderLayout', () => {
     expect(screen.queryByRole('button', { name: 'Перейти в раздел Производство' })).toBeNull();
   });
 
+  it('меню сворачивается, помнит это после перезагрузки, а пункты остаются названными', () => {
+    const { unmount } = renderLayout(ADMIN);
+    fireEvent.click(screen.getByRole('button', { name: 'Свернуть меню' }));
+    expect(screen.getByRole('button', { name: 'Развернуть меню' })).toHaveAttribute('aria-expanded', 'false');
+    unmount();
+    renderLayout(ADMIN);
+    expect(screen.getByRole('link', { name: 'Все заказы' })).toHaveAttribute('title', 'Все заказы');
+    expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }));
+    expect(screen.getByRole('link', { name: 'Все заказы' })).not.toHaveAttribute('title');
+  });
+
   it('«Меню» открывает сайдбар, переход по ссылке закрывает', () => {
     renderLayout(ADMIN);
     const toggle = screen.getByRole('button', { name: 'Меню' });

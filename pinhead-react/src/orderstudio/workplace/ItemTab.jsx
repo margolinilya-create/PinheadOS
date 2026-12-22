@@ -7,16 +7,21 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { zonesForSku } from '../../utils/skuRules';
 import { pluralize } from '../../utils/i18n';
+import { typograph } from '../../utils/typograph';
+import { getPrices } from '../../utils/pricing';
+import { packPrice } from '../../utils/pricingCore';
 import { useSalesStore } from '../store/useSalesStore';
-import { newSalesLabel, newSalesPrint } from '../model/factory';
+import { labelTitle } from '../catalog/labels';
+import { newSalesPrint } from '../model/factory';
 import { textileOfItem } from '../model/garmentTextile';
 import PrintLine from './PrintLine';
-import LabelRow from '../screens/LabelRow';
-import { rub, usePackagingOptions } from '../screens/labels';
+import LabelCards from '../screens/LabelCards';
+import { packagingLabel, priceNote, rub, usePackagingOptions } from '../screens/labels';
 import { hasPlacedLayout } from '../design/model/layoutMark';
 import { bindBuffer, canLoadIntoBuffer, loadItemIntoBuffer } from './itemBuffer';
 import { GarmentExtras, GarmentFabric, GarmentModel, GarmentSizes } from './GarmentPanel';
 import { itemQty, readySteps, sectionChips } from './itemSummary';
+import QtyScale from './QtyScale';
 import styles from './ItemTab.module.css';
 
 const toMm = (v) => {
@@ -55,13 +60,6 @@ function useItemBuffer(key, bufferable, readOnly) {
   }, [key, bufferable, readOnly, cat]);
 }
 
-/** Поля «Кастома»: заполнено хоть одно — позиция открывается в нём */
-const hasCustomFields = (it) => !!(
-  it.trim_material || it.cutting_note || it.sewing_note || it.labels_note
-  || it.packaging !== 'inherit' || it.packaging_note || it.sticker_place
-  || it.packaging_width_mm || it.packaging_height_mm
-);
-
 const sectionId = (key) => `item-sec-${key}`;
 
 /** Первый незаполненный обязательный раздел */
@@ -69,6 +67,12 @@ const firstTodo = (item) => readySteps(item).find((s) => !s.done)?.key ?? null;
 
 /** Виды упаковки карточками-переключателями; стрелки двигают выбор, как у радиокнопок */
 function PackOptions({ value, options, onChange }) {
+  const prices = useStore((s) => s.prices) ?? getPrices();
+  const orderPack = useSalesStore((s) => s.current?.packaging ?? 'none');
+  const note = (key) => {
+    const price = packPrice(prices, key);
+    return key === 'other' && !price ? 'цена не\u00a0задана' : priceNote(price);
+  };
   const all = [{ key: 'inherit', label: 'Как в\u00a0заказе' }, ...options];
   if (!all.some((o) => o.key === value)) all.push({ key: value, label: value });
   const onKeyDown = (e) => {
@@ -84,7 +88,10 @@ function PackOptions({ value, options, onChange }) {
       {all.map((o) => (
         <button key={o.key} type="button" role="radio" aria-checked={o.key === value} tabIndex={o.key === value ? 0 : -1} className={kit.opt} onClick={() => onChange(o.key)} onKeyDown={onKeyDown}>
           <span className={kit.radio} aria-hidden="true" />
-          <b>{o.label}</b>
+          <span>
+            <b>{typograph(o.label)}</b>
+            <small>{typograph(o.key === 'inherit' ? `${packagingLabel(options, orderPack)}, ${note(orderPack)}` : note(o.key))}</small>
+          </span>
         </button>
       ))}
     </div>
@@ -96,9 +103,7 @@ function PackOptions({ value, options, onChange }) {
  * с разделами-строками — свёрнутый показывает пометками, что внутри. Итог
  * заказа рисует родитель; пункт «Готовности» просит раскрыть раздел через
  * `openRequest` (`{ key, n }`: новое `n` — новая просьба).
- * «Стандарт» — модель, ткань, размеры, нанесения, обработки, бирки; «Кастом»
- * добавляет поля ТЗ для кроя, пошива и упаковки. Режим — вид экрана, в заказ
- * не пишется. Все правки — по `item.key` (`onChange(patch)` родителя).
+ * Все правки — по `item.key` (`onChange(patch)` родителя).
  *
  * Нанесение, стоящее на холсте вкладки «Дизайн» (веха 5а), — строка
  * `placed`: зона и мм только для чтения, ссылка «Изменить на холсте»
@@ -111,7 +116,6 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
   const bufferable = canLoadIntoBuffer(item);
   const packOptions = usePackagingOptions();
   useItemBuffer(item.key, bufferable, readOnly);
-  const [custom, setCustom] = useState(() => hasCustomFields(item));
   // Разделы идут по порядку: заполнили обязательный — сам раскрывается следующий, открытые не закрываются
   const todo = firstTodo(item);
   const [open, setOpen] = useState(() => new Set(todo ? [todo] : []));
@@ -139,12 +143,13 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
   // Раскрытые строки нанесений (правка строки)
   const [openPrints, setOpenPrints] = useState(() => new Set());
 
-  const { skuCatalog, zonesCatalog, extrasCatalog, suppliers, fabricsCatalog } = useStore(useShallow((s) => ({
+  const { skuCatalog, zonesCatalog, extrasCatalog, suppliers, fabricsCatalog, labelLibrary } = useStore(useShallow((s) => ({
     skuCatalog: s.skuCatalog,
     zonesCatalog: s.zonesCatalog,
     extrasCatalog: s.extrasCatalog,
     suppliers: s.suppliers,
     fabricsCatalog: s.fabricsCatalog,
+    labelLibrary: s.labelLibrary,
   })));
   const sku = skuCatalog.find((s) => s.code === item.sku_code);
   // Зоны модели (категория, капюшон, карман); без модели — все
@@ -173,11 +178,13 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
     return next;
   });
   const setPrint = (i, patch) => onChange({ prints: item.prints.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
-  const setLabel = (i, patch) => onChange({ labels: item.labels.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
   const colors = item.size_grid.rows.length;
 
   const done = Object.fromEntries(readySteps(item).map((s) => [s.key, s.done]));
-  const names = { extras: (code) => extrasCatalog?.find((e) => e.code === code)?.name ?? code };
+  const names = {
+    extras: (code) => extrasCatalog?.find((e) => e.code === code)?.name ?? code,
+    label: (l) => typograph(labelTitle(labelLibrary, l)),
+  };
   const toggle = (key) => (isOpen) => setOpen((prev) => {
     const next = new Set(prev);
     if (isOpen) next.add(key); else next.delete(key);
@@ -193,7 +200,6 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
     open: open.has(key),
     onToggle: toggle(key),
   });
-  const customTitle = (title) => <>{title} <span className={`${ui.badge} ${ui.info} ${styles.tag}`}>кастом</span></>;
   // Сумма за штуку — только когда каждое нанесение идёт на весь тираж, иначе складывать нечего
   const itemTotal = itemQty(item);
   const printPrices = item.prints.map((p) => price?.prints.find((x) => x.key === p.key));
@@ -203,21 +209,6 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
   return (
     <div className={styles.itemTab}>
-      <div className={styles.modeRow}>
-        <div className={kit.seg} role="radiogroup" aria-label="Подробность">
-          {[[false, 'Стандарт'], [true, 'Кастом']].map(([value, label]) => (
-            <button key={label} type="button" role="radio" aria-checked={custom === value} onClick={() => setCustom(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className={kit.muted}>
-          {custom
-            ? 'Кастом: плюс поля ТЗ для\u00a0кроя, пошива и\u00a0упаковки.'
-            : 'Стандарт: модель, ткань, размеры и\u00a0нанесения — цена сразу.'}
-        </p>
-      </div>
-
       {!bufferable && (
         <div className={`${kit.note} ${kit.noteWarn} ${styles.splitNotice}`} role="note">
           <p className={styles.splitText}>
@@ -244,7 +235,9 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
               <GarmentFabric clientFabric={item.client_fabric} onClientFabric={setClientFabric} readOnly={readOnly} />
             </Section>
             <Section {...section('sizes', 'ruler', 'Размеры и\u00a0тираж', 'Тираж не\u00a0задан', done.sizes)} chips={sectionChips('sizes', item, names)}>
-              <GarmentSizes readOnly={readOnly} />
+              <GarmentSizes readOnly={readOnly}>
+                <QtyScale item={item} unit={price?.unit ?? 0} />
+              </GarmentSizes>
             </Section>
           </>
         )}
@@ -303,84 +296,63 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
           </Section>
         )}
 
-        {/* Строки v4 сами про «только чтение» не знают — их закрывает fieldset */}
         <Section {...section('labels', 'tag', 'Бирки', 'Без бирок', item.labels.length > 0)} chips={sectionChips('labels', item, names)}>
+          <LabelCards labels={item.labels} readOnly={readOnly} onChange={(labels) => onChange({ labels })} />
+        </Section>
+
+        <Section
+          {...section('tz', 'cut', 'Крой и\u00a0пошив для\u00a0ТЗ', 'Как в\u00a0модели', !!(item.trim_material || item.cutting_note || item.sewing_note))}
+          chips={[item.trim_material, item.cutting_note && 'Заметки кроя', item.sewing_note && 'Заметки пошива'].filter(Boolean)}
+        >
           <fieldset className={kit.fieldset} disabled={readOnly}>
-            {item.labels.length === 0 && readOnly && <p className={kit.muted}>Без&nbsp;бирок.</p>}
-            {item.labels.map((l, i) => (
-              <LabelRow
-                key={l.key}
-                label={l}
-                index={i}
-                onChange={(patch) => setLabel(i, patch)}
-                onRemove={() => onChange({ labels: item.labels.filter((_, j) => j !== i) })}
-              />
-            ))}
-            {!readOnly && (
-              <button type="button" className={`${ui.btn} ${ui.sm} ${styles.add}`} onClick={() => onChange({ labels: [...item.labels, newSalesLabel()] })}>
-                + Бирка
-              </button>
-            )}
+            <div className={kit.fields}>
+              <label className={kit.field}>Полотно для ТЗ
+                <input className={kit.input} value={item.main_fabric} onChange={(e) => onChange({ main_fabric: e.target.value })} placeholder="Кулирка, 100% хлопок, 180 г/м²" />
+              </label>
+              <label className={kit.field}>Цвет полотна / поставщик
+                <input className={kit.input} value={item.color_supplier} onChange={(e) => onChange({ color_supplier: e.target.value })} placeholder="Чёрный / Медас" />
+              </label>
+              <label className={kit.field}>Отделка
+                <input className={kit.input} value={item.trim_material} onChange={(e) => onChange({ trim_material: e.target.value })} placeholder="Рибана 1×1" />
+              </label>
+              <label className={kit.field}>Крой
+                <input className={kit.input} value={item.fit} onChange={(e) => onChange({ fit: e.target.value })} />
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Заметки кроя
+                <textarea className={kit.input} value={item.cutting_note} onChange={(e) => onChange({ cutting_note: e.target.value })} />
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Заметки пошива
+                <textarea className={kit.input} value={item.sewing_note} onChange={(e) => onChange({ sewing_note: e.target.value })} />
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Бирки — общий комментарий
+                <input className={kit.input} value={item.labels_note} onChange={(e) => onChange({ labels_note: e.target.value })} />
+              </label>
+            </div>
           </fieldset>
         </Section>
 
-        {custom && (
-          <Section
-            {...section('tz', 'cut', customTitle('Крой и\u00a0пошив для\u00a0ТЗ'), 'Как в\u00a0модели', !!(item.trim_material || item.cutting_note || item.sewing_note))}
-            chips={[item.trim_material, item.cutting_note && 'Заметки кроя', item.sewing_note && 'Заметки пошива'].filter(Boolean)}
-          >
-            <fieldset className={kit.fieldset} disabled={readOnly}>
-              <div className={kit.fields}>
-                <label className={kit.field}>Полотно для ТЗ
-                  <input className={kit.input} value={item.main_fabric} onChange={(e) => onChange({ main_fabric: e.target.value })} placeholder="Кулирка, 100% хлопок, 180 г/м²" />
-                </label>
-                <label className={kit.field}>Цвет полотна / поставщик
-                  <input className={kit.input} value={item.color_supplier} onChange={(e) => onChange({ color_supplier: e.target.value })} placeholder="Чёрный / Медас" />
-                </label>
-                <label className={kit.field}>Отделка
-                  <input className={kit.input} value={item.trim_material} onChange={(e) => onChange({ trim_material: e.target.value })} placeholder="Рибана 1×1" />
-                </label>
-                <label className={kit.field}>Крой
-                  <input className={kit.input} value={item.fit} onChange={(e) => onChange({ fit: e.target.value })} />
-                </label>
-                <label className={`${kit.field} ${kit.wide}`}>Заметки кроя
-                  <textarea className={kit.input} value={item.cutting_note} onChange={(e) => onChange({ cutting_note: e.target.value })} />
-                </label>
-                <label className={`${kit.field} ${kit.wide}`}>Заметки пошива
-                  <textarea className={kit.input} value={item.sewing_note} onChange={(e) => onChange({ sewing_note: e.target.value })} />
-                </label>
-                <label className={`${kit.field} ${kit.wide}`}>Бирки — общий комментарий
-                  <input className={kit.input} value={item.labels_note} onChange={(e) => onChange({ labels_note: e.target.value })} />
-                </label>
-              </div>
-            </fieldset>
-          </Section>
-        )}
-
-        {custom && (
-          <Section
-            {...section('pack', 'box', customTitle('Упаковка изделия'), 'Как в\u00a0заказе', item.packaging !== 'inherit')}
-            chips={item.packaging !== 'inherit' ? [packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
-          >
-            <fieldset className={kit.fieldset} disabled={readOnly}>
-              <PackOptions value={item.packaging} options={packOptions} onChange={(packaging) => onChange({ packaging })} />
-              <div className={kit.fields}>
-                <label className={kit.field}>Ширина, мм
-                  <input className={kit.input} type="number" min="1" value={item.packaging_width_mm ?? ''} onChange={(e) => onChange({ packaging_width_mm: toMm(e.target.value) })} />
-                </label>
-                <label className={kit.field}>Высота, мм
-                  <input className={kit.input} type="number" min="1" value={item.packaging_height_mm ?? ''} onChange={(e) => onChange({ packaging_height_mm: toMm(e.target.value) })} />
-                </label>
-                <label className={kit.field}>Место стикера
-                  <input className={kit.input} value={item.sticker_place} onChange={(e) => onChange({ sticker_place: e.target.value })} />
-                </label>
-                <label className={kit.field}>Требования к&nbsp;упаковке
-                  <input className={kit.input} value={item.packaging_note} onChange={(e) => onChange({ packaging_note: e.target.value })} />
-                </label>
-              </div>
-            </fieldset>
-          </Section>
-        )}
+        <Section
+          {...section('pack', 'box', 'Упаковка изделия', 'Как в\u00a0заказе', item.packaging !== 'inherit')}
+          chips={item.packaging !== 'inherit' ? [packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
+        >
+          <fieldset className={kit.fieldset} disabled={readOnly}>
+            <PackOptions value={item.packaging} options={packOptions} onChange={(packaging) => onChange({ packaging })} />
+            <div className={kit.fields}>
+              <label className={kit.field}>Ширина, мм
+                <input className={kit.input} type="number" min="1" value={item.packaging_width_mm ?? ''} onChange={(e) => onChange({ packaging_width_mm: toMm(e.target.value) })} />
+              </label>
+              <label className={kit.field}>Высота, мм
+                <input className={kit.input} type="number" min="1" value={item.packaging_height_mm ?? ''} onChange={(e) => onChange({ packaging_height_mm: toMm(e.target.value) })} />
+              </label>
+              <label className={kit.field}>Место стикера
+                <input className={kit.input} value={item.sticker_place} onChange={(e) => onChange({ sticker_place: e.target.value })} />
+              </label>
+              <label className={kit.field}>Требования к&nbsp;упаковке
+                <input className={kit.input} value={item.packaging_note} onChange={(e) => onChange({ packaging_note: e.target.value })} />
+              </label>
+            </div>
+          </fieldset>
+        </Section>
       </div>
     </div>
   );

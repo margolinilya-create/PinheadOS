@@ -14,8 +14,7 @@ import styles from './ItemTab.module.css';
  * ткань с цветом, размеры, обработки. Панели читают и пишут буфер позиции
  * (`useStore`); в заказ правку переводит `bindBuffer` (`ItemTab`).
  *
- * Перетаскивание моделей выключено (оно пишет порядок в общий каталог моделей),
- * цена в таблице размеров скрыта: цена позиции одна — из `priceOrder`.
+ * Перетаскивание моделей выключено: оно пишет порядок в общий каталог моделей.
  */
 export function GarmentModel({ readOnly }) {
   return <SkuList readOnly={readOnly} />;
@@ -43,8 +42,9 @@ export function GarmentFabric({ clientFabric, onClientFabric, readOnly }) {
   );
 }
 
-export function GarmentSizes({ readOnly }) {
-  return <SizeTable readOnly={readOnly} showPrice={false} />;
+/** `children` — шкала тиража под размерами */
+export function GarmentSizes({ readOnly, children }) {
+  return <SizeTable readOnly={readOnly}>{children}</SizeTable>;
 }
 
 export function GarmentExtras({ readOnly }) {

@@ -29,10 +29,10 @@
 /* Кнопка-значок, значок в круге, счётчик */
 .iconBtn {
   display: grid; flex: none; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0;
-  border: 0; border-radius: var(--pill); background: var(--soft); color: var(--mid); cursor: pointer;
+  position: relative; border: 0; border-radius: var(--pill); background: var(--soft); color: var(--mid); cursor: pointer;
 }
 .iconBtn:hover { background: var(--line-strong); color: var(--ink); }
-.iconBtn:disabled { opacity: var(--o-disabled); cursor: not-allowed; }
+.iconBtn:is(:disabled, :has(input:disabled)) { opacity: var(--o-disabled); cursor: not-allowed; }
 .danger { background: var(--err-soft); color: var(--err); }
 .danger:hover { background: var(--err); color: var(--on-err); }
 .headIcon { display: grid; flex: none; place-items: center; width: var(--hic); height: var(--hic); border-radius: 50%; background: var(--soft); color: var(--mid); }
@@ -94,8 +94,8 @@ textarea.input.input { height: auto; min-height: calc(2 * var(--ctl-xl)); paddin
   border: var(--border-ctl) solid var(--line); border-radius: var(--r-md); background: var(--card); color: var(--ink); font-size: var(--fs-body); text-align: left; cursor: pointer;
 }
 .opt:hover { border-color: var(--line-strong); }
-.opt b { display: block; font-weight: 500; }
-.opt small { display: block; color: var(--dim); font-size: var(--fs-xs); }
+.opt b { display: block; font-weight: 500; text-wrap: balance; }
+.opt small { display: block; color: var(--dim); font-size: var(--fs-xs); text-wrap: pretty; }
 .opt:is([aria-pressed='true'], [aria-checked='true']) { border-color: var(--accent); background: var(--accent-soft); }
 .opt:is([aria-pressed='true'], [aria-checked='true']) small { color: var(--mid); }
 .opt:disabled { cursor: not-allowed; opacity: var(--o-muted); }
@@ -103,6 +103,19 @@ textarea.input.input { height: auto; min-height: calc(2 * var(--ctl-xl)); paddin
 .radio { border-radius: 50%; }
 .opt:is([aria-pressed='true'], [aria-checked='true']) .box { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .opt:is([aria-pressed='true'], [aria-checked='true']) .radio { border: 5px solid var(--accent); }
+
+/* Загрузка файла. Поле лежит поверх зоны или кнопки прозрачным: и нажатие, и бросок файла — родные */
+.file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+:is(.drop, .iconBtn):has(.file:focus-visible) { outline: var(--bar-xs) solid var(--focus); }
+.drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2xs); box-sizing: border-box; width: 100%; padding: var(--sp-lg);
+  border: var(--border-ctl) dashed var(--line-strong); border-radius: var(--r-md); background: var(--soft); color: var(--ink); text-align: center; cursor: pointer;
+}
+.drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+.drop svg { color: var(--accent); }
+.drop b { font-size: var(--fs-sm); font-weight: 600; }
+.drop small { color: var(--dim); font-size: var(--fs-xs); text-wrap: pretty; }
+.drop:is(:disabled, [aria-disabled='true'], :has(input:disabled)) { border-color: var(--line); background: var(--soft); opacity: var(--o-muted); cursor: not-allowed; }
 
 /* Плитка выбора с картинкой */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr)); gap: var(--sp-md); }

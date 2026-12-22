@@ -56,6 +56,9 @@ export const ISSUE_LABELS: Record<PriceIssue, string> = {
 export const rub = (v: number | null | undefined): string =>
   v == null ? '—' : `${Math.round(v).toLocaleString('ru-RU')} ₽`;
 
+/** Доплата за штуку в карточке выбора; пробел перед «штуку» неразрывный — в узкой карточке слово не остаётся одно */
+export const priceNote = (v: number): string => (v ? `+${rub(v)} за\u00a0штуку` : 'без доплаты');
+
 export const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
 /**

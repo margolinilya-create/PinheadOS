@@ -45,6 +45,48 @@
   --focus-ring-error: 0 0 0 2px var(--card), 0 0 0 4px var(--err);
 }
 
+/*
+ * Свёрнутое меню: колонка сужается до значков, сами значки с места не сдвигаются.
+ * Только на компьютере: на телефоне и планшете меню открывается поверх страницы.
+ */
+.fold { display: none; }
+@media (min-width: 1025px) {
+  .side { overflow-x: hidden; }
+  .item { position: relative; overflow: hidden; }
+  .label { white-space: nowrap; }
+  .head { position: relative; }
+  :global(html) .side .logo { width: calc(var(--logo-h) * 1741 / 424); aspect-ratio: auto; -webkit-mask-size: auto var(--logo-h); mask-size: auto var(--logo-h); }
+  .fold {
+    position: absolute; top: calc(-1 * var(--sp-2xs)); left: calc(100% - var(--ctl-md) - var(--sp-xs));
+    display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0;
+    border: 0; border-radius: var(--r-md); background: none; color: color-mix(in srgb, var(--on-dark) 70%, var(--side)); cursor: pointer;
+  }
+  .fold:hover { background: color-mix(in srgb, var(--on-dark) 8%, transparent); color: var(--on-dark); }
+  .fold svg { width: var(--icon-nav); height: var(--icon-nav); }
+  .count { position: absolute; top: calc(50% - var(--mark-md) / 2); right: var(--sp-md); transform-origin: right top; }
+
+  :global(html) .folded { grid-template-columns: calc(var(--w-rail) + var(--sp-lg)) minmax(0, 1fr); }
+  .folded .label { opacity: 0; }
+  :global(html) .folded .logo { width: calc(var(--logo-h) * 416 / 424); }
+  .folded .head { padding-bottom: calc(var(--sp-md) + var(--ctl-md) + var(--sp-sm)); }
+  .folded .fold { top: calc(var(--ctl-xl) - var(--sp-2xs)); }
+  .folded .count { top: var(--sp-xs); right: var(--sp-xs); transform: scale(.82); box-shadow: 0 0 0 var(--bar-2xs) var(--side); }
+  .folded [aria-current] > .count { box-shadow: 0 0 0 var(--bar-2xs) var(--accent); }
+  .folded .track { display: none; }
+  .folded .user { flex-direction: column; padding: var(--sp-xs) 0; background: none; }
+  .folded .user > span { display: none; }
+}
+@media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
+  .frame { transition: grid-template-columns var(--fold-t); }
+  .head { transition: padding-bottom var(--fold-t); }
+  .side .logo { transition: width var(--fold-t); }
+  .fold { transition: top var(--fold-t), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+  .count { transition: top var(--fold-t), right var(--fold-t), transform var(--fold-t); }
+  /* Подпись появляется, когда колонка уже раскрылась, а гаснет сразу */
+  .label { transition: opacity var(--t-base) var(--ease) .1s; }
+  .folded .label { transition-delay: 0s; transition-duration: .1s; }
+}
+
 @media (max-width: 1024px) {
   :global(html) .frame { grid-template-rows: auto minmax(0, 1fr); }
   :global(html) .top { margin: var(--sp-sm) var(--sp-sm) 0; }

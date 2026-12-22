@@ -159,14 +159,16 @@ function placeOnItem(path: string, asset: AssetMeta, t: ArtworkTarget, opts: Add
 }
 
 /** Файл с диска → бакет заказа (с превью PDF/AI) и кэш холста; `null` — причина тостом */
-async function storeFile(file: File, orderId: string): Promise<{ path: string; meta: AssetMeta } | null> {
+export async function storeFile(
+  file: File, orderId: string, kind: 'logo' | 'label' = 'logo',
+): Promise<{ path: string; meta: AssetMeta } | null> {
   if (file.size > ARTWORK_MAX_BYTES) {
     toast.error('Файл больше 25 МБ');
     return null;
   }
   const prepared = await prepare(file);
   if (!prepared) return null;
-  const path = await uploadArtwork(orderId, 'logo', file);
+  const path = await uploadArtwork(orderId, kind, file);
   if (!path) return null;
   if (prepared.preview && !(await uploadArtworkPreview(orderId, path, prepared.preview))) {
     await removeArtwork(path, { missingOk: true });

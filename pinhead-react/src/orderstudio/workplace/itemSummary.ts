@@ -6,7 +6,7 @@
  * Обязательны модель, ткань с цветом и тираж: без них нет цены и ТЗ.
  * Нанесения, обработки и бирки необязательны — бланк без принта тоже заказ.
  */
-import type { SalesItem } from '../model/types';
+import type { SalesItem, SalesLabel } from '../model/types';
 import { METHOD_LABELS } from '../model/printMethods';
 
 export type SectionKey = 'fabric' | 'sizes' | 'prints' | 'extras' | 'labels';
@@ -47,7 +47,7 @@ export function readySteps(item: ItemLike): ReadyStep[] {
 export function sectionChips(
   key: SectionKey,
   item: ItemLike,
-  names: { extras: (code: string) => string },
+  names: { extras: (code: string) => string; label: (label: SalesLabel) => string },
 ): string[] {
   if (key === 'fabric') {
     const fabric = item.client_fabric ? 'Ткань клиента' : item.main_fabric.trim();
@@ -66,5 +66,5 @@ export function sectionChips(
     return item.prints.map((p) => [p.zone, METHOD_LABELS[p.method]].filter(Boolean).join(', ') || 'Нанесение');
   }
   if (key === 'extras') return item.extras.map(names.extras);
-  return item.labels.length ? [`Бирок: ${item.labels.length}`] : [];
+  return item.labels.map(names.label);
 }

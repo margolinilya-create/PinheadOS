@@ -43,6 +43,22 @@ const REMOVED = [
   'styles/editors.css',
   'styles/express.css',
   'styles/garment.css',
+  // 23.12: раздел целиком на новом дизайне — экран заказа без вкладок, общие детали в `src/ui/`
+  'orderstudio/launch/LaunchSide.jsx',
+  'orderstudio/screens/PricePanel.jsx',
+  'orderstudio/screens/Sales.module.css',
+  'orderstudio/tz/ui/KpPanel.jsx',
+  'orderstudio/workplace/ClientTab.jsx',
+  'orderstudio/workplace/HeadActions.jsx',
+  'orderstudio/workplace/ItemAside.jsx',
+  'orderstudio/workplace/ItemAside.module.css',
+  'orderstudio/workplace/ItemSection.jsx',
+  'orderstudio/workplace/ItemSection.module.css',
+  'orderstudio/workplace/SummaryTab.jsx',
+  'orderstudio/workplace/TabMarker.jsx',
+  'orderstudio/workplace/tabState.ts',
+  'orderstudio/workplace/Workplace.module.css',
+  'orderstudio/admin/OrderSettings.module.css',
 ];
 
 const moduleName = (path: string) => path.split('/').pop()!.replace(/\.(jsx?|tsx?)$/, '');

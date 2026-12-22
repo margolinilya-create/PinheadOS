@@ -1,7 +1,6 @@
-/* Вкладка «Изделие»: режим, карточка разделов, строки нанесений */
+/* Вкладка «Изделие»: карточка разделов, строки нанесений */
 
 .itemTab { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
-.modeRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm) var(--sp-md); }
 
 .splitNotice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-sm); padding: var(--sp-lg); }
 .splitText { margin: 0; font-size: var(--fs-body); }
@@ -56,13 +55,10 @@
 .linesTotal b { color: var(--ink); white-space: nowrap; }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
-.add { align-self: flex-start; }
 
 @media (max-width: 760px) {
   .lineHead { grid-template-columns: var(--ctl-lg) minmax(0, 1fr) auto auto; gap: var(--sp-sm); padding: var(--sp-md) var(--sp-sm-md); }
   .thumb { width: var(--ctl-lg); height: var(--ctl-lg); }
   .lineForm { padding: var(--sp-sm) var(--sp-md) var(--sp-md); }
 }
-/* На телефоне пометка «кастом» сжимает название раздела в столбик */
-@media (max-width: 480px) { .tag { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lineHead > svg { transition: none; } }

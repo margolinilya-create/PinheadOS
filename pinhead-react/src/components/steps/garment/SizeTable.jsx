@@ -51,8 +51,11 @@ function SizeCell({ name, head, value, qty, unavailable, disabled, inputRef, onK
   );
 }
 
-/** Размеры позиции. `readOnly` — поля и кнопки закрыты, добавить размер нельзя. Цены здесь нет: она у позиции одна */
-export default function SizeTable({ readOnly = false }) {
+/**
+ * Размеры позиции. `readOnly` — поля и кнопки закрыты, добавить размер нельзя. Цены здесь нет: она у позиции одна.
+ * `children` — итог тиража под размерами
+ */
+export default function SizeTable({ readOnly = false, children = null }) {
   const { type, sku, sizes, setSize, setOneSizeQty, customSizes, addCustomSize, removeCustomSize, setCustomSizeQty, setCustomSizeLabel } = useStore(
     useShallow(s => ({ type: s.type, sku: s.sku, sizes: s.sizes, setSize: s.setSize, setOneSizeQty: s.setOneSizeQty,
       customSizes: s.customSizes, addCustomSize: s.addCustomSize, removeCustomSize: s.removeCustomSize,
@@ -87,24 +90,24 @@ export default function SizeTable({ readOnly = false }) {
   if (isAcc) {
     const qty = sizes['ONE SIZE'] || 1;
     return (
-      <div className={`${panel.section} ${styles.one}`}>
-        <SizeCell
-          head={<span className={styles.label}>Тираж, шт</span>}
-          value={qty}
-          qty={qty}
-          disabled={readOnly}
-          inputName="Тираж"
-          minus="Уменьшить тираж"
-          plus="Увеличить тираж"
-          onInput={(v) => setOneSizeQty(Math.min(99999, parseInt(v) || 1))}
-          onStep={(d) => setOneSizeQty(qty + d)}
-        />
+      <div className={panel.section}>
+        <div className={styles.one}>
+          <SizeCell
+            head={<span className={styles.label}>Тираж, шт</span>}
+            value={qty}
+            qty={qty}
+            disabled={readOnly}
+            inputName="Тираж"
+            minus="Уменьшить тираж"
+            plus="Увеличить тираж"
+            onInput={(v) => setOneSizeQty(Math.min(99999, parseInt(v) || 1))}
+            onStep={(d) => setOneSizeQty(qty + d)}
+          />
+        </div>
+        {children}
       </div>
     );
   }
-
-  const stdQty = Object.values(sizes).reduce((s, v) => s + (parseInt(v) || 0), 0);
-  const customQty = (customSizes || []).reduce((s, c) => s + (parseInt(c.qty) || 0), 0);
 
   const allRows = buildSortedRows(SIZES, sizes, customSizes);
   const inputKeyOf = (r) => (r.type === 'std' ? r.label : 'cs-' + r.idx);
@@ -170,7 +173,7 @@ export default function SizeTable({ readOnly = false }) {
           );
         })}
       </div>
-      <p className={styles.total}>Тираж: <b>{stdQty + customQty}&nbsp;шт</b></p>
+      {children}
 
       {readOnly ? null : showAddForm ? (
         <div className={styles.addForm}>

@@ -51,11 +51,11 @@
   /* Шрифты и кегли */
   --font: Onest, system-ui, sans-serif;
   --font-hero: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px;
+  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px; --fs-2xs: 11px;
   /* Размеры */
   --ctl-xs: 28px; --ctl-sm: 32px; --ctl-md: 36px; --ctl-lg: 40px; --ctl-xl: 44px; --ctl-2xl: 48px; --mark-md: 22px; --mark-lg: 24px; --dot-md: 8px;
-  --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --icon-btn: 16px; --icon-nav: 20px;
-  --w-side: 248px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-field: 220px; --w-menu: 260px; --w-filters: 380px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
+  --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --bar-md: 6px; --icon-2xs: 12px; --icon-btn: 16px; --icon-nav: 20px;
+  --w-side: 248px; --w-rail: 68px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-field: 220px; --w-menu: 260px; --w-filters: 380px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
   --r-xl: 32px; --r-lg: 20px; --r-md: 12px; --r-sm: 8px; --r-xs: 4px; --pill: 999px;
   --o-soft: .7; --o-muted: .55; --o-disabled: .4;
   --ctl-row: 52px; --ctl-3xl: 56px; --mark-sm: 20px; --dot-sm: 6px; --bar-2xs: 2px; --icon-tile: 18px; --hic: 40px; --hic-sm: 32px; --tile-kpi: 132px;
@@ -66,7 +66,7 @@
   --sp-2xs: 2px; --sp-xs: 4px; --sp-xs-sm: 6px; --sp-sm: 8px; --sp-sm-md: 10px; --sp-md: 12px; --sp-md-lg: 14px;
   --sp-lg: 16px; --sp-lg-xl: 20px; --sp-xl: 24px; --sp-2xl: 32px;
   /* Движение */
-  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .16s; --t-base: .2s; --t-slow: .32s; --t-skel: .9s;
+  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .16s; --t-base: .2s; --t-slow: .32s; --t-skel: .9s; --fold-t: var(--t-slow) var(--ease);
   --z-menu: 20; --z-scrim: 30; --z-side: 40; --z-drawer: 60;
 
   min-height: 100vh;
@@ -128,7 +128,7 @@
   border-radius: var(--pill); background: var(--soft); color: var(--mid);
   font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
 }
-.badge .icon { --icon-btn: 12px; }
+.badge .icon { --icon-btn: var(--icon-2xs); }
 .warn { background: var(--warn-soft); color: var(--warn); }
 .ok { background: var(--ok-soft); color: var(--ok); }
 .info { background: var(--accent-soft); color: var(--accent); }

@@ -321,29 +321,6 @@
 .status_check { color: var(--warn); }
 .status_fix { color: var(--err); font-weight: 600; }
 
-/* Загрузка макета */
-.drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2xs);
-  width: 100%;
-  padding: var(--sp-lg);
-  border: var(--border-ctl) dashed var(--line-strong);
-  border-radius: var(--r-md);
-  background: var(--soft);
-  color: var(--ink);
-  text-align: center;
-  cursor: pointer;
-}
-
-.drop:hover { border-color: var(--accent); background: var(--accent-soft); }
-.drop svg { color: var(--accent); }
-.drop b { font-size: var(--fs-sm); font-weight: 600; }
-.drop small { color: var(--dim); font-size: var(--fs-xs); text-wrap: pretty; }
-.drop:disabled,
-.drop[aria-disabled='true'] { border-color: var(--line); background: var(--soft); opacity: var(--o-muted); cursor: not-allowed; }
-
 .muted {
   margin: 0;
   color: var(--mid);

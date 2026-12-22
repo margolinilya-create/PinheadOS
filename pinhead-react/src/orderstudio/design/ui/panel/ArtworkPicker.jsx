@@ -35,7 +35,7 @@ export default function ArtworkPicker({ order, art, onAdded }) {
       <input id={inputId} ref={inputRef} type="file" accept={ACCEPT} className={styles.fileInput} tabIndex={-1} aria-hidden="true" onChange={onFile} />
       <button
         type="button"
-        className={styles.drop}
+        className={kit.drop}
         onClick={() => { if (!blocked) inputRef.current?.click(); }}
         disabled={art.busy}
         aria-busy={art.busy}

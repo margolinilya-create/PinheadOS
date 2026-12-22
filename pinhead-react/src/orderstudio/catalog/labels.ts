@@ -94,6 +94,18 @@ export function libraryLabelPrice(
   return Math.max(0, v.price + (m ? m.priceDelta : 0));
 }
 
+/** Бирка одной строкой: «Составник, с логотипом»; вида нет в библиотеке — его код */
+export function labelTitle(
+  lib: LabelLibrary | null | undefined,
+  label: { label_type: string; variant_id: string },
+): string {
+  const kind = findLabelKind(lib, label.label_type);
+  if (!kind) return label.label_type || 'Бирка';
+  const shown = shownVariantId(kind, parseLabelVariant(label.variant_id).variant);
+  const variant = kind.variants.find((v) => v.id === shown)?.name;
+  return variant ? `${kind.name}, ${variant[0].toLowerCase()}${variant.slice(1)}` : kind.name;
+}
+
 export interface LabelOption {
   value: string;
   label: string;

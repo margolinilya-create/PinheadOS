@@ -87,7 +87,7 @@ realtime.
 - `pravila-sessii-61-pr-2-chat-vnutri-sdelki-gde-chto-lezhit.md`
 - `pravila-sessii-61-pr-3-katalog-sku-v-erp-gde-chto-lezhit.md`
 
-## Order v4: вкладка «Дизайн» (веха 5а)
+## Order v4: холст нанесений (веха 5а)
 
 Карта модуля `orderstudio/design/` (ядро, ассеты, стор, холст, панель, PDF макета, сид флэтов)
 и замеры бюджета — `pinhead-react/src/orderstudio/design/README.md`. Правила (что можно
@@ -106,7 +106,7 @@ realtime.
 Модель ТЗ — `orderstudio/tz/model/` (группы `tzGroups`, документ `tzDocument`, раскладка `layoutTz`/
 `layoutTzPrints`/`layoutPager`/`layoutGrid`, `fitText`, глифы `pdfGlyphs`/`sendGlyphs`, хэш `tzHash`, имя
 `tzFileName`, чек-лист `sendChecklist`, `groupDiff`, `safeUrl`), движок — `tz/pdf/` (`tzPdf`, `drawBoxes`,
-`tzImages`) на общем `design/export/pdfCore.ts`, отправка — `tz/sendToWork.ts`, экран «ТЗ и цена» —
+`tzImages`) на общем `design/export/pdfCore.ts`, отправка — `tz/sendToWork.ts`, готовность и панель «ТЗ заказа» —
 `tz/ui/` (`TzSummary`, `SendPanel`, `ChecklistView`, `TzGroupsPanel`, `TzPreviewButton`, `ReturnBanner`),
 оплата — `orderstudio/payment/`; запуск — `bridge/` (`launch`, `launchFiles`, `erpKeys`, `tzCheck`,
 `erpGateway`), экран «К запуску» — `orderstudio/launch/`; фикстуры образцов — `orderstudio/fixtures/`.
@@ -117,8 +117,7 @@ realtime.
 Выбор оболочки — `config/shellChoice.ts` + `ShellGate` в `App.jsx`, доступ — `orderstudio/layout/salesAccess.ts`,
 флаги — `config/features.ts`, маркер сборки — `scripts/build-id.mjs`. Рестайл: `components/editors/SkuEditor.jsx`
 (+ `sku/`, `sku/skuDetail/`), `components/editors/ExpressCalc.jsx` (+ `express/`), панели `components/steps/garment/*`
-на модулях, `components/auth/AdminPanel.jsx`. Рабочее место: `workplace/TabMarker.jsx`, `tabState.ts`,
-`OrderNotesField.jsx`, `api/serverZoneNotes.ts`, `model/garmentTextile.ts`, `catalog/allowedColors.ts`,
+на модулях, `components/auth/AdminPanel.jsx`. Экран заказа: `workplace/OrderNotesField.jsx`, `api/serverZoneNotes.ts`, `model/garmentTextile.ts`, `catalog/allowedColors.ts`,
 `ui/a11y.module.css`; журнал признаков — `admin/SalesStaffJournal.jsx`; подмена профиля — `store/devAutologin.ts`
 и `store/devProfiles.ts`; смены обхода — `e2e/walk/`. Уборка — `supabase/functions/order-files-gc/`,
 `scripts/lib/orderFileHolders.mjs`. Правила — `../pravila-vklyucheniya-i-restayla-veha-8-18-10.md`.
@@ -143,3 +142,10 @@ realtime.
 - `pravila-sessii-46-agentation-gde-chto-lezhit.md`
 - `pravila-sessii-49-obhod-04-09-gde-chto-lezhit.md`
 - `pravila-sessii-59-pravki-13-09-gde-chto-lezhit.md`
+
+## Order v4: новый дизайн раздела (23.12)
+
+Общие детали — `src/ui/`: токены и кнопки `theme.module.css`, `kit.jsx` + `kit.module.css`, `Drawer.jsx`, `ScrollBox.jsx`,
+`Icon.jsx`, `growFrom.ts`, `Shell.module.css`. Экран заказа — `orderstudio/workplace/` (`OrderWorkplace`, `OrderHead`,
+`ItemList`, `ItemPreview`, `ItemTab`, `OrderTotal`, `ClientPanel`), доска — `orderstudio/screens/orders/`, шапка справочников —
+`orderstudio/admin/admin.module.css` + `headSave.jsx`. Тексты — `utils/typograph.ts`. Правила — `docs/DESIGN.md`, первый раздел.
