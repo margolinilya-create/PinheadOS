@@ -5,6 +5,9 @@
 > История старше — `docs/sessions/` (по файлу на сессию, указатель
 > `docs/sessions/INDEX.md`), changelog — `PROJECT.md`. Сторож
 > `src/sessionsIndex.test.ts` не даёт истории снова копиться здесь.
+>
+> **С 22.12.2026 рабочая система — https://os.pnhd.ru на своём сервере.** Vercel и облачная Supabase в разделах
+> ниже — история. Порядок работы — `AGENTS.md`, эксплуатация — `docs/OPERATIONS.md`.
 
 ## Состояние на 2026-11-03 (сессия 98) — передача проекта в Cloud / Claude Code
 

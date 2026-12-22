@@ -1,14 +1,19 @@
 # CLAUDE.md — Pinhead Order Studio
 
-## Ветки (11.12.2026)
+## Сервер и ветки (23.12.2026)
 
-Текущие правила — `AGENTS.md`: `main` — прод и точка отката, его не трогаем; вся работа — в долгой
-ветке `os-next` (на GitHub). Задача — короткая ветка от `os-next`, агент пушит её и открывает PR в `os-next`,
-сливает пользователь. `os-next` в `main` — одним PR после согласования с Ильёй, сливает только пользователь.
-Изменения рабочей БД, Storage, прав и миграции к общим окружениям — только с отдельного разрешения
-(база одна на `main`, `os-next` и превью Vercel).
-Репозиторий публичный: оценки, деньги, отчёты безопасности — только в `private/`.
-Для просмотра использовать встроенный браузер и переиспользовать вкладку проекта.
+С 22.12.2026 Pinhead OS работает на своём сервере: **https://os.pnhd.ru** (сайт, база, файлы, вход, функции).
+Vercel и облачная Supabase — прошлое: старый адрес переадресует на новый, старая база закрыта на запись и лежит как запас.
+Упоминания Vercel, Supabase Dashboard и SQL Editor в старых записях ниже и в `docs/` — история, а не порядок работы.
+
+Полные правила — `AGENTS.md`, эксплуатация — `docs/OPERATIONS.md`. Коротко:
+- Слияние в `main` рабочий сайт **не** обновляет. Выкладка — отдельным скриптом и только после «да» пользователя.
+- Новые миграции и функции ставят на сервер до выкладки сайта, с отдельного разрешения.
+- Пока на GitHub есть ветка `os-next`: задача — ветка от неё и PR в неё. Когда её сольют в `main` и удалят:
+  ветка от `main` и PR в `main`. PR сливает пользователь.
+- Изменения рабочей базы, файлов и прав — только с отдельного разрешения.
+- Репозиторий публичный: оценки, деньги, отчёты безопасности, доступы к серверу — только в `private/`.
+- Для просмотра использовать встроенный браузер и переиспользовать вкладку проекта.
 
 ## Проект
 
@@ -36,8 +41,9 @@ Pinhead — внутренняя ERP/CRM-система для типограф�
 | Приложение | Путь | Назначение |
 |---|---|---|
 | **pinhead-react** | `pinhead-react/` | SPA — основной фронтенд |
-| **Supabase** | `supabase/` | БД, auth, edge functions, миграции |
-| **Vercel** | `vercel.json` | Хостинг и деплой фронтенда |
+| **Supabase** | `supabase/` | БД, auth, edge functions, миграции. С 22.12.2026 — своя установка на сервере, не облако |
+| **Сервер** | `private/pereezd/` (не в git) | Сайт, база и файлы на https://os.pnhd.ru; скрипты выкладки и копий |
+| **Vercel** | `vercel.json` | Переадресация старого адреса; превью PR к новой базе не подключались |
 
 ## Стек
 
@@ -309,7 +315,7 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
 (`catalog_reader()`), `app_config.prices` — продажам, МС и руководству (`catalog_price_reader()`),
 старый `catalog_config.prices` — руководству; `anon` — ничего.
 
-**ERP (префикс `erp_*`, проект pinhead-os-v2)** — полная схема в
+**ERP (префикс `erp_*`)** — полная схема в
 `pinhead-react/src/erp/types.ts` (зеркало таблиц) и в `supabase/migrations/`.
 Ядро: `erp_departments` · `erp_orders` · `erp_order_items` · `erp_item_stages` ·
 `erp_materials`. Таблицы и колонки — `docs/rules/pravila-shemy-erp-podrobno.md`;
@@ -331,7 +337,7 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
 | `erp-attachments` | Превью макетов, вложения заказов и ТЗ в PDF (префикс `tz/`), public read; лимит файла 30 МБ (`31457280`, миграция S1 правок 19.10; одна величина с `ATTACH_MAX_BYTES`, `TZ_MAX_BYTES` и писателями Order — сторож `attachmentLimits.test.ts`). С вехи 6+7 — копии ТЗ (`tz/v4-<попытка>/<группа>/v1-tz.pdf`) и макетов (`att/v4-<попытка>/<вид>/<uid>.<ext>`) при запуске заказа v4: пишет только `orderstudio/api/erpFiles.ts` (тип по сигнатуре байт из `ERP_FILE_TYPES`, SVG только очищенный, `upsert: false`, 409 — отказ), ключи без id заказа и номера; после запуска их видят все одобренные и любой со ссылкой |
 | `order-artworks` | Файлы заказа v4 (веха 2, миграция C `20261017070826`, применена 17.10): **private**, 25 МБ, пути `orders/<uuid>/…` (ASCII); подписанные ссылки 600 с по требованию, SVG — только `<img>` и скачиванием; UPDATE запрещён restrictive-политикой `order_artworks_no_update`. Правила — `docs/rules/pravila-hranilishcha-faylov-zakaza-veha-2-17-10.md`. Веха 6+7: PDF ТЗ — `orders/<id>/tz/<uuid>-<PH-…>-g<hash8>-c<hash12>-<модель>.pdf` (`uploadTzPdf`, только `%PDF-`, ≤ 8 МБ), новая версия — новый ключ, старые — история (уборка — веха 8) |
 | `garment-flats` | Флэты изделий (веха 5а, миграция H `20261017185435`): **private**, 1 МБ, только `image/svg+xml`, путь `flats/<flat_id>/v<N>/<вид>.svg` (виды `front`/`back`/`sleeve_left`/`sleeve_right`, с миграции O вехи 5в — применена 27.10 — и `hood`/`pocket`) (ASCII, версия 1…9999, `garment_flat_path_ok`); чтение — `catalog_reader()`, запись — admin/director (`catalog_writer()`), UPDATE запрещён restrictive `garment_flats_no_update`, DELETE-политики нет (версия неизменяема; L1 плана 5а «delete неупомянутых версий» отменён решением К5 вехи 5б). Пишет только `orderstudio/api/garmentFlats.ts` (`uploadFlatSvgOnce`: «уже есть» сверяется содержимым), читает холст через `api/garmentFlatsRead.ts`; наполняет кнопка «Загрузить типовые флэты», новые версии — редактор флэта (стартовая версия — и по занятым `v<N>` в бакете). Правила — `docs/rules/pravila-dizain-meikera-veha-5a-18-10.md` |
-| `storage-backup` | Ночная копия бакетов выше (с вехи 5а — четырёх, `garment-flats` в `SOURCES`) (workflow «Storage backup», серверный `copy`, только новое, ничего не удаляется). **Private**, политик нет — только `service_role` (сессия 68) |
+| `storage-backup` | Прежняя копия облачной Supabase; с 22.12.2026 workflow выключен, базу и файлы копирует сам сервер (`docs/OPERATIONS.md`). Было: ночная копия бакетов выше (с вехи 5а — четырёх, `garment-flats` в `SOURCES`) (workflow «Storage backup», серверный `copy`, только новое, ничего не удаляется). **Private**, политик нет — только `service_role` (сессия 68) |
 
 Уборка ничьих объектов `erp-attachments` — edge-функция `storage-gc` либо
 `npm run storage:gc`; носителей ключа четыре, уборщиков два, ошибка проверки =
@@ -342,7 +348,7 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
 **и** секрет функции `ORDER_FILES_GC_DELETE` = `'1'` (ставит владелец после месяца отчётов). Носители — колонки
 `*_path(s)` таблиц заказа + текстовый носитель (ключ в строке любой таблицы заказа), постранично со сверкой
 `count`; не `draft` и «заказа нет» — придержаны, возраст ≥ 7 суток; у флэтов — только версии выше текущей
-и истории. Еженедельный workflow `order-files-gc.yml` — `npm run order-files:gc`, только отчёт, в summary
+и истории. Еженедельный workflow `order-files-gc.yml` (выключен 22.12.2026: смотрел в старую базу) — `npm run order-files:gc`, только отчёт, в summary
 только числа. Модуль носителей — `scripts/lib/orderFileHolders.mjs` (копия в функции, сторож
 `orderFilesGc.test.ts`). Подробно — `docs/rules/pravila-vklyucheniya-i-restayla-veha-8-18-10.md`.
 
@@ -443,8 +449,8 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
   `_set_payment`); прямую запись отклоняют стражи Order (`order_v4_guard` белым списком,
   `_delete_guard`, `_child_guard`). Новая колонка `orders` — классифицировать в страже (сторож
   `orderV4Rights.test.ts`). Подробно — `docs/rules/pravila-prav-i-strazhey-order-v4-veha-2-17-10.md`
-- Миграции на бой, пока MCP `execute_sql` виснет на `delete`/`drop`: сухой прогон
-  (`begin; …; PROBE_RESULT`) и применение — файлами через SQL Editor владельцем
+- Миграции на бой — на свой сервер (с 22.12.2026), с отдельного разрешения и до выкладки сайта: сначала сухой
+  прогон (`begin; …; PROBE_RESULT`), затем применение. MCP и SQL Editor облачной Supabase ведут в старую базу
 - Стор ERP в Order берёт только шлюз `bridge/erpGateway.ts` — ровно пять модулей ERP списком
   (`lazyScreen`, `useErpStore`, `orderPayload`, `garmentSource`, `statusUi` — якорь графа чанков), а сам шлюз
   грузится только `import('./erpGateway')` из `bridge/launch.ts` (сторож `erpImports.test.ts`; веха 6+7 —

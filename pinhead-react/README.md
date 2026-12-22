@@ -4,7 +4,7 @@ ERP/CRM для типографии (печать на одежде). SPA на R
 с переключением в шапке: **🏭 Производство** (ERP, по умолчанию) и
 **✏️ ТЗ** (Order Studio, за флагом `VITE_FEATURE_ORDER_STUDIO`).
 
-**URL:** https://pinhead-os.vercel.app
+**URL:** https://os.pnhd.ru
 
 ## Стек
 
