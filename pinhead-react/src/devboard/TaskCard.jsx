@@ -7,8 +7,8 @@ const PRIORITY_CLASS = { high: ui.warn, low: '' };
 const DUE_CLASS = { overdue: `${ui.badge} ${ui.err}`, soon: `${ui.badge} ${ui.warn}` };
 
 /**
- * Карточка задачи. Перетаскивание — только один из способов: колонку меняет
- * список внизу карточки, место в колонке — стрелки.
+ * Карточка задачи. Перетаскивание — только один из способов: этап меняет
+ * список внизу карточки, место внутри этапа — стрелки.
  */
 export function TaskCard({
   task, assignee, canUp, canDown, dropBefore, dragging, opened,
@@ -42,23 +42,18 @@ export function TaskCard({
       >
         {keepShortWords(task.title)}
       </span>
-      {(task.project || task.due_on) && (
+      {(task.project || assignee) && (
         <div className={styles.meta}>
           {task.project && <span>{task.project}</span>}
-          {task.due_on && (
-            <span className={`${styles.due} ${DUE_CLASS[tone] ?? ''}`}>
-              {tone === 'overdue' ? 'срок был' : 'до'}&nbsp;{formatDueOn(task.due_on)}
-            </span>
-          )}
-        </div>
-      )}
-      {(assignee || task.priority !== 'normal' || task.comment_count > 0) && (
-        <div className={styles.meta}>
           {assignee && (
             <span className={styles.person}>
               <span className={styles.avatar} aria-hidden="true">{assignee.charAt(0)}</span>{assignee}
             </span>
           )}
+        </div>
+      )}
+      {(task.due_on || task.priority !== 'normal' || task.comment_count > 0) && (
+        <div className={`${styles.meta} ${styles.marks}`}>
           {task.comment_count > 0 && (
             <span className={styles.talkCount}>
               <Icon name="message" /><span aria-hidden="true">{task.comment_count}</span>
@@ -70,11 +65,16 @@ export function TaskCard({
               <Icon name="flag" />{PRIORITY_LABELS[task.priority]}<span className={styles.srOnly}> приоритет</span>
             </span>
           )}
+          {task.due_on && (
+            <span className={`${styles.due} ${DUE_CLASS[tone] ?? ''}`}>
+              {tone === 'overdue' ? 'срок был' : 'до'}&nbsp;{formatDueOn(task.due_on)}
+            </span>
+          )}
         </div>
       )}
       <div className={styles.cardFoot}>
         <span className={styles.move}>
-          <select aria-label={`Колонка задачи «${task.title}»`} value={task.status} onChange={(e) => onStatus(e.target.value)}>
+          <select aria-label={`Этап задачи «${task.title}»`} value={task.status} onChange={(e) => onStatus(e.target.value)}>
             {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
           <Icon name="chevronDown" />

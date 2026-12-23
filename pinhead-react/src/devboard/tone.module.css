@@ -1,0 +1,11 @@
+/*
+ * Тон раздела «Разработка»: светлое меню и фиолетовый акцент, чтобы доску не путали с «Оформлением заказа».
+ * Имена токенов те же, что в `src/ui/theme.module.css`. `> *` — у сообщений и вопросов (`Hosts`) своя тема.
+ */
+:global(html) .tone, :global(html) .tone > * { --accent: #6B3FD6; --accent-hover: #5930B8; }
+:global(html[data-theme='dark']) .tone, :global(html[data-theme='dark']) .tone > * { --accent: #A9A6FF; --accent-hover: #C2C0FF; }
+:global(html:not([data-theme='dark'])) .tone { --side: var(--card); --on-dark: var(--ink); }
+:global(html:not([data-theme='dark'])) .tone aside a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+
+.section { padding: 0 var(--sp-md) var(--sp-md); font-size: var(--fs-lg); font-weight: 600; }
+.brandRow { display: flex; align-items: center; gap: var(--sp-md); font-weight: 600; }

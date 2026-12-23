@@ -23,19 +23,32 @@
 
 /* Доска */
 .wrap { container-type: inline-size; }
-.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-md); align-items: start; }
+/* «Рабочий стол»: два блока текущего рядом, под ними во всю ширину очередь и готовое */
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-lg); }
 .column {
-  display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; min-height: var(--h-col); padding: var(--sp-md);
+  display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; padding: var(--sp-md);
   border: var(--border-ctl) solid transparent; border-radius: var(--r-xl); background: var(--kcol);
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
+.rows { grid-column: 1 / -1; background: var(--card); box-shadow: var(--sh-card); }
+.rows .count { background: var(--soft); }
+.now .cardTitle { font-size: var(--fs-section); }
+.now .columnEmpty { flex: 1; display: grid; place-items: center; }
+/* Строка очереди — та же карточка без рамки, строки разделяет линия */
+.rows .cards { gap: 0; }
+.rows .card { background: none; box-shadow: none; border-color: transparent; border-radius: var(--r-md); }
+.rows .card + .card::after { content: ''; position: absolute; inset: calc(-1 * var(--border-ctl)) var(--sp-md) auto; height: var(--hair); background: var(--line); }
+.rows .card:hover { background: var(--soft); }
+.rows .opened, .rows .opened:hover { border-color: var(--accent); }
+.rows .cardFoot { padding-top: 0; border-top: 0; }
+.rows .dropBefore::before { top: calc(-1 * var(--bar-2xs)); }
 .dragging .column { border: var(--border-ctl) dashed var(--accent-line); }
 .dragging .over { border: var(--border-ctl) solid var(--accent); background: var(--accent-soft); }
 .columnHead { display: flex; align-items: center; gap: var(--sp-sm); padding: var(--sp-xs) var(--sp-xs) var(--sp-sm); }
 .columnHead h2 { margin: 0; font-size: var(--fs-section); font-weight: 600; }
 .dot { flex: none; width: var(--dot-md); height: var(--dot-md); border-radius: 50%; background: var(--dim); }
 .in_progress { background: var(--accent); }
-.review { background: var(--violet); }
+.review { background: var(--ink); }
 .done { background: var(--ok); }
 .count {
   display: grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md); padding: 0 var(--sp-xs-sm);
@@ -61,11 +74,15 @@
   border-radius: var(--pill); background: var(--accent);
 }
 .cardTitle { border-radius: var(--r-xs); font-weight: 600; line-height: 1.3; text-wrap: pretty; overflow-wrap: anywhere; cursor: pointer; }
+/* Общее правило узких экранов растягивает кнопки до 44 px, а здесь нажимается вся карточка */
+.card .cardTitle { min-height: 0; }
 /* Нажимается вся карточка: область названия растянута до её краёв, ниже остаются только список колонок и стрелки */
 .cardTitle::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .card:hover .cardTitle { color: var(--accent); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-xs) var(--sp-sm); color: var(--mid); font-size: var(--fs-xs); }
-.due { margin-left: auto; white-space: nowrap; }
+.due { white-space: nowrap; }
+.marks { justify-content: flex-start; }
+.marks .due { margin-left: auto; }
 .person { display: flex; align-items: center; gap: var(--sp-xs-sm); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar {
   flex: none; display: grid; place-items: center; width: var(--mark-md); height: var(--mark-md);
@@ -106,18 +123,16 @@
 @keyframes pulse { to { opacity: var(--o-muted); } }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Четырём колонкам тесно — листаем вбок, колонка прилипает к краю */
-@container (max-width: 940px) {
-  .board { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: var(--sp-sm); }
-  .board::-webkit-scrollbar { display: none; }
-  .column { flex: 1 0 var(--w-col-min); scroll-snap-align: start; }
-  .dragging { scroll-snap-type: none; }
+@container (min-width: 720px) {
+  .rows .card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-2xs) var(--sp-lg); align-items: center; }
+  .rows .cardTitle, .rows .meta { grid-column: 1; }
+  .rows .meta { justify-content: flex-start; gap: var(--sp-xs) var(--sp-md); }
+  .rows .marks { grid-area: 1 / 2 / span 2; justify-content: flex-end; }
+  .rows .marks .due { min-width: 76px; margin-left: 0; text-align: right; }
+  .rows .cardFoot { grid-area: 1 / 3 / span 2; }
+  .rows .move { flex: 0 0 116px; }
 }
-@media (max-width: 1024px) {
-  /* Доска уходит под край экрана ровно на поле оболочки */
-  .wrap { margin: 0 calc(-1 * var(--sp-sm)); }
-  .board { scroll-padding: 0 var(--sp-sm); padding: 0 var(--sp-sm) var(--sp-sm); }
-}
+@container (max-width: 560px) { .now { grid-column: 1 / -1; } }
 @media (max-width: 700px) {
   .head { padding: var(--sp-md) var(--sp-lg); }
   .title { flex: 1 1 100%; }
@@ -125,12 +140,9 @@
   .filter { flex: 1 1 100%; height: var(--ctl-xl); }
   .filter select { flex: 1; max-width: none; }
   .filters > button { flex: 1; }
-  .column { flex: 0 0 min(var(--w-col), 82vw); }
   .archive li { padding: var(--sp-md) var(--sp-lg); }
 }
 @media (pointer: coarse) {
-  /* Нажимается вся карточка, поэтому высота строки названия остаётся по тексту */
-  .card .cardTitle { min-height: 0; }
   .move, .arrow { height: var(--ctl-xl); }
   .arrow { width: var(--ctl-xl); }
   /* Кегль меньше 16 px iOS при фокусе приближает */

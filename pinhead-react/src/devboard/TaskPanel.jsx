@@ -15,7 +15,7 @@ import { useShots } from './useShots';
 import styles from './TaskPanel.module.css';
 import ui from '../ui/theme.module.css';
 
-/** Колонку меняет перенос: место в новой колонке считает база */
+/** Этап меняет перенос: место внутри него считает база */
 const FIELDS = Object.keys(EMPTY_DRAFT).filter((key) => key !== 'status');
 
 const LEAVE_QUESTIONS = {
@@ -153,7 +153,7 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
   const moveTo = async (status) => {
     setError('');
     setMoving(true);
-    if (!await onMove(status)) setError('Не\u00A0удалось сменить колонку. Попробуйте ещё раз.');
+    if (!await onMove(status)) setError('Не\u00A0удалось сменить этап. Попробуйте ещё раз.');
     setMoving(false);
   };
   const restoreShot = () => {
