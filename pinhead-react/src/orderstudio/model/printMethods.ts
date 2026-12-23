@@ -16,7 +16,7 @@
  * DTG и флекс — 300 / 150 (предупреждение / серьёзное предупреждение), вышивка —
  * подсказка о мелкой детали. Ничего не блокирует.
  */
-import type { SalesPrintMethod } from './types';
+import type { SalesPrint, SalesPrintMethod } from './types';
 
 export const METHOD_LABELS: Record<SalesPrintMethod, string> = {
   silkscreen: 'Шелкография',
@@ -59,6 +59,8 @@ export interface PrintMethodProfile {
    * `maxW × maxH` с поворотом на 90°.
    */
   size?: { minMm: number; maxW: number; maxH: number };
+  /** Рамка — своего оборудования: на подряде она не действует */
+  ownLimit?: boolean;
 }
 
 /** Меньше — ошибка ввода, а не мелкий макет */
@@ -71,7 +73,7 @@ const BODIES: Record<SalesPrintMethod, ProfileBody> = {
   silkscreen: { short: 'Шёлк', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 400, maxH: 500 } },
   embroidery: {
     short: 'Вышивка', colorMode: 'spot', pantone: true, detail: { minLineMm: 1, minTextMm: 4 },
-    size: { minMm: MIN_MM, maxW: 300, maxH: 300 },
+    size: { minMm: MIN_MM, maxW: 300, maxH: 300 }, ownLimit: true,
   },
   dtf: { short: 'DTF', colorMode: 'cmyk', pantone: false, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 450, maxH: 600 } },
   heat_transfer: { short: 'Флекс', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 400, maxH: 500 } },
@@ -121,14 +123,27 @@ export interface MethodSizeIssue {
   text: string;
 }
 
+/** Делают на подряде: назван подрядчик или его срок (своего признака в данных нет) */
+export function isContracted(p: Partial<Pick<SalesPrint, 'contractor' | 'contractor_days'>>): boolean {
+  return !!p.contractor?.trim() || p.contractor_days != null;
+}
+
+/** Рамка «не больше» для техники; у вышивки на подряде — `null` */
+export function maxSizeOf(method: SalesPrintMethod, contracted: boolean): { maxW: number; maxH: number } | null {
+  const profile = PRINT_METHOD_PROFILES[method];
+  return profile?.size && !(contracted && profile.ownLimit) ? profile.size : null;
+}
+
 /**
  * Выходит ли Ш×В за пределы техники. Без пределов у техники или без обоих
- * размеров — `null`. Минимум — по меньшей стороне, максимум — с поворотом.
+ * размеров — `null`. Минимум — по меньшей стороне, максимум — с поворотом;
+ * `contracted` (`isContracted`) снимает максимум вышивки.
  */
 export function methodSizeIssue(
   method: SalesPrintMethod | undefined | null,
   w: number | null | undefined,
   h: number | null | undefined,
+  contracted = false,
 ): MethodSizeIssue | null {
   const size = method ? PRINT_METHOD_PROFILES[method]?.size : undefined;
   if (!size || !w || !h || w <= 0 || h <= 0) return null;
@@ -138,9 +153,9 @@ export function methodSizeIssue(
   if (Math.min(w, h) < size.minMm) {
     return { kind: 'min', text: `техника «${label}»: меньшая сторона — от ${size.minMm} мм, ${now}` };
   }
-  const fits = (w <= size.maxW && h <= size.maxH) || (h <= size.maxW && w <= size.maxH);
-  if (!fits) {
-    return { kind: 'max', text: `техника «${label}»: не больше ${size.maxW} × ${size.maxH} мм, ${now}` };
+  const max = maxSizeOf(method as SalesPrintMethod, contracted);
+  if (max && !((w <= max.maxW && h <= max.maxH) || (h <= max.maxW && w <= max.maxH))) {
+    return { kind: 'max', text: `техника «${label}»: не больше ${max.maxW} × ${max.maxH} мм, ${now}` };
   }
   return null;
 }

@@ -9,7 +9,7 @@ import { asProfile, callerOf, enterOrders, inOrderSection, ORDER_NAV, walkLog } 
 /**
  * Смена ПРОДАВЦА (веха 8, задача 9; сценарий 1 обхода T10). Входит — попадает
  * в «Оформление заказа»; новый заказ; изделие, цвет, размеры; логотип на холсте;
- * клиент и «Комментарий для цехов»; «Итог» — чек-лист ведёт к пропускам;
+ * клиент и «Комментарий к заказу и упаковке»; «Итог» — чек-лист ведёт к пропускам;
  * «Отправить в работу»; F5 на заказе; «Производство», затем `/` — снова раздел; выход.
  */
 
@@ -53,9 +53,9 @@ async function sellerBuildsOrder(page: Page, calls: MockCall[]) {
   await expect(panel(page, 'Заказ и клиент').getByLabel('Компания или имя')).toBeVisible();
   await doneClient(page);
 
-  // 5. Клиент, срок, «Комментарий для цехов» — подсказка говорит, куда он попадёт
+  // 5. Клиент, срок, «Комментарий к заказу и упаковке» — подсказка говорит, куда он попадёт
   await fillClient(page);
-  const notes = page.getByLabel('Комментарий для цехов');
+  const notes = page.getByLabel('Комментарий к заказу и упаковке');
   await expect(notes).toBeVisible();
   await expect(page.getByText('Попадёт в ТЗ, в блок «Общее». Видят все цеха')).toBeVisible();
   await notes.fill('Упаковать по размерам, бирки не срезать');

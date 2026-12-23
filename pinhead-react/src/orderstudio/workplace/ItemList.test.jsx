@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useState } from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import * as confirmStore from '../../store/useConfirmStore';
 import ItemList from './ItemList';
 import ItemPreview from './ItemPreview';
 import { useItemOps } from './useItemOps';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
 import { newSalesItem, newSalesOrder } from '../model/factory';
+import { useToastStore } from '../../store/useToastStore';
 
 /**
  * Лента изделий и действия с изделием: плитки (`ItemList`), меню превью
@@ -68,14 +69,12 @@ function setup({ items = makeItems(), first = 'a', readOnly = false } = {}) {
 const items = () => useSalesStore.getState().current.items;
 const list = () => screen.getByRole('list', { name: 'Изделия заказа' });
 const tile = (title) => within(list()).getByRole('button', { name: title });
-const queryTile = (title) => within(list()).queryByRole('button', { name: title });
 const openActions = (title) => fireEvent.click(screen.getByRole('button', { name: `Действия с изделием «${title}»` }));
 const menuItem = (name) => screen.getByRole('button', { name });
 /** Пункты меню и подписи с неразрывными пробелами */
 const COPY = /^Копия в\s+другом цвете…$/;
-const plain = (text) => text.replace(/\u00a0/g, ' ');
 
-beforeEach(() => { __resetSalesStoreForTests(); });
+beforeEach(() => { __resetSalesStoreForTests(); useToastStore.setState({ toasts: [] }); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('ItemList — изделия заказа', () => {
@@ -132,31 +131,54 @@ describe('ItemList — изделия заказа', () => {
     expect(tile('Худи, Красный, 0 шт')).toHaveAttribute('aria-current', 'true');
   });
 
-  it('удаление из меню спрашивает подтверждение с названием; отказ — изделие на месте', async () => {
-    const confirm = vi.spyOn(confirmStore, 'confirm').mockResolvedValue(false);
-    setup();
-    openActions(HOODIE);
-    fireEvent.click(menuItem('Удалить изделие'));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
-    const opts = confirm.mock.calls[0][0];
-    expect(plain(`${opts.title} ${opts.message}`)).toBe('Удалить «Худи, Чёрный, 45 шт»? Нанесения и бирки удалятся вместе с изделием');
-    expect(opts.confirmLabel).toBe('Удалить изделие');
-    expect(items()).toHaveLength(3);
-  });
-
-  it('удаление с плитки: confirm, изделие уходит, фокус на соседней плитке, выбор не меняется', async () => {
-    const confirm = vi.spyOn(confirmStore, 'confirm').mockResolvedValue(true);
+  it('удаление с плитки — сразу, без вопроса; фокус на соседней плитке, выбор не меняется', async () => {
     const { onSelect } = setup();
     fireEvent.click(within(list()).getByRole('button', { name: `Удалить ${TEE}` }));
     await waitFor(() => expect(tile(SWEAT)).toHaveFocus());
-    expect(confirm.mock.calls[0][0]).toMatchObject({ title: `Удалить «${TEE}»?`, confirmLabel: 'Удалить изделие', variant: 'danger' });
-    expect(queryTile(TEE)).toBeNull();
     expect(items().map((it) => it.key)).toEqual(['a', 'c']);
     expect(onSelect).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts).toMatchObject([{ message: `Изделие «${TEE}» удалено`, action: { label: 'Вернуть' } }]);
+  });
+
+  it('«Вернуть» ставит изделие на прежнее место и открывает его', async () => {
+    const { onSelect } = setup();
+    openActions(HOODIE);
+    fireEvent.click(menuItem('Удалить изделие'));
+    expect(items().map((it) => it.key)).toEqual(['b', 'c']);
+    act(() => useToastStore.getState().toasts[0].action.run());
+    expect(items().map((it) => it.key)).toEqual(['a', 'b', 'c']);
+    expect(onSelect).toHaveBeenLastCalledWith('a');
+    await waitFor(() => expect(tile(HOODIE)).toHaveFocus());
+  });
+
+  it('два удаления подряд: у каждого своя отмена, порядок восстанавливается', () => {
+    setup();
+    fireEvent.click(within(list()).getByRole('button', { name: `Удалить ${HOODIE}` }));
+    fireEvent.click(within(list()).getByRole('button', { name: `Удалить ${TEE}` }));
+    const [first, second] = useToastStore.getState().toasts;
+    act(() => second.action.run());
+    act(() => first.action.run());
+    expect(items().map((it) => it.key)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('заказ уже отправлен — «Вернуть» ничего не меняет и говорит почему', () => {
+    setup();
+    fireEvent.click(within(list()).getByRole('button', { name: `Удалить ${TEE}` }));
+    const { action } = useToastStore.getState().toasts[0];
+    act(() => useSalesStore.setState((s) => ({ current: { ...s.current, status: 'ready_to_launch' } })));
+    act(() => action.run());
+    expect(items()).toHaveLength(2);
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ type: 'error' });
+  });
+
+  it('ушли с заказа — плашка отмены убрана', () => {
+    const { unmount } = setup();
+    fireEvent.click(within(list()).getByRole('button', { name: `Удалить ${TEE}` }));
+    unmount();
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 
   it('удаление выбранного последним — выбор и фокус на предыдущем', async () => {
-    vi.spyOn(confirmStore, 'confirm').mockResolvedValue(true);
     const { onSelect } = setup({ first: 'c' });
     openActions(SWEAT);
     fireEvent.click(menuItem('Удалить изделие'));

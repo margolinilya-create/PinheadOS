@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   METHOD_LABELS, METHOD_ORDER, METHOD_TO_TECH, PRINT_METHOD_PROFILES, TECH_TO_METHOD,
-  allowedMethods, defaultMethod, methodAllowedInZone, methodSizeIssue, printMethodProfile, resolveMethod,
+  allowedMethods, defaultMethod, isContracted, methodAllowedInZone, methodSizeIssue, printMethodProfile, resolveMethod,
 } from './printMethods';
 import { SALES_PRINT_METHODS } from './types';
 import { METHOD_LABELS as SCREEN_LABELS, METHOD_ORDER as SCREEN_ORDER } from '../screens/labels';
@@ -123,6 +123,18 @@ describe('methodSizeIssue — пределы размера по технике 
     expect(methodSizeIssue('dtf', 600, 450)).toBeNull();
     expect(methodSizeIssue('dtf', 450, 600)).toBeNull();
     expect(methodSizeIssue('silkscreen', 420, 520)).toEqual({ kind: 'max', text: 'техника «Шелкография»: не больше 400 × 500 мм, сейчас 420 × 520 мм' });
+  });
+  it('вышивка: рамка 300 × 300 — только у себя; на подряде не действует, опечатка ловится', () => {
+    expect(methodSizeIssue('embroidery', 350, 320)?.kind).toBe('max');
+    expect(methodSizeIssue('embroidery', 350, 320, true)).toBeNull();
+    expect(methodSizeIssue('embroidery', 2, 1, true)?.kind).toBe('min');
+    expect(methodSizeIssue('dtg', 500, 500, true)?.kind).toBe('max');
+  });
+  it('подряд — назван подрядчик или срок', () => {
+    expect(isContracted({ contractor: '', contractor_days: null })).toBe(false);
+    expect(isContracted({ contractor: '  ', contractor_days: null })).toBe(false);
+    expect(isContracted({ contractor: 'Ателье', contractor_days: null })).toBe(true);
+    expect(isContracted({ contractor: '', contractor_days: 5 })).toBe(true);
   });
   it('без правил (прочее, шевроны, сублимация) и без мм — ничего', () => {
     expect(methodSizeIssue('other', 1, 1)).toBeNull();

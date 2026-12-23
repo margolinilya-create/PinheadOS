@@ -186,7 +186,7 @@ function labelOf(l: SalesItem['labels'][number], cat: TzCatalogs): TzLabel {
 function notesOf(order: SalesOrder, items: SalesItem[], cat: TzCatalogs): TzNoteCard[] {
   const keys = new Set(items.map((i) => i.key));
   const hasLace = cat.extrasCatalog.some((e) => e.kind === 'lace' && items[0].extras.includes(e.code));
-  const own = specFiles(items[0].spec).filter((f) => f.key !== 'lace_img' || hasLace).map((f): TzNoteCard => ({ group: f.title, caption: '', link: '', linkSafe: false, image: f.path }));
+  const own = specFiles(items[0]).filter((f) => f.key !== 'lace_img' || hasLace).map((f): TzNoteCard => ({ group: f.title, caption: '', link: '', linkSafe: false, image: f.path }));
   const cards = order.notes_cards
     .filter((c) => c.item_key === null || keys.has(c.item_key))
     .map((c) => ({

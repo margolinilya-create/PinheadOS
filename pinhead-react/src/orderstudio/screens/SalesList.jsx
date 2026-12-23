@@ -136,6 +136,7 @@ export default function SalesList() {
             </div>
           </div>
           <Link to="/express" className={`${ui.btn} ${styles.express}`}>Экспресс-расчёт</Link>
+          <Link to="/fabrics" className={`${ui.btn} ${styles.express}`}>Ткани и&nbsp;поставщики</Link>
           {canCreate && (
             <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onCreate} disabled={creating}>
               <Icon name="plus" />{creating ? 'Открываем…' : 'Новый заказ'}

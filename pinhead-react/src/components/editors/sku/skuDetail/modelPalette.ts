@@ -9,10 +9,12 @@
  * коды уникальны по всем палитрам, и выбор на «Изделии» пересекает список
  * с палитрой ткани позиции (`allowedFor`).
  */
+import { shelfOf } from '../../../../utils/garmentLayers';
 import { offeredColors, supplierForFabric } from '../../../../orderstudio/catalog/suppliers';
 import type { PaletteColor, Supplier } from '../../../../orderstudio/catalog/types';
 
 export interface ModelLike {
+  code?: string;
   category?: string | null;
   allowedFabrics?: readonly string[] | null;
 }
@@ -30,7 +32,7 @@ export interface PaletteBlock {
 
 /** Ткани модели: её категории и, если задано, из списка допустимых */
 export function modelFabrics<T extends FabricEntry>(model: ModelLike, fabrics: readonly T[]): T[] {
-  const cat = model.category ?? '';
+  const cat = shelfOf({ code: model.code ?? '', category: model.category ?? '' });
   const allowed = model.allowedFabrics?.length ? new Set(model.allowedFabrics) : null;
   return fabrics.filter((f) => (f.forCategories ?? []).includes(cat) && (!allowed || allowed.has(f.code)));
 }

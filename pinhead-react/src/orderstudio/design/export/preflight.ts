@@ -76,7 +76,7 @@ function checkPlacement(p: Placement, input: PreflightInput): PreflightIssue[] {
   if (mn && (p.width_mm < mn.width || p.height_mm < mn.height)) {
     add('warn', `размер ${Math.round(p.width_mm)}×${Math.round(p.height_mm)} мм меньше минимума зоны ${mn.width}×${mn.height} мм.`);
   }
-  const sizeIssue = methodSizeIssue(p.method, p.width_mm, p.height_mm);
+  const sizeIssue = methodSizeIssue(p.method, p.width_mm, p.height_mm, p.contracted);
   if (sizeIssue) add('warn', `${sizeIssue.text}.`);
   artChecks(p, input, profile.label, add);
   if (!input.methodAllowed(area, p.method)) add('warn', `техника «${profile.label}» не для этой зоны.`);

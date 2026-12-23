@@ -1048,21 +1048,21 @@ describe('Edge cases: sizes', () => {
   });
 
   it('custom size label auto-sorts', () => {
-    useStore.getState().addCustomSize('5XL');
-    useStore.getState().addCustomSize('4XL');
+    useStore.getState().addCustomSize('8XL');
+    useStore.getState().addCustomSize('7XL');
     const labels = useStore.getState().customSizes.map(c => c.label);
-    expect(labels.indexOf('4XL')).toBeLessThan(labels.indexOf('5XL'));
+    expect(labels.indexOf('7XL')).toBeLessThan(labels.indexOf('8XL'));
   });
 
   it('removeCustomSize works', () => {
-    useStore.getState().addCustomSize('4XL');
-    useStore.getState().addCustomSize('5XL');
+    useStore.getState().addCustomSize('7XL');
+    useStore.getState().addCustomSize('8XL');
     useStore.getState().removeCustomSize(0);
     expect(useStore.getState().customSizes).toHaveLength(1);
   });
 
   it('setCustomSizeQty with negative clamps to 0', () => {
-    useStore.getState().addCustomSize('4XL');
+    useStore.getState().addCustomSize('7XL');
     useStore.getState().setCustomSizeQty(0, -10);
     expect(useStore.getState().customSizes[0].qty).toBe(0);
   });
@@ -1474,9 +1474,9 @@ it('стор без reorderSku — мёртвое действие удален�
 });
 
 describe('Store: setOneSizeQty edge cases', () => {
-  it('minimum 1', () => {
-    useStore.getState().setOneSizeQty(0);
-    expect(useStore.getState().sizes['ONE SIZE']).toBe(1);
+  it('пустое поле — ноль, а не 1', () => {
+    useStore.getState().setOneSizeQty('');
+    expect(useStore.getState().sizes['ONE SIZE']).toBe(0);
   });
 
   it('replaces all sizes with ONE SIZE', () => {

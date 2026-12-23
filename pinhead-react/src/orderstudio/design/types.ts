@@ -190,6 +190,28 @@ export interface PrintLayoutV1 {
   flip_h: boolean;
   flip_v: boolean;
   asset: AssetMeta;
+  /** Отступы от швов; нет — швы не измерены или раскладка старая, действует `offset_*` */
+  offsets?: LayoutOffsets;
+}
+
+/** Опоры отступов от швов: вертикаль — шов горловины или низ изделия */
+export const OFFSET_V_FROM = ['neck', 'hem'] as const;
+/** Горизонталь: по центру, от бокового шва, от молнии, от центра (стандарт «Левая грудь») */
+export const OFFSET_H_FROM = ['mid', 'side', 'zip', 'center'] as const;
+
+/** Отступы до краёв рамки макета (с поворотом), целые мм; минус — макет зашёл за опору */
+export interface SeamOffsets {
+  v: { from: (typeof OFFSET_V_FROM)[number]; mm: number };
+  /** `side`: −1 — слева, 1 — справа на рисунке, 0 — по центру; `null` — боковые швы не измерены */
+  h: { from: (typeof OFFSET_H_FROM)[number]; mm: number; side: -1 | 0 | 1 } | null;
+}
+
+export interface LayoutOffsets extends SeamOffsets {
+  /**
+   * Ширина, высота и `offset_mm` нанесения, при которых посчитано: разошлись —
+   * нанесение правили мимо холста, и отступы не печатаются
+   */
+  at: [number, number, number];
 }
 
 /**
@@ -212,6 +234,10 @@ export interface Placement {
   artwork_path: string;
   /** Раскладка сделана на прежней версии флэта — пометка «флэт обновлён» */
   stale: boolean;
+  /** Действующие отступы от швов; при записи считаются заново */
+  offsets?: SeamOffsets;
+  /** Делают на подряде — свои пределы размера не действуют */
+  contracted?: boolean;
 }
 
 // ── Профиль техники ───────────────────────────────────────────────────────

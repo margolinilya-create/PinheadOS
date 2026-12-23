@@ -95,14 +95,16 @@ describe('ExpressCalc — доступный выбор параметров', (
     expect(radio(front, 'Формат', 'Max')).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('техника — радиогруппа; вышивка показывает «Область» и «Нити»', () => {
+  it('техника — радиогруппа; вышивка спрашивает размер в мм', () => {
     renderExpress();
     pick('Изделие', 'T-003');
     const front = zone('Лицевая сторона|Грудь');
     fireEvent.click(radio(front, 'Техника', 'Вышивка'));
     expect(radio(front, 'Техника', 'Вышивка')).toHaveAttribute('aria-checked', 'true');
-    expect(radio(front, 'Область', 'до 7 см')).toHaveAttribute('aria-checked', 'true');
-    expect(within(front).getByRole('radiogroup', { name: 'Нити' })).toBeInTheDocument();
+    expect(within(front).getByRole('spinbutton', { name: 'Ширина, мм' })).toHaveValue(50);
+    const before = within(front).getByRole('heading').textContent;
+    fireEvent.change(within(front).getByRole('spinbutton', { name: 'Ширина, мм' }), { target: { value: '100' } });
+    expect(within(front).getByRole('heading').textContent).not.toBe(before);
     expect(within(front).queryByRole('radiogroup', { name: 'Формат' })).not.toBeInTheDocument();
   });
 

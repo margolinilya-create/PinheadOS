@@ -1,14 +1,12 @@
-import OptionGroup from './OptionGroup';
-import { EMB_AREAS, EMB_MAX_THREADS, countOptions } from './expressModel';
+import kit from '../../../ui/kit.module.css';
+import QtyField from './QtyField';
 
-const THREADS = countOptions(EMB_MAX_THREADS);
-
-/** Параметры вышивки: область и число нитей */
+/** Параметры вышивки: размер — от площади считаются стежки и цена */
 export default function ExpressEmbroidery({ entry, onParam }) {
   return (
-    <>
-      <OptionGroup label="Область" options={EMB_AREAS} value={entry.fmt} onChange={(v) => onParam('fmt', v)} />
-      <OptionGroup label="Нити" options={THREADS} value={entry.col} onChange={(v) => onParam('col', v)} />
-    </>
+    <div className={kit.fields}>
+      <QtyField label="Ширина, мм" value={entry.width_mm} onChange={(v) => onParam('width_mm', v)} />
+      <QtyField label="Высота, мм" value={entry.height_mm} onChange={(v) => onParam('height_mm', v)} />
+    </div>
   );
 }

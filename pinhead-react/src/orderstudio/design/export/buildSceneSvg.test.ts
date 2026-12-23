@@ -201,6 +201,16 @@ describe('buildSceneSvg — чужие данные (H1)', () => {
   });
 });
 
+describe('buildSceneSvg — отступ от низа изделия', () => {
+  it('красная линия — от низа изделия, число — то же, что в тексте', () => {
+    // Макет 250…350 × 480…580, до низа 60
+    const svg = scene({ placements: [placement({ y_mm: 480, offsets: { v: { from: 'hem', mm: 60 }, h: null } })] });
+    expect(svg).toContain('<line x1="325" y1="640" x2="325" y2="580"');
+    expect(svg).toContain('<circle cx="325" cy="640"');
+    expect(svg).toMatch(/fill="#e11d48" text-anchor="end">60</);
+  });
+});
+
 describe('buildSceneSvg — мокап ТЗ: outputScale и выделение (веха 6+7, задача 3, К6)', () => {
   /** 7 pt в мм — меньше цех не читает; линия — не тоньше 0,25 мм */
   const MIN_FONT_MM = (7 * 25.4) / 72;

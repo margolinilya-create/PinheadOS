@@ -19,7 +19,9 @@
  *   перетаскиванием). Воркер не ответил на `destroy` за 5 с — он гасится;
  * - AI — только PDF-совместимый (начинается с `%PDF-`), иначе подсказка
  *   «Создать PDF-совместимый файл»;
- * - размер — точный, из MediaBox первой страницы (1 pt = 25,4/72 мм);
+ * - страниц больше одной и передан `choose` — страницу выбирает человек; миниатюры
+ *   рисуются по запросу и по одной, на ожидание ответа таймаут не идёт;
+ * - размер — точный, из MediaBox выбранной страницы (1 pt = 25,4/72 мм);
  *   превью — 300 dpi от размера, но не больше 2048 px по стороне (проверка
  *   скиллами), на белой подложке.
  *
@@ -31,6 +33,8 @@ import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { AssetMeta } from '../types';
 import { MAX_COORD_MM, MAX_SOURCE_FILE_LEN } from '../limits';
+import type { ChoosePage } from './pdfPick';
+import type { PdfPageRef } from './pdfPage';
 import { MSG_AI } from './sniff';
 
 export const PDF_TIMEOUT_MS = 30_000;
@@ -41,6 +45,7 @@ export const PDF_MAX_IMAGE_PX = 16_000_000;
 /** Превью: плотность от размера и предел стороны */
 export const PREVIEW_DPI = 300;
 export const PREVIEW_MAX_PX = 2048;
+export const THUMB_PX = 240;
 const PT_TO_MM = 25.4 / 72;
 
 export const MSG_PDF_BROKEN = 'PDF не открылся — сохраните логотип заново в PDF, PNG или SVG';
@@ -50,11 +55,13 @@ export const MSG_PDF_PAGE = 'Страница PDF больше 5 м — сохр
 
 export interface PdfAsset {
   meta: AssetMeta;
-  /** PNG-превью первой страницы — его кладёт `uploadArtworkPreview` */
+  /** PNG-превью страницы — его кладёт `uploadArtworkPreview` */
   png: Blob;
+  /** Страницу выбрал человек (в файле их несколько) */
+  picked?: PdfPageRef;
 }
 
-export type LoadPdfResult = { ok: true; asset: PdfAsset } | { ok: false; error: string };
+export type LoadPdfResult = { ok: true; asset: PdfAsset } | { ok: false; error: string; cancelled?: true };
 
 const TIMEOUT = Symbol('timeout');
 
@@ -111,26 +118,78 @@ function toPng(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-async function renderFirstPage(task: pdfjs.PDFDocumentLoadingTask, fileName: string): Promise<LoadPdfResult> {
-  const doc = await task.promise;
-  const page = await doc.getPage(1);
+/** Прозрачный холст со страницей; `null` — браузер не дал контекст */
+async function drawPage(page: pdfjs.PDFPageProxy, scale: number): Promise<HTMLCanvasElement | null> {
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(viewport.width));
+  canvas.height = Math.max(1, Math.round(viewport.height));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  // Прозрачный фон (веха 5в): pdf.js без `background` заливает холст белым, и логотип
+  // из PDF/AI на тёмной ткани стоял белым прямоугольником — на холсте, в макете и в ТЗ.
+  // Белый фон, нарисованный в самом файле, останется: его рисует содержимое страницы
+  await page.render({ canvasContext: ctx, viewport, annotationMode: pdfjs.AnnotationMode.DISABLE, background: 'rgba(0,0,0,0)' }).promise;
+  return canvas;
+}
+
+async function renderThumb(doc: pdfjs.PDFDocumentProxy, n: number): Promise<string | null> {
+  const page = await doc.getPage(n);
+  const base = page.getViewport({ scale: 1 });
+  const canvas = await drawPage(page, THUMB_PX / Math.max(base.width, base.height));
+  return canvas?.toDataURL('image/png') ?? null;
+}
+
+/** `TIMEOUT` — не уложились в `PDF_TIMEOUT_MS` */
+async function limited<T>(work: Promise<T>): Promise<T | typeof TIMEOUT> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<typeof TIMEOUT>((resolve) => { timer = setTimeout(() => resolve(TIMEOUT), PDF_TIMEOUT_MS); });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Выбор страницы с миниатюрами: по одной за раз, после ответа очередь не рисуется */
+async function pickPage(doc: pdfjs.PDFDocumentProxy, choose: ChoosePage): Promise<number | null> {
+  const cache = new Map<number, Promise<string | null>>();
+  let tail: Promise<unknown> = Promise.resolve();
+  let closed = false;
+  const thumb = (n: number) => {
+    const known = cache.get(n);
+    if (known) return known;
+    const next = tail.then(async () => {
+      if (closed) return null;
+      try {
+        const url = await limited(renderThumb(doc, n));
+        return url === TIMEOUT ? null : url;
+      } catch (e) {
+        console.error('loadPdf: миниатюра', e);
+        return null;
+      }
+    });
+    tail = next;
+    cache.set(n, next);
+    return next;
+  };
+  try {
+    return await choose({ total: doc.numPages, thumb });
+  } finally {
+    closed = true;
+  }
+}
+
+async function renderPage(doc: pdfjs.PDFDocumentProxy, n: number, fileName: string): Promise<LoadPdfResult> {
+  const page = await doc.getPage(n);
   const base = page.getViewport({ scale: 1 });
   const wMm = base.width * PT_TO_MM;
   const hMm = base.height * PT_TO_MM;
   if (!(wMm > 0 && hMm > 0)) return { ok: false, error: MSG_PDF_BROKEN };
   if (wMm > MAX_COORD_MM || hMm > MAX_COORD_MM) return { ok: false, error: MSG_PDF_PAGE };
   const targetPx = (Math.max(wMm, hMm) / 25.4) * PREVIEW_DPI;
-  const viewport = page.getViewport({ scale: Math.min(targetPx, PREVIEW_MAX_PX) / Math.max(base.width, base.height) });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(viewport.width));
-  canvas.height = Math.max(1, Math.round(viewport.height));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return { ok: false, error: MSG_PDF_BROKEN };
-  // Прозрачный фон (веха 5в): pdf.js без `background` заливает холст белым, и логотип
-  // из PDF/AI на тёмной ткани стоял белым прямоугольником — на холсте, в макете и в ТЗ.
-  // Белый фон, нарисованный в самом файле, останется: его рисует содержимое страницы
-  await page.render({ canvasContext: ctx, viewport, annotationMode: pdfjs.AnnotationMode.DISABLE, background: 'rgba(0,0,0,0)' }).promise;
-  const png = await toPng(canvas);
+  const canvas = await drawPage(page, Math.min(targetPx, PREVIEW_MAX_PX) / Math.max(base.width, base.height));
+  const png = canvas ? await toPng(canvas) : null;
   if (!png) return { ok: false, error: MSG_PDF_BROKEN };
   const meta: AssetMeta = {
     type: 'png',
@@ -143,12 +202,15 @@ async function renderFirstPage(task: pdfjs.PDFDocumentLoadingTask, fileName: str
   return { ok: true, asset: { meta, png } };
 }
 
-async function loadPdfNow(bytes: Uint8Array, fileName: string): Promise<LoadPdfResult> {
+async function loadPdfNow(bytes: Uint8Array, fileName: string, choose?: ChoosePage): Promise<LoadPdfResult> {
   if (!startsWithPdf(bytes)) return { ok: false, error: MSG_AI };
   if (!ensureWorker()) return { ok: false, error: MSG_PDF_WORKER };
   let task: pdfjs.PDFDocumentLoadingTask | null = null;
   let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = (): LoadPdfResult => {
+    timedOut = true;
+    return { ok: false, error: MSG_PDF_TIMEOUT };
+  };
   try {
     // Копия: pdfjs передаёт буфер воркеру и отсоединяет его.
     // Внутри try: `getDocument` бросает синхронно (порт в `destroy`) — это отказ, а не исключение наружу
@@ -158,16 +220,18 @@ async function loadPdfNow(bytes: Uint8Array, fileName: string): Promise<LoadPdfR
       enableXfa: false,
       maxImageSize: PDF_MAX_IMAGE_PX,
     });
-    const timeout = new Promise<typeof TIMEOUT>((resolve) => { timer = setTimeout(() => resolve(TIMEOUT), PDF_TIMEOUT_MS); });
-    const res = await Promise.race([renderFirstPage(task, fileName), timeout]);
-    if (res !== TIMEOUT) return res;
-    timedOut = true;
-    return { ok: false, error: MSG_PDF_TIMEOUT };
+    const doc = await limited(task.promise);
+    if (doc === TIMEOUT) return slow();
+    const several = choose && doc.numPages > 1;
+    const n = several ? await pickPage(doc, choose) : 1;
+    if (n === null) return { ok: false, cancelled: true, error: '' };
+    const res = await limited(renderPage(doc, n, fileName));
+    if (res === TIMEOUT) return slow();
+    return several && res.ok ? { ok: true, asset: { ...res.asset, picked: { page: n, total: doc.numPages } } } : res;
   } catch (e) {
     console.error('loadPdf', e);
     return { ok: false, error: MSG_PDF_BROKEN };
   } finally {
-    clearTimeout(timer);
     await finish(task, timedOut);
   }
 }
@@ -176,8 +240,8 @@ async function loadPdfNow(bytes: Uint8Array, fileName: string): Promise<LoadPdfR
 let queue: Promise<unknown> = Promise.resolve();
 
 /** PDF/AI (байты уже прошли `sniffArtwork`) → превью и метаданные. Ошибка — текстом для показа, без исключения */
-export function loadPdf(bytes: Uint8Array, fileName: string): Promise<LoadPdfResult> {
-  const run = queue.then(() => loadPdfNow(bytes, fileName));
+export function loadPdf(bytes: Uint8Array, fileName: string, choose?: ChoosePage): Promise<LoadPdfResult> {
+  const run = queue.then(() => loadPdfNow(bytes, fileName, choose));
   queue = run.catch(() => undefined);
   return run;
 }

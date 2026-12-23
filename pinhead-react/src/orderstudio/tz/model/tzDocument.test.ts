@@ -6,6 +6,7 @@ import { FIXTURE_OPTS, fixtureCatalogs } from '../../fixtures/loadFixture.testut
 import { tzGroups } from './tzGroups';
 import { SPECIAL_LABELS, byColor, fmtDate, tzDocument } from './tzDocument';
 import { tzGrid } from './tzGrid';
+import { tzContentHash } from './tzHash';
 import type { TextileCatalogs } from '../../model/garmentTextile';
 
 /** Без палитр: подложка — по слову «белый» в подписи цвета */
@@ -124,6 +125,31 @@ describe('tzDocument — граничные случаи', () => {
     const doc = docOf([item({ client_fabric: true, main_fabric: 'Своя ткань клиента', fabric_code: '' })]);
     expect(doc.fabric.main).toBe('Своя ткань клиента');
     expect(doc.fabric.supplier).toBe('');
+  });
+});
+
+describe('отступы от швов в ТЗ', () => {
+  const layout = (side: number) => (
+    {
+      v: 1, flat_id: 'f', flat_version: 1, view: 'front', area_id: 'a', x_mm: 0, y_mm: 0, rotation_deg: 0, flip_h: false, flip_v: false,
+      asset: { type: 'png', source_file: 'l.png', intrinsic_w_mm: 100, intrinsic_h_mm: 80, size_estimated: false, has_preview: false },
+      offsets: { at: [100, 80, 520], v: { from: 'hem', mm: 60 }, h: { from: 'side', mm: side, side: 1 } },
+    }
+  );
+  const doc = (l: unknown) => docOf([item({
+    key: 'i', prints: [newSalesPrint({
+      key: 'p', method: 'dtf', width_mm: 100, height_mm: 80, offset_mm: 520, offset_from: 'neck_seam', offset_dir: 'down', layout: l as never,
+    })],
+  })]);
+
+  it('печатаются в строке нанесения', () => {
+    expect(JSON.stringify(doc(layout(40)))).toContain('60 мм от низа изделия, 40 мм от бокового шва справа');
+  });
+
+  it('другой отступ от бокового шва — другой хэш ТЗ; тот же — тот же', async () => {
+    const hash = (side: number) => tzContentHash(doc(layout(side)));
+    expect(await hash(40)).toBe(await hash(40));
+    expect(await hash(40)).not.toBe(await hash(55));
   });
 });
 

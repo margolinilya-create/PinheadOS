@@ -13,6 +13,7 @@ import { calcZonePriceDirect, getMarkup, getPrices } from '../../../utils/pricin
 import { skuCost, garmentSellPrice, overheadOf } from '../../../utils/costRules';
 import { ceilToStep, UNIT_PRICE_STEP } from '../../../utils/quoteRules';
 import { extrasForSku } from '../../../utils/skuRules';
+import { shelfOf } from '../../../utils/garmentLayers';
 import type { ExtraItem, Fabric, SkuItem, Trim } from '../../../types/catalog';
 import type { PrintForm } from './printModel';
 
@@ -25,6 +26,9 @@ export interface ZoneEntry {
   col: number;
   textile: string;
   fx: string;
+  /** Размер вышивки, мм: цена идёт от площади. У прочих техник нет — их размер задаёт формат */
+  width_mm?: number;
+  height_mm?: number;
 }
 
 export type ZoneData = Record<string, ZoneEntry>;
@@ -49,12 +53,8 @@ export const HAND_MAX_COLORS = 2;
 export const SCREEN_MAX_COLORS = 8;
 export const DTF_FORMATS = ['A6', 'A5', 'A4', 'A3', 'A3+'];
 export const DTG_FORMATS = ['A6', 'A5', 'A4', 'A3', 'A3+'];
-export const EMB_AREAS: Option[] = [
-  { value: 's', label: 'до 7 см' },
-  { value: 'm', label: 'до 12 см' },
-  { value: 'l', label: 'до 20 см' },
-];
-export const EMB_MAX_THREADS = 5;
+/** Вышивка до ввода размера — та же, что берёт формула без размера */
+export const EMB_DEFAULT_MM = 50;
 export const TEXTILES: Option[] = [
   { value: 'white', label: 'Белый' },
   { value: 'color', label: 'Цветной ×1,3' },
@@ -66,7 +66,7 @@ export const DEFAULT_GARMENT_ZONES = ['front', 'back', 'sleeve-l', 'sleeve-r'];
 /** Варианты-строки как опции кнопок: значение и подпись совпадают */
 export const asOptions = (values: readonly string[]): Option[] => values.map((v) => ({ value: v, label: v }));
 
-/** 1…n как опции «Цвета»/«Нити» */
+/** 1…n как опции «Цвета» */
 export const countOptions = (n: number): Option<number>[] =>
   Array.from({ length: n }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
@@ -95,7 +95,7 @@ export function extrasFor(sku: SkuItem | null, catalog: ExtraItem[]): ExtraItem[
 /** Ткани, доступные модели по её категории; без модели — все */
 export function fabricsFor(sku: SkuItem | null, catalog: Fabric[]): Fabric[] {
   if (!sku) return catalog;
-  return catalog.filter((f) => !f.forCategories?.length || f.forCategories.includes(sku.category));
+  return catalog.filter((f) => !f.forCategories?.length || f.forCategories.includes(shelfOf(sku)));
 }
 
 /** Новая модель — первая зона включена, остальные выключены */
@@ -118,15 +118,15 @@ export function activeCount(data: ZoneData): number {
 
 /** Смена техники сбрасывает параметры к умолчанию техники */
 export function withTech(entry: ZoneEntry | undefined, tech: Tech): ZoneEntry {
-  const d = { ...(entry || makeDefaultZoneEntry(true)), tech, col: 1 };
-  if (tech === 'embroidery') return { ...d, fmt: 's' };
-  if (tech === 'screen') return { ...d, fmt: 'A4', textile: 'white', fx: 'none' };
-  return { ...d, fmt: 'A4' };
+  const d = { ...makeDefaultZoneEntry(entry?.active ?? true), tech };
+  return tech === 'embroidery' ? { ...d, width_mm: EMB_DEFAULT_MM, height_mm: EMB_DEFAULT_MM } : d;
 }
 
 /** Надбавка зоны, ₽/шт. Ткань — для ×1,5 шелкографии по футеру, как в визарде */
 export function zoneSurcharge(d: ZoneEntry | undefined, qty: number, fabricCode?: string | null): number {
   if (!d || !d.active) return 0;
+  // Стёрли сторону — цены нет: формула без размера подставила бы 50 мм
+  if (d.tech === 'embroidery' && !(d.width_mm && d.height_mm)) return 0;
   return calcZonePriceDirect(d.tech, d, qty, fabricCode || undefined);
 }
 

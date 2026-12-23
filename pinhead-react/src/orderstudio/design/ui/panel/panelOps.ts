@@ -17,6 +17,7 @@ import type { DesignView, FlatView, Placement, PrintArea } from '../../types';
 import { placementOf, type PlaceCtx } from '../../model/layout';
 import { presetPosition, viewZone, type PositionPreset } from '../../geometry/view';
 import { rotatedAabb } from '../../geometry/coords';
+import { seamOffsets } from '../../model/offset';
 import { applyCanvasChange } from '../canvas/canvasChange';
 import { patchPrint, viewPlacements } from './printList';
 
@@ -141,6 +142,45 @@ export function verticalLabel(view: FlatView, area: PrintArea, category: string)
   if (fromSleeveBottom(view, area)) return 'От низа рукава, мм';
   if (area.zone_id === null || !view.anchors.neckline_point) return 'От верха зоны, мм';
   return category === 'pants' ? 'От пояса, мм' : 'От горловины, мм';
+}
+
+/** Поле отступа: подпись опоры, мм от неё и перенос макета на заданное число */
+export interface OffsetField {
+  label: string;
+  value: number;
+  place: (mm: number) => Geometry;
+}
+
+type OffsetCtx = Pick<PlaceCtx, 'flat' | 'category'>;
+
+const seamsAt = (view: FlatView, area: PrintArea, pl: Geometry, ctx: OffsetCtx) =>
+  seamOffsets(view, area, rotatedAabb(bboxOf(pl), pl.rotation_deg), ctx.flat.garment_type);
+
+/** Вертикальный отступ от той же опоры, что в тексте: ниже середины верхней одежды — от низа */
+export function verticalField(view: FlatView, area: PrintArea, pl: Geometry, ctx: OffsetCtx): OffsetField {
+  const v = seamsAt(view, area, pl, ctx)?.v;
+  if (v?.from !== 'hem') {
+    return {
+      label: verticalLabel(view, area, ctx.category),
+      value: verticalOffset(view, area, pl),
+      place: (mm) => withVerticalOffset(view, area, pl, mm),
+    };
+  }
+  return { label: 'От низа изделия, мм', value: v.mm, place: (mm) => ({ ...pl, y_mm: pl.y_mm + v.mm - mm }) };
+}
+
+/** Отступ вбок до ближнего края; макет по центру или швы не измерены — `null` */
+export function sideField(view: FlatView, area: PrintArea, pl: Geometry, ctx: OffsetCtx): OffsetField | null {
+  const h = seamsAt(view, area, pl, ctx)?.h;
+  if (!h || h.from === 'mid') return null;
+  const label = {
+    side: `От бокового шва ${h.side > 0 ? 'справа' : 'слева'}, мм`,
+    zip: 'От молнии, мм',
+    center: 'От центра до края, мм',
+  }[h.from];
+  // К шву макет едет наружу, от молнии и центра — тоже наружу, но с ростом числа
+  const dir = h.from === 'side' ? -h.side : h.side;
+  return { label, value: h.mm, place: (mm) => ({ ...pl, x_mm: pl.x_mm + dir * (mm - h.mm) }) };
 }
 
 export interface PresetOption {

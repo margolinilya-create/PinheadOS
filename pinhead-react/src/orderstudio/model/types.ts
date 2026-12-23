@@ -258,7 +258,7 @@ export interface SalesOrder {
   sticker_preview_path: string;
   notes_cards: SalesNoteCard[];
   /**
-   * «Комментарий для цехов» (`orders.notes`, до 2000 знаков; веха 8): печатается в ТЗ
+   * «Комментарий к заказу и упаковке» (`orders.notes`, до 2000 знаков; веха 8): печатается в ТЗ
    * блоком «Общее». Пишет `order_v4_save_full` после миграции K
    */
   notes: string;

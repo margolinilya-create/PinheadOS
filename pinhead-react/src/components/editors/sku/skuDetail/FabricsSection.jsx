@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from '../../../../store/useToastStore';
+import { shelfOf } from '../../../../utils/garmentLayers';
 import kit from '../../../../ui/kit.module.css';
 import ui from '../../../../ui/theme.module.css';
 import { Icon } from '../../../../ui/Icon';
@@ -49,7 +50,7 @@ function AllowedList({ label, items, allowed, onUpdate, onClear }) {
 
 /** Допустимые ткани и обработки модели (поверх правил категории) */
 export default function FabricsSection({ sku, skuIndex, onUpdate, fabricsCatalog, extrasCatalog }) {
-  const fabrics = (fabricsCatalog || []).filter((f) => (f.forCategories || []).includes(sku.category));
+  const fabrics = (fabricsCatalog || []).filter((f) => (f.forCategories || []).includes(shelfOf(sku)));
   const extras = (extrasCatalog || []).filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category));
   return (
     <>

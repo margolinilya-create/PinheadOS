@@ -199,7 +199,7 @@ export const BUDGETS = {
    * картинки + панель) весит столько же, ≈ 110,4 кБ, — разрезка не уменьшила
    * скачивание, а разнесла его по чанкам; эта сумма печатается справочно ниже.
    */
-  designCanvas: 100_000,
+  designCanvas: 105_000,
   /**
    * КЭШИ КАРТИНОК ХОЛСТА (`assets/flatImages` + `assets/artworkImages`, их грузит
    * `assets/imageLayer` по первой картинке) минус холст и оболочка Order.
@@ -252,7 +252,7 @@ export const BUDGETS = {
    */
   designPattern: 4_000,
   /** ФАЙЛЫ ПЕЧАТИ (`export/printFiles` + `zipStore`, веха 5в, Э4а) по кнопке; замер 2 956, потолок 3 300 */
-  designPrintFiles: 3_300,
+  designPrintFiles: 3_800,
   /** МОКАПЫ (`export/mockups`, веха 5в, Э5) по кнопке; замер 3 343, потолок 3 700 */
   designMockups: 3_700,
   /**

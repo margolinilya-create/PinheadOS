@@ -51,7 +51,7 @@ export function orderFilePaths(src: SalesOrder): string[] {
   const add = (p: string | null | undefined) => { if (p) out.add(p); };
   add(src.sticker_preview_path);
   for (const it of src.items) {
-    for (const f of specFiles(it.spec)) add(f.path);
+    for (const f of specFiles(it)) add(f.path);
     for (const p of it.prints) add(p.artwork_path);
     for (const l of it.labels) {
       l.preview_paths.forEach(add);
@@ -84,7 +84,7 @@ export function repeatDraft(src: SalesOrder): RepeatDraft {
   const items = src.items.map((it) => {
     const item = newSalesItem().key;
     itemKeys.set(it.key, item);
-    for (const f of specFiles(it.spec)) links.push({ kind: 'spec', key: item, field: f.key, from: f.path });
+    for (const f of specFiles(it)) links.push({ kind: 'spec', key: item, field: f.key, from: f.path });
     return {
       ...it,
       key: item,
@@ -168,7 +168,7 @@ export function previewSources(src: SalesOrder): Set<string> {
       const asset = (p.layout as { asset?: { has_preview?: unknown } } | null)?.asset;
       if (p.artwork_path && asset?.has_preview === true) out.add(p.artwork_path);
     }
-    for (const f of specFiles(it.spec)) if (/\.pdf$/i.test(f.path)) out.add(f.path);
+    for (const f of specFiles(it)) if (/\.pdf$/i.test(f.path)) out.add(f.path);
     for (const l of it.labels) for (const path of l.preview_paths) if (/\.pdf$/i.test(path)) out.add(path);
   }
   return out;

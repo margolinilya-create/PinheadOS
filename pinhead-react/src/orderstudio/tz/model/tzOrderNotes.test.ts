@@ -9,7 +9,7 @@ import { mono } from './measure.testutil';
 import { glyphItems } from './sendGlyphs';
 
 /**
- * Веха 8 (К5): «Комментарий для цехов» (`orders.notes`) печатается в ТЗ блоком
+ * Веха 8 (К5): «Комментарий к заказу и упаковке» (`orders.notes`) печатается в ТЗ блоком
  * «Общее» на странице шапки; строка матрицы нанесения — по коду зоны `zone_id`.
  */
 const cat = fixtureCatalogs();
@@ -54,11 +54,11 @@ describe('ТЗ — комментарий для цехов (блок «Обще
     expect(all.match(/слово/g)?.length).toBe(333);
   });
 
-  it('знаки вне шрифта в комментарии — пункт чек-листа «Комментарий для цехов» с переходом на «Клиент»', () => {
+  it('знаки вне шрифта в комментарии — пункт чек-листа «Комментарий к заказу и упаковке» с переходом на «Клиент»', () => {
     const { order, doc } = docOf({ notes: 'Цвет ☺' });
     const items = glyphItems(doc, order.items[0], false);
     expect(items).toHaveLength(1);
-    expect(items[0].text).toMatch(/^Комментарий для цехов у/);
+    expect(items[0].text).toMatch(/^Комментарий к заказу и упаковке у/);
     expect(items[0].href).toBe('?tab=client');
   });
 });

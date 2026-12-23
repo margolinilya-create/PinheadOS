@@ -17,11 +17,12 @@ import type { SalesItemKind, SalesPrint, SalesPrintMethod } from '../../model/ty
 import type { ZoneDefinition } from '../../../types/catalog';
 import { getZoneName } from '../../../utils/skuRules';
 import { type AssetMeta, type DesignView, type FlatView, type GarmentFlat, type Placement, type PrintArea, type PrintLayoutV1 } from '../types';
-import { parseLayout } from './layoutMark';
+import { parseLayout, printOffsets } from './layoutMark';
 import { flatAtVersion } from '../catalog/flatVersion';
 import { fitToZone, placementInfo, presetPosition, viewZone, yForNecklineOffset } from '../geometry/view';
 import { rotatedAabb } from '../geometry/coords';
-import { offsetFor } from './offset';
+import { offsetFor, seamOffsets } from './offset';
+import { isContracted } from '../../model/printMethods';
 import { ZONE_ID_RE } from '../../catalog/tzRows';
 
 /**
@@ -60,6 +61,7 @@ export function placementOf(print: SalesPrint, flat: GarmentFlat): Placement | n
   if (!locate(geometryFor(flat, layout.flat_version), layout.view, layout.area_id)) return null;
   const width = print.width_mm && print.width_mm > 0 ? print.width_mm : layout.asset.intrinsic_w_mm;
   const height = print.height_mm && print.height_mm > 0 ? print.height_mm : layout.asset.intrinsic_h_mm;
+  const offsets = printOffsets(print);
   return {
     print_key: print.key,
     view: layout.view,
@@ -75,6 +77,8 @@ export function placementOf(print: SalesPrint, flat: GarmentFlat): Placement | n
     asset: layout.asset,
     artwork_path: print.artwork_path,
     stale: layout.flat_version !== flat.version,
+    ...(offsets ? { offsets: { v: offsets.v, h: offsets.h } } : {}),
+    ...(isContracted(print) ? { contracted: true } : {}),
   };
 }
 
@@ -124,6 +128,8 @@ export function applyPlacement(print: SalesPrint, pl: Placement, ctx: PlaceCtx):
   const height = wholeMm(pl.height_mm);
   const bbox = { x: pl.x_mm, y: pl.y_mm, w: width, h: height };
   const info = placementInfo(where.view, bbox, pl.rotation_deg, undefined, where.area.id);
+  const offset = offsetFor(info, where.area, ctx.category);
+  const seam = seamOffsets(where.view, where.area, info.aabb, ctx.flat.garment_type);
   const layout: PrintLayoutV1 = {
     v: 1,
     flat_id: ctx.flat.id,
@@ -136,6 +142,7 @@ export function applyPlacement(print: SalesPrint, pl: Placement, ctx: PlaceCtx):
     flip_h: pl.flip_h,
     flip_v: pl.flip_v,
     asset: pl.asset,
+    ...(seam ? { offsets: { ...seam, at: [width, height, offset.offset_mm] } } : {}),
   };
   if (!parseLayout(layout)) return print;
   return {
@@ -146,7 +153,7 @@ export function applyPlacement(print: SalesPrint, pl: Placement, ctx: PlaceCtx):
     height_mm: height,
     method: pl.method,
     artwork_path: pl.artwork_path,
-    ...offsetFor(info, where.area, ctx.category),
+    ...offset,
     layout: layout as unknown as Record<string, unknown>,
   };
 }

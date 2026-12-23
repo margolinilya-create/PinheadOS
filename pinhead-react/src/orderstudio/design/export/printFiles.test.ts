@@ -87,3 +87,13 @@ describe('файлы печати (веха 5в, Э4а)', () => {
     expect(res.notes).toEqual(['Нанесение 1: макет не скачался — повторите позже']);
   });
 });
+
+describe('страница многостраничного PDF', () => {
+  it('номер — в имени исходника и в списке', async () => {
+    const art = path('1b2c3d4e-0000-4000-8000-000000000000-pdfpage3of12-m.pdf');
+    const item = newSalesItem({ prints: [newSalesPrint({ method: 'dtf', width_mm: 80, height_mm: 60, artwork_path: art })] });
+    const res = await buildPrintFiles(ORDER, item, { download: async () => new Blob([textBytes('%PDF-1.4\n%%EOF') as BlobPart]), rasterize: async () => null });
+    expect(zipNames(res.zip)[0]).toBe('PH-1234_p1_zone_dtf_80x60mm_str3.pdf');
+    expect(new TextDecoder().decode(res.zip)).toContain('страница 3 из 12');
+  });
+});

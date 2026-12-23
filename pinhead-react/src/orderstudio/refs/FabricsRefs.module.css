@@ -1,0 +1,28 @@
+/* «Ткани и поставщики»: только то, чего нет в `src/ui/kit.module.css` */
+
+.warn {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-md);
+  padding: var(--sp-lg) var(--sp-xl); border-radius: var(--r-lg); background: var(--warn-soft); color: var(--ink);
+}
+.warn p { flex: 1 1 var(--w-field); margin: 0; text-wrap: pretty; }
+
+/* Ткань: название и три поля; в узкой колонке поля идут друг под другом */
+.fabrics { container-type: inline-size; margin: 0; padding: 0; list-style: none; }
+.fabrics li {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr); gap: var(--sp-sm) var(--sp-lg);
+  padding: var(--sp-md) 0; border-top: var(--hair) solid var(--line);
+}
+.fabrics b { font-weight: 600; text-wrap: balance; }
+.fabrics dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-sm) var(--sp-lg); margin: 0; }
+.fabrics dt { color: var(--dim); font-size: var(--fs-xs); }
+.fabrics dd { margin: 0; text-wrap: pretty; }
+@container (max-width: 640px) {
+  .fabrics li, .fabrics dl { grid-template-columns: minmax(0, 1fr); }
+}
+
+.group { display: flex; flex-direction: column; gap: var(--sp-sm); }
+.group h3 { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
+.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr)); gap: var(--sp-md); margin: 0; padding: 0; list-style: none; }
+.colors li { display: flex; align-items: center; gap: var(--sp-sm-md); min-width: 0; text-wrap: pretty; }
+.colors small { display: block; color: var(--dim); font-size: var(--fs-xs); }
+.swatch { flex: none; width: var(--ctl-md); height: var(--ctl-md); border: var(--hair) solid var(--line-strong); border-radius: 50%; }

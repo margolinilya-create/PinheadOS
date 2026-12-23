@@ -22,7 +22,7 @@ import { packagingLabel, priceNote, rub, usePackagingOptions } from '../screens/
 import { hasPlacedLayout } from '../design/model/layoutMark';
 import { bindBuffer, canLoadIntoBuffer, loadItemIntoBuffer } from './itemBuffer';
 import { GarmentExtras, GarmentFabric, GarmentModel, GarmentSizes } from './GarmentPanel';
-import { CustomsFields, HardwareFields, ModelMode, PackPrint } from './SpecFields';
+import { CustomsFields, HardwareFields, ModelMode, PackArt, PackPrint } from './SpecFields';
 import { itemQty, readySteps, sectionChips } from './itemSummary';
 import QtyScale from './QtyScale';
 import styles from './ItemTab.module.css';
@@ -348,6 +348,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
         <Section
           {...section('pack', 'box', 'Упаковка изделия', 'Как в\u00a0заказе', item.packaging !== 'inherit')}
+          {...(packIssue && { state: 'todo' })}
           chips={item.packaging !== 'inherit' ? [packPrint ? PACK_PRINT_NAME : packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
         >
           <fieldset className={kit.fieldset} disabled={readOnly}>
@@ -362,11 +363,12 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
               <label className={kit.field}>Место стикера
                 <input className={kit.input} value={item.sticker_place} onChange={(e) => onChange({ sticker_place: e.target.value })} />
               </label>
-              <label className={kit.field}>Требования к&nbsp;упаковке
+              <label className={kit.field}>Описание упаковки
                 <input className={kit.input} value={item.packaging_note} onChange={(e) => onChange({ packaging_note: e.target.value })} />
               </label>
             </div>
             {packPrint && <PackPrint item={item} readOnly={readOnly} />}
+            {item.packaging === 'other' && <PackArt item={item} readOnly={readOnly} />}
             {packIssue && !packPrint && <p className={`${kit.note} ${kit.noteWarn}`}>{packIssue}</p>}
           </fieldset>
         </Section>

@@ -18,7 +18,7 @@
 import type { SalesItem, SalesOrder } from '../../model/types';
 import { gridQty } from '../../model/factory';
 import { clientInfoMissing } from '../../model/clientInfo';
-import { packProblem } from '../../model/itemSpec';
+import { grommetColorMissing, packProblem } from '../../model/itemSpec';
 import { itemPackaging } from '../../model/packaging';
 import { isManualLabel } from '../../catalog/labels';
 import { parseDateLocal } from '../../../utils/date';
@@ -32,7 +32,7 @@ import type { TzCatalogs } from './tzDocTypes';
 import { parseLayout } from '../../design/model/layoutMark';
 import { flatMismatch } from '../../design/catalog/pickFlat';
 import type { GarmentFlat } from '../../design/types';
-import { methodSizeIssue } from '../../model/printMethods';
+import { isContracted, methodSizeIssue } from '../../model/printMethods';
 
 export const SERVER_SEND_RULES = ['tz_pdf_path', 'artwork_path_except_other'] as const;
 export type ServerSendRule = (typeof SERVER_SEND_RULES)[number];
@@ -112,7 +112,7 @@ function itemChecks(order: SalesOrder, item: SalesItem, cat: TzCatalogs, ctx: Ch
     // Пределы техники (B3): цифры черновые, ждут технолога — подсказка. Блок — только явная
     // ошибка ввода (меньшая сторона меньше SIZE_TYPO_MM, как «2 × 1 мм»): сервер такого правила не знает,
     // и черновой порог не должен держать отправку на бою (ревью ветки 5в)
-    const limit = methodSizeIssue(p.method, Number(p.width_mm), Number(p.height_mm));
+    const limit = methodSizeIssue(p.method, Number(p.width_mm), Number(p.height_mm), isContracted(p));
     if (limit) {
       const typo = limit.kind === 'min' && Math.min(Number(p.width_mm), Number(p.height_mm)) < SIZE_TYPO_MM;
       push(id(`mm-size:${n}`), `Нанесение ${n} изделия ${name}: ${limit.text}`, `У нанесения ${n} ${name}: ${limit.text}`,
@@ -127,6 +127,9 @@ function itemChecks(order: SalesOrder, item: SalesItem, cat: TzCatalogs, ctx: Ch
   if (item.spec.mode === 'custom' && !item.spec.custom_pic) push(id('custom'), `Добавьте превью кастомного изделия ${name}`, `У кастомного изделия ${name} нет превью`, at('model'));
   const pack = packProblem(item, itemPackaging(item, order.packaging), order.packaging_note);
   if (pack) push(id('pack'), `${pack} у изделия ${name}`, `${pack} у изделия ${name}`, at('pack'));
+  if (grommetColorMissing(item.spec, cat.extrasCatalog.some((e) => e.kind === 'grommet' && item.extras.includes(e.code)))) {
+    push(id('grommet'), `Напишите цвет люверсов у изделия ${name}`, `У изделия ${name} не указан цвет люверсов`, at('extras'));
+  }
   if (!item.spec.brand_price && item.labels.some((l) => isManualLabel(cat.labelLibrary, l))) push(id('brand-price'), `Укажите цену кастомной бирки изделия ${name}`, `У кастомной бирки ${name} нет цены`, at('labels'));
   item.labels.forEach((l, i) => {
     if (!l.blank && l.preview_paths.filter(Boolean).length === 0) {

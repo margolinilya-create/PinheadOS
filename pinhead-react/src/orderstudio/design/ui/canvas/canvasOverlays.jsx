@@ -1,6 +1,7 @@
 import { Group, Line, Rect, Text } from '../konva';
 import { buildDimensionLines } from '../../geometry/dimensionLines';
-import { polygonToZone } from '../../geometry/coords';
+import { polygonToZone, rotatedAabb } from '../../geometry/coords';
+import { seamOffsets } from '../../model/offset';
 import { arrowHead } from './canvasMath';
 
 /**
@@ -106,9 +107,13 @@ const mid = (l) => ({ x: (l.from.x + l.to.x) / 2, y: (l.from.y + l.to.y) / 2 });
 /**
  * Обвязка выбранного нанесения: отступы до краёв зоны, отступ от опоры
  * (горловина, пояс, верх зоны) по оси изделия и от оси до центра, размер Ш×В.
+ * У верхней одежды с измеренными швами — от низа, бокового шва или молнии до края макета.
  */
-export function DimensionOverlay({ view, placement: p, t, colors }) {
-  const scene = buildDimensionLines(view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id);
+export function DimensionOverlay({ view, garment, placement: p, t, colors }) {
+  const box = { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm };
+  const area = view.print_areas.find((a) => a.id === p.area_id);
+  const offsets = area && seamOffsets(view, area, rotatedAabb(box, p.rotation_deg), garment);
+  const scene = buildDimensionLines(view, box, p.rotation_deg, undefined, p.area_id, offsets);
   const { aabb, zone } = scene;
   const cx = aabb.x + aabb.w / 2;
   const cy = aabb.y + aabb.h / 2;

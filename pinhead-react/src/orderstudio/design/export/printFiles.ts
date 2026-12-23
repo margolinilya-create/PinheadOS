@@ -13,6 +13,7 @@
 import type { SalesItem, SalesOrder, SalesPrint } from '../../model/types';
 import { parseLayout } from '../model/layoutMark';
 import { contentKind, type ArtworkKind } from '../assets/sniff';
+import { pdfPageOf } from '../assets/pdfPage';
 import { sanitizeSvg } from '../assets/sanitizeSvg';
 import { makeZip, withPngDpi, type ZipEntry } from './zipStore';
 
@@ -113,8 +114,11 @@ export async function buildPrintFiles(order: Pick<SalesOrder, 'id' | 'number'>, 
       entries.push({ name: printFileName(order.number, index, print, 'svg'), data: enc.encode(clean.svg) });
     } else if (kind === 'pdf') {
       const ext = /\.ai$/i.test(print.artwork_path) ? 'ai' : 'pdf';
-      entries.push({ name: printFileName(order.number, index, print, ext), data: bytes });
-      lines.push(`${printFileName(order.number, index, print, ext)} — исходник (вектор): печатать по нему`);
+      // В исходнике все страницы файла — печатнику нужен номер выбранной
+      const pg = pdfPageOf(print.artwork_path);
+      const name = printFileName(order.number, index, print, ext).replace(`.${ext}`, `${pg ? `_str${pg.page}` : ''}.${ext}`);
+      entries.push({ name, data: bytes });
+      lines.push(`${name} — исходник (вектор): печатать по нему${pg ? `, страница ${pg.page} из ${pg.total}` : ''}`);
       count++;
       continue;
     }

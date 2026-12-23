@@ -7,6 +7,8 @@
  */
 import type { SalesItem, SalesPrint } from '../../model/types';
 import { alignPrints } from './tzGroups';
+import { offsetText } from '../../model/printOffset';
+import { printOffsets } from '../../design/model/layoutMark';
 
 const trim = (s: string | null | undefined): string => (s ?? '').trim();
 
@@ -32,6 +34,10 @@ const PRINT_FIELDS: [string, (p: SalesPrint) => unknown][] = [
   ['размеры нанесения', (p) => [...p.sizes].sort()],
 ];
 
+/** Отступы от швов посчитаны у обоих и печатаются по-разному (у прежних раскладок их нет — судим по `offset_*`) */
+const seamsDiffer = (p: SalesPrint, q: SalesPrint): boolean =>
+  !!printOffsets(p) && !!printOffsets(q) && offsetText(p) !== offsetText(q);
+
 /** Что у позиций группы различается вне ключа — подписи по-русски, в постоянном порядке; пусто — всё как у первой */
 export function groupDivergence(items: readonly SalesItem[]): string[] {
   const [first, ...rest] = items;
@@ -47,6 +53,7 @@ export function groupDivergence(items: readonly SalesItem[]): string[] {
       for (const [name, pick] of PRINT_FIELDS) {
         if (JSON.stringify(pick(p)) !== JSON.stringify(pick(q))) found.add(name);
       }
+      if (seamsDiffer(p, q)) found.add('отступ');
     });
   }
   return ['бирки', 'упаковка', ...PRINT_FIELDS.map(([n]) => n)].filter((n) => found.has(n));

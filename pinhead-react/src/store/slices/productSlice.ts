@@ -1,10 +1,23 @@
 // Product slice: SKU, fabric, color, fit, sizes, customSizes, extras, labels, labelConfig
 import { SIZES } from '../../data';
-import { sizeOrder } from './helpers';
+import { initSizes, sizeOrder } from './helpers';
 import type { CustomSize, LabelConfig } from '../../types/order';
 import type { SkuItem, CategoryRules } from '../../types/catalog';
 import { skuGarmentType } from '../../utils/garmentType';
 import { getEffectiveRules } from '../../utils/skuRules';
+import { isAccessory } from '../../utils/pricingCore';
+
+/**
+ * Модель с размерами ↔ без размеров: в «один размер» тираж переходит суммой, обратно
+ * его делить не по чему — ряд пустой. Иначе штуки остались бы в заказе невидимыми.
+ */
+function sizesForType(s: Record<string, unknown>, prevType: string, type: string): Record<string, unknown> {
+  if (isAccessory(prevType) === isAccessory(type)) return {};
+  if (!isAccessory(type)) return { sizes: initSizes(), customSizes: [] };
+  const qty = [...Object.values(s.sizes as Record<string, number>), ...(s.customSizes as CustomSize[]).map((c) => c.qty)]
+    .reduce((a: number, n) => a + (parseInt(String(n)) || 0), 0);
+  return { sizes: { 'ONE SIZE': qty }, customSizes: [] };
+}
 
 type SetFn = (update: Record<string, unknown> | ((s: Record<string, unknown>) => Record<string, unknown>)) => void;
 
@@ -34,6 +47,7 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
       type,
       fit: sku.fit || 'regular',
       fitChosen: true,
+      ...sizesForType(s, prevType, type),
       ...(needReset ? {
         fabric: '',
         color: '',
@@ -69,7 +83,7 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
   setSize: (size: string, qty: number | string) => set((s: Record<string, unknown>) => ({
     sizes: { ...(s.sizes as Record<string, number>), [size]: Math.max(0, parseInt(String(qty)) || 0) },
   })),
-  setOneSizeQty: (qty: number | string) => set({ sizes: { 'ONE SIZE': Math.max(1, parseInt(String(qty)) || 1) } }),
+  setOneSizeQty: (qty: number | string) => set({ sizes: { 'ONE SIZE': Math.max(0, parseInt(String(qty)) || 0) }, customSizes: [] }),
 
   // ─── Extras ───
   toggleExtra: (code: string) => set((s: Record<string, unknown>) => ({
@@ -99,7 +113,7 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
     const xMatch = raw.match(/^(X+)L$/);
     const newLabel = xMatch && xMatch[1].length >= 2
       ? `${xMatch[1].length}XL`
-      : raw || `${customSizes.length + 4}XL`;
+      : raw || `${customSizes.length + 7}XL`;
     const allLabels = [...SIZES, ...customSizes.map((c: CustomSize) => c.label.toUpperCase())];
     if (allLabels.includes(newLabel)) return {};
     const updated = [...customSizes, { label: newLabel, qty: 0 }];

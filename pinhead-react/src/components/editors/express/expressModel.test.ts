@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { quote, initZoneData, toggleZone, withTech, zonesOf, type ZoneData } from './expressModel';
+import { quote, initZoneData, toggleZone, withTech, zoneSurcharge, zonesOf, type ZoneData } from './expressModel';
 import { SKU_CATALOG_DEFAULT, FABRICS_CATALOG_DEFAULT, TRIM_CATALOG_DEFAULT, EXTRAS_CATALOG_DEFAULT } from '../../../data';
 import type { ExtraItem, Fabric, SkuItem, Trim } from '../../../types/catalog';
 
@@ -58,7 +58,7 @@ describe('экспресс: суммы равны снятым со старог
 
   it('свитшот, футер, 300 шт: вышивка, шелкография с эффектом, flex и DTG', () => {
     let z = initZoneData(zonesOf(sku('SW-001')));
-    z = set(z, 'front', { ...withTech(z.front, 'embroidery'), fmt: 'm', col: 3 });
+    z = set(z, 'front', { ...withTech(z.front, 'embroidery'), });
     z = set(on(z, 'back'), 'back', { fmt: 'A3', col: 2, textile: 'color', fx: 'puff' });
     z = set(on(z, 'sleeve-l'), 'sleeve-l', { ...withTech(z['sleeve-l'], 'flex'), active: true, col: 2 });
     const three = calc('SW-001', 'medas-futher-petlya-65-320', 300, z);
@@ -78,9 +78,18 @@ describe('экспресс: зоны и техника', () => {
 
   it('смена техники сбрасывает параметры к умолчанию техники', () => {
     const silk = { active: true, tech: 'screen' as const, fmt: 'Max', col: 6, textile: 'color', fx: 'puff' };
-    expect(withTech(silk, 'embroidery')).toMatchObject({ tech: 'embroidery', fmt: 's', col: 1 });
+    expect(withTech(silk, 'embroidery')).toMatchObject({ tech: 'embroidery', col: 1, width_mm: 50, height_mm: 50 });
     expect(withTech(silk, 'screen')).toMatchObject({ fmt: 'A4', col: 1, textile: 'white', fx: 'none' });
-    expect(withTech(silk, 'dtg')).toMatchObject({ tech: 'dtg', fmt: 'A4', col: 1, active: true });
+    expect(withTech(silk, 'dtg')).toMatchObject({ tech: 'dtg', fmt: 'A4', col: 1, active: true, textile: 'white', fx: 'none' });
+    expect(withTech(withTech(silk, 'embroidery'), 'dtf').width_mm).toBeUndefined();
+  });
+
+  it('цена вышивки идёт от размера; без размера цены нет', () => {
+    const z = { ...withTech(undefined, 'embroidery'), active: true };
+    // 5 × 5 см × 300 = 7500 стежков, 100 шт — 11 ₽ за тысячу
+    expect(zoneSurcharge(z, 100)).toBe(82.5);
+    expect(zoneSurcharge({ ...z, width_mm: 100 }, 100)).toBe(165);
+    expect(zoneSurcharge({ ...z, height_mm: 0 }, 100)).toBe(0);
   });
 
   it('модель без своих зон — зоны визарда по умолчанию', () => {

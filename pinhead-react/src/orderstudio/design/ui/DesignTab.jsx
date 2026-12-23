@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { Icon } from '../../../ui/Icon';
 import ExportPdfButton from './panel/ExportPdfButton';
 import FlatNotices from './FlatNotices';
 import { hasPlacedLayout } from '../model/layoutMark';
 import { placementOf } from '../model/layout';
+import { getPdfPick, mountPdfPickHost, subscribePdfPick } from '../assets/pdfPick';
 import { useDesignTab } from './useDesignTab';
 import { useDesignStore } from '../store/useDesignStore';
 import kit from '../../../ui/kit.module.css';
@@ -42,6 +43,8 @@ const ItemFiles = part('ItemFiles');
 const UnplacedList = lazy(() => import('./panel/UnplacedList'));
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
 const PatternSheet = lazy(() => import('./stage/PatternSheet'));
+/* Окно «Выберите макет» — только для многостраничного PDF */
+const PdfPagesDialog = lazy(() => import('./panel/PdfPagesDialog'));
 const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
 
 /**
@@ -72,6 +75,9 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
   // «Справочник пуст» — по всем активным
   const choices = useMemo(() => flats.catalog.flats.filter((f) => f.active), [flats.catalog]);
   const { select, undo, redo } = useDesignStore.getState();
+
+  const pdfPick = useSyncExternalStore(subscribePdfPick, getPdfPick);
+  useEffect(() => mountPdfPickHost(), []);
 
   // Один раз за монтаж и только когда флэт пришёл; идёт после `bind` в `useDesignTab`
   const opened = useRef(false);
@@ -151,6 +157,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
         <UnplacedList prints={stuck} flatId={item.flat_id} readOnly={ro} onOpenItem={onOpenItem} onRelease={d.releaseLayout} />,
       )}
       <FlatNotices d={d} readOnly={ro} />
+      {pdfPick && later(<PdfPagesDialog key={pdfPick.id} pick={pdfPick} background={d.colorHex} />)}
 
       {flat && compact && (
         <Suspense fallback={<p className={styles.muted} role="status">Готовлю превью…</p>}>

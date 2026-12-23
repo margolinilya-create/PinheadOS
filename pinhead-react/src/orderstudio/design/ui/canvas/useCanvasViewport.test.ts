@@ -41,22 +41,40 @@ describe('useCanvasViewport', () => {
     expect(useDesignStore.getState().pan).toEqual({ x: 0, y: 0 });
   });
 
-  it('простое колесо листает страницу: не гасится и масштаб не меняет', () => {
+  it('колесо без клавиш — масштаб к курсору, страница не листается', () => {
     const { result } = setup();
     const { e, preventDefault } = wheel(-100, false);
-    act(() => result.current.onWheel(e));
-    expect(preventDefault).not.toHaveBeenCalled();
-    expect(useDesignStore.getState().zoom).toBe(1);
-  });
-
-  it('Ctrl+колесо — масштаб к курсору, событие погашено', () => {
-    const { result } = setup();
-    const { e, preventDefault } = wheel(-100, true);
     act(() => result.current.onWheel(e));
     expect(preventDefault).toHaveBeenCalled();
     expect(useDesignStore.getState().zoom).toBeCloseTo(WHEEL_STEP, 6);
     const { pan } = useDesignStore.getState();
     expect((100 - pan.x) / WHEEL_STEP).toBeCloseTo(100, 6);
+  });
+
+  it('трекпад шлёт мелкие шаги — масштаб меняется соразмерно', () => {
+    const { result } = setup();
+    act(() => result.current.onWheel(wheel(-10, false).e));
+    expect(useDesignStore.getState().zoom).toBeCloseTo(WHEEL_STEP ** 0.1, 6);
+  });
+
+  it('на пределе масштаба и при сдвиге вбок страница всё равно не листается', () => {
+    const { result } = setup();
+    useDesignStore.getState().setZoom(8);
+    const max = wheel(-100, false);
+    act(() => result.current.onWheel(max.e));
+    expect(max.preventDefault).toHaveBeenCalled();
+    const side = wheel(0, false);
+    act(() => result.current.onWheel(side.e));
+    expect(side.preventDefault).toHaveBeenCalled();
+    expect(useDesignStore.getState().zoom).toBe(8);
+  });
+
+  it('щипок (Ctrl+колесо) — полный шаг и на мелком сдвиге', () => {
+    const { result } = setup();
+    const { e, preventDefault } = wheel(-3, true);
+    act(() => result.current.onWheel(e));
+    expect(preventDefault).toHaveBeenCalled();
+    expect(useDesignStore.getState().zoom).toBeCloseTo(WHEEL_STEP, 6);
   });
 
   it('масштаб не выходит за пределы стора', () => {

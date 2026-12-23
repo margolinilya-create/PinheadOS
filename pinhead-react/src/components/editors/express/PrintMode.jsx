@@ -17,8 +17,6 @@ const PARAMS = { screen: ExpressSilk, flex: ExpressFlex, dtf: ExpressDtf, dtg: E
 const EMB_MODES = Object.entries(EMB_MODE_LABELS).map(([value, label]) => ({ value, label }));
 const EMB_DOPS = [{ value: '', label: 'Нет' }, ...Object.entries(EMB_DOP_LABELS).map(([value, label]) => ({ value, label }))];
 const EMB_EXTRAS = [['metallic', 'Металлик'], ['puff', 'Объёмная (пуф)'], ['urgent', 'Срочно']];
-// Подписи без «×1,3»: у DTG цветной текстиль — своя таблица, а не множитель
-const DTG_TEXTILES = [{ value: 'white', label: 'Белый' }, { value: 'color', label: 'Цветной' }];
 
 /** «Нанесение»: цена одного нанесения без изделия */
 export default function PrintMode({ form, onChange }) {
@@ -37,9 +35,6 @@ export default function PrintMode({ form, onChange }) {
         </div>
 
         {Params && <Params entry={entry} onParam={setParam} />}
-        {entry.tech === 'dtg' && (
-          <OptionGroup label="Текстиль" options={DTG_TEXTILES} value={entry.textile} onChange={(v) => setParam('textile', v)} />
-        )}
         {entry.tech === 'screen' && (
           <label className={kit.check}>
             <input type="checkbox" checked={futer} onChange={(e) => patch({ futer: e.target.checked })} />

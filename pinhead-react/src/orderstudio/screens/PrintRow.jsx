@@ -7,7 +7,7 @@ import { METHOD_LABELS, METHOD_ORDER, SCREEN_EFFECTS, EMBROIDERY_EFFECTS, rub } 
 import BufferedInput from './BufferedInput';
 import { formatPantone, parseIntIn, parsePantone } from './fieldParse';
 import { offsetText } from '../model/printOffset';
-import { methodSizeIssue } from '../model/printMethods';
+import { isContracted, methodSizeIssue } from '../model/printMethods';
 import { zoneIdByName } from '../catalog/tzRows';
 import { Select } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -61,7 +61,7 @@ export default function PrintRow({
   const needsTextile = m === 'silkscreen' || m === 'dtg';
   const effects = m === 'silkscreen' ? SCREEN_EFFECTS : m === 'embroidery' ? EMBROIDERY_EFFECTS : null;
   // Пределы техники (B3) — подсказка у полей Ш×В; живой регион есть всегда, чтобы читалка его заметила
-  const sizeIssue = methodSizeIssue(m, print.width_mm, print.height_mm);
+  const sizeIssue = methodSizeIssue(m, print.width_mm, print.height_mm, isContracted(print));
   const sizeHint = sizeIssue ? sizeIssue.text[0].toUpperCase() + sizeIssue.text.slice(1) : '';
   const sizeRef = sizeIssue ? `${id}-size` : undefined;
 

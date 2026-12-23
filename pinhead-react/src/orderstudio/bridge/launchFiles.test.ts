@@ -107,6 +107,13 @@ describe('planLaunchFiles', () => {
     for (const x of plan.att) expect(x.printKey).toBe(draft[0].prints[0].key);
   });
 
+  it('страница многостраничного PDF — в имени файла для производства', () => {
+    const p = newSalesPrint({ method: 'dtf', artwork_path: ART('1b2c3d4e-0000-4000-8000-000000000000-pdfpage3of12-m.pdf') });
+    const o = order([item({ prints: [p] })]);
+    const plan = planLaunchFiles(o, valid(o), ids());
+    for (const x of plan.att) expect(x.name).toMatch(/str-3\.(pdf|png)$/);
+  });
+
   it('нанесение без макета («прочее») не копируется; бирка с превью → label_key', () => {
     const l = newSalesLabel({ preview_paths: [ART('label.jpg')] });
     const o = order([item({ prints: [newSalesPrint({ method: 'other' })], labels: [l] })]);

@@ -4,13 +4,13 @@ import kit from '../../../../ui/kit.module.css';
 import { Seg } from '../../../../ui/kit';
 import { SUB_METHODS } from './subMethods';
 import { rub } from '../../../screens/labels';
-import { METHOD_LABELS, METHOD_ORDER, allowedMethods, printMethodProfile } from '../../../model/printMethods';
+import { METHOD_LABELS, METHOD_ORDER, allowedMethods, isContracted, maxSizeOf, printMethodProfile } from '../../../model/printMethods';
 import { printQuality } from '../../catalog/dpi';
 import MmField from './MmField';
 import Step from './Step';
 import {
-  horizontalOffset, presetsFor, resized, rotated, verticalLabel, verticalOffset, whereOf,
-  withHorizontalOffset, withPreset, withVerticalOffset,
+  horizontalOffset, presetsFor, resized, rotated, sideField, verticalField, whereOf,
+  withHorizontalOffset, withPreset,
 } from './panelOps';
 import a11y from '../../../ui/a11y.module.css';
 import styles from '../DesignTab.module.css';
@@ -31,10 +31,21 @@ function qualityText(pl, profile) {
 
 const PLACES_OF_WORK = [{ value: false, label: 'У нас' }, { value: true, label: 'На подряде' }];
 
-/** Предел размера техники под её названием; предела нет — ничего */
-function sizeNote(method) {
-  const size = printMethodProfile(method).size;
-  return size && `до\u00a0${size.maxW}\u00a0×\u00a0${size.maxH}\u00a0мм`;
+const frame = ({ maxW, maxH }) => `${maxW}\u00a0×\u00a0${maxH}\u00a0мм`;
+
+/** Предел размера техники под её названием; предела нет или его снял подряд — ничего */
+function sizeNote(print) {
+  const size = maxSizeOf(print.method, isContracted(print));
+  return size && `до\u00a0${frame(size)}`;
+}
+
+/** Что подряд делает с пределом размера; у техники своего предела нет — ничего */
+function limitNote(print) {
+  const { size, ownLimit } = printMethodProfile(print.method);
+  if (!size || !ownLimit) return null;
+  return isContracted(print)
+    ? `Предел ${frame(size)} не\u00a0действует: делает подрядчик.`
+    : `Укажите подрядчика или срок\u00a0— тогда предел ${frame(size)} снимется.`;
 }
 
 /**
@@ -44,7 +55,8 @@ function sizeNote(method) {
 function WhereMade({ print, readOnly, onContract }) {
   const [opened, setOpened] = useState(null);
   const id = useId();
-  const sub = !!print.contractor || print.contractor_days != null || opened === print.key;
+  const sub = isContracted(print) || opened === print.key;
+  const limit = limitNote(print);
   const edit = (patch) => {
     setOpened(print.key);
     onContract(patch);
@@ -81,6 +93,7 @@ function WhereMade({ print, readOnly, onContract }) {
           </label>
         </div>
       )}
+      {sub && limit && <p className={styles.muted} role="status">{limit}</p>}
     </>
   );
 }
@@ -114,6 +127,8 @@ export default function GeometryInspector({
   const quality = qualityText(pl, profile);
   const geo = (g, label, key) => onGeometry(g, label, key);
   const off = !readOnly;
+  const vertical = verticalField(view, area, pl, ctx);
+  const side = sideField(view, area, pl, ctx);
 
   return (
     <section className={styles.steps} aria-label={`Нанесение ${index + 1}: размер и место`}>
@@ -126,7 +141,7 @@ export default function GeometryInspector({
               <span className={styles.techName}>
                 <b>{METHOD_LABELS[m]}</b>
                 {!allowed.includes(m) && <span className={styles.techOff}>не для этой зоны</span>}
-                {print.method === m && sizeNote(m) && <span className={styles.techOff}>{sizeNote(m)}</span>}
+                {print.method === m && sizeNote(print) && <span className={styles.techOff}>{sizeNote(print)}</span>}
               </span>
               {(allowed.includes(m) || print.method === m) && prices[m] != null && <small>+{rub(prices[m])}</small>}
             </label>
@@ -172,8 +187,12 @@ export default function GeometryInspector({
                 onCommit={(v) => geo(resized(pl, { width: v }, locked), 'Размер', `size:${print.key}`)} />
               <MmField label="Высота, мм" value={pl.height_mm} min={1} readOnly={readOnly}
                 onCommit={(v) => geo(resized(pl, { height: v }, locked), 'Размер', `size:${print.key}`)} />
-              <MmField label={verticalLabel(view, area, ctx.category)} value={verticalOffset(view, area, pl)} readOnly={readOnly}
-                onCommit={(v) => geo(withVerticalOffset(view, area, pl, v), 'Отступ', `off:${print.key}`)} />
+              <MmField label={vertical.label} value={vertical.value} readOnly={readOnly}
+                onCommit={(v) => geo(vertical.place(v), 'Отступ', `off:${print.key}`)} />
+              {side && (
+                <MmField label={side.label} value={side.value} readOnly={readOnly}
+                  onCommit={(v) => geo(side.place(v), 'Отступ', `off:${print.key}`)} />
+              )}
               <MmField label="От центра, мм (+ вправо)" value={horizontalOffset(view, area, pl)} readOnly={readOnly}
                 onCommit={(v) => geo(withHorizontalOffset(view, area, pl, v), 'Отступ', `off:${print.key}`)} />
               <MmField label="Поворот, °" value={pl.rotation_deg} digits={1} readOnly={readOnly}

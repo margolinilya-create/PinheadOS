@@ -63,7 +63,7 @@ describe('OrderStudioApp — доступ по ролям', () => {
     expect(await screen.findByRole('heading', { name: 'Обзор' }, { timeout: 5000 })).toBeInTheDocument();
   });
 
-  it.each(['/', '/sales', '/sales/o-1', '/express', '/sku', '/admin'])('сотрудник без продаж на %s — «Разделы закрыты»', async (path) => {
+  it.each(['/', '/sales', '/sales/o-1', '/fabrics', '/express', '/sku', '/admin'])('сотрудник без продаж на %s — «Разделы закрыты»', async (path) => {
     const router = renderApp(prof('designer'), path);
     expect(await screen.findByRole('heading', { name: 'Разделы закрыты' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
@@ -100,6 +100,12 @@ describe('OrderStudioApp — доступ по ролям', () => {
     expect(await screen.findByRole('heading', { name: 'Заказы в работе' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Новый заказ' })).toBeNull();
     expect(switchToProduction).not.toHaveBeenCalled();
+  });
+
+  it('продавец открывает «Ткани и поставщиков» по прямой ссылке', async () => {
+    const router = renderApp(prof('manager', true), '/fabrics');
+    expect(await screen.findByRole('heading', { name: 'Ткани и поставщики' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/fabrics');
   });
 
   it('rop открывает «Сотрудников продаж»', async () => {

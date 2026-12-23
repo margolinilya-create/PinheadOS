@@ -29,7 +29,7 @@ const FIELD_NAMES: [RegExp, string, Target][] = [
   [/^header\.(stickers|stickersNote)$/, 'Стикеры', 'client'],
   [/^header\.productTitle$/, 'Вид изделия', 'model'],
   [/^header\.comments\./, 'Комментарий ТЗ', 'item'],
-  [/^header\.orderNotes$/, 'Комментарий для цехов', 'client'],
+  [/^header\.orderNotes$/, 'Комментарий к заказу и упаковке', 'client'],
   [/^fabric\.(main|trim)$/, 'Ткань', 'tz'],
   [/^fabric\.supplier$/, 'Поставщик', 'fabric'],
   [/^fabric\.(colors|grid)\./, 'Цвет', 'fabric'],

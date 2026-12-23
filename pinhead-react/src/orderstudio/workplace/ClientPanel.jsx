@@ -53,7 +53,7 @@ function PhoneField({ value, onChange }) {
 
 /**
  * Панель «Заказ и клиент». Менеджер — только чтение: это автор заказа.
- * «Комментарий для цехов» — только когда сервер знает поле (`serverHasNotes`):
+ * «Комментарий к заказу и упаковке» — только когда сервер знает поле (`serverHasNotes`):
  * старый молча его пропустил бы, и после перезагрузки текст пропал бы.
  */
 export default function ClientPanel({ order, readOnly, disabled = false, onChange, onClose }) {
@@ -107,7 +107,7 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
                   {packs.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </Select>
               </label>
-              <label className={kit.field}>Требования к&nbsp;упаковке<input {...text('packaging_note')} /></label>
+              <label className={kit.field}>Описание упаковки<input {...text('packaging_note')} /></label>
               <label className={`${kit.check} ${kit.wide}`}>
                 <input type="checkbox" checked={order.no_chestny_znak} onChange={(e) => onChange({ no_chestny_znak: e.target.checked })} />
                 Без «Честного знака»

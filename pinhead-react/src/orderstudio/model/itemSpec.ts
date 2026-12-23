@@ -24,7 +24,7 @@ export interface SalesItemSpec {
   brand_price?: number;
   /** Печать на ЗИП пакете (вид упаковки остаётся `zip`) */
   pack_print?: boolean;
-  /** Макет на пакет */
+  /** Макет на пакет или кастомную упаковку */
   pack_art?: string;
 }
 
@@ -53,11 +53,12 @@ export const SPEC_FILES = [
 ] as const;
 export type SpecFileKey = (typeof SPEC_FILES)[number]['key'];
 
-/** Файлы, которые сейчас в деле: превью — у кастома, макет пакета — у печати на нём */
-export const specFiles = (spec: SalesItemSpec): { key: SpecFileKey; title: string; path: string }[] =>
+/** Файлы, которые сейчас в деле: превью — у кастома, макет упаковки — у печати на пакете и у кастомной упаковки изделия */
+export const specFiles = ({ spec, packaging }: { spec: SalesItemSpec; packaging: string }): { key: SpecFileKey; title: string; path: string }[] =>
   SPEC_FILES.flatMap(({ key, title }) => {
-    const off = (key === 'custom_pic' && spec.mode !== 'custom') || (key === 'pack_art' && !spec.pack_print);
-    return spec[key] && !off ? [{ key, title, path: spec[key] }] : [];
+    const off = (key === 'custom_pic' && spec.mode !== 'custom') || (key === 'pack_art' && !spec.pack_print && packaging !== 'other');
+    const own = key === 'pack_art' && !spec.pack_print ? 'Макет упаковки' : title;
+    return spec[key] && !off ? [{ key, title: own, path: spec[key] }] : [];
   });
 
 const isBlank = (v: unknown): boolean =>
@@ -117,6 +118,10 @@ export function packProblem(item: PackLike, kind: string, orderNote = ''): strin
   if (kind === 'other' && !item.packaging_note.trim() && !orderNote.trim()) return 'Кастомная упаковка: нужно описание';
   return null;
 }
+
+/** «Другой цвет» люверсов выбран, а какой — не написан. `hasGrommet` — люверсы среди обработок изделия */
+export const grommetColorMissing = (spec: SalesItemSpec, hasGrommet: boolean): boolean =>
+  hasGrommet && spec.grommet === 'other' && !spec.grommet_other?.trim();
 
 interface ExtraLike { code: string; name?: string; kind?: string }
 

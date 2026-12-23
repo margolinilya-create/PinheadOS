@@ -25,7 +25,7 @@ describe('shellEnv — тройка VITE_FEATURE_ORDER_STUDIO', () => {
 describe('isOrderOnlyPath', () => {
   it.each([
     ['/sales', true], ['/sales/x', true], ['/sales-staff', true], ['/order-settings', true],
-    ['/express', true], ['/sku', true], ['/prices', true],
+    ['/express', true], ['/fabrics', true], ['/sku', true], ['/prices', true],
     ['/', false], ['/admin', false], ['/orders', false], ['/salesman', false], ['/board', false],
   ])('%s → %s', (path, yes) => {
     expect(isOrderOnlyPath(path)).toBe(yes);
@@ -81,6 +81,9 @@ describe('chooseShell — порядок правил (К1)', () => {
   // 3. Путь раздела
   it('продавец на /sales/x с записанным «0» — раздел', () => {
     expect(pick({ path: '/sales/x', stored: '0', profile: SELLER })).toBe('order');
+  });
+  it('продавец на /fabrics с записанным «0» (прямая ссылка, F5) — раздел', () => {
+    expect(pick({ path: '/fabrics', stored: '0', profile: SELLER })).toBe('order');
   });
   it('admin с записанным «0» на /sku — раздел (путь только раздела)', () => {
     expect(pick({ path: '/sku', stored: '0', profile: ADMIN })).toBe('order');

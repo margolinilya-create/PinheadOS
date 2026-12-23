@@ -51,7 +51,7 @@ function headerPage(p: Pager, doc: TzDoc): void {
   p.y += 8;
   const comment = h.comments.map((c) => (c.label ? `${c.label}: ${c.text}` : c.text)).join('\n');
   r('Комментарий', comment || '—', 40);
-  // «Комментарий для цехов» заказа (веха 8): видят все цеха; не влез — страница продолжения
+  // «Комментарий к заказу и упаковке» заказа (веха 8): видят все цеха; не влез — страница продолжения
   if (h.orderNotes) r('Общее', h.orderNotes, 30);
   if (h.stickerImage) {
     p.y += GAP;

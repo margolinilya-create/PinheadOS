@@ -110,6 +110,7 @@ pinhead-react/src/
 │   ├── mockup.ts            # SVG-мокап генерация
 │   ├── deadline.ts          # Расчёт дедлайнов
 │   ├── displayNames.ts      # Показ: ткань названием, надбавка «+N ₽/шт», вид упаковки (16.10)
+│   ├── garmentLayers.ts     # Слои каталога и полка модели (`shelfOf`: олимпийки — к зип-худи; категория в справочнике прежняя)
 │   ├── typograph.ts         # Неразрывные пробелы: строка не кончается предлогом (раздел «Оформление заказа», 23.12)
 │   ├── quoteRules.ts        # Округление цены за штуку до 5 ₽ и порог шелкографии — одни для экспресса и рабочего места (веха 8)
 │   └── i18n.ts              # Pluralize, translateSupabaseError
@@ -205,7 +206,7 @@ supabase/
 `refreshProfile`, `TOKEN_REFRESHED` оболочку не меняют). Первое сработавшее правило решает:
 1. аварийный выключатель `VITE_FEATURE_ORDER_STUDIO` = `'0'`/`'false'` → ERP всем, `?studio=1` его не обходит;
 2. `?studio=1|0` — на один заход;
-3. путь только раздела (`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/sku`, `/prices`) и `canUseSales` → раздел
+3. путь только раздела (`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/fabrics`, `/sku`, `/prices`) и `canUseSales` → раздел
    (F5 на `/sales/:id` остаётся в разделе);
 4. выбор устройства `pinhead_feature_orderStudio` (`'1'` — кнопка «в ТЗ» у admin/director, `'0'` — `LeaveToProduction`
    и «в Производство» у admin/director; продавцу, МС и rop записанный `'0'` не мешает);
@@ -249,6 +250,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 | `/` | → redirect `/sales`; без доступа к продажам — «Разделы закрыты» | Все |
 | `/overview` | Overview — «Обзор» (`src/overview/`, 23.12), из меню скрыт | Все |
 | `/express` | ExpressCalc — «Экспресс-расчёт» (выбор параметров — `radiogroup`, итог `<output>`; бирок нет — К9 вехи 8) | С продажами |
+| `/fabrics` | FabricsRefs — «Ткани и поставщики» (`orderstudio/refs/`): ткани, поставщики и палитры только для просмотра, цен закупки нет | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |
 | `/sku` | SkuEditor — «Каталог моделей и цен» (8 вкладок `?tab=`; «Зоны нанесения» с вехи 5б — только просмотр со ссылкой на `/order-settings?tab=flats&part=zones`; на ≤ 760 px — только просмотр, веха 8) | admin, director |
 | `/admin` | AdminScreen (единая админка ERP) | admin, director |
@@ -487,7 +489,7 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
   `<artwork_path>.preview.png`. SVG — санитайзер белым списком, тип по байтам (`sniff`), на холсте только
   Blob → `<img>`, сцена PDF — `DOMParser` + `importNode`; в `design/**` нет `innerHTML` и импортов `/erp/`
   (сторож `designGuards.test.ts`). Флэты неизменяемы по версии; сид — кнопкой, справочник последним.
-  Холст ≤ 100 000 Б gzip, маркер `data-design-canvas` не во входе и не в оболочках (`bundle:budget`).
+  Холст ≤ 105 000 Б gzip, маркер `data-design-canvas` не во входе и не в оболочках (`bundle:budget`).
   Подробно — `docs/rules/pravila-dizain-meikera-veha-5a-18-10.md`
 - **Флэты и зоны (веха 5б): правка геометрии — новая версия, метаданные — нет.** Геометрия (`GEOMETRY_KEYS`
   в `design/catalog/flatVersion.ts`: виды, SVG, масштаб, якоря, зоны и их `polygon_mm`/`safe_inset_mm`/

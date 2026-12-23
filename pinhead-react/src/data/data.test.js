@@ -160,8 +160,8 @@ describe('PRICES', () => {
 });
 
 describe('Constants', () => {
-  it('SIZES has 8 entries', () => {
-    expect(SIZES).toEqual(['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL']);
+  it('ряд размеров — до 6XL', () => {
+    expect(SIZES).toEqual(['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL']);
   });
   it('TYPE_NAMES has 14 types', () => {
     expect(Object.keys(TYPE_NAMES)).toHaveLength(14);

@@ -15,6 +15,7 @@ import { applyCanvasChange } from './canvas/canvasChange';
 import { patchPrint } from './panel/printList';
 import { MSG_ADD_BLOCKED_MISMATCH, useArtworkActions } from './useArtworkActions';
 import { transferToCurrent, useItemFlat } from './useItemFlat';
+import { measureFlat, useFlatSeams } from './useFlatSeams';
 
 /**
  * Данные и действия вкладки «Дизайн» (веха 5а, задача 6б) — всё, что
@@ -85,6 +86,7 @@ export function useDesignTab({ order, item, readOnly }) {
   const extrasCatalog = useMemo(() => cat.extrasCatalog ?? [], [cat.extrasCatalog]);
   const itemFlat = useItemFlat({ item, current: pick.flat, sku, catalog: flats.catalog, zonesCatalog, extrasCatalog });
   const { flat, views } = itemFlat;
+  useFlatSeams(flat);
   const rules = useMemo(() => (sku ? getEffectiveRules(sku, cat.categoryRules ?? []) : null), [sku, cat.categoryRules]);
   const category = sku?.category ?? '';
   const ctx = useMemo(() => (flat ? { flat, zonesCatalog, category, areaAllowed: itemFlat.areaAllowed } : null), [flat, zonesCatalog, category, itemFlat.areaAllowed]);
@@ -162,6 +164,8 @@ export function useDesignTab({ order, item, readOnly }) {
         cancelLabel: 'Оставить прежний',
       });
       if (!go) return;
+      await measureFlat(next);
+      if (useDesignStore.getState().itemKey !== item.key) return;
     }
     let dropped = 0;
     useDesignStore.getState().commit('Силуэт', (it) => {
@@ -173,12 +177,15 @@ export function useDesignTab({ order, item, readOnly }) {
     setSwitchNote(dropped > 0
       ? `Сняты с холста: ${dropped} — на «${next.name}» нет таких зон, нанесения остались строками`
       : '');
-  }, [flat, item.prints, readOnly, zonesCatalog, category]);
+  }, [flat, item.key, item.prints, readOnly, zonesCatalog, category]);
 
   /** «Перенести на версию M»: раскладки прежних версий — на текущую (только черновик, по кнопке) */
   const current = itemFlat.current;
-  const transferVersion = useCallback(() => {
+  const transferVersion = useCallback(async () => {
     if (!current || readOnly) return;
+    // Новая версия качается только здесь: отступы раскладок считаются уже по её швам
+    await measureFlat(current);
+    if (useDesignStore.getState().itemKey !== item.key) return;
     let dropped = 0;
     const ok = useDesignStore.getState().commit('Перенос на новую версию силуэта', (it) => {
       const res = transferToCurrent(it.prints, current, { zonesCatalog, category });
@@ -190,7 +197,7 @@ export function useDesignTab({ order, item, readOnly }) {
         ? `Сняты с холста: ${dropped} — в версии ${current.version} силуэта нет таких зон, нанесения остались строками`
         : `Нанесения перенесены на версию ${current.version} силуэта`);
     }
-  }, [current, readOnly, zonesCatalog, category]);
+  }, [current, item.key, readOnly, zonesCatalog, category]);
 
   return {
     orderId: order.id, studio, display, hasPattern, fabricColor: shownColor, suppliers: cat.suppliers,

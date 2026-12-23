@@ -17,6 +17,7 @@
  * Модуль не импортирует стор (как и `pricingCore`).
  */
 import type { SkuItem, Fabric, Trim } from '../types/catalog';
+import { shelfOf } from './garmentLayers';
 
 export type TrimKind = 'ribana' | 'kashkorse' | 'collar';
 export type MarkupGroup = 'A' | 'B' | 'C';
@@ -156,7 +157,7 @@ export function chargeableExtras(sku: Pick<SkuItem, 'includedExtras'> | null | u
 export function skuCost(sku: SkuItem, inp: SkuCostInput): SkuCost {
   const fabricCode = inp.fabricCode;
   const chosen = fabricCode ? inp.fabricsCatalog.find((f) => f.code === fabricCode) || null : null;
-  const fallback = fabricCode ? null : inp.fabricsCatalog.find((f) => (f.forCategories || []).includes(sku.category)) || null;
+  const fallback = fabricCode ? null : inp.fabricsCatalog.find((f) => (f.forCategories || []).includes(shelfOf(sku))) || null;
   const fabric = chosen || fallback;
   const needsFabric = (sku.mainFabricUsage || 0) > 0;
   const fPrice = materialPrice(fabric, inp.usdRate);

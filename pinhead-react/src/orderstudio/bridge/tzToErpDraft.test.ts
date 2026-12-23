@@ -169,6 +169,19 @@ describe('tzToErpDraft — нанесения и бирки', () => {
     ]);
   });
 
+  it('отступы от швов — в offset_note; размер правили мимо холста — прежний отсчёт', () => {
+    const layout = {
+      v: 1, flat_id: 'f', flat_version: 1, view: 'front', area_id: 'a', x_mm: 0, y_mm: 0, rotation_deg: 0, flip_h: false, flip_v: false,
+      asset: { type: 'png', source_file: 'l.png', intrinsic_w_mm: 100, intrinsic_h_mm: 80, size_estimated: false, has_preview: false },
+      offsets: { at: [100, 80, 520], v: { from: 'hem', mm: 60 }, h: { from: 'side', mm: 40, side: 1 } },
+    };
+    const base = { method: 'dtf' as const, width_mm: 100, height_mm: 80, offset_mm: 520, offset_from: 'neck_seam' as const, offset_dir: 'down' as const, layout };
+    const prints = tzToErpDraft(order([sku({ prints: [newSalesPrint(base), newSalesPrint({ ...base, width_mm: 120 })] })])).items[0].prints;
+    expect(prints.map((x) => x.offset_note)).toEqual([
+      '60 мм от низа изделия, 40 мм от бокового шва справа', '520 мм от шва горловины',
+    ]);
+  });
+
   it('вышивка хранит тип изделия; нить — в комментарий, не в эффект', () => {
     const p = newSalesPrint({ method: 'embroidery', special: 'metallic', garment_kind: 'patch' });
     const [dp] = tzToErpDraft(order([sku({ prints: [p] })])).items[0].prints;

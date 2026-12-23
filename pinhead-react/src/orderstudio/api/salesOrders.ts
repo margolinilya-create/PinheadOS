@@ -443,7 +443,7 @@ export interface SaveResult {
   id: string;
   order_number: string;
   updated_at: string;
-  /** Комментарий для цехов — ответ сервера после миграции K; нет ключа — сервер старше K */
+  /** Комментарий к заказу и упаковке — ответ сервера после миграции K; нет ключа — сервер старше K */
   notes?: string;
 }
 
