@@ -11,6 +11,33 @@ beforeEach(() => {
   useStore.setState({ skuCatalog: SKU_CATALOG_DEFAULT, fabricsCatalog: FABRICS_CATALOG_DEFAULT });
 });
 
+describe('просмотр фото модели', () => {
+  const openPhoto = () => {
+    const [first, ...rest] = SKU_CATALOG_DEFAULT;
+    useStore.setState({ skuCatalog: [{ ...first, photos: ['a.jpg', 'b.jpg'] }, ...rest] });
+    render(<SkuList />);
+    fireEvent.click(screen.getByRole('button', { name: `Подробнее: ${first.name}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть фото 1' }));
+  };
+
+  it('Escape закрывает только фото, панель с подробностями остаётся', () => {
+    openPhoto();
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Фото изделия' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: /^Подробности:/ }).inert).toBeFalsy();
+  });
+
+  it('стрелки листают фото, Tab не выходит из просмотра', () => {
+    openPhoto();
+    const box = screen.getByRole('dialog', { name: 'Фото изделия' });
+    fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
+    expect(box).toHaveTextContent('2 / 2');
+    within(box).getByRole('button', { name: 'Закрыть фото' }).focus();
+    fireEvent.keyDown(document.activeElement, { key: 'Tab' });
+    expect(box).toContainElement(document.activeElement);
+  });
+});
+
 describe('каталог моделей по слоям', () => {
   it('сначала первый слой, потом второй, затем верхняя одежда, низ и аксессуары', () => {
     render(<SkuList />);

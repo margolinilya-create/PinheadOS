@@ -36,6 +36,10 @@
 .action { background: var(--accent); color: var(--on-accent); }
 .action:hover { background: var(--accent-hover); }
 
+/* Внизу экрана липкая панель из двух кнопок: сообщение встаёт над ней, а не на главную кнопку */
+@media (max-width: 760px) {
+  :global(html:has([data-bottom-bar='2'])) .stack { bottom: calc(2 * var(--ctl-xl) + 4 * var(--sp-sm) + env(safe-area-inset-bottom)); }
+}
 @media (max-width: 760px) { .update .text { flex-basis: 100%; } .update > button { flex: 1; } }
 @media (pointer: coarse) {
   .close { width: var(--ctl-xl); height: var(--ctl-xl); margin-block: calc(-1 * var(--sp-md)); }

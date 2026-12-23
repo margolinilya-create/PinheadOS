@@ -159,7 +159,7 @@ describe('PaymentPanel', () => {
     render(<PaymentPanel order={o} user={SELLER} />);
     fireEvent.click(screen.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(useSalesStore.getState().current?.paid_kind).toBeNull();
   });
 });

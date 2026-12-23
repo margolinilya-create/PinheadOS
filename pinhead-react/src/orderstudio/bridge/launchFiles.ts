@@ -30,7 +30,7 @@ import { pluralize } from '../../utils/i18n';
 import { erpAttachmentKey, erpFileName, erpTzKey, type ErpAttachmentKind } from './erpKeys';
 
 export type Declared = 'pdf' | 'raster' | 'svg' | 'ps' | 'other';
-type Sniffed = 'pdf' | 'png' | 'jpeg' | 'svg' | 'ps';
+type Sniffed = 'pdf' | 'png' | 'jpeg' | 'webp' | 'svg' | 'ps';
 
 export interface TzCopy { itemKey: string; itemIndex: number; source: string; groupId: string; key: string; name: string }
 export interface AttCopy {
@@ -58,22 +58,22 @@ export const MSG = {
   missing: (what: string) => `Файл ${what} не загружен из хранилища — повторите запуск`,
   tooBig: (what: string) => `Файл ${what} больше 30 МБ — производство его не примет. Верните заказ менеджеру, чтобы он заменил файл`,
   mismatch: (what: string) => `Содержимое файла ${what} не совпадает с его типом — верните заказ менеджеру, чтобы он заменил файл`,
-  format: (what: string) => `Файл ${what} в формате, который производство не принимает (PDF, PNG, JPG, SVG, PS) — верните заказ менеджеру`,
+  format: (what: string) => `Файл ${what} в формате, который производство не принимает (PDF, PNG, JPG, WEBP, SVG, PS) — верните заказ менеджеру`,
   svg: (what: string) => `SVG ${what} не прошёл очистку — верните заказ менеджеру, чтобы он сохранил файл в PNG или PDF`,
   attached: (n: number) => `${n} ${pluralize(n, 'макет не привязался', 'макета не привязались', 'макетов не привязались')} к нанесениям и биркам — проверьте в производстве`,
 } as const;
 
 const EXT_DECLARED: Record<string, Declared> = {
-  pdf: 'pdf', ai: 'pdf', png: 'raster', jpg: 'raster', jpeg: 'raster', svg: 'svg', ps: 'ps', eps: 'ps',
+  pdf: 'pdf', ai: 'pdf', png: 'raster', jpg: 'raster', jpeg: 'raster', webp: 'raster', svg: 'svg', ps: 'ps', eps: 'ps',
 };
 /** Что из байт допустимо при объявленном виде */
 const ACCEPT: Record<Declared, readonly Sniffed[]> = {
-  pdf: ['pdf', 'ps'], raster: ['png', 'jpeg'], svg: ['svg'], ps: ['ps', 'pdf'], other: [],
+  pdf: ['pdf', 'ps'], raster: ['png', 'jpeg', 'webp'], svg: ['svg'], ps: ['ps', 'pdf'], other: [],
 };
 const MIME: Record<Sniffed, ErpFileType> = {
-  pdf: 'application/pdf', png: 'image/png', jpeg: 'image/jpeg', svg: 'image/svg+xml', ps: 'application/postscript',
+  pdf: 'application/pdf', png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ps: 'application/postscript',
 };
-const EXT: Record<Sniffed, string> = { pdf: 'pdf', png: 'png', jpeg: 'jpg', svg: 'svg', ps: 'ps' };
+const EXT: Record<Sniffed, string> = { pdf: 'pdf', png: 'png', jpeg: 'jpg', webp: 'webp', svg: 'svg', ps: 'ps' };
 
 /** Объявленный вид — по расширению пути в бакете заказа */
 export function declaredOf(path: string): Declared {
@@ -84,12 +84,11 @@ export function declaredOf(path: string): Declared {
 /**
  * Вид файла по первым байтам; не узнали — `null`. Распознавание сигнатур —
  * одно на проект (`contentKind` холста, К12); здесь только PostScript,
- * которого холст не знает, и отсев WEBP (производство его не принимает).
+ * которого холст не знает.
  */
 export function sniffBytes(b: Uint8Array): Sniffed | null {
   if (String.fromCharCode(...b.subarray(0, 4)) === '%!PS') return 'ps';
-  const kind = contentKind(b);
-  return kind === 'webp' ? null : kind;
+  return contentKind(b);
 }
 
 const itemTitle = (it: SalesItem | undefined, i: number) => it?.product_type.trim() || `Позиция ${i + 1}`;

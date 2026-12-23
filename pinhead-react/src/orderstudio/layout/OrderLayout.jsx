@@ -38,7 +38,7 @@ export default function OrderLayout({ user, children }) {
         </button>
       </header>
       {/* С клавиатуры меню закрывают Escape и крестик */}
-      {navOpen && <div className={shell.scrim} aria-hidden="true" onPointerDown={close} />}
+      <div className={`${shell.scrim} ${navOpen ? shell.scrimOn : ''}`} aria-hidden="true" onPointerDown={close} />
       <OrderSidebar user={user} open={navOpen} onClose={close} folded={folded} onFold={toggleFold} />
       <main className={`${styles.main} ${styles.bridge}`} id="main-content" tabIndex={-1}>
         {children}

@@ -83,10 +83,9 @@ describe('uploadErpFile', () => {
   it('contentType вне белого списка — отказ без запроса', async () => {
     const upload = mockUpload();
     expect((await uploadErpFile(ATT_KEY, blob(), 'text/html' as ErpFileType)).ok).toBe(false);
-    expect((await uploadErpFile(ATT_KEY, blob(), 'image/webp' as ErpFileType)).ok).toBe(false);
     expect(upload).not.toHaveBeenCalled();
     expect([...ERP_FILE_TYPES].sort()).toEqual(
-      ['application/pdf', 'application/postscript', 'image/jpeg', 'image/png', 'image/svg+xml'],
+      ['application/pdf', 'application/postscript', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp'],
     );
   });
 

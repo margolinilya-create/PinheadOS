@@ -79,6 +79,10 @@
   .scrim {
     display: block; position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--scrim);
     -webkit-backdrop-filter: var(--scrim-blur); backdrop-filter: var(--scrim-blur);
+    visibility: hidden; opacity: 0; pointer-events: none;
+    transition: opacity var(--t-slow) var(--ease), visibility var(--t-slow);
   }
+  /* Гаснет вместе с меню, а не раньше него */
+  .scrimOn { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity var(--t-slow) var(--ease); }
 }
-@media (prefers-reduced-motion: reduce) { .side, .open, .item, .track, .track::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .side, .open, .scrim, .scrimOn, .item, .track, .track::after { transition: none; } }

@@ -161,7 +161,7 @@ export default function LaunchScreen() {
             {dateError && <p id={`${uid}-date-err`} className={kit.fieldError}>{dateError}</p>}
             {dateWarnings.map((w) => <p key={w} className={`${kit.note} ${kit.noteWarn}`}>{typograph(w)}</p>)}
           </div>
-          <div className={styles.actions}>
+          <div className={styles.actions} data-bottom-bar={canLaunch(user, order) && canReturn(user, order) ? '2' : undefined}>
             {canLaunch(user, order) && (
               <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={busy} aria-disabled={blocked ? 'true' : undefined}
                 aria-describedby={`${uid}-summary${blocked ? ` ${uid}-why` : ''}`} onClick={launch}>
