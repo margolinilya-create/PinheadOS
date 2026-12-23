@@ -99,7 +99,7 @@ function ShellGate({ user }) {
         <Shell user={user} />
       </Suspense>
       {shell === 'erp' && <GlobalHosts />}
-      {/* В «Оформлении заказа» замечания включают в меню — `OrderLayout` */}
+      {/* В «Оформлении заказа» виджета нет: круглая кнопка закрывала «Готово» и «Выйти» */}
       {shell === 'board' && <DevAnnotations />}
     </>
   );
