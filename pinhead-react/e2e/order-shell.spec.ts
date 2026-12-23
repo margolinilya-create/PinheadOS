@@ -61,10 +61,26 @@ test('/ и адреса скрытого «Производства» откры
 
 test('скрытый «Обзор» открывается по адресу и считает заказы', async ({ page }) => {
   await installSupabaseMock(page);
-  // На телефоне вместо таблицы карточки: строки считаем на ширине компьютера
-  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/overview');
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(5);
+  // Шапка таблицы на телефоне скрыта, поэтому считаются строки заказов
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+});
+
+test('счётчик в меню не закрывает название раздела', async ({ page }) => {
+  await installSupabaseMock(page, { salesOrders: [draftOrder([hoodieItem()])] });
+  await page.goto('/sales');
+  await openOrderMenu(page);
+  const link = page.locator('#order-menu').getByRole('link', { name: 'Оформление заказа' });
+  const count = link.locator('span[aria-hidden="true"]');
+  await expect(count).toHaveText('1');
+  // Трёхзначное число — самый широкий счётчик, который должен поместиться
+  const gap = await count.evaluate((el) => {
+    el.textContent = '888';
+    const text = document.createRange();
+    text.selectNodeContents(el.previousElementSibling as Element);
+    return el.getBoundingClientRect().left - text.getBoundingClientRect().right;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
 });
 
 test('«Новый заказ» создаёт черновик и открывает его', async ({ page }) => {

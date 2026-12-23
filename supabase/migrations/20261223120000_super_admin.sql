@@ -87,7 +87,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.profiles_super_guard() from public, anon, authenticated;
+revoke execute on function public.profiles_super_guard() from public, anon, authenticated;
 
 drop trigger if exists profiles_super_guard on public.profiles;
 create trigger profiles_super_guard
@@ -118,7 +118,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.invites_admin_guard() from public, anon, authenticated;
+revoke execute on function public.invites_admin_guard() from public, anon, authenticated;
 
 drop trigger if exists invites_admin_guard on public.erp_invites;
 create trigger invites_admin_guard
