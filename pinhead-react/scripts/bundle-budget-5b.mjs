@@ -7,7 +7,8 @@
  * 1. БАЗА (`bundle-baseline.json`). «Вход и оболочка ERP не растут» — проверка не по
  *    потолку, а против замера. Критерий однозначный (план 5б, Global Constraints):
  *    · размер БЕЗ СЖАТИЯ с нормализованными хешами совпадает ПОБАЙТНО;
- *    · gzip — в пределах ±16 Б.
+ *    · gzip — в пределах 1,5 % (не меньше 16 Б): одно и то же содержимое на разных машинах CI
+ *      сжимается по-разному (23.12: оболочка ERP 204 458 и 206 020 Б при равных байтах без сжатия).
  *    Побайтное равенство gzip не годится: хеш ленивого чанка вшит строкой в импортёр
  *    (`"./FlatsTab-C_Ujfb2_.js"`), и новый хеш сдвигает gzip на единицы байт без
  *    регрессии. Поэтому перед счётом в тексте файла заменяются:
@@ -40,8 +41,8 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const BASELINE_FILE = 'scripts/bundle-baseline.json';
-/** Допуск gzip против базы (план 5б): хеш в строке импортёра сдвигает gzip на единицы байт */
-const GZIP_TOLERANCE = 16;
+/** Допуск gzip против базы: хеш в строке импортёра — единицы байт, разные машины — до 1,1 % (23.12) */
+const gzipTolerance = (base) => Math.max(16, Math.round(base * 0.015));
 /** Хеш имени чанка или ассета Vite — 8 символов base64url перед расширением */
 const HASH_RE = /-[A-Za-z0-9_-]{8}(?=\.(?:js|mjs|css|woff2?|ttf|otf|png|svg|jpe?g|webp|gif)\b)/g;
 
@@ -104,7 +105,7 @@ export function createBaseline({ root, dist, fail, write }) {
     });
   }
 
-  /** Вход и оболочка ERP: не растут ни на байт (без сжатия), gzip ±16 */
+  /** Вход и оболочка ERP: не растут ни на байт (без сжатия), gzip — в допуске */
   function strict(key, label, files) {
     const now = measure(files);
     next.strict[key] = now;
@@ -116,7 +117,7 @@ export function createBaseline({ root, dist, fail, write }) {
     }
     const dRaw = now.raw - was.raw;
     const dGzip = now.gzip - was.gzip;
-    if (dRaw !== 0 || Math.abs(dGzip) > GZIP_TOLERANCE) {
+    if (dRaw !== 0 || Math.abs(dGzip) > gzipTolerance(was.gzip)) {
       fail(
         `⚠ ${label} изменилось на ${dRaw} Б без сжатия (gzip ${dGzip > 0 ? '+' : ''}${dGzip}) против базы `
         + `${was.raw} / ${was.gzip} — разбор до мерджа, правка ERP запрещена\n${fileDiff(was.files, now.files).join('\n')}`,

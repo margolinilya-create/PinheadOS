@@ -2628,6 +2628,13 @@
       "files": [
         "20261223120000_super_admin.sql"
       ]
+    },
+    {
+      "version": "20261223150000",
+      "name": "order_v4_postpay",
+      "files": [
+        "20261223150000_order_v4_postpay.sql"
+      ]
     }
   ]
 }
