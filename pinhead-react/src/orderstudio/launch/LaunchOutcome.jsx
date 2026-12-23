@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
+import { PRODUCTION_OPEN } from '../../config/sections';
 import { transitionOrder } from '../api/salesTransitions';
 import { useSalesStore } from '../store/useSalesStore';
 import { LAUNCH_QUEUE_PATH, canFinish } from '../layout/orderNav';
@@ -77,7 +78,7 @@ export default function LaunchOutcome({ order, user, kind, warnings = [] }) {
         ) : (
           <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => navigate(LAUNCH_QUEUE_PATH)}>К списку</button>
         )}
-        {erpId && (order.status === 'production' || order.status === 'done') && (
+        {PRODUCTION_OPEN && erpId && (order.status === 'production' || order.status === 'done') && (
           <button type="button" className={ui.btn} onClick={() => switchToProduction(`/orders/${erpId}`)}>
             {order.number ? `Открыть ${order.number} в производстве` : 'Открыть заказ в производстве'}
           </button>

@@ -2,17 +2,17 @@
   "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 528081,
-      "gzip": 164019,
-      "sha256": "0fc49de6e23bdc8f54d9c22e1a4460dff3bc58a093efb9bde4b2ab7f1237d2b6",
+      "raw": 528703,
+      "gzip": 164181,
+      "sha256": "03c664e0269ed36f5b282ff0f641d7c385762a8a847a4b567c090593a242962b",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 69263,
-          "gzip": 26158
+          "raw": 69717,
+          "gzip": 26261
         },
         "assets/vendor-react-HASH.js": {
-          "raw": 287180,
-          "gzip": 92215
+          "raw": 287348,
+          "gzip": 92274
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
@@ -21,37 +21,41 @@
       }
     },
     "shellJs": {
-      "raw": 642157,
-      "gzip": 203611,
-      "sha256": "dff9bdbe9d08fafdc2fe990e9f5fad417af325d186cd482aaa0d1b333dfcc692",
+      "raw": 642917,
+      "gzip": 204041,
+      "sha256": "2992a0c3962e7f095809dc81e55c09b792085e1dc6ffd9012a65b05face5941a",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
           "gzip": 837
         },
         "assets/ErpApp-HASH.js": {
-          "raw": 23464,
-          "gzip": 7874
+          "raw": 21104,
+          "gzip": 6979
         },
         "assets/ErpStates-HASH.js": {
-          "raw": 25619,
-          "gzip": 8614
+          "raw": 25620,
+          "gzip": 8615
         },
         "assets/index-HASH.js": {
-          "raw": 69263,
-          "gzip": 26158
+          "raw": 69717,
+          "gzip": 26261
         },
         "assets/lazyScreen-HASH.js": {
           "raw": 1071,
           "gzip": 473
         },
+        "assets/notifications-HASH.js": {
+          "raw": 2497,
+          "gzip": 1162
+        },
         "assets/stageUi-HASH.js": {
           "raw": 1838,
-          "gzip": 857
+          "gzip": 858
         },
         "assets/statusUi-HASH.js": {
           "raw": 48308,
-          "gzip": 16377
+          "gzip": 16376
         },
         "assets/types-HASH.js": {
           "raw": 10837,
@@ -66,8 +70,8 @@
           "gzip": 423
         },
         "assets/vendor-react-HASH.js": {
-          "raw": 287180,
-          "gzip": 92215
+          "raw": 287348,
+          "gzip": 92274
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
@@ -96,17 +100,17 @@
     }
   },
   "reference": {
-    "orderShell": 298924,
+    "orderShell": 298988,
     "designCanvas": 99064,
     "vendorKonva": 76258,
-    "designImages": 7490,
-    "designPanel": 15038,
-    "designPdf": 160089,
+    "designImages": 7488,
+    "designPanel": 15023,
+    "designPdf": 160085,
     "designPdfjs": 99908,
-    "flatsTab": 18278,
-    "flatEditor": 52602,
-    "workplace": 94341,
-    "tzPdf": 27478,
-    "launchScreen": 43346
+    "flatsTab": 18283,
+    "flatEditor": 52610,
+    "workplace": 94348,
+    "tzPdf": 27473,
+    "launchScreen": 43280
   }
 }
