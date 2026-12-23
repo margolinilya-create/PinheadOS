@@ -9,9 +9,9 @@ import { readSource, sourceFiles, SRC_DIR } from '../../testutil/sourceFiles';
  *     считают отступ от шапки в 52 px, а в оболочке шапка не липкая — без нуля
  *     под ней остаётся щель.
  *  2. `--preview-bar-h` (превью роли убрано) не встречается ни в одном CSS.
- *  3. Экраны, которые ещё не переехали на новый дизайн, живут на именах токенов
- *     ERP; каждое имя обязано быть у `.legacy` или в `src/ui/theme.module.css`,
- *     иначе экран молча возьмёт значение из `:root`.
+ *  3. Примитивы ERP внутри раздела (подтверждения, скелеты) живут на именах токенов
+ *     ERP; каждое имя обязано быть у `.bridge` или в `src/ui/theme.module.css`,
+ *     иначе примитив молча возьмёт значение из `:root`.
  */
 const ORDER_CSS = readSource(join(SRC_DIR, 'orderstudio', 'layout', 'OrderLayout.module.css'));
 const THEME_CSS = readSource(join(SRC_DIR, 'ui', 'theme.module.css'));
@@ -48,9 +48,9 @@ describe('OrderLayout.module.css', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('у непереехавших экранов есть каждый токен палитры ERP — старым именем в .legacy или в теме', () => {
+  it('у примитивов ERP внутри раздела есть каждый токен их палитры — старым именем в .bridge или в теме', () => {
     const erp = Object.keys(customProps(block(ERP_CSS, ':global(html) .shell')));
-    const mine = { ...customProps(block(ORDER_CSS, '.legacy')), ...customProps(stripComments(THEME_CSS)) };
+    const mine = { ...customProps(block(ORDER_CSS, '.bridge')), ...customProps(stripComments(THEME_CSS)) };
     expect(erp.length).toBeGreaterThan(30);
     // Меню ERP сюда не попадает, голубой и «опасная» кнопка одинаковы в обоих разделах — берутся из `index.css`
     const common = /^--(nav-|bg-cyan$|color-cyan-ink$|btn-danger-)/;

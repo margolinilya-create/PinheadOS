@@ -1,11 +1,12 @@
 import { VIEW_LABELS } from '../../design/catalog/flatLabels';
-import { FlatIcon } from './FlatIcon';
-import styles from './FlatEditor.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import checks from './FlatChecks.module.css';
 
 /** Где замечание: «Перед · зона chest» */
 function where(i) {
-  return [i.view ? VIEW_LABELS[i.view] : null, i.areaId ? `зона ${i.areaId}` : null].filter(Boolean).join(' · ');
+  return [i.view ? VIEW_LABELS[i.view] : null, i.areaId ? `зона ${i.areaId}` : null].filter(Boolean).join(', ');
 }
 
 function Group({ id, title, icon, items, onGo }) {
@@ -13,7 +14,7 @@ function Group({ id, title, icon, items, onGo }) {
   return (
     <div className={checks.checkGroup} data-kind={id}>
       <h4 id={`flat-checks-${id}`} className={checks.checkTitle}>
-        <FlatIcon name={icon} />
+        <Icon name={icon} />
         {`${title} (${items.length})`}
       </h4>
       <ul aria-labelledby={`flat-checks-${id}`}>
@@ -21,9 +22,9 @@ function Group({ id, title, icon, items, onGo }) {
           <li key={`${n}-${i.text}`} className={checks.checkItem}>
             <span>
               {i.text}
-              {where(i) && <span className={styles.hint}>{` — ${where(i)}`}</span>}
+              {where(i) && <span className={kit.muted}>{` — ${where(i)}`}</span>}
             </span>
-            <button type="button" className={styles.goBtn} onClick={() => onGo(i)} aria-label={`Перейти: ${i.text}`}>Перейти</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onGo(i)} aria-label={`Перейти: ${i.text}`}>Перейти</button>
           </li>
         ))}
       </ul>
@@ -40,8 +41,8 @@ export default function FlatChecks({ check, onGo }) {
   if (!check.errors.length && !check.warnings.length) return null;
   return (
     <div className={checks.checks2} id="flat-checks">
-      <Group id="errors" title="Нужно исправить" icon="close" items={check.errors} onGo={onGo} />
-      <Group id="warnings" title="Стоит проверить" icon="warning" items={check.warnings} onGo={onGo} />
+      <Group id="errors" title="Нужно исправить" icon="x" items={check.errors} onGo={onGo} />
+      <Group id="warnings" title="Стоит проверить" icon="alert" items={check.warnings} onGo={onGo} />
     </div>
   );
 }

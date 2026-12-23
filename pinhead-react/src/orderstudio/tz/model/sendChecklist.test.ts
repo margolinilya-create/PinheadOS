@@ -35,10 +35,10 @@ describe('sendChecklist — фикстуры', () => {
     const cases: [SalesOrder, string, string][] = [
       [{ ...o, customer: '' }, 'Укажите клиента', '?tab=client'],
       [{ ...o, due_date: '' }, 'Укажите срок сдачи', '?tab=client'],
-      [setItem(o, 0, { fabric_code: '', main_fabric: '' }), 'Выберите ткань у позиции «Футболка Old Money, чёрный»', `?tab=item&item=${key}`],
-      [setItem(o, 0, { size_grid: { sizes: ['M'], rows: [{ color: 'Чёрный', sizes: {} }] } }), 'Заполните размерную сетку позиции «Футболка Old Money, чёрный»', `?tab=item&item=${key}`],
-      [setItem(o, 0, { prints: [{ ...o.items[0].prints[0], width_mm: null }] }), 'Укажите размер в мм у нанесения 1 позиции «Футболка Old Money, чёрный»', `?tab=item&item=${key}`],
-      [setItem(o, 0, { labels: [{ ...o.items[0].labels[0], preview_paths: [] }] }), 'Добавьте превью бирки 1 позиции «Футболка Old Money, чёрный» или отметьте её бланком', `?tab=item&item=${key}`],
+      [setItem(o, 0, { fabric_code: '', main_fabric: '' }), 'Выберите ткань у изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=fabric`],
+      [setItem(o, 0, { size_grid: { sizes: ['M'], rows: [{ color: 'Чёрный', sizes: {} }] } }), 'Заполните размерную сетку изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=sizes`],
+      [setItem(o, 0, { prints: [{ ...o.items[0].prints[0], width_mm: null }] }), 'Укажите размер в мм у нанесения 1 изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=prints`],
+      [setItem(o, 0, { labels: [{ ...o.items[0].labels[0], preview_paths: [] }] }), 'Добавьте превью бирки 1 изделия «Футболка Old Money, чёрный» или отметьте её бланком', `?tab=item&item=${key}&sec=labels`],
     ];
     for (const [order, text, href] of cases) {
       // правка только первой позиции у 63886 ещё и разводит группу (бирка) — это неблокирующий пункт, его проверяет свой тест
@@ -91,7 +91,7 @@ describe('sendChecklist — тексты', () => {
     const broken = setItem(o, 0, { prints: [{ ...o.items[0].prints[0], artwork_path: '' }] });
     const s = sendChecklist(broken, cat, seller).find((i) => i.rule === 'artwork_path_except_other');
     const m = sendChecklist(broken, cat, ms).find((i) => i.rule === 'artwork_path_except_other');
-    expect(s).toMatchObject({ text: 'Добавьте макет к нанесению 1 позиции «Футболка FREE FIT, чёрный»', href: '?tab=item&item=68180-tee-black' });
+    expect(s).toMatchObject({ text: 'Добавьте макет к нанесению 1 изделия «Футболка FREE FIT, чёрный»', href: '?tab=item&item=68180-tee-black&sec=prints' });
     expect(m).toMatchObject({ text: 'У нанесения 1 «Футболка FREE FIT, чёрный» нет макета — верните менеджеру', href: null });
   });
 
@@ -100,7 +100,7 @@ describe('sendChecklist — тексты', () => {
     const items = sendChecklist(o, cat, seller);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({
-      blocking: true, href: '?tab=item&item=68180-tee-black',
+      blocking: true, href: '?tab=item&item=68180-tee-black&sec=item',
       text: 'Комментарий ТЗ у «Футболка FREE FIT, чёрный»: знаки Қ, қ, ә, табуляция, невидимый знак U+200B не напечатаются в ТЗ — замените их',
     });
     const forMs = sendChecklist(o, cat, ms).find((i) => i.id.startsWith('glyphs:'));
@@ -128,7 +128,7 @@ describe('sendChecklist — тексты', () => {
     const broken = setItem(o, 1, { labels: second.labels.map((l, i) => (i === 0 ? { ...l, place: 'Другое место' } : l)) });
     const s = sendChecklist(broken, cat, seller);
     expect(s).toHaveLength(1);
-    expect(s[0]).toMatchObject({ blocking: false, href: `?tab=item&item=${o.items[0].key}` });
+    expect(s[0]).toMatchObject({ blocking: false, href: `?tab=item&item=${o.items[0].key}&sec=item` });
     expect(s[0].id).toMatch(/^group-diff:/);
     expect(s[0].text).toMatch(/разное: бирки — в ТЗ попадёт вариант первой позиции\. Выровняйте или вынесите/);
     expect(canSend(s)).toBe(true);
@@ -145,6 +145,24 @@ describe('sendChecklist — тексты', () => {
   });
 });
 
+describe('sendChecklist — знаки вне шрифта ведут туда, где поле правят', () => {
+  const hrefOf = (o: SalesOrder) => sendChecklist(o, cat, seller).find((i) => i.id.startsWith('glyphs:'))?.href;
+
+  it('отделка — раздел «Крой и пошив», бирка — «Бирки»', () => {
+    const o = ready('68180-tee');
+    expect(hrefOf(setItem(o, 0, { trim_material: 'Рибана қ' }))).toBe('?tab=item&item=68180-tee-black&sec=tz');
+    const labels = o.items[0].labels.map((l, i) => (i === 0 ? { ...l, place: 'Шов қ' } : l));
+    expect(hrefOf(setItem(o, 0, { labels }))).toBe('?tab=item&item=68180-tee-black&sec=labels');
+  });
+
+  it('упаковка: своя у изделия — его раздел, «как в заказе» — панель клиента', () => {
+    const o = ready('68180-tee');
+    const own = setItem(o, 0, { packaging: 'none', packaging_note: 'Пакет қ' });
+    expect(hrefOf(own)).toBe('?tab=item&item=68180-tee-black&sec=pack');
+    expect(hrefOf({ ...setItem(o, 0, { packaging: 'inherit' }), packaging_note: 'Пакет қ' })).toBe('?tab=client');
+  });
+});
+
 describe('sendChecklist — силуэт другой модели (B1, веха 5в)', () => {
   // Образец 68180: свитшот (sweat-basic) с вышивкой, раскладка — на типовом флэте футболки
   const withCategories = { ...cat, skuCategories: { 'sweat-basic': 'sweatshirts', 'polo-classic': 'polo' } };
@@ -156,7 +174,7 @@ describe('sendChecklist — силуэт другой модели (B1, веха
     const items = flatItems(o, withCategories, seller);
     expect(items.map((i) => i.id)).toEqual([`flat:${SWEAT}`]);
     expect(items[0]).toMatchObject({ blocking: true, href: `?tab=design&item=${SWEAT}` });
-    expect(items[0].text).toMatch(/^Нанесения позиции «.+» стоят на силуэте «.+» — он от другой модели\. Откройте «Дизайн» и перенесите их на силуэт модели$/);
+    expect(items[0].text).toMatch(/^Нанесения изделия «.+» стоят на силуэте «.+» — он от другой модели\. Откройте «Нанесения» и перенесите их на силуэт модели$/);
     expect(items[0].rule).toBeUndefined();
     const m = flatItems(withPdf(o), withCategories, ms);
     expect(m).toHaveLength(1);
@@ -180,8 +198,8 @@ describe('sendChecklist — пределы размера по технике (B
     const p0 = o.items[0].prints[0];
     const tiny = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'dtf', width_mm: 2, height_mm: 1 }] }), cat, seller);
     const min = tiny.find((i) => i.id === `mm-size:1:${key}`);
-    expect(min).toMatchObject({ blocking: true, href: `?tab=item&item=${key}` });
-    expect(min?.text).toBe('Нанесение 1 позиции «Футболка Old Money, чёрный»: техника «DTF»: меньшая сторона — от 20 мм, сейчас 2 × 1 мм');
+    expect(min).toMatchObject({ blocking: true, href: `?tab=item&item=${key}&sec=prints` });
+    expect(min?.text).toBe('Нанесение 1 изделия «Футболка Old Money, чёрный»: техника «DTF»: меньшая сторона — от 20 мм, сейчас 2 × 1 мм');
     const big = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'silkscreen', width_mm: 420, height_mm: 520 }] }), cat, seller);
     expect(big.find((i) => i.id === `mm-size:1:${key}`)).toMatchObject({ blocking: false });
     expect(canSend(big.filter((i) => i.id.startsWith('mm-size')))).toBe(true);

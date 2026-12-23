@@ -37,6 +37,8 @@ function atOpener(box: HTMLElement, opener: Element | null): string {
 /** Окно вырастает из кнопки, которой его открыли */
 export function growIn(box: HTMLElement, opener: Element | null): void {
   if (reducedMotion()) return;
+  // Повторный запуск эффекта (StrictMode) застал бы окно сжатым и принял бы это место за своё
+  box.getAnimations().forEach((a) => a.cancel());
   box.animate({ transform: [atOpener(box, opener), 'none'] }, springTiming(GROW));
   box.animate({ opacity: [0, 1] }, { duration: 120 });
   box.animate({ opacity: [0, 1] }, { duration: 200, pseudoElement: '::backdrop' });

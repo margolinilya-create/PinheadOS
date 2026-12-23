@@ -91,11 +91,10 @@ describe('FlatsTab — список', () => {
     expect(row).toHaveTextContent('Грудь, Этикетка');
   });
 
-  it('таблица в прокручиваемой области с именем и в порядке Tab (axe scrollable-region-focusable)', async () => {
+  it('таблица в прокручиваемой области с именем (в порядок Tab её ставит ScrollBox, когда есть что прокручивать)', async () => {
     fetchMock.mockResolvedValue({ exists: true, value: validFlatsCatalog() });
     renderTab('rop');
     const region = await screen.findByRole('region', { name: /^Флэтов в справочнике: \d+$/ });
-    expect(region).toHaveAttribute('tabindex', '0');
     expect(region).toContainElement(screen.getByRole('table'));
   });
 
@@ -309,7 +308,7 @@ describe('FlatsTab — режимы по адресу (веха 5б)', () => {
   it('телефон: список — карточки с версией и статусом, без «Новый флэт»', async () => {
     renderTab('admin', { readOnly: true });
     const card = await screen.findByRole('link', { name: /Футболка Regular/ });
-    expect(card).toHaveTextContent('Футболка · версия 1');
+    expect(card).toHaveTextContent('Футболка, версия 1');
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Новый флэт' })).toBeNull();
   });

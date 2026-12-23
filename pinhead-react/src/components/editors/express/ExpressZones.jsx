@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
 import { ZONE_LABELS } from '../../../data';
 import { fmtPerUnit } from '../../../utils/displayNames';
 import { SCREEN_MIN_QTY } from '../../../utils/quoteRules';
@@ -18,9 +19,7 @@ const zoneName = (id) => ZONE_LABELS[id] || id;
 
 /**
  * Зоны нанесения: переключатели зон (`aria-pressed`) и блок каждой включённой зоны —
- * техника и её параметры. До рестайла включённая зона выключалась щелчком по шапке
- * блока (`<div onClick>`), а выключенная включалась чипом-`<div>`: с клавиатуры ни то,
- * ни другое. Последнюю включённую зону не выключить (расчёт без нанесения экспресс
+ * техника и её параметры. Последнюю включённую зону не выключить (расчёт без нанесения экспресс
  * не делает) — её кнопка недоступна, подсказка — во всплывающем `title`.
  */
 export default function ExpressZones({ zones, data, qty, fabricCode, onToggle, onTech, onParam }) {
@@ -28,9 +27,9 @@ export default function ExpressZones({ zones, data, qty, fabricCode, onToggle, o
   const single = activeCount(data) <= 1;
 
   return (
-    <div className={s.block}>
-      <span id={titleId} className={s.groupLabel}>Зоны нанесения</span>
-      <div role="group" aria-labelledby={titleId} className={s.options}>
+    <div className={s.zones}>
+      <span id={titleId} className={kit.label}>Зоны нанесения</span>
+      <div role="group" aria-labelledby={titleId} className={kit.groups}>
         {zones.map((id) => {
           const on = !!data[id]?.active;
           return (
@@ -40,10 +39,10 @@ export default function ExpressZones({ zones, data, qty, fabricCode, onToggle, o
               aria-pressed={on}
               disabled={on && single}
               title={on && single ? 'Хотя бы одна зона нужна для расчёта' : undefined}
-              className={s.opt}
+              className={`${kit.group} ${s.zonePick}`}
               onClick={() => onToggle(id)}
             >
-              <Icon name={on ? 'check' : 'plus'} size={15} />
+              <Icon name={on ? 'check' : 'plus'} />
               {zoneName(id)}
             </button>
           );
@@ -70,15 +69,13 @@ function ZoneBlock({ id, entry, surcharge, screenWarn, onTech, onParam }) {
   const Params = PARAMS[entry.tech];
   return (
     <section className={s.zone} aria-labelledby={headId}>
-      <h3 id={headId} className={s.zoneHead}>
+      <h2 id={headId} className={s.zoneHead}>
         <span>{zoneName(id)}</span>
         <span className={s.zonePrice}>{fmtPerUnit(surcharge)}</span>
-      </h3>
-      <div className={s.zoneBody}>
-        <OptionGroup label="Техника" options={TECH_OPTIONS} value={entry.tech} onChange={onTech} />
-        {Params && <Params entry={entry} onParam={onParam} />}
-        {screenWarn && <p className={s.warn}>Шелкография — тираж от {SCREEN_MIN_QTY} шт</p>}
-      </div>
+      </h2>
+      <OptionGroup label="Техника" options={TECH_OPTIONS} value={entry.tech} onChange={onTech} />
+      {Params && <Params entry={entry} onParam={onParam} />}
+      {screenWarn && <p className={`${kit.note} ${kit.noteWarn}`}>Шелкография&nbsp;— тираж от&nbsp;{SCREEN_MIN_QTY}&nbsp;шт</p>}
     </section>
   );
 }

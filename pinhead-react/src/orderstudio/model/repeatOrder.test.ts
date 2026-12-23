@@ -59,6 +59,13 @@ describe('repeatOrder — модель повтора (веха 5в, Э8)', () =
     expect([...previewSources(src)]).toEqual([src.items[0].prints[0].artwork_path]);
   });
 
+  it('макет бирки в PDF копируется вместе с превью: без него ТЗ повторного заказа не соберётся', () => {
+    const src = source();
+    const pdf = `orders/${src.id}/label/6f710800-0000-4000-8000-000000067109-birka.pdf`;
+    const items = src.items.map((it, i) => (i === 0 ? { ...it, labels: [{ ...it.labels[0], preview_paths: [pdf] }] } : it));
+    expect(previewSources({ ...src, items }).has(pdf)).toBe(true);
+  });
+
   it('черновик без файлов: все ключи новые (UUID), пути пусты, нанесение с файлом без раскладки, PDF ТЗ пуст', () => {
     const src = source();
     const { seed, links } = repeatDraft(src);

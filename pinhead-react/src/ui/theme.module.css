@@ -2,8 +2,7 @@
  * Новый дизайн Pinhead OS: токены перенесены из прототипа
  * `public/mockup/proto/style.css` как есть, имена те же. Живут на корне оболочки
  * (`.theme`), а не в `src/index.css`: ERP от них не меняется. На них доска задач
- * `/dev-board` и раздел «Оформление заказа» (экраны, которые ещё не переехали,
- * получают эти цвета под старыми именами — `orderstudio/layout/OrderLayout.module.css`).
+ * `/dev-board` и раздел «Оформление заказа». Общие детали — `kit.module.css`.
  */
 @font-face {
   font-family: 'Onest';
@@ -52,19 +51,25 @@
   /* Шрифты и кегли */
   --font: Onest, system-ui, sans-serif;
   --font-hero: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
-  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px;
+  --fs-hero: 32px; --fs-title: 26px; --fs-heading: 20px; --fs-section: 16px; --fs-lead: 15px; --fs-body: 14px; --fs-sm: 13px; --fs-xs: 12px; --fs-2xs: 11px;
   /* Размеры */
   --ctl-xs: 28px; --ctl-sm: 32px; --ctl-md: 36px; --ctl-lg: 40px; --ctl-xl: 44px; --ctl-2xl: 48px; --mark-md: 22px; --mark-lg: 24px; --dot-md: 8px;
-  --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --icon-btn: 16px; --icon-nav: 20px;
-  --w-side: 248px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-field: 220px; --w-menu: 260px; --w-filters: 380px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
+  --hair: 1px; --border-ctl: 1.5px; --bar-xs: 3px; --bar-md: 6px; --icon-2xs: 12px; --icon-btn: 16px; --icon-nav: 20px;
+  --w-side: 248px; --w-rail: 68px; --w-col: 300px; --w-col-min: 240px; --w-panel: 560px; --w-field: 220px; --w-menu: 260px; --w-filters: 380px; --w-shot: 112px; --h-shot: 80px; --h-col: 240px; --logo-h: 26px;
   --r-xl: 32px; --r-lg: 20px; --r-md: 12px; --r-sm: 8px; --r-xs: 4px; --pill: 999px;
   --o-soft: .7; --o-muted: .55; --o-disabled: .4;
+  --ctl-row: 52px; --ctl-3xl: 56px; --mark-sm: 20px; --dot-sm: 6px; --bar-2xs: 2px; --icon-tile: 18px; --hic: 40px; --hic-sm: 32px; --tile-kpi: 132px;
+  --w-aside: 320px; --w-drawer: 560px; --w-drawer-wide: 1120px; --w-dialog: 520px; --w-tile: 140px; --thumb-md: 64px; --thumb-lg: 84px; --fs-display: 28px; --fs-lg: 18px;
+  --stage: var(--soft); --on-err: #FFFFFF; --err-hover: color-mix(in srgb, var(--err) 85%, var(--ink));
+  /* Всплывающее сообщение тёмное в обеих темах, поэтому знаки на нём — цвета тёмной темы */
+  --toast-bg: var(--ink); --on-toast: var(--on-dark); --toast-ok: #4ADE9A; --toast-warn: #F4B448; --toast-err: #EF6A78;
+  --meter: linear-gradient(90deg, #E5484D, #F5A524 50%, #2FB36B);
   /* Отступы */
   --sp-2xs: 2px; --sp-xs: 4px; --sp-xs-sm: 6px; --sp-sm: 8px; --sp-sm-md: 10px; --sp-md: 12px; --sp-md-lg: 14px;
   --sp-lg: 16px; --sp-lg-xl: 20px; --sp-xl: 24px; --sp-2xl: 32px;
   /* Движение */
-  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .16s; --t-base: .2s; --t-slow: .32s; --t-skel: .9s;
-  --z-menu: 20; --z-scrim: 30; --z-side: 40;
+  --ease: cubic-bezier(.2, .8, .2, 1); --t-fast: .16s; --t-base: .2s; --t-slow: .32s; --t-skel: .9s; --fold-t: var(--t-slow) var(--ease);
+  --z-menu: 20; --z-scrim: 30; --z-side: 40; --z-drawer: 60;
 
   min-height: 100vh;
   background: var(--page);
@@ -74,7 +79,7 @@
 }
 :global(html[data-theme='dark']) .theme {
   --page: #0A0A0A; --card: #111113; --soft: #1A1A1D; --line: #27272A; --line-strong: #393A43; --line-ctl: #70707A;
-  --ink: #FFFFFF; --mid: #98989A; --dim: #909095; --on-accent: #050505;
+  --ink: #FFFFFF; --mid: #98989A; --dim: #96969B; --on-accent: #050505;
   --accent: #B4FB53; --accent-hover: #C8FC82;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--card)); --accent-line: color-mix(in srgb, var(--accent) 45%, var(--card));
   --ok: #4ADE9A; --warn: #F4B448; --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--card));
@@ -86,6 +91,7 @@
   --sh-card: none;
   --sh-raise: 0 10px 30px color-mix(in srgb, var(--shadow) 45%, transparent);
   --sh-modal: 0 24px 80px color-mix(in srgb, var(--shadow) 60%, transparent);
+  --stage: #2E2E30; --toast-bg: var(--line-strong); --on-err: var(--card); --meter: linear-gradient(90deg, var(--err), var(--warn) 45%, var(--accent));
   color-scheme: dark;
 }
 @media (max-width: 1024px) { .theme { --r-xl: 24px; } }
@@ -93,6 +99,8 @@
 
 .theme :focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: 0; }
 .theme :is(button, select, input, textarea) { font-family: inherit; }
+/* Ссылка в тексте; у ссылки со своим классом вид задаёт он */
+:where(.theme p) a { color: var(--accent); text-underline-offset: .2em; }
 
 .icon {
   flex: none; width: var(--icon-btn); height: var(--icon-btn);
@@ -102,6 +110,7 @@
 
 /* Кнопки */
 .btn {
+  text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-sm);
   height: var(--ctl-xl); padding: 0 var(--sp-lg-xl);
   border: var(--border-ctl) solid var(--line-strong); border-radius: var(--pill);
@@ -123,7 +132,7 @@
   border-radius: var(--pill); background: var(--soft); color: var(--mid);
   font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
 }
-.badge .icon { --icon-btn: 12px; }
+.badge .icon { --icon-btn: var(--icon-2xs); }
 .warn { background: var(--warn-soft); color: var(--warn); }
 .ok { background: var(--ok-soft); color: var(--ok); }
 .info { background: var(--accent-soft); color: var(--accent); }

@@ -91,13 +91,13 @@ export function launchDateWarnings(date: string, dueDate: string | null | undefi
   return out;
 }
 
-/** «Будет создан заказ в производстве: 3 позиции, 450 шт., запуск 20.10 (пн). Предупреждений моста: 1» */
+/** «Будет создан заказ в производстве: 3 изделия, 450 шт., запуск 20.10 (пн). Предупреждений моста: 1» */
 export function launchSummary(order: SalesOrder, date: string, bridgeWarnings: number): string {
   const items = launchItems(order);
   const qty = items.reduce((n, it) => n + gridQty(it.size_grid), 0);
   const d = parseDateLocal(date);
   const when = d ? `, запуск ${ddmm(d)} (${WEEKDAY_SHORT[d.getDay()]})` : '';
-  const head = `Будет создан заказ в производстве: ${items.length} ${pluralize(items.length, 'позиция', 'позиции', 'позиций')}, ${qty} шт.${when}.`;
+  const head = `Будет создан заказ в производстве: ${items.length} ${pluralize(items.length, 'изделие', 'изделия', 'изделий')}, ${qty.toLocaleString('ru-RU')} шт.${when}.`;
   const warn = bridgeWarnings > 0 ? ` Предупреждений моста: ${bridgeWarnings}.` : '';
   return [head, warn, ...launchDateWarnings(date, order.due_date).map((w) => ` ${w}.`)].join('');
 }

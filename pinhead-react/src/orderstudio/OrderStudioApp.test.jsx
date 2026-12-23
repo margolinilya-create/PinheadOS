@@ -127,7 +127,7 @@ describe('OrderStudioApp — диалог ухода с карточки v4', ()
     await waitFor(() => expect(useSalesStore.getState().currentLoading).toBe(false));
     act(() => useSalesStore.setState({ saveState }));
     act(() => { void router.navigate('/sales'); });
-    const dialog = await screen.findByRole('dialog', { name: 'Правки заказа не сохранены' });
+    const dialog = await screen.findByRole('dialog', { name: /^Правки заказа не\sсохранены$/ });
     return { router, dialog };
   }
 
@@ -140,10 +140,22 @@ describe('OrderStudioApp — диалог ухода с карточки v4', ()
     expect(router.state.location.pathname).toBe('/sales/o-1');
   });
 
-  it('error — прежний текст про сбой сохранения', async () => {
-    const { dialog } = await leaveWith('error');
+  it('error — прежний текст про сбой сохранения; Escape — остаться, «Всё равно уйти» — уйти', async () => {
+    const { router, dialog } = await leaveWith('error');
     expect(dialog).toHaveTextContent('Последнее сохранение не удалось.');
     expect(dialog).not.toHaveTextContent('скопируйте изменения');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(router.state.location.pathname).toBe('/sales/o-1');
+
+    act(() => { void router.navigate('/sales'); });
+    fireEvent.click(await screen.findByRole('button', { name: 'Всё равно уйти' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sales'));
+  });
+
+  it('сообщения и вопросы раздел показывает сам: область оповещений есть с первой отрисовки', () => {
+    renderApp(prof('admin'), '/sales');
+    expect(screen.getByRole('status', { name: 'Оповещения' })).toBeEmptyDOMElement();
   });
 
   it('идёт отправка в работу — уход остановлен, текст «дождитесь окончания»', async () => {
@@ -151,7 +163,7 @@ describe('OrderStudioApp — диалог ухода с карточки v4', ()
     await waitFor(() => expect(useSalesStore.getState().currentLoading).toBe(false));
     act(() => useSalesStore.setState({ saveState: 'clean', sending: true }));
     act(() => { void router.navigate('/sales'); });
-    const dialog = await screen.findByRole('dialog', { name: 'Заказ отправляется в работу' });
+    const dialog = await screen.findByRole('dialog', { name: /^Заказ отправляется в\sработу$/ });
     expect(dialog).toHaveTextContent('Идёт отправка в работу — дождитесь окончания');
     expect(router.state.location.pathname).toBe('/sales/o-1');
     fireEvent.click(screen.getByRole('button', { name: 'Остаться' }));
@@ -168,7 +180,7 @@ describe('OrderStudioApp — уход с несохранённым справо
     await screen.findByRole('heading', { name: 'Справочники заказа' });
     setCatalogUnsaved('test', true);
     act(() => { void router.navigate('/sales'); });
-    const dialog = await screen.findByRole('dialog', { name: 'Правки справочника не сохранены' });
+    const dialog = await screen.findByRole('dialog', { name: /^Правки справочника не\sсохранены$/ });
     expect(dialog).toHaveTextContent('Если уйти, они пропадут.');
     expect(router.state.location.pathname).toBe('/order-settings');
     fireEvent.click(screen.getByRole('button', { name: 'Уйти без сохранения' }));

@@ -1,78 +1,65 @@
-import { useState } from 'react';
 import { EXTRAS_DESCS, EXTRAS_GROUPS } from '../../../data';
 import { calcExtrasCost } from '../../../utils/pricing';
-import { Icon } from '../../../erp/components/Icon';
-import panel from './panel.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
 import styles from './ExtrasAccordion.module.css';
 
-function PriceBadge({ price }) {
-  if (price === 0) return <span className={`${styles.price} ${styles.free}`}>бесплатно</span>;
-  return <span className={styles.price}>+{price} ₽</span>;
-}
-
-/** Строка обработки: флажок (`role="checkbox"`), клавиатура — Enter и пробел */
+/** Обработка: флажок (`role="checkbox"`) с ценой за штуку */
 function ExtraItem({ extra, selected, readOnly, onToggle }) {
   return (
-    <div
-      className={`${styles.item}${selected ? ` ${styles.selected}` : ''}`}
+    <button
+      type="button"
       role="checkbox"
-      tabIndex={0}
+      className={`${kit.opt} ${styles.option}`}
       aria-checked={selected}
       aria-label={extra.name}
       aria-disabled={readOnly || undefined}
       onClick={() => onToggle(extra.code)}
-      onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onToggle(extra.code); } }}
       title={EXTRAS_DESCS[extra.code] || extra.name}
     >
-      <div className={styles.check}>{selected && <Icon name="check" size={14} />}</div>
-      <div className={styles.name}>{extra.name}</div>
-      <PriceBadge price={extra.price} />
-    </div>
+      <span className={kit.box} aria-hidden="true">{selected && <Icon name="check" />}</span>
+      <span className={styles.name}>
+        <b>{extra.name}</b>
+        <small>{extra.price === 0 ? 'бесплатно' : `+${extra.price}\u00a0₽`}</small>
+      </span>
+    </button>
   );
 }
 
 /** `readOnly` — обработки видны, отметка закрыта (`aria-disabled`) */
 export default function ExtrasAccordion({ sku, extras, extrasCatalog, toggleExtra, readOnly = false }) {
   const toggle = (code) => { if (!readOnly) toggleExtra(code); };
-  const [showExtras, setShowExtras] = useState(false);
-  const totalExtrasCost = calcExtrasCost(extras, extrasCatalog);
-  let availableExtras = extrasCatalog.filter(e => !e.forCategories?.length || e.forCategories.includes(sku.category));
-  // Per-SKU extras restriction
-  if (sku.allowedExtras?.length) {
-    availableExtras = availableExtras.filter(e => sku.allowedExtras.includes(e.code));
-  }
-  const item = (e) => (
-    <ExtraItem key={e.code} extra={e} selected={extras.includes(e.code)} readOnly={readOnly} onToggle={toggle} />
+  let available = extrasCatalog.filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category));
+  // Ограничение обработок у модели
+  if (sku.allowedExtras?.length) available = available.filter((e) => sku.allowedExtras.includes(e.code));
+
+  if (available.length === 0) return <p className={kit.muted}>Для&nbsp;«{sku.name}» нет доступных обработок</p>;
+
+  const list = (items) => (
+    <div className={kit.opts}>
+      {items.map((e) => (
+        <ExtraItem key={e.code} extra={e} selected={extras.includes(e.code)} readOnly={readOnly} onToggle={toggle} />
+      ))}
+    </div>
   );
+  const groups = EXTRAS_GROUPS
+    .map((g) => ({ ...g, items: available.filter((e) => e.group === g.id) }))
+    .filter((g) => g.items.length > 0);
+  const rest = available.filter((e) => !e.group);
 
   return (
     <div className={styles.root}>
-      <button
-        type="button"
-        className={styles.toggle}
-        aria-expanded={showExtras}
-        onClick={() => setShowExtras(v => !v)}
-      >
-        <Icon name={showExtras ? 'chevronUp' : 'chevronDown'} size={16} />
-        Доп. обработки
-        {extras.length > 0 && <span className={panel.badge}>+{totalExtrasCost} ₽/шт ({extras.length})</span>}
-      </button>
-      {showExtras && availableExtras.length > 0 && (
-        <div className={styles.list}>
-          {EXTRAS_GROUPS
-            .map(g => ({ ...g, items: availableExtras.filter(e => e.group === g.id) }))
-            .filter(g => g.items.length > 0)
-            .map(group => (
-              <div key={group.id}>
-                <div className={styles.groupLabel}>{group.name}</div>
-                {group.items.map(item)}
-              </div>
-            ))}
-          {availableExtras.filter(e => !e.group).map(item)}
+      {groups.map((g) => (
+        <div key={g.id} className={styles.group}>
+          <p className={kit.label}>{g.name}</p>
+          {list(g.items)}
         </div>
-      )}
-      {showExtras && availableExtras.length === 0 && (
-        <div className={styles.empty}>Для «{sku.name}» нет доступных обработок</div>
+      ))}
+      {rest.length > 0 && list(rest)}
+      {extras.length > 0 && (
+        <p className={styles.total}>
+          Обработки: <b>+{calcExtrasCost(extras, extrasCatalog)}&nbsp;₽</b> за&nbsp;штуку, выбрано {extras.length}
+        </p>
       )}
     </div>
   );

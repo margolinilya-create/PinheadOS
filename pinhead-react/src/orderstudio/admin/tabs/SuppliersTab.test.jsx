@@ -201,11 +201,10 @@ describe('SuppliersTab — конфликт и запасной путь', () =>
     expect(box('ТониТекс')).toBeDisabled();
   });
 
-  it('таблица палитры — именованная область в порядке Tab: на просмотре без кнопок её иначе не прокрутить (axe)', async () => {
+  it('таблица палитры — именованная область прокрутки (в порядок Tab её ставит ScrollBox, когда есть что прокручивать)', async () => {
     await open({ readOnly: true });
     const wrap = colorRow('01-02').closest('[role="region"]');
     expect(wrap).not.toBeNull();
-    expect(wrap).toHaveAttribute('tabindex', '0');
     expect(wrap).toHaveAttribute('aria-label', 'Цвета палитры Медастекс');
   });
 });

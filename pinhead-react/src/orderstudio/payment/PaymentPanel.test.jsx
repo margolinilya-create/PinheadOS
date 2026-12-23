@@ -40,7 +40,7 @@ const okAnswer = (patch = {}) => ({
 
 describe('PaymentPanel', () => {
   it('статус текстом: не отмечена / предоплата с датой по Москве / полностью', () => {
-    expect(paymentStatusText(order())).toBe('Оплата: не отмечена');
+    expect(paymentStatusText(order())).toBe('Не отмечена');
     expect(paymentStatusText(order({ paid_kind: 'prepaid', paid_at: '2026-10-17T22:30:00Z' }))).toBe('Предоплата получена 18.10');
     expect(paymentStatusText(order({ paid_kind: 'full', paid_at: '2026-10-18T07:00:00Z' }))).toBe('Оплачен полностью 18.10');
   });

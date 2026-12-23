@@ -12,7 +12,7 @@ import { pngBytes, textBytes } from './bytes.testutil';
 import { MSG_FORMAT } from './sniff';
 import {
   MSG_NO_AREA, MSG_OTHER_ITEM, MSG_PDF_UNAVAILABLE, MSG_READ_ONLY, MSG_TARGET_CHANGED,
-  addArtworkFile, addExistingArtwork, useAddArtwork, type ArtworkTarget,
+  addArtworkFile, addExistingArtwork, replaceArtworkFile, useAddArtwork, type ArtworkTarget,
 } from './useAddArtwork';
 
 vi.mock('../../api/salesOrders', async (orig) => ({
@@ -296,5 +296,49 @@ describe('веха 5б: версия позиции и зоны модели (К
     expect(await addArtworkFile(png(), { ...T, areaAllowed: () => false })).toBeNull();
     expect(toast.error).toHaveBeenCalledWith(MSG_NO_AREA);
     expect(api.uploadArtwork).not.toHaveBeenCalled();
+  });
+});
+
+describe('место, выбранное в окне', () => {
+  it('файл без своей зоны встаёт в выбранное место; зона из опций важнее', async () => {
+    open();
+    useDesignStore.getState().setView('back');
+    useDesignStore.getState().setTargetArea('label');
+    const key = await addArtworkFile(png(), { ...T, view: 'back' });
+    expect(parseLayout(item().prints.find((p) => p.key === key)!.layout)?.area_id).toBe('label');
+    useDesignStore.getState().setTargetArea('label');
+    const second = await addArtworkFile(png(), { ...T, view: 'back' }, { areaId: 'back' });
+    expect(parseLayout(item().prints.find((p) => p.key === second)!.layout)?.area_id).toBe('back');
+  });
+});
+
+describe('replaceArtworkFile — другой файл у того же нанесения', () => {
+  const NEXT = `orders/${ORDER}/logo/2b2c3d4e-0000-4000-8000-000000000000-new.png`;
+
+  it('меняет файл и высоту по пропорции; ширина, место и техника прежние; один шаг отмены', async () => {
+    open();
+    const key = (await addArtworkFile(png(), T))!;
+    const before = item().prints[0];
+    api.uploadArtwork.mockResolvedValue(NEXT);
+    const square = new File([pngBytes(600, 600, 300) as BlobPart], 'new.png', { type: 'image/png' });
+    expect(await replaceArtworkFile(square, T, key)).toBe(true);
+    const after = item().prints[0];
+    expect(item().prints).toHaveLength(1);
+    expect(after).toMatchObject({ key, artwork_path: NEXT, width_mm: 120, height_mm: 120, method: before.method, offset_mm: before.offset_mm });
+    expect(parseLayout(after.layout)).toMatchObject({
+      x_mm: parseLayout(before.layout)!.x_mm, y_mm: parseLayout(before.layout)!.y_mm, asset: { source_file: 'new.png' },
+    });
+    expect(api.removeArtwork).not.toHaveBeenCalled();
+    useDesignStore.getState().undo();
+    expect(item().prints[0]).toMatchObject({ artwork_path: PATH, height_mm: 80 });
+  });
+
+  it('не загрузилось — прежний макет на месте', async () => {
+    open();
+    const key = (await addArtworkFile(png(), T))!;
+    api.uploadArtwork.mockResolvedValue(null);
+    expect(await replaceArtworkFile(png('new.png'), T, key)).toBe(false);
+    expect(item().prints[0].artwork_path).toBe(PATH);
+    expect(useDesignStore.getState().past).toHaveLength(1);
   });
 });

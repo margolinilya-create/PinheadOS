@@ -29,6 +29,8 @@ import { toast } from '../../../store/useToastStore';
 import type { ZoneDefinition } from '../../../types/catalog';
 import type { AssetMeta, DesignView, GarmentFlat, PrintArea } from '../types';
 import { placeArtwork, type PlaceArtworkOpts } from '../model/placeArtwork';
+import { areaFor } from '../model/areaFor';
+import { applyPlacement, placementOf } from '../model/layout';
 import type { OrderArtwork } from '../model/orderArtworks';
 import { useDesignStore } from '../store/useDesignStore';
 import { loadAsset } from './loadAsset';
@@ -66,6 +68,7 @@ export const MSG_OTHER_ITEM = 'Холст открыт на другой поз�
 export const MSG_TARGET_CHANGED = 'Позиция сменилась, пока файл загружался, — логотип на изделие не поставлен';
 export const MSG_NO_AREA = 'На этом виде нет зоны нанесения для этой модели — выберите другой вид';
 export const MSG_NOT_PLACED = 'Логотип не поставлен на изделие — попробуйте ещё раз';
+export const MSG_NOT_REPLACED = 'Файл не заменён — на изделии остался прежний макет';
 export const MSG_PDF_UNAVAILABLE = 'Обработка PDF не загрузилась — обновите страницу или загрузите логотип в PNG либо SVG';
 
 /**
@@ -77,18 +80,6 @@ function blockReason(t: ArtworkTarget, moved: string): string | null {
   const ds = useDesignStore.getState();
   if (ds.orderId !== t.orderId || ds.itemKey !== t.itemKey) return moved;
   return ds.canEdit() ? null : MSG_READ_ONLY;
-}
-
-/**
- * Зона флэта для логотипа: заданная (если она на этом виде и допустима для
- * модели) либо по умолчанию — первая допустимая со связью со справочником зон,
- * служебная — если других нет (как `defaultAreaId`); нет — `null`
- */
-function resolveArea(t: ArtworkTarget, opts: AddArtworkOpts): PrintArea | null {
-  const all = t.flat.views.find((v) => v.kind === t.view)?.print_areas ?? [];
-  const areas = t.areaAllowed ? all.filter(t.areaAllowed) : all;
-  const wanted = opts.areaId ? areas.find((a) => a.id === opts.areaId) : undefined;
-  return wanted ?? areas.find((a) => a.zone_id) ?? areas[0] ?? null;
 }
 
 /** Размер растра для уменьшения показа; у SVG и превью PDF — `null` */
@@ -135,7 +126,7 @@ function precheck(t: ArtworkTarget, opts: AddArtworkOpts, moved: string): PrintA
     toast.error(reason);
     return null;
   }
-  const area = resolveArea(t, opts);
+  const area = areaFor(t.flat, t.view, t.areaAllowed, opts.areaId);
   if (!area) toast.error(MSG_NO_AREA);
   return area;
 }
@@ -167,33 +158,80 @@ function placeOnItem(path: string, asset: AssetMeta, t: ArtworkTarget, opts: Add
   return placed.key;
 }
 
-/** Файл с диска → бакет → нанесение. Ключ нанесения либо `null` (причина — тостом) */
-export async function addArtworkFile(file: File, t: ArtworkTarget, opts: AddArtworkOpts = {}): Promise<string | null> {
-  if (!precheck(t, opts, MSG_OTHER_ITEM)) return null;
+/** Файл с диска → бакет заказа (с превью PDF/AI) и кэш холста; `null` — причина тостом */
+export async function storeFile(
+  file: File, orderId: string, kind: 'logo' | 'label' = 'logo',
+): Promise<{ path: string; meta: AssetMeta } | null> {
   if (file.size > ARTWORK_MAX_BYTES) {
     toast.error('Файл больше 25 МБ');
     return null;
   }
   const prepared = await prepare(file);
   if (!prepared) return null;
-  const path = await uploadArtwork(t.orderId, 'logo', file);
+  const path = await uploadArtwork(orderId, kind, file);
   if (!path) return null;
-  if (prepared.preview && !(await uploadArtworkPreview(t.orderId, path, prepared.preview))) {
+  if (prepared.preview && !(await uploadArtworkPreview(orderId, path, prepared.preview))) {
     await removeArtwork(path, { missingOk: true });
     return null;
   }
   void primeArtworkImage(path, prepared.meta.has_preview, prepared.display, rasterSize(prepared.meta));
-  return placeOnItem(path, prepared.meta, t, opts, MSG_TARGET_CHANGED);
+  return { path, meta: prepared.meta };
+}
+
+/** Место, выбранное в окне, — если своя зона не задана (бросок мимо зон, загрузка, вставка) */
+function withTargetArea(opts: AddArtworkOpts): AddArtworkOpts {
+  return { ...opts, areaId: opts.areaId ?? useDesignStore.getState().targetAreaId ?? undefined };
+}
+
+/** Файл с диска → бакет → нанесение. Ключ нанесения либо `null` (причина — тостом) */
+export async function addArtworkFile(file: File, t: ArtworkTarget, opts: AddArtworkOpts = {}): Promise<string | null> {
+  // Место читается ДО загрузки: пока файл идёт, выбор могли сменить
+  const at = withTargetArea(opts);
+  if (!precheck(t, at, MSG_OTHER_ITEM)) return null;
+  const stored = await storeFile(file, t.orderId);
+  return stored ? placeOnItem(stored.path, stored.meta, t, at, MSG_TARGET_CHANGED) : null;
+}
+
+/**
+ * Другой файл у того же нанесения: место, ширина, техника и поворот прежние,
+ * высота — по пропорции нового файла. Старый файл остаётся в бакете (его
+ * держит история отмены и, возможно, другие нанесения)
+ */
+export async function replaceArtworkFile(file: File, t: ArtworkTarget, printKey: string): Promise<boolean> {
+  const reason = blockReason(t, MSG_OTHER_ITEM);
+  if (reason) {
+    toast.error(reason);
+    return false;
+  }
+  const stored = await storeFile(file, t.orderId);
+  if (!stored) return false;
+  const moved = blockReason(t, MSG_TARGET_CHANGED);
+  if (moved) {
+    toast.error(moved);
+    return false;
+  }
+  const { path, meta } = stored;
+  const written = useDesignStore.getState().commit('Заменить файл', (item) => {
+    const print = item.prints.find((p) => p.key === printKey);
+    const pl = print ? placementOf(print, t.flat) : null;
+    if (!print || !pl) return null;
+    const height_mm = pl.width_mm * (meta.intrinsic_h_mm / meta.intrinsic_w_mm);
+    const next = applyPlacement(print, { ...pl, height_mm, asset: meta, artwork_path: path }, t);
+    return next === print ? null : { prints: item.prints.map((p) => (p === print ? next : p)) };
+  });
+  if (!written) toast.error(MSG_NOT_REPLACED);
+  return written;
 }
 
 /** «Логотипы заказа»: файл уже в бакете заказа — поставить без загрузки */
 export function addExistingArtwork(entry: OrderArtwork, t: ArtworkTarget, opts: AddArtworkOpts = {}): string | null {
-  return placeOnItem(entry.path, entry.asset, t, opts, MSG_OTHER_ITEM);
+  return placeOnItem(entry.path, entry.asset, t, withTargetArea(opts), MSG_OTHER_ITEM);
 }
 
 export interface AddArtworkApi {
   addFile: (file: File, opts?: AddArtworkOpts) => Promise<string | null>;
   addExisting: (entry: OrderArtwork, opts?: AddArtworkOpts) => string | null;
+  replaceFile: (file: File, printKey: string) => Promise<boolean>;
   /** Идёт загрузка — кнопке `aria-busy` и «Загружаю…» */
   busy: boolean;
 }
@@ -214,5 +252,14 @@ export function useAddArtwork(target: ArtworkTarget | null): AddArtworkApi {
     (entry: OrderArtwork, opts?: AddArtworkOpts) => (target ? addExistingArtwork(entry, target, opts) : null),
     [target],
   );
-  return { addFile, addExisting, busy: pending > 0 };
+  const replaceFile = useCallback(async (file: File, printKey: string) => {
+    if (!target) return false;
+    setPending((n) => n + 1);
+    try {
+      return await replaceArtworkFile(file, target, printKey);
+    } finally {
+      setPending((n) => n - 1);
+    }
+  }, [target]);
+  return { addFile, addExisting, replaceFile, busy: pending > 0 };
 }

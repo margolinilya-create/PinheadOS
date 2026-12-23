@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall, type MockExtras } from './support/mockSupabase';
 import { seedCounts, seedFlatsCatalog } from './support/flatsFixture';
+import { openBreakdown, openSection } from './support/orderFlowUi';
 import {
   axeSerious, draftOrder, hoodieItem, orderCatalogs, setProfile, staffFx,
 } from './support/orderCatalogFx';
@@ -56,7 +57,7 @@ test.describe('справочники заказа: правка доходит 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказы отдела');
 
     // rop: справочники заказа есть, каталог моделей и админка — нет
-    await expect(nav(page).getByRole('link', { name: 'Каталог моделей и цен' })).toHaveCount(0);
+    await expect(nav(page).getByRole('link', { name: 'Каталог моделей' })).toHaveCount(0);
     await nav(page).getByRole('link', { name: 'Справочники заказа' }).click();
     await expect(page).toHaveURL(/\/order-settings/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Справочники заказа');
@@ -83,7 +84,10 @@ test.describe('справочники заказа: правка доходит 
     // Заказ после перезагрузки: справочник прочитан из «базы», цвет — в палитре
     const savesBefore = rpcCalls(calls, 'order_v4_save_full').length;
     await page.goto(`/sales/${ORDER_ID}?tab=item&studio=1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
+    await openSection(page, 'Ткань и цвет');
+    // Палитра открыта на группе выбранного цвета; новый цвет без группы — под «Все»
+    await page.getByRole('group', { name: 'Группы цветов' }).getByRole('button', { name: /^Все/ }).click();
     const lime = page.getByRole('button', { name: 'Лаймовый (E2E-01)', exact: true });
     await expect(lime).toBeVisible();
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -98,7 +102,7 @@ test.describe('справочники заказа: правка доходит 
     expect(saved.p_order.items[0].size_grid.rows.map((r) => r.color)).toEqual(['Лаймовый (E2E-01)']);
   });
 
-  test('правка подготовки меняет итог на вкладке «ТЗ и цена»', async ({ page }) => {
+  test('правка подготовки меняет итог заказа', async ({ page }) => {
     const calls: MockCall[] = [];
     await installSupabaseMock(page, {
       calls,
@@ -127,6 +131,7 @@ test.describe('справочники заказа: правка доходит 
     expect(patch).toEqual({ p_patch: { prepFees: { dtf: 1500 } }, p_base: { prepFees: {} } });
 
     await page.goto(`/sales/${ORDER_ID}?tab=summary&studio=1`);
+    await openBreakdown(page);
     await expect(page.getByText('Подготовка (формы, программа)')).toBeVisible();
     await expect(total).toHaveText(/\d/);
     expect(rubles(await total.textContent())).toBe(before + 1500);
@@ -215,12 +220,12 @@ test.describe('доступ к настройкам продаж', () => {
     await setProfile(page, { role: 'rop', is_sales: false, is_ms: false });
     await nav(page).getByRole('link', { name: 'Сотрудники продаж' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Сотрудники продаж');
-    await expect(page.getByText('Продавцов: 1 · МС: 0')).toBeVisible();
+    await expect(page.getByText('Продавцов: 1, МС: 0')).toBeVisible();
 
     const ms = page.getByRole('checkbox', { name: 'МС: Олег Петров' });
     await expect(ms).not.toBeChecked();
     await ms.check();
-    await expect(page.getByText('Продавцов: 1 · МС: 1')).toBeVisible();
+    await expect(page.getByText('Продавцов: 1, МС: 1')).toBeVisible();
     await expect(ms).toBeEnabled();
     expect(rpcCalls(calls, 'sales_set_staff').map((c) => c.body)).toEqual([
       { p_profile: 'p-oleg', p_kind: 'ms', p_on: true },
@@ -294,7 +299,7 @@ test('телефон: справочники только для просмот�
   await page.goto('/order-settings?tab=pricing&studio=1');
   await expect(page.getByRole('note').filter({ hasText: 'На телефоне справочники только для просмотра' })).toBeVisible();
   await expect(page.getByLabel('DTF', { exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Сохранить правила цены' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Сохранить правила цены' })).toHaveCount(0);
 });
 
 test.describe('доступность', () => {

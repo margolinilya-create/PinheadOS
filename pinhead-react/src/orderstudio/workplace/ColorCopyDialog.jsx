@@ -1,12 +1,13 @@
 import { useId, useState } from 'react';
-import { Modal } from '../../erp/components/Modal';
-import { Button } from '../../erp/components/Button';
-import styles from './Workplace.module.css';
+import { Dialog } from '../../ui/Drawer';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import styles from './Order.module.css';
 
 /**
- * Окно «Копия в другом цвете»: один вопрос — цвет новой позиции.
+ * Окно «Копия в другом цвете»: один вопрос — цвет нового изделия.
  * Форма ввода не закрывается промахом мимо окна (правило 01.10, п. 3) —
- * только «Отмена» или Escape. Пустой цвет не даёт создать позицию.
+ * только «Отмена», крестик или Escape. Пустой цвет не даёт создать изделие.
  *
  * @param {{ itemName: string, onSubmit: (color: string) => void, onClose: () => void }} props
  */
@@ -22,26 +23,28 @@ export default function ColorCopyDialog({ itemName, onSubmit, onClose }) {
   };
 
   return (
-    <Modal title="Копия в другом цвете" onClose={onClose} closeOnOverlay={false} className={styles.copyDialog}>
-      <form className={styles.copyForm} onSubmit={submit}>
-        <p className={styles.copyHint}>
-          Новая позиция повторит «{itemName}»: модель, ткань, нанесения и бирки. Количество — с нуля.
-        </p>
-        <label className={styles.copyLabel} htmlFor={inputId}>Цвет новой позиции</label>
-        <input
-          id={inputId}
-          className={styles.copyInput}
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-          autoComplete="off"
-          // Первое поле формы получает фокус (правило проекта)
-          autoFocus
-        />
-        <div className={styles.copyActions}>
-          <Button variant="ghost" onClick={onClose}>Отмена</Button>
-          <Button variant="primary" type="submit" disabled={!trimmed}>Создать позицию</Button>
-        </div>
-      </form>
-    </Modal>
+    <Dialog title="Копия в другом цвете" onClose={onClose} form>
+      {(close) => (
+        <form className={styles.copyForm} onSubmit={submit}>
+          <p className={kit.muted}>
+            Новое изделие повторит «{itemName}»: модель, ткань, нанесения и&nbsp;бирки. Количество&nbsp;— с&nbsp;нуля.
+          </p>
+          <label className={kit.label} htmlFor={inputId}>Цвет нового изделия</label>
+          <input
+            id={inputId}
+            className={kit.input}
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            autoComplete="off"
+            // Первое поле формы получает фокус (правило проекта)
+            autoFocus
+          />
+          <div className={styles.copyActions}>
+            <button type="button" className={ui.btn} onClick={close}>Отмена</button>
+            <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={!trimmed}>Создать изделие</button>
+          </div>
+        </form>
+      )}
+    </Dialog>
   );
 }

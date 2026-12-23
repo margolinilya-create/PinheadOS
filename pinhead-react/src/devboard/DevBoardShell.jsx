@@ -3,6 +3,7 @@ import { ROLE_LABELS } from '../data/roles';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useTheme } from '../hooks/useTheme';
 import { useAuthStore } from '../store/useAuthStore';
+import { Hosts } from '../ui/Hosts';
 import { Icon } from '../ui/Icon';
 import styles from '../ui/Shell.module.css';
 import ui from '../ui/theme.module.css';
@@ -51,6 +52,7 @@ export function DevBoardShell({ user, children }) {
         </div>
       </aside>
       <main className={styles.main} id="main-content" tabIndex={-1}>{children}</main>
+      <Hosts />
     </div>
   );
 }

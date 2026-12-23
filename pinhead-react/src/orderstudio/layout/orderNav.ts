@@ -172,7 +172,7 @@ export const ORDER_NAV: NavGroup[] = [
   {
     title: 'Настройки',
     items: [
-      { to: '/sku', label: 'Каталог моделей и цен', icon: 'shirt', access: 'admin' },
+      { to: '/sku', label: 'Каталог моделей', icon: 'shirt', access: 'admin' },
       { to: '/order-settings', label: 'Справочники заказа', icon: 'box', access: 'lead' },
       { to: '/sales-staff', label: 'Сотрудники продаж', icon: 'users', access: 'lead' },
       { to: '/admin', label: 'Админка', icon: 'sliders', access: 'admin' },

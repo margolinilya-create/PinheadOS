@@ -131,9 +131,14 @@ function designMock(calls: MockCall[], status = 'draft', prints: unknown[] = [])
 const canvas = (page: Page) => page.getByRole('application', { name: /^Холст/ });
 /** Вкладка вида над холстом (веха 5б: `tablist` «Вид изделия», подпись — вид и число нанесений) */
 const viewTab = (page: Page, label: string) => page.getByRole('tablist', { name: 'Вид изделия' })
-  .getByRole('tab', { name: new RegExp(`^${label}( · \\d+)?$`) });
+  .getByRole('tab', { name: new RegExp(`^${label}( \\d+)?$`) });
+/** Поля мм свёрнуты в «Точные размеры» шага «Расположение» */
+const openExact = (page: Page) => page.locator('details', { hasText: 'Точные размеры' })
+  .evaluate((el) => { (el as HTMLDetailsElement).open = true; });
+/** Поле выбранного нанесения: «Ширина, мм» есть и в упаковке изделия под окном */
+const exactField = (page: Page, label: string) => page.getByRole('region', { name: /: размер и место$/ }).getByLabel(label, { exact: true });
 const layers = (page: Page) => page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem');
-const pricePerUnit = (page: Page) => page.getByRole('heading', { name: /^Цена за штуку:/ });
+const pricePerUnit = (page: Page) => page.getByTestId('design-unit');
 
 /** Автосохранение дошло: индикатор «Сохранено» после правки */
 async function settled(page: Page) {
@@ -142,7 +147,7 @@ async function settled(page: Page) {
 
 async function openDesign(page: Page) {
   await page.goto(`/sales/${ORDER_ID}?tab=design&item=${ITEM_ID}&studio=1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${ORDER_NUMBER} · ООО Тест`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`ООО Тест ${ORDER_NUMBER}`);
   await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
 }
 
@@ -193,7 +198,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
 
     await uploadLogo(page, 'logo-300dpi.png', 'image/png');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1 · Грудь (перед)');
+    await expect(layers(page).first().getByRole('button', { name: /^Нанесение 1, Грудь \(перед\): logo-300dpi\.png/ })).toBeVisible();
     await settled(page);
 
     const logo = uploads(calls, 'order-artworks');
@@ -213,22 +218,24 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     });
 
     // Новое нанесение выбрано, фокус — в «Ширине»
-    const width = page.getByLabel('Ширина, мм', { exact: true });
+    await openExact(page);
+    const width = exactField(page, 'Ширина, мм');
     await expect(width).toBeFocused();
     // Шелкография до А4 считается по А4 (51 × 25 и 200 × 100 — одна цена), DTF — по площади:
     // техника DTF, затем ширина 200 — цена за штуку на панели меняется
-    await page.getByRole('combobox', { name: 'Техника' }).selectOption('dtf');
+    await page.getByRole('group', { name: 'Техника' }).getByRole('radio', { name: /^DTF/ }).check();
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0].method).toBe('dtf');
     const priceBefore = await pricePerUnit(page).textContent();
     await width.fill('200');
     await width.press('Enter');
-    await expect(page.getByLabel('Высота, мм', { exact: true })).toHaveValue('100');
+    await expect(exactField(page, 'Высота, мм')).toHaveValue('100');
     await expect(pricePerUnit(page)).not.toHaveText(priceBefore ?? '');
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ width_mm: 200, height_mm: 100 });
 
     // Стрелка вниз ×3 на холсте — отступ от горловины +3 мм; Ctrl+Z — назад одним шагом
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = Number(await offset.inputValue());
     await canvas(page).focus();
@@ -240,6 +247,95 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
     await expect(offset).toHaveValue(String(before));
     await settled(page);
     expect(saves(calls).at(-1)!.items[0].prints[0].offset_mm).toBe(before);
+  });
+});
+
+test.describe('панель «Нанесения»: места, цены техник, замена файла', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне холст только для просмотра');
+
+  test('свободное место принимает макет; цены у техник, подрядчик и «Заменить файл» пишут в то же нанесение', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, designMock(calls));
+    await openDesign(page);
+    const places = page.getByRole('group', { name: 'Места нанесения' });
+
+    await places.getByRole('button', { name: 'Добавить нанесение: Этикетка' }).click();
+    await expect(viewTab(page, 'Спина')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Место: Этикетка')).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(saves(calls)).toEqual([]);
+
+    await uploadLogo(page, 'logo-300dpi.png', 'image/png');
+    await expect(layers(page)).toHaveCount(1);
+    await settled(page);
+    const first = saves(calls).at(-1)!.items[0].prints[0];
+    expect(first.layout).toMatchObject({ view: 'back', area_id: 'label' });
+    await expect(places.getByRole('button', { name: 'Этикетка', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    const techs = page.getByRole('group', { name: 'Техника' });
+    await expect(techs.locator('small').first()).toHaveText(/^\+\d[\d\s]* ₽$/);
+    await techs.getByRole('radio', { name: /^Вышивка/ }).check();
+    await page.getByRole('group', { name: 'Где делаем' }).getByRole('button', { name: 'На подряде' }).click();
+    await page.getByLabel('Подрядчик').fill('Цех-партнёр');
+    await page.getByLabel('Срок, дней').fill('3');
+    await settled(page);
+    expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ method: 'embroidery', contractor: 'Цех-партнёр', contractor_days: 3 });
+    await page.getByRole('group', { name: 'Где делаем' }).getByRole('button', { name: 'У нас' }).click();
+    await settled(page);
+    expect(saves(calls).at(-1)!.items[0].prints[0]).toMatchObject({ contractor: '', contractor_days: null });
+    await expect(page.getByLabel('Подрядчик')).toHaveCount(0);
+
+    const before = saves(calls).at(-1)!.items[0].prints[0];
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Заменить файл: нанесение 1' }).click();
+    await (await choosing).setFiles({ name: 'new.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="40mm"/>') });
+    await expect(layers(page).first().getByRole('button', { name: /new\.svg/ })).toBeVisible();
+    await settled(page);
+    const after = saves(calls).at(-1)!.items[0].prints;
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ key: before.key, method: 'embroidery', width_mm: before.width_mm, height_mm: before.width_mm });
+    expect(after[0].artwork_path).toMatch(/-new\.svg$/);
+    expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
+    expect(await axeSerious(page)).toEqual([]);
+  });
+
+  test('замена на PDF держит место; чужой формат и сбой загрузки оставляют прежний файл', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, designMock(calls, 'draft', [placedPrint()]));
+    await openDesign(page);
+    const row = layers(page).first();
+    await row.getByRole('button', { name: /logo\.png/ }).click();
+    const replace = async (name: string, mimeType: string, buffer: Buffer) => {
+      const choosing = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Заменить файл: нанесение 1' }).click();
+      await (await choosing).setFiles({ name, mimeType, buffer });
+    };
+
+    await replace('notes.txt', 'text/plain', Buffer.from('заметка'));
+    await expect(page.getByText('Этот формат нельзя поставить на изделие')).toBeVisible();
+
+    const uploadUrl = '**/storage/v1/object/order-artworks/**';
+    await page.route(uploadUrl, (route) => (route.request().method() === 'POST'
+      ? route.fulfill({ status: 500, json: { statusCode: '500', error: 'Internal', message: 'диск недоступен' } })
+      : route.fallback()));
+    await replace('logo.pdf', 'application/pdf', fixture('logo.pdf'));
+    await expect(page.getByText('диск недоступен')).toBeVisible();
+    await expect(row.getByRole('button', { name: /logo\.png/ })).toBeVisible();
+    await page.waitForTimeout(1200);
+    expect(saves(calls)).toEqual([]);
+
+    await page.unroute(uploadUrl);
+    await replace('logo.pdf', 'application/pdf', fixture('logo.pdf'));
+    await expect(row.getByRole('button', { name: /logo\.pdf/ })).toBeVisible();
+    await settled(page);
+    const { prints } = saves(calls).at(-1)!.items[0];
+    expect(prints).toHaveLength(1);
+    expect(prints[0]).toMatchObject({
+      method: 'dtf', width_mm: 200,
+      layout: { view: 'front', area_id: 'chest', x_mm: 377.6, y_mm: 198.8, asset: { source_file: 'logo.pdf', has_preview: true } },
+    });
+    expect(prints[0].artwork_path).toMatch(/-logo\.pdf$/);
+    expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
   });
 });
 
@@ -281,6 +377,7 @@ test.describe('вкладка «Дизайн»: позиция на прежне
 
     // Перетаскивание (стрелки на холсте) на v1: раскладка остаётся на версии 1
     await layers(page).first().getByRole('button').first().click();
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = Number(await offset.inputValue());
     await canvas(page).focus();
@@ -370,7 +467,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await expect(canvas(page)).toHaveAccessibleName(/вид спина$/);
     await uploadLogo(page, 'logo-evil.svg', 'image/svg+xml');
     await expect(layers(page)).toHaveCount(1);
-    await expect(layers(page).first()).toContainText('Нанесение 1 · Спина');
+    await expect(layers(page).first().getByRole('button', { name: /^Нанесение 1, Спина: logo-evil\.svg/ })).toBeVisible();
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await settled(page);
 
@@ -459,6 +556,7 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
 
     // Стрелки на холсте ничего не двигают
     await layers(page).first().getByRole('button').first().click();
+    await openExact(page);
     const offset = page.getByLabel('От горловины, мм', { exact: true });
     const before = await offset.inputValue();
     await canvas(page).focus();
@@ -492,7 +590,8 @@ test.describe('вкладка «Дизайн»: чужие файлы, PDF, то
     await page.goto(`/sales/${ORDER_ID}?tab=design&item=${ITEM_ID}&studio=1`);
     await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
     await layers(page).first().getByRole('button').first().click();
-    await expect(page.getByLabel('Ширина, мм', { exact: true })).toBeVisible();
+    await openExact(page);
+    await expect(exactField(page, 'Ширина, мм')).toBeVisible();
     const report = await axeSerious(page);
     expect(report, `нарушения:\n${report.join('\n')}`).toEqual([]);
   });

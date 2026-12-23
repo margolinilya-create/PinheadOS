@@ -2,11 +2,11 @@
  * Цвета холста из токенов (веха 5а, задача 6а; проверка скиллами: «цвета Konva —
  * из токенов через `getComputedStyle`, две темы»). Konva рисует в `<canvas>` и
  * CSS-переменных не понимает, поэтому значения читаются с контейнера холста
- * (палитра оболочки `.shell` переопределяет токены — читать с `:root` нельзя)
+ * (токены темы живут на корне оболочки — читать с `:root` нельзя)
  * и перечитываются при смене темы (`html[data-theme]`).
  *
  * Значения по умолчанию — только для среды без CSS (jsdom, снимок до стилей):
- * пустой токен заменяется светлой палитрой `index.css`, чтобы холст не рисовал
+ * пустой токен заменяется светлой палитрой, чтобы холст не рисовал
  * прозрачным.
  *
  * `coarse` — палец (`pointer: coarse`): ручки трансформера ≥ 24 px и толще
@@ -37,14 +37,14 @@ export interface CanvasColors {
 
 const TOKENS: Record<keyof CanvasColors, string> = {
   accent: '--accent',
-  safe: '--color-success',
-  danger: '--color-error',
-  guide: '--color-warning',
-  dim: '--text-mid',
-  axis: '--color-violet',
+  safe: '--ok',
+  danger: '--err',
+  guide: '--warn',
+  dim: '--mid',
+  axis: '--violet',
   halo: '--card',
-  text: '--text',
-  onAccent: '--btn-primary-fg',
+  text: '--ink',
+  onAccent: '--on-accent',
 };
 
 export const DEFAULT_COLORS: CanvasColors = {

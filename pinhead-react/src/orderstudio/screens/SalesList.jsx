@@ -170,12 +170,12 @@ export default function SalesList() {
         ) : rows.length === 0 && narrowed ? (
           <div className={`${ui.surface} ${styles.empty}`}>
             <b>Ничего не&nbsp;нашлось</b>
-            <p>Проверьте номер или название клиента либо снимите фильтры.</p>
+            <p>Проверьте номер или&nbsp;название клиента либо снимите фильтры.</p>
             <button type="button" className={ui.btn} onClick={resetFilters}>Сбросить фильтры</button>
           </div>
         ) : rows.length === 0 && queue ? (
           <div className={`${ui.surface} ${styles.empty}`}>
-            <b>Заказов к запуску нет — менеджеры ещё не отправили</b>
+            <b>Заказов к&nbsp;запуску нет&nbsp;— менеджеры ещё не&nbsp;отправили</b>
             <p>Отправленные заказы появятся здесь по&nbsp;сроку сдачи.</p>
           </div>
         ) : list.length === 0 ? (

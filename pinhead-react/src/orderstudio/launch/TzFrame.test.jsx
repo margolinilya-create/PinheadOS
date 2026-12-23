@@ -48,11 +48,11 @@ describe('TzFrame', () => {
   it('переключатель групп: aria-pressed и title iframe меняются, фокус не переносится', async () => {
     render(<TzFrame order={order} />);
     await screen.findByTitle('ТЗ к заказу PH-1 — группа 1 из 2');
-    const second = screen.getByRole('button', { name: 'ТЗ 2 из 2: Худи' });
+    const second = screen.getByRole('button', { name: 'ТЗ 2 из\u00a02: Худи' });
     expect(second).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(second);
     expect(second).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'ТЗ 1 из 2: Футболка' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'ТЗ 1 из\u00a02: Футболка' })).toHaveAttribute('aria-pressed', 'false');
     expect(await screen.findByTitle('ТЗ к заказу PH-1 — группа 2 из 2')).toBeInTheDocument();
   });
 
@@ -86,11 +86,11 @@ describe('TzFrame', () => {
     spy.mockRestore();
   });
 
-  it('встроенного просмотрщика нет — карточка «ТЗ 1 из 2 · PDF» с «Открыть» и «Скачать»', async () => {
+  it('встроенного просмотрщика нет — карточка «ТЗ 1 из 2, PDF» с «Открыть» и «Скачать»', async () => {
     setViewer(false);
     render(<TzFrame order={order} />);
     expect(await screen.findByRole('button', { name: 'Открыть в новой вкладке' })).toBeInTheDocument();
-    expect(screen.getByText('ТЗ 1 из 2 · PDF')).toBeInTheDocument();
+    expect(screen.getByText('ТЗ 1 из 2, PDF')).toBeInTheDocument();
     expect(document.querySelector('iframe')).toBeNull();
   });
 });

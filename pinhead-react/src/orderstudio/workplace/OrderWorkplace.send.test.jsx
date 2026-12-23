@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import OrderWorkplace from './OrderWorkplace';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
@@ -8,8 +8,8 @@ import { newSalesItem, newSalesOrder } from '../model/factory';
 import { isEditable } from '../model/editable';
 
 /**
- * Рабочее место, веха 6+7 (задача 5): шапка — бейдж оплаты, «Отправить в работу»
- * (только навигация к `#send`), «Отметить: заказ сдан» у `canFinish`; плашки
+ * Рабочее место, веха 6+7 (задача 5): статус оплаты, «Отправить в работу» в
+ * шапке (только навигация к `#send`), «Отметить: заказ сдан» у `canFinish`;
  * «отправлен» и «вернули»; на время отправки — `fieldset disabled`.
  */
 vi.mock('../api/salesOrders', async (orig) => ({ ...(await orig()), fetchSalesOrder: vi.fn(), saveSalesOrder: vi.fn() }));
@@ -33,6 +33,13 @@ vi.mock('../api/salesEvents', () => ev);
 const dlg = vi.hoisted(() => ({ confirm: vi.fn() }));
 vi.mock('../../store/useConfirmStore', async (orig) => ({ ...(await orig()), ...dlg }));
 
+/* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
+beforeAll(() => Promise.all([
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+]), 60000);
+
+vi.setConfig({ testTimeout: 30000 });
+
 const live = { active: true, approved: true };
 const SELLER = { id: 'u-seller', role: 'manager', is_sales: true, ...live };
 const MS = { id: 'u-ms', role: 'manager', is_ms: true, ...live };
@@ -51,8 +58,7 @@ function Probe() {
   return <div data-testid="location">{loc.pathname}{loc.search}{loc.hash}</div>;
 }
 
-/** Вкладка по умолчанию — «Клиент»: «Изделие» рисует каталог моделей и медленна в jsdom */
-function renderWp(o, user = SELLER, search = '?tab=client') {
+function renderWp(o, user = SELLER, search = '') {
   useAuthStore.setState({ user });
   useSalesStore.setState({ current: o, currentLoading: false, saveState: isEditable(o) ? 'clean' : 'locked' });
   return render(
@@ -64,22 +70,26 @@ function renderWp(o, user = SELLER, search = '?tab=client') {
 
 beforeEach(() => {
   __resetSalesStoreForTests();
+  /* jsdom без matchMedia: панели читают его; «меньше движения» — без анимаций */
+  vi.stubGlobal('matchMedia', (q) => ({
+    matches: q.includes('reduced-motion'), media: q, addEventListener() {}, removeEventListener() {},
+  }));
   tr.transitionOrder.mockReset();
   ev.lastReturn.mockReset().mockResolvedValue(null);
   ev.lastOverride.mockReset().mockResolvedValue(null);
   dlg.confirm.mockReset();
 });
-afterEach(() => { useAuthStore.setState({ user: null }); });
+afterEach(() => { useAuthStore.setState({ user: null }); vi.unstubAllGlobals(); });
 
 describe('OrderWorkplace — шапка отправки и оплаты', () => {
-  it('«Отправить в работу · 2 пункта» ведёт на ?tab=summary#send и фокусирует заголовок раздела', async () => {
-    renderWp(order(), SELLER, '?tab=client&item=a');
-    expect(screen.getByText('Оплата: не отмечена')).toBeInTheDocument();
+  it('кнопка шапки с числом незакрытых пунктов ведёт на ?tab=summary#send и фокусирует заголовок «Итога»', async () => {
+    renderWp(order(), SELLER, '?item=a');
+    expect(await screen.findByText('Не отмечена')).toBeInTheDocument();
     // Модель чек-листа — ленивый чанк: число пунктов появляется, когда он приехал
-    fireEvent.click(await screen.findByRole('button', { name: 'Отправить в работу · 2 пункта' }));
-    expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?tab=summary&item=a#send`);
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
-    expect(document.activeElement).toHaveTextContent('Отправить в работу');
+    const button = await screen.findByRole('button', { name: /^Отправить в\s?работу.*осталось 2 пункта$/ });
+    fireEvent.click(button);
+    expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?item=a&tab=summary#send`);
+    await waitFor(() => expect(document.activeElement?.id).toBe('wp-send-head'));
   });
 
   it('«Отметить: заказ сдан» — только у canFinish; после подтверждения — переход done и applyServer', async () => {
@@ -105,16 +115,17 @@ describe('OrderWorkplace — шапка отправки и оплаты', () =>
 });
 
 describe('OrderWorkplace — плашки отправки и возврата', () => {
-  it('ready_to_launch — «Отправлен на запуск 18.10 · правка закрыта…»', () => {
+  it('ready_to_launch — когда отправлен, что правка закрыта и кого просить о возврате', async () => {
     renderWp(order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }), SELLER);
-    expect(screen.getByText('Отправлен на запуск 18.10 · правка закрыта. Нужна правка — попросите МС вернуть заказ')).toBeInTheDocument();
+    expect(screen.getByText('Отправлен 18 октября, правки закрыты')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText('Отправлен в работу 18 октября. ТЗ у менеджера сопровождения. Нужна правка — попросите его вернуть заказ.')).toBeInTheDocument();
     expect(ev.lastReturn).not.toHaveBeenCalled();
   });
 
   it('возврат новее отправки — плашка role=status с именем и причиной; после повторной отправки её нет', async () => {
     ev.lastReturn.mockResolvedValue({ reason: 'Нет макета на спине', actorName: 'Ольга', at: '2026-10-19T08:00:00Z' });
     renderWp(order({ sent_at: '2026-10-18T09:00:00Z' }), SELLER);
-    const banner = await screen.findByText('Заказ вернул(а) Ольга 19.10: «Нет макета на спине». Исправьте и отправьте снова');
+    const banner = await screen.findByText('Заказ вернул(а) Ольга 19 октября: «Нет макета на спине». Исправьте и отправьте снова');
     expect(banner).toHaveAttribute('role', 'status');
     act(() => useSalesStore.getState().applyServer({ id: ID, status: 'ready_to_launch', sent_at: '2026-10-19T10:00:00Z', updated_at: 'v9' }));
     await waitFor(() => expect(screen.queryByText(/Заказ вернул\(а\)/)).toBeNull());
@@ -128,15 +139,22 @@ describe('OrderWorkplace — плашки отправки и возврата',
 });
 
 describe('OrderWorkplace — отправка закрывает правку', () => {
-  it('sending — поля в fieldset disabled, вкладки доступны', () => {
+  it('sending — поля изделия и панели в fieldset disabled, панель можно закрыть', async () => {
     renderWp(order(), SELLER, '?tab=client');
+    const main = screen.getByRole('list', { name: 'Изделия заказа' }).closest('fieldset');
+    const panel = await screen.findByRole('dialog', { name: 'Заказ и клиент' });
     act(() => useSalesStore.setState({ sending: true }));
-    const panel = screen.getByRole('tabpanel');
-    const fieldset = panel.querySelector('fieldset');
-    expect(fieldset).toBeDisabled();
-    expect(fieldset).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('tab', { name: /ТЗ и цена/ })).not.toBeDisabled();
+    expect(main).toBeDisabled();
+    expect(main).toHaveAttribute('aria-busy', 'true');
+    expect(panel.querySelector('fieldset')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Закрыть' })).not.toBeDisabled();
+    expect(screen.queryByRole('button', { name: /изменить клиента/ })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Повторить заказ' })).toBeDisabled();
+    const pay = screen.getByRole('heading', { name: 'Оплата' }).closest('section');
+    expect(within(pay).getAllByRole('button').every((b) => b.matches(':disabled'))).toBe(true);
     act(() => useSalesStore.setState({ sending: false }));
+    expect(screen.getByRole('button', { name: 'Повторить заказ' })).not.toBeDisabled();
+    expect(main).not.toBeDisabled();
     expect(panel.querySelector('fieldset')).not.toBeDisabled();
   });
 });

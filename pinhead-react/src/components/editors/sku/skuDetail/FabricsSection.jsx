@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { toast } from '../../../../store/useToastStore';
-import { Icon } from '../../../../erp/components/Icon';
-import t from '../skuTable.module.css';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
+import { Icon } from '../../../../ui/Icon';
 import m from '../SkuModal.module.css';
 
 /** Список «допустимых» значений модели (ткани, обработки): чипы с `aria-pressed` */
@@ -24,18 +25,18 @@ function AllowedList({ label, items, allowed, onUpdate, onClear }) {
     <div className={m.swatchGroup}>
       <div className={m.row}>
         <span className={m.rowLabel}>{label}</span>
-        <button type="button" className={t.chip} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className={`${kit.group} ${m.toggle}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {hasOverride ? `${allowed.length} из ${items.length}` : `все (${items.length})`}{' '}
-          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} />
+          <Icon name="chevronDown" />
         </button>
         {hasOverride && (
-          <button type="button" className={t.chip} onClick={() => { onClear(); setOpen(false); }}>Сбросить</button>
+          <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { onClear(); setOpen(false); }}>Сбросить</button>
         )}
       </div>
       {open && (
-        <div className={m.chips} role="group" aria-label={label}>
+        <div className={kit.groups} role="group" aria-label={label}>
           {items.map((item) => (
-            <button key={item.code} type="button" className={t.chip}
+            <button key={item.code} type="button" className={kit.group}
               aria-pressed={!hasOverride || allowed.includes(item.code)} onClick={() => toggle(item.code)}>
               {item.name}
             </button>

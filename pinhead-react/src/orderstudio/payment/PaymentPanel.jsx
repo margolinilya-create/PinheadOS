@@ -5,12 +5,15 @@ import { useSalesStore } from '../store/useSalesStore';
 import { confirm } from '../../store/useConfirmStore';
 import { canSetPayment, canSetPaymentOverride, isMs, isSalesLead } from '../layout/orderNav';
 import { OVERRIDE_MAX, overrideText, paymentStatusText } from './paymentText';
+import { HeadIcon } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 import styles from './payment.module.css';
 
 const KIND_LABEL = { prepaid: 'предоплату', full: 'полную оплату' };
 
 /**
- * Оплата заказа v4 (веха 6+7, К16) — общая для «ТЗ и цена» и «К запуску».
+ * Оплата заказа v4 (веха 6+7, К16) — общая для «Итога» заказа и «К запуску».
  *
  * Статус — текстом; действия — отдельными кнопками без автосмены (не
  * радиогруппа: стрелки в ней сразу меняли бы выбор и слали RPC). У МС перед
@@ -96,28 +99,31 @@ export default function PaymentPanel({ order, user }) {
   const paid = !!order.paid_kind;
   return (
     <section className={styles.panel} aria-labelledby={`${uid}-head`}>
-      <h2 id={`${uid}-head`} ref={headRef} tabIndex={-1} className={styles.title}>Оплата</h2>
-      <p className={styles.status} aria-live="polite">{paymentStatusText(order)}</p>
-      {overrideReason && <p className={styles.override}>{overrideText(overrideReason, note)}</p>}
+      <div className={styles.head}>
+        <HeadIcon name="wallet" />
+        <h2 id={`${uid}-head`} ref={headRef} tabIndex={-1}>Оплата</h2>
+        <p className={styles.status} data-kind={order.paid_kind || undefined} aria-live="polite">{paymentStatusText(order)}</p>
+      </div>
+      {overrideReason && <p className={kit.hint}>{overrideText(overrideReason, note)}</p>}
       {(canMark || lead) && (
         <div className={styles.actions}>
           {canMark && order.paid_kind !== 'prepaid' && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => mark('prepaid')}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('prepaid')}>
               Отметить предоплату
             </button>
           )}
           {canMark && order.paid_kind !== 'full' && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => mark('full')}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('full')}>
               Отметить полную оплату
             </button>
           )}
           {lead && (paid || overrideReason) && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(null)}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => run(null)}>
               Снять отметку
             </button>
           )}
           {lead && !overrideReason && !reasonOpen && (
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setError(''); setReasonOpen(true); }}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => { setError(''); setReasonOpen(true); }}>
               Разрешить запуск без оплаты
             </button>
           )}
@@ -125,10 +131,10 @@ export default function PaymentPanel({ order, user }) {
       )}
       {lead && reasonOpen && (
         <form className={styles.reasonForm} onSubmit={submitOverride}>
-          <label htmlFor={`${uid}-reason`} className={styles.label}>Почему запускаем без оплаты</label>
+          <label htmlFor={`${uid}-reason`} className={kit.label}>Почему запускаем без оплаты</label>
           <textarea
             id={`${uid}-reason`}
-            className={styles.reason}
+            className={kit.input}
             value={reason}
             maxLength={OVERRIDE_MAX}
             rows={3}
@@ -136,16 +142,16 @@ export default function PaymentPanel({ order, user }) {
             aria-describedby={`${uid}-count`}
             onChange={(e) => setReason(e.target.value)}
           />
-          <span id={`${uid}-count`} className={styles.count}>{reason.length} / {OVERRIDE_MAX}</span>
+          <span id={`${uid}-count`} className={kit.hint}>{reason.length} / {OVERRIDE_MAX}</span>
           <div className={styles.actions}>
-            <button type="submit" className="btn btn-primary" disabled={busy}>Разрешить запуск без оплаты</button>
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setReasonOpen(false); setReason(''); setError(''); }}>
+            <button type="submit" className={`${ui.btn} ${ui.primary} ${ui.sm}`} disabled={busy}>Разрешить запуск без оплаты</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => { setReasonOpen(false); setReason(''); setError(''); }}>
               Отмена
             </button>
           </div>
         </form>
       )}
-      {error && <p ref={errRef} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
+      {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
     </section>
   );
 }

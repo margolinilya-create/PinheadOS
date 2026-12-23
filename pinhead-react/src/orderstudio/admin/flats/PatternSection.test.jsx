@@ -47,11 +47,11 @@ describe('FlatEditor — лекала (веха 5в, Э2б)', () => {
     await openPatterns();
     upload('tee.dxf', DXF);
     const list = await screen.findByRole('list', { name: 'Детали из файла' });
-    expect(within(list).getByText('FRONT · 56 × 72 см')).toBeInTheDocument();
+    expect(within(list).getByText('FRONT, 56 × 72 см')).toBeInTheDocument();
     expect(screen.getAllByLabelText('Деталь').map((s) => s.value)).toEqual(['front', 'back']);
     fireEvent.click(screen.getByRole('button', { name: 'Поставить лекала на виды' }));
     const views = await screen.findByRole('list', { name: 'Лекала видов' });
-    expect(within(views).getByText('Перед · 56 × 72 см · крой: 1')).toBeInTheDocument();
+    expect(within(views).getByText('Перед, 56 × 72 см, крой: 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Холст флэта: Футболка (тест), вид Перед' })).toHaveAttribute('data-pattern', 'true');
     expect(screen.getByRole('button', { name: /^Выпустить версию 2$/ })).toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('FlatEditor — лекала (веха 5в, Э2б)', () => {
     upload('front.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80"><rect width="56" height="72"/></svg>');
     const unit = await screen.findByLabelText('Единицы файла (в файле не указаны)');
     fireEvent.change(unit, { target: { value: 'cm' } });
-    expect(await screen.findByText('Деталь 1 · 56 × 72 см')).toBeInTheDocument();
+    expect(await screen.findByText('Деталь 1, 56 × 72 см')).toBeInTheDocument();
     upload('notes.txt', 'просто текст');
     expect(await screen.findByRole('alert')).toHaveTextContent('Нужен файл DXF или SVG от программы конструктора');
   });

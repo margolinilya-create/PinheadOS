@@ -3,6 +3,7 @@ import { VIEW_LABELS } from '../../catalog/flatLabels';
 import { useDesignStore } from '../../store/useDesignStore';
 import { MSG_ADD_BLOCKED_MISMATCH } from '../useArtworkActions';
 import { copyTargets, copyToView } from './copyOps';
+import kit from '../../../../ui/kit.module.css';
 import styles from '../DesignTab.module.css';
 
 /**
@@ -32,13 +33,13 @@ export default function CopyToView({ d, entry }) {
     s.select(next);
   };
   return (
-    <div className={styles.row} role="group" aria-label={`Копировать нанесение ${n} на вид`}>
-      <span className={styles.muted} aria-hidden="true">Копировать на вид:</span>
+    <div className={styles.copyRow} role="group" aria-label={`Копировать нанесение ${n} на вид`}>
+      <span className={styles.muted} aria-hidden="true">Копировать на&nbsp;вид:</span>
       {targets.map((t) => (
         <button
           key={t}
           type="button"
-          className={styles.btn}
+          className={kit.group}
           aria-disabled={blocked ? 'true' : undefined}
           aria-describedby={blocked ? reasonId : undefined}
           onClick={() => copy(t)}

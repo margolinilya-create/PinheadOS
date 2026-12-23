@@ -9,6 +9,10 @@ import {
 import { useDesignStore } from '../../store/useDesignStore';
 import { MSG_ADD_BLOCKED_MISMATCH } from '../useArtworkActions';
 import { applyTemplate, templateFromPrints } from './templateOps';
+import { Select } from '../../../../ui/kit';
+import { Icon } from '../../../../ui/Icon';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
 import styles from '../DesignTab.module.css';
 
 export const MSG_PICK_PRINT = 'Выберите размещённое нанесение на холсте — его логотип и разложим';
@@ -96,38 +100,38 @@ export default function MyLayouts({ d, item, selected }) {
   };
 
   return (
-    <details className={styles.details} onToggle={(e) => { if (e.currentTarget.open && rows === null) load(); }}>
-      <summary>Мои раскладки</summary>
-      <div className={styles.section}>
+    <details className={styles.fold} onToggle={(e) => { if (e.currentTarget.open && rows === null) load(); }}>
+      <summary>Мои раскладки<Icon name="chevronDown" /></summary>
+      <div className={styles.foldBody}>
         {rows === null && <p className={styles.muted} role="status">{busy ? 'Загружаю раскладки…' : ''}</p>}
-        {rows?.length === 0 && <p className={styles.muted}>Сохраните раскладку позиции — и раскладывайте по ней логотип в других заказах.</p>}
+        {rows?.length === 0 && <p className={styles.muted}>Сохраните раскладку изделия{'\u00a0'}— и{'\u00a0'}раскладывайте по{'\u00a0'}ней логотип в{'\u00a0'}других заказах.</p>}
         {chosen && (
           <>
-            <label className={styles.field} htmlFor={pickId}>Раскладка
-              <select id={pickId} className={styles.select} value={chosen.id} onChange={(e) => setPick(e.target.value)}>
-                {rows.map((r) => <option key={r.id} value={r.id}>{r.name} · {printsText(r.data.prints.length)}</option>)}
-              </select>
+            <label className={kit.field} htmlFor={pickId}>Раскладка
+              <Select id={pickId} value={chosen.id} onChange={(e) => setPick(e.target.value)}>
+                {rows.map((r) => <option key={r.id} value={r.id}>{r.name}, {printsText(r.data.prints.length)}</option>)}
+              </Select>
             </label>
             <div className={styles.row}>
               <button
                 type="button"
-                className={styles.btn}
+                className={`${ui.btn} ${ui.sm}`}
                 aria-disabled={applyBlock ? 'true' : undefined}
                 aria-describedby={applyBlock ? applyReasonId : undefined}
                 onClick={apply}
               >
                 Разложить по раскладке
               </button>
-              <button type="button" className={styles.btn} disabled={busy} onClick={remove}>Удалить раскладку</button>
+              <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={remove}>Удалить раскладку</button>
             </div>
             {applyBlock && <p id={applyReasonId} className={styles.muted}>{applyBlock}</p>}
           </>
         )}
-        <form className={styles.section} onSubmit={save}>
-          <label className={styles.field} htmlFor={nameId}>Название новой раскладки
+        <form className={styles.stack} onSubmit={save}>
+          <label className={kit.field} htmlFor={nameId}>Название новой раскладки
             <input
               id={nameId}
-              className={styles.input}
+              className={kit.input}
               value={name}
               maxLength={LAYOUT_NAME_MAX}
               placeholder="Например: грудь и спина"
@@ -136,12 +140,12 @@ export default function MyLayouts({ d, item, selected }) {
           </label>
           <button
             type="submit"
-            className={styles.btn}
+            className={`${ui.btn} ${ui.sm}`}
             disabled={busy}
             aria-disabled={saveBlock ? 'true' : undefined}
             aria-describedby={saveBlock ? saveReasonId : undefined}
           >
-            Сохранить раскладку позиции{snapshot ? ` (${printsText(snapshot.prints.length)})` : ''}
+            Сохранить раскладку изделия{snapshot ? ` (${printsText(snapshot.prints.length)})` : ''}
           </button>
           {saveBlock && <p id={saveReasonId} className={styles.muted}>{saveBlock}</p>}
         </form>

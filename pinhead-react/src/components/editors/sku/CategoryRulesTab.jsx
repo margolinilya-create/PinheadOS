@@ -3,7 +3,9 @@ import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { SIZES } from '../../../data/constants';
 import { getAvailableZonesForSku } from '../../../utils/skuRules';
 import { TECH_TABS } from '../../../utils/pricing';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import ScrollTable from './ScrollTable';
 import t from './skuTable.module.css';
 import r from './CategoryRules.module.css';
@@ -73,9 +75,9 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
   };
 
   return (
-    <div className={r.root}>
-      <p className={r.hint}>
-        Ограничения и умолчания для каждой категории. Не заданное правило — ограничений нет.
+    <div className={`${kit.card} ${r.rules}`}>
+      <p className={`${r.hint} ${r.intro}`}>
+        Ограничения и&nbsp;умолчания для&nbsp;каждой категории. Не&nbsp;заданное правило&nbsp;— ограничений нет.
       </p>
 
       <ul className={r.list}>
@@ -101,23 +103,23 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
               >
                 <span className={r.name}>{cat.name}</span>
                 <span className={r.badges}>
-                  {hasTechRestriction && <span className={r.badge}>техники: {rule.allowedTechs.length}/{TECH_TABS.length}</span>}
-                  {hasMoq && <span className={r.badge}>MOQ: {rule.moq}</span>}
-                  {hasSizeRestriction && <span className={r.badge}>размеры: {rule.availableSizes.length}/{SIZES.length}</span>}
-                  {hasExtras && <span className={r.badge}>обработки: {rule.defaultExtras.length}</span>}
-                  {hasZoneTechs && <span className={r.badge}>зоны: {Object.keys(rule.allowedZoneTechs).length}</span>}
-                  {!hasRules && <span className={r.badgeNone}>без ограничений</span>}
+                  {hasTechRestriction && <span className={`${ui.badge} ${ui.info}`}>техники: {rule.allowedTechs.length}/{TECH_TABS.length}</span>}
+                  {hasMoq && <span className={`${ui.badge} ${ui.info}`}>MOQ: {rule.moq}</span>}
+                  {hasSizeRestriction && <span className={`${ui.badge} ${ui.info}`}>размеры: {rule.availableSizes.length}/{SIZES.length}</span>}
+                  {hasExtras && <span className={`${ui.badge} ${ui.info}`}>обработки: {rule.defaultExtras.length}</span>}
+                  {hasZoneTechs && <span className={`${ui.badge} ${ui.info}`}>зоны: {Object.keys(rule.allowedZoneTechs).length}</span>}
+                  {!hasRules && <span className={ui.badge}>без ограничений</span>}
                 </span>
-                <Icon name={isExpanded ? 'chevronUp' : 'chevronDown'} size={16} />
+                <Icon name="chevronDown" className={r.chevron} />
               </button>
 
               {isExpanded && (
                 <div id={bodyId} className={r.body}>
                   <div className={r.section}>
                     <h3 className={r.sectionTitle}>Техники нанесения</h3>
-                    <div className={t.chips} role="group" aria-label={`Техники нанесения: ${cat.name}`}>
+                    <div className={kit.groups} role="group" aria-label={`Техники нанесения: ${cat.name}`}>
                       {TECH_TABS.map(tt => (
-                        <button key={tt.key} type="button" className={t.chip} disabled={readOnly}
+                        <button key={tt.key} type="button" className={kit.group} disabled={readOnly}
                           aria-pressed={!rule.allowedTechs || rule.allowedTechs.includes(tt.key)}
                           onClick={() => toggleTech(cat.id, tt.key)}>
                           {tt.label}
@@ -128,8 +130,8 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
 
                   <div className={r.section}>
                     <h3 className={r.sectionTitle}>Техники по зонам</h3>
-                    <ScrollTable className={r.scroll} label={`Техники по зонам: ${cat.name}`} readOnly={readOnly}>
-                      <table className={r.matrix} aria-label={`Техники по зонам: ${cat.name}`}>
+                    <ScrollTable label={`Техники по зонам: ${cat.name}`} readOnly={readOnly}>
+                      <table className={`${kit.table} ${r.matrix}`} aria-label={`Техники по зонам: ${cat.name}`}>
                         <thead>
                           <tr>
                             <th scope="col">Зона</th>
@@ -165,7 +167,7 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
                     <input
                       id={`${bodyId}-moq`}
                       type="number"
-                      className={r.moq}
+                      className={`${kit.input} ${t.short}`}
                       disabled={readOnly}
                       min="1"
                       value={rule.moq || 1}
@@ -175,9 +177,9 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
 
                   <div className={r.section}>
                     <h3 className={r.sectionTitle}>Доступные размеры</h3>
-                    <div className={r.checks} role="group" aria-label={`Доступные размеры: ${cat.name}`}>
+                    <div className={t.checks} role="group" aria-label={`Доступные размеры: ${cat.name}`}>
                       {SIZES.map(s => (
-                        <label key={s} className={r.check}>
+                        <label key={s} className={t.check}>
                           <input type="checkbox" disabled={readOnly} checked={!rule.availableSizes || rule.availableSizes.includes(s)}
                             onChange={() => toggleSize(cat.id, s)} />
                           <span>{s}</span>
@@ -188,16 +190,16 @@ export default function CategoryRulesTab({ categoryRules, extrasCatalog, zonesCa
 
                   <div className={r.section}>
                     <h3 className={r.sectionTitle}>Обработки по умолчанию</h3>
-                    <div className={r.checks} role="group" aria-label={`Обработки по умолчанию: ${cat.name}`}>
+                    <div className={t.checks} role="group" aria-label={`Обработки по умолчанию: ${cat.name}`}>
                       {(extrasCatalog || []).map(e => (
-                        <label key={e.code} className={r.check}>
+                        <label key={e.code} className={t.check}>
                           <input type="checkbox" disabled={readOnly} checked={(rule.defaultExtras || []).includes(e.code)}
                             onChange={() => toggleDefaultExtra(cat.id, e.code)} />
                           <span>{e.name}</span>
                         </label>
                       ))}
                       {(!extrasCatalog || extrasCatalog.length === 0) && (
-                        <span className={r.hint}>Нет обработок в каталоге</span>
+                        <span className={r.hint}>Нет обработок в&nbsp;каталоге</span>
                       )}
                     </div>
                   </div>

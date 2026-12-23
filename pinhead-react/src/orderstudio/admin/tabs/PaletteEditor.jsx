@@ -1,6 +1,11 @@
 import { useId, useState } from 'react';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import { addColor, addGroup, isValidHex, updateColorAt, updateGroup } from '../../catalog/suppliers';
+import { Select } from '../../../ui/kit';
+import { ScrollBox } from '../../../ui/ScrollBox';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
 import styles from './SuppliersTab.module.css';
 
 /** Цвет нового образца — нейтральный серый, правится сразу */
@@ -33,7 +38,7 @@ function DensitiesInput({ color, onCommit }) {
   const [text, setText] = useState(densitiesText(color));
   return (
     <input
-      className={styles.cellInput}
+      className={`${kit.input} ${styles.cellInput}`}
       aria-label="Плотности, г/м²"
       placeholder="все"
       value={text}
@@ -61,11 +66,11 @@ function EditRow({ list, supplier, index, savedCodes, onChange, onDone }) {
   return (
     <tr className={styles.editRow}>
       <td>
-        <span className={styles.sample} data-testid="hex-sample" style={{ backgroundColor: sanitizeHex(c.hex) }} aria-hidden="true" />
+        <span className={shared.sample} data-testid="hex-sample" style={{ backgroundColor: sanitizeHex(c.hex) }} aria-hidden="true" />
       </td>
       <td>
         <input
-          className={styles.cellInput}
+          className={`${kit.input} ${styles.cellInput}`}
           aria-label="Код цвета"
           value={c.code}
           readOnly={codeLocked}
@@ -75,34 +80,34 @@ function EditRow({ list, supplier, index, savedCodes, onChange, onDone }) {
           onChange={(e) => set({ code: e.target.value })}
           autoFocus={!codeLocked}
         />
-        {codeErr && <span id={`${uid}-code`} className={styles.fieldError}>{codeErr}</span>}
+        {codeErr && <span id={`${uid}-code`} className={`${kit.fieldError} ${styles.fieldError}`}>{codeErr}</span>}
       </td>
       <td>
-        <input className={styles.cellInput} aria-label="Название цвета" value={c.name} onChange={(e) => set({ name: e.target.value })} autoFocus={codeLocked} />
+        <input className={`${kit.input} ${styles.cellInput}`} aria-label="Название цвета" value={c.name} onChange={(e) => set({ name: e.target.value })} autoFocus={codeLocked} />
       </td>
       <td>
         <input
-          className={styles.cellInput}
+          className={`${kit.input} ${styles.cellInput}`}
           aria-label="Hex цвета"
           value={c.hex}
           aria-invalid={hexErr ? 'true' : undefined}
           aria-describedby={hexErr ? `${uid}-hex` : undefined}
           onChange={(e) => set({ hex: e.target.value.trim() })}
         />
-        {hexErr && <span id={`${uid}-hex`} className={styles.fieldError}>{hexErr}</span>}
+        {hexErr && <span id={`${uid}-hex`} className={`${kit.fieldError} ${styles.fieldError}`}>{hexErr}</span>}
       </td>
       <td>
-        <select className={styles.cellInput} aria-label="Группа цвета" value={c.group} onChange={(e) => set({ group: e.target.value })}>
+        <Select aria-label="Группа цвета" value={c.group} onChange={(e) => set({ group: e.target.value })}>
           <option value="">Без группы</option>
           {supplier.palette.groups.map((g) => <option key={g.id} value={g.id}>{g.label || g.id}</option>)}
-        </select>
+        </Select>
       </td>
       <td>
         <DensitiesInput color={c} onCommit={(densities) => set({ densities })} />
       </td>
       <td>{c.active ? 'в продаже' : 'снят с продажи'}</td>
       <td>
-        <button type="button" className="btn" onClick={onDone}>Готово</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onDone}>Готово</button>
       </td>
     </tr>
   );
@@ -117,7 +122,7 @@ function ViewRow({ supplier, index, editable, onEdit, onToggle }) {
   };
   return (
     <tr className={`${c.active ? '' : styles.off} ${editable ? styles.clickable : ''}`} onClick={edit}>
-      <td><span className={styles.sample} style={{ backgroundColor: sanitizeHex(c.hex) }} aria-hidden="true" /></td>
+      <td><span className={shared.sample} style={{ backgroundColor: sanitizeHex(c.hex) }} aria-hidden="true" /></td>
       <td className={styles.code}>{c.code}</td>
       <td>{c.name}</td>
       <td className={styles.code}>{c.hex}</td>
@@ -127,8 +132,8 @@ function ViewRow({ supplier, index, editable, onEdit, onToggle }) {
       <td className={styles.actions}>
         {editable && (
           <>
-            <button type="button" className="btn" aria-label={`Изменить цвет ${c.code}`} onClick={onEdit}>Изменить</button>
-            <button type="button" className="btn" onClick={onToggle}>{c.active ? 'Снять с продажи' : 'Вернуть'}</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} aria-label={`Изменить цвет ${c.code}`} onClick={onEdit}>Изменить</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onToggle}>{c.active ? 'Снять с продажи' : 'Вернуть'}</button>
           </>
         )}
       </td>
@@ -167,15 +172,15 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
   };
 
   return (
-    <div className={styles.palette}>
-      <fieldset className={styles.groups} disabled={!editable}>
-        <legend className={styles.legend}>Группы палитры</legend>
-        {supplier.palette.groups.length === 0 && <p className={styles.muted}>Групп нет — цвета идут одним списком.</p>}
+    <div className={`${kit.card} ${kit.block}`}>
+      <fieldset className={shared.group} disabled={!editable}>
+        <legend>Группы палитры</legend>
+        {supplier.palette.groups.length === 0 && <p className={kit.muted}>Групп нет&nbsp;— цвета идут одним списком.</p>}
         <div className={styles.groupList}>
           {supplier.palette.groups.map((g, i) => (
             <input
               key={g.id}
-              className={styles.input}
+              className={`${kit.input} ${styles.groupInput}`}
               aria-label={`Группа ${i + 1}`}
               value={g.label}
               onChange={(e) => onChange(updateGroup(list, supplier.id, g.id, e.target.value))}
@@ -183,38 +188,35 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
           ))}
         </div>
         {editable && (
-          <button type="button" className="btn" onClick={() => onChange(addGroup(list, supplier.id, 'Новая группа'))}>
+          <button type="button" className={`${ui.btn} ${ui.sm} ${styles.self}`} onClick={() => onChange(addGroup(list, supplier.id, 'Новая группа'))}>
             Добавить группу
           </button>
         )}
       </fieldset>
 
-      <h3 className={styles.legend}>Цвета палитры</h3>
+      <h2>Цвета палитры</h2>
       <div className={styles.toolbar}>
         <input
-          className={styles.input}
+          className={`${kit.input} ${styles.search}`}
           type="search"
           aria-label="Поиск цвета в палитре"
           placeholder="Код или название"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <label className={styles.check}>
+        <label className={kit.check}>
           <input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />
           Показать снятые
         </label>
-        {offCount > 0 && <span className={styles.muted}>снято: {offCount}</span>}
-        {editable && <button type="button" className="btn btn-primary" onClick={add}>Добавить цвет</button>}
+        {offCount > 0 && <span className={kit.muted}>снято: {offCount}</span>}
+        {editable && <button type="button" className={ui.btn} onClick={add}>Добавить цвет</button>}
       </div>
 
       {colors.length === 0 ? (
-        <p className={styles.muted}>В палитре нет цветов — в заказе менеджер впишет свой цвет текстом, как в накладной.</p>
+        <p className={kit.muted}>В&nbsp;палитре нет цветов&nbsp;— в&nbsp;заказе менеджер впишет свой цвет текстом, как&nbsp;в&nbsp;накладной.</p>
       ) : (
-        // Таблица шире телефона прокручивается сама: область в порядке Tab и с именем,
-        // иначе на просмотре (без кнопок в строках) её не прокрутить с клавиатуры (axe)
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
-        <div className={styles.tableWrap} role="region" aria-label={`Цвета палитры ${supplier.name}`} tabIndex={0}>
-          <table className={styles.table}>
+        <ScrollBox label={`Цвета палитры ${supplier.name}`}>
+          <table className={`${kit.table} ${styles.table}`}>
             <thead>
               <tr>
                 <th scope="col">Образец</th>
@@ -224,7 +226,7 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
                 <th scope="col">Группа</th>
                 <th scope="col">Плотности, г/м²</th>
                 <th scope="col">Статус</th>
-                <th scope="col"><span className={styles.srOnly}>Действия</span></th>
+                <th scope="col"><span className={kit.srOnly}>Действия</span></th>
               </tr>
             </thead>
             <tbody>
@@ -250,8 +252,8 @@ export default function PaletteEditor({ list, supplier, savedCodes, editable, on
               )))}
             </tbody>
           </table>
-          {rows.length === 0 && <p className={styles.muted}>Ничего не найдено.</p>}
-        </div>
+          {rows.length === 0 && <p className={kit.muted}>Ничего не&nbsp;найдено.</p>}
+        </ScrollBox>
       )}
     </div>
   );

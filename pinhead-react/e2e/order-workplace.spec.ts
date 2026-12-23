@@ -3,7 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { installSupabaseMock, FX_CREATED, type MockCall } from './support/mockSupabase';
 import { hoodieItem, orderCatalogs } from './support/orderCatalogFx';
 import { seedFlatObjects, seedFlatsCatalog } from './support/flatsFixture';
-import { openSection } from './support/orderFlowUi';
+import {
+  clientFacts, closePanel, doneClient, openBreakdown, openClient, openSection, orderTotal, panel,
+} from './support/orderFlowUi';
 
 /**
  * Рабочее место заказа v4 `/sales/:id` (веха 3, задача 7): настоящий
@@ -55,33 +57,25 @@ async function setSize(page: Page, size: string, n: number) {
   await input.blur();
 }
 
-/**
- * Список изделий в обеих раскладках: на ширине ≤ 760 вместо списка —
- * выпадающий «Изделие» (`ItemList` в режиме `compact`). Сценарий один.
- */
-const compact = (page: Page) => (page.viewportSize()?.width ?? 1280) <= 760;
-const picker = (page: Page) => page.getByRole('combobox', { name: 'Изделие', exact: true });
+/** Лента изделий плитками — одна на всех ширинах */
 const listRows = (page: Page) => page.getByRole('list', { name: 'Изделия заказа' }).getByRole('listitem');
-
-async function expectItemCount(page: Page, n: number) {
-  if (compact(page)) await expect(picker(page).locator('option')).toHaveCount(n);
-  else await expect(listRows(page)).toHaveCount(n);
-}
-
-async function expectSelectedItem(page: Page, index: number) {
-  if (compact(page)) {
-    const value = await picker(page).locator('option').nth(index).getAttribute('value');
-    await expect(picker(page)).toHaveValue(value ?? '');
-  } else {
-    await expect(listRows(page).nth(index).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
-  }
-}
+const tile = (page: Page, index: number) => listRows(page).nth(index).locator('button[id^="order-item-"]');
 
 async function selectItem(page: Page, index: number) {
-  if (compact(page)) await picker(page).selectOption({ index });
-  else await listRows(page).nth(index).getByRole('button').first().click();
-  await expectSelectedItem(page, index);
+  await tile(page, index).click();
+  await expect(tile(page, index)).toHaveAttribute('aria-current', 'true');
 }
+
+/** Строки «Из чего сложилась цена» — по одной на изделие */
+async function expectPriceRows(page: Page, n: number) {
+  const breakdown = await openBreakdown(page);
+  await expect(breakdown.locator('dt small').filter({ hasText: /^\d+\sшт\sпо/ })).toHaveCount(n);
+}
+
+/** Открытая панель дорастает из кнопки: axe мерит контраст после анимации */
+const still = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations()
+  .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+  .map((a) => a.finished.catch(() => null))));
 
 const DRAFT_ITEM = {
   id: '6f1c2d3e-0000-4000-8000-000000000001',
@@ -137,9 +131,8 @@ test.describe('рабочее место заказа', () => {
     await setSize(page, 'M', 10);
     await setSize(page, 'L', 5);
     await openSection(page, 'Обработки');
-    await page.getByRole('button', { name: /Доп\. обработки/ }).click();
-    // Обработка — строка-флажок `role="checkbox"` (не `<input>` «Ткань клиента»)
-    const extra = page.locator('[role="checkbox"]').first();
+    // Обработка — строка-флажок `role="checkbox"` прямо в разделе
+    const extra = page.locator('#item-sec-extras [role="checkbox"]').first();
     await extra.click();
     await expect(extra).toHaveAttribute('aria-checked', 'true');
     await settled(page);
@@ -155,30 +148,35 @@ test.describe('рабочее место заказа', () => {
     ]);
 
     // «Копия в другом цвете»: новая позиция с нулём штук, ей — свои размеры
-    await page.getByRole('button', { name: /^Действия с изделием/ }).first().click();
-    await page.getByRole('button', { name: /^Копия в другом цвете…/ }).click();
-    await page.getByLabel('Цвет новой позиции').fill('Белый (01-01)');
-    await page.getByRole('button', { name: 'Создать позицию' }).click();
-    await expectItemCount(page, 2);
+    const actions = page.getByRole('button', { name: /^Действия с изделием/ }).first();
+    const copy = page.getByRole('button', { name: /^Копия в другом цвете…/ });
+    // Передумал — фокус возвращается на кнопку меню: сам пункт к этому времени исчез
+    await actions.click();
+    await copy.click();
+    await expect(page.getByLabel('Цвет нового изделия')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeFocused();
+    await actions.click();
+    await copy.click();
+    await page.getByLabel('Цвет нового изделия').fill('Белый (01-01)');
+    await page.getByRole('button', { name: 'Создать изделие' }).click();
+    await expect(listRows(page)).toHaveCount(2);
     // Копия выбрана и загружена в буфер: её штуки — с нуля
-    await expectSelectedItem(page, 1);
+    await expect(tile(page, 1)).toHaveAttribute('aria-current', 'true');
     await expect(page.getByRole('spinbutton', { name: 'Размер L', exact: true })).toHaveValue(/^0?$/);
     await setSize(page, 'M', 3);
     await settled(page);
 
-    // Клиент — на вкладке «Клиент и доставка»
-    await page.getByRole('button', { name: 'Далее: клиент и доставка' }).click();
-    await expect(page).toHaveURL(/tab=client/);
-    await page.getByLabel('Клиент', { exact: true }).fill('ООО Ромашка');
+    // Клиент — в панели «Заказ и клиент» из шапки
+    await openClient(page);
+    await page.getByLabel('Компания или имя').fill('ООО Ромашка');
     // «Комментарий для цехов» (веха 8): мок отвечает как сервер после K — поле есть
     await page.getByRole('textbox', { name: 'Комментарий для цехов' }).fill('Упаковать по 10 шт.');
     await settled(page);
+    await doneClient(page);
 
-    // «ТЗ и цена» — итог больше нуля
-    await page.getByRole('tab', { name: /^ТЗ и цена/ }).click();
-    await expect(page).toHaveURL(/tab=summary/);
-    const table = page.getByRole('table');
-    await expect(table.locator('tbody tr')).toHaveCount(2);
+    // «Итог» — на том же экране: строка на каждое изделие, сумма больше нуля
+    await expectPriceRows(page, 2);
     // Итог на экране — не ноль (цифры есть и они не «0 ₽»)
     const total = page.getByTestId('order-total');
     await expect(total).toHaveText(/[1-9]/);
@@ -205,10 +203,9 @@ test.describe('рабочее место заказа', () => {
     // Перезагрузка открывает записанное
     const savesBefore = saves(calls).length;
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9001 · ООО Ромашка');
-    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(2);
-    await page.getByRole('tab', { name: /^Изделие/ }).click();
-    await expectItemCount(page, 2);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Ромашка PH-9001');
+    await expectPriceRows(page, 2);
+    await expect(listRows(page)).toHaveCount(2);
     // В адресе осталась копия: её 3 шт; исходная — 10 + 5
     await openSection(page, 'Размеры и тираж');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('3');
@@ -219,7 +216,7 @@ test.describe('рабочее место заказа', () => {
     await expect(page.getByRole('spinbutton', { name: 'Размер L', exact: true })).toHaveValue('5');
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');
     // Комментарий для цехов на месте после перезагрузки
-    await page.getByRole('tab', { name: /^Клиент/ }).click();
+    await openClient(page);
     await expect(page.getByRole('textbox', { name: 'Комментарий для цехов' })).toHaveValue('Упаковать по 10 шт.');
     // Открытие ничего не пишет
     await page.waitForTimeout(1500);
@@ -233,14 +230,23 @@ test.describe('рабочее место заказа', () => {
     await installSupabaseMock(page, { calls, salesOrders: [salesRow(id, 'ready_to_launch', [item])] });
     await page.goto(`/sales/${id}?tab=item&studio=1`);
 
-    await expect(page.getByRole('status').filter({ hasText: 'Отправлен в работу — правка закрыта' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '+ Изделие' })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Отправлен в работу, правки закрыты' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить изделие' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Действия с изделием/ })).toHaveCount(0);
     await openSection(page, 'Размеры и тираж');
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toBeDisabled();
 
-    await page.getByRole('tab', { name: /^Клиент/ }).click();
-    await expect(page.getByLabel('Клиент', { exact: true })).toBeDisabled();
+    // Клиента и нанесения можно посмотреть: панели открываются, поля в них закрыты
+    await expect(clientFacts(page)).toHaveCount(0);
+    await page.getByRole('button', { name: /посмотреть клиента и\s+сроки/ }).click();
+    await expect(page.getByLabel('Компания или имя')).toBeDisabled();
+    await page.getByRole('button', { name: 'Готово', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openSection(page, 'Нанесения');
+    await page.getByRole('button', { name: 'Посмотреть нанесения' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.goto(`/sales/${id}?tab=client&studio=1`);
+    await expect(page.getByLabel('Компания или имя')).toBeDisabled();
     await page.waitForTimeout(1500);
     expect(saves(calls)).toHaveLength(0);
   });
@@ -255,9 +261,9 @@ test.describe('рабочее место заказа', () => {
     });
     await page.goto(`/sales/${id}?tab=client&studio=1`);
 
-    await page.getByLabel('Клиент', { exact: true }).fill('ООО Новое имя');
+    await page.getByLabel('Компания или имя').fill('ООО Новое имя');
     await expect(page.getByRole('status').filter({
-      hasText: 'Вышло обновление — обновите страницу, последняя правка не сохранена',
+      hasText: 'Вышло обновление: обновите страницу, последняя правка не сохранена',
     })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Обновить страницу' })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Обновление приложения' })).toContainText('Обновите страницу');
@@ -265,7 +271,7 @@ test.describe('рабочее место заказа', () => {
     // Конечное состояние: поля закрыты, повторных сохранений нет
     const n = saves(calls).length;
     expect(n).toBe(1);
-    await expect(page.getByLabel('Клиент', { exact: true })).toBeDisabled();
+    await expect(page.getByLabel('Компания или имя')).toBeDisabled();
     await page.waitForTimeout(1500);
     expect(saves(calls)).toHaveLength(n);
   });
@@ -276,13 +282,13 @@ test.describe('рабочее место заказа', () => {
     await installSupabaseMock(page, { calls, salesOrders: [salesRow(id, 'draft', [DRAFT_ITEM])] });
     await page.goto(`/sales/${id}?tab=item&studio=1`);
 
-    await expect(page.getByRole('note')).toContainText('В позиции 2 цвета — разнесите по цветам');
+    await expect(page.getByRole('note')).toContainText('В изделии 2 цвета — разнесите по цветам');
     // Панели визарда для многоцветной позиции не показываются
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveCount(0);
     await page.getByRole('note').getByRole('button', { name: 'Разнести по цветам' }).click();
     await page.getByRole('dialog').getByRole('button', { name: /Разнести/ }).click();
 
-    await expectItemCount(page, 2);
+    await expect(listRows(page)).toHaveCount(2);
     await expect(page.getByRole('note')).toHaveCount(0);
     await settled(page);
 
@@ -327,9 +333,9 @@ test.describe('рабочее место заказа', () => {
     expect(saves(calls)).toHaveLength(0);
   });
 
-  test('нанесение на холсте: на «Изделии» зона и мм только для чтения, «Изменить на холсте» ведёт на «Дизайн»', async ({ page }) => {
+  test('нанесение на холсте: в разделе изделия зона и мм только для чтения, «Изменить на холсте» открывает «Нанесения»', async ({ page }) => {
     // Веха 5а: строка нанесения с раскладкой — зону, мм и отступ пишет холст
-    test.skip(compact(page), 'На телефоне холст только для просмотра — e2e/order-design.spec.ts');
+    test.skip((page.viewportSize()?.width ?? 1280) <= 760, 'На телефоне холст только для просмотра — e2e/order-design.spec.ts');
     const calls: MockCall[] = [];
     const id = '6f1c2d3e-0000-4000-8000-0000000000e5';
     const itemId = '6f1c2d3e-0000-4000-8000-0000000000e6';
@@ -357,8 +363,10 @@ test.describe('рабочее место заказа', () => {
     });
     await page.goto(`/sales/${id}?tab=item&item=${itemId}&studio=1`);
     await openSection(page, 'Нанесения');
-    await expect(page.getByText(/^Зона, размер и отступ заданы на холсте · отступ/)).toBeVisible();
-    const row = page.getByText(/^Зона, размер и отступ заданы на холсте/).locator('..');
+    // Нанесение — свёрнутая строка: нажатие раскрывает поля
+    await page.locator('#item-sec-prints').getByRole('button', { name: /^Грудь \(перед\)/ }).click();
+    await expect(page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте:\s+отступ/)).toBeVisible();
+    const row = page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте/).locator('..');
     await expect(row.getByLabel('Зона', { exact: true })).toHaveAttribute('readonly', '');
     await expect(row.getByLabel('Ширина, мм', { exact: true })).toHaveAttribute('readonly', '');
     await expect(row.getByLabel('Ширина, мм', { exact: true })).toHaveValue('200');
@@ -367,12 +375,13 @@ test.describe('рабочее место заказа', () => {
     await expect(page).toHaveURL(/tab=design/);
     await expect(page.getByRole('application', { name: /^Холст/ })).toHaveAttribute('data-ready', 'true');
     await expect(page.getByRole('list', { name: 'Нанесения на виде' }).getByRole('listitem')).toHaveCount(1);
+    await closePanel(page, 'Нанесения');
     await page.waitForTimeout(1500);
     expect(saves(calls)).toHaveLength(0);
   });
 
   test('рабочее место: нет нарушений axe уровня serious/critical', async ({ page }) => {
-    // Четыре вкладки и четыре прогона axe — под нагрузкой CI 30 с не хватало (финальное ревью 6+7)
+    // Экран и три адреса панелей, четыре прогона axe — под нагрузкой CI 30 с не хватало (финальное ревью 6+7)
     test.slow();
     const id = '6f1c2d3e-0000-4000-8000-0000000000dd';
     const item = { ...DRAFT_ITEM, size_grid: { sizes: ['M', 'L'], rows: [DRAFT_ITEM.size_grid.rows[0]] } };
@@ -380,8 +389,12 @@ test.describe('рабочее место заказа', () => {
 
     for (const tab of ['item', 'design', 'client', 'summary']) {
       await page.goto(`/sales/${id}?tab=${tab}&studio=1`);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
-      await expect(page.getByRole('tabpanel')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
+      if (tab === 'item') await expect(page.getByRole('region', { name: /^Превью: / })).toBeVisible();
+      if (tab === 'design') await expect(panel(page, 'Нанесения').getByRole('region', { name: 'Дизайн изделия' })).toBeVisible();
+      if (tab === 'client') await expect(panel(page, 'Заказ и клиент').getByLabel('Компания или имя')).toBeVisible();
+      if (tab === 'summary') await expect(orderTotal(page).getByRole('list', { name: 'Чек-лист отправки' })).toBeVisible();
+      await still(page);
 
       const { violations } = await new AxeBuilder({ page })
         .include('main')
@@ -415,9 +428,9 @@ test.describe('панели изделия на 375 px с тачем', () => {
     await installSupabaseMock(page, { catalogs: orderCatalogs(), salesOrders: [salesRow(id, 'draft', items)] });
     await page.goto(`/sales/${id}?tab=item&studio=1`);
 
-    const panel = page.getByRole('tabpanel');
+    const main = page.locator('main');
     for (const title of ['Модель', 'Ткань и цвет', 'Размеры и тираж', 'Обработки']) await openSection(page, title);
-    const palette = panel.getByRole('group', { name: /^Палитра/ });
+    const palette = main.getByRole('group', { name: /^Палитра/ });
     await expect(palette).toBeVisible();
 
     // Палитра: высота по содержимому, прокрутки внутри нет
@@ -432,13 +445,13 @@ test.describe('панели изделия на 375 px с тачем', () => {
     // каталог свёрнут в строку с «Сменить модель», у ткани — ступени плотности (08.12)
     const targets = [
       palette.getByRole('button').first(),
-      panel.getByRole('button', { name: /^Увеличить/ }).first(),
-      panel.getByRole('button', { name: /^Уменьшить/ }).first(),
-      panel.getByRole('spinbutton').first(),
-      panel.getByLabel('Поиск цвета'),
-      panel.getByRole('button', { name: 'Сменить модель' }),
-      panel.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
-      panel.getByRole('button', { name: /Доп\. обработки/ }),
+      main.getByRole('button', { name: /^Увеличить/ }).first(),
+      main.getByRole('button', { name: /^Уменьшить/ }).first(),
+      main.getByRole('spinbutton').first(),
+      main.getByLabel('Поиск цвета'),
+      main.getByRole('button', { name: 'Сменить модель' }),
+      main.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
+      main.locator('#item-sec-extras').getByRole('checkbox').first(),
     ];
     for (const t of targets) {
       const what = await t.evaluate((el) => el.outerHTML.slice(0, 80));

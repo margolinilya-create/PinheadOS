@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { SIZES } from '../../../data';
-import { isAccessory, getUnitPrice } from '../../../utils/pricing';
+import { isAccessory } from '../../../utils/pricing';
 import { sizeOrder } from '../../../store/slices/helpers';
 import { useEffectiveRules } from '../../../hooks/useEffectiveRules';
 import { isSizeAvailable as checkSizeRule } from '../../../utils/skuRules';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import panel from './panel.module.css';
 import styles from './SizeTable.module.css';
 
@@ -18,18 +20,47 @@ function buildSortedRows(stdSizes, sizes, customSizes) {
   return all;
 }
 
+/** Клетка размера: подпись (или название своего размера), количество и «−/+» */
+function SizeCell({ name, head, value, qty, unavailable, disabled, inputRef, onKeyDown, onInput, onStep, inputName, minus, plus, children }) {
+  return (
+    <div
+      className={[styles.cell, qty > 0 && styles.has, unavailable && styles.unavailable].filter(Boolean).join(' ')}
+      title={unavailable ? `${name} недоступен для этого артикула` : undefined}
+    >
+      {head}
+      <input
+        ref={inputRef}
+        type="number"
+        inputMode="numeric"
+        className={styles.qtyInput}
+        min={0}
+        max={99999}
+        value={value}
+        placeholder="0"
+        aria-label={inputName}
+        disabled={disabled}
+        onChange={(e) => onInput(e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <div className={styles.step}>
+        <button type="button" className={styles.qtyBtn} aria-label={minus} disabled={disabled} onClick={() => onStep(-1)}><Icon name="minus" /></button>
+        <button type="button" className={styles.qtyBtn} aria-label={plus} disabled={disabled} onClick={() => onStep(1)}><Icon name="plus" /></button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /**
- * Размеры позиции. `readOnly` — поля и кнопки закрыты, добавить размер нельзя.
- * `showPrice` — колонки цены и суммы по прайсу визарда: в рабочем месте заказа
- * выключены, цена там одна — из `priceOrder`.
+ * Размеры позиции. `readOnly` — поля и кнопки закрыты, добавить размер нельзя. Цены здесь нет: она у позиции одна.
+ * `children` — итог тиража под размерами
  */
-export default function SizeTable({ readOnly = false, showPrice = true }) {
+export default function SizeTable({ readOnly = false, children = null }) {
   const { type, sku, sizes, setSize, setOneSizeQty, customSizes, addCustomSize, removeCustomSize, setCustomSizeQty, setCustomSizeLabel } = useStore(
     useShallow(s => ({ type: s.type, sku: s.sku, sizes: s.sizes, setSize: s.setSize, setOneSizeQty: s.setOneSizeQty,
       customSizes: s.customSizes, addCustomSize: s.addCustomSize, removeCustomSize: s.removeCustomSize,
       setCustomSizeQty: s.setCustomSizeQty, setCustomSizeLabel: s.setCustomSizeLabel }))
   );
-  const price = useStore(s => getUnitPrice(s));
   const [showAddForm, setShowAddForm] = useState(false);
   const [newLabel, setNewLabel] = useState('');
   const [newQty, setNewQty] = useState(0);
@@ -60,24 +91,27 @@ export default function SizeTable({ readOnly = false, showPrice = true }) {
     const qty = sizes['ONE SIZE'] || 1;
     return (
       <div className={panel.section}>
-        <div className={panel.sectionLabel}>Тираж</div>
-        <div className={styles.qty}>
-          <button className={styles.qtyBtn} aria-label="Уменьшить тираж" disabled={readOnly} onClick={() => setOneSizeQty(qty - 1)}>−</button>
-          <input type="number" className={styles.qtyInput} aria-label="Тираж" value={qty} min={1} max={99999} disabled={readOnly} onChange={e => setOneSizeQty(Math.min(99999, parseInt(e.target.value) || 1))} />
-          <button className={styles.qtyBtn} aria-label="Увеличить тираж" disabled={readOnly} onClick={() => setOneSizeQty(qty + 1)}>+</button>
-          <span className={styles.unit}>шт</span>
+        <div className={styles.one}>
+          <SizeCell
+            head={<span className={styles.label}>Тираж, шт</span>}
+            value={qty}
+            qty={qty}
+            disabled={readOnly}
+            inputName="Тираж"
+            minus="Уменьшить тираж"
+            plus="Увеличить тираж"
+            onInput={(v) => setOneSizeQty(Math.min(99999, parseInt(v) || 1))}
+            onStep={(d) => setOneSizeQty(qty + d)}
+          />
         </div>
+        {children}
       </div>
     );
   }
 
-  const stdQty = Object.values(sizes).reduce((s, v) => s + (parseInt(v) || 0), 0);
-  const customQty = (customSizes || []).reduce((s, c) => s + (parseInt(c.qty) || 0), 0);
-  const totalQty = stdQty + customQty;
-  const totalSum = totalQty * price;
-
   const allRows = buildSortedRows(SIZES, sizes, customSizes);
-  const allInputLabels = allRows.filter(r => r.type === 'std' ? isSizeAvailable(r.label) : true).map(r => r.type === 'std' ? r.label : 'cs-' + r.idx);
+  const inputKeyOf = (r) => (r.type === 'std' ? r.label : 'cs-' + r.idx);
+  const allInputLabels = allRows.filter(r => r.type !== 'std' || isSizeAvailable(r.label)).map(inputKeyOf);
 
   const handleAddSize = () => {
     const raw = newLabel.trim().toUpperCase();
@@ -106,166 +140,70 @@ export default function SizeTable({ readOnly = false, showPrice = true }) {
 
   return (
     <div className={panel.section}>
-      <div className={panel.sectionLabel}>Размеры</div>
-
-      {/* Desktop table */}
-      <table className={`${styles.table} ${styles.desktop}`}>
-        <thead>
-          <tr>
-            <th>Размер</th>
-            <th>Количество</th>
-            {showPrice && <th className={styles.num}>Цена/шт</th>}
-            {showPrice && <th className={styles.num}>Сумма</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {allRows.map((row, idx) => {
-            const q = parseInt(row.qty) || 0;
-            const rowSum = q * price;
-            const available = row.type === 'std' ? isSizeAvailable(row.label) : true;
-            const inputKey = row.type === 'std' ? row.label : 'cs-' + row.idx;
-            const removeBtn = row.type === 'custom' && !readOnly
-              ? <button className={styles.removeBtn} onClick={() => removeCustomSize(row.idx)} aria-label={`Удалить размер ${row.label}`}><Icon name="x" size={16} /></button>
-              : null;
-            return row.type === 'std' ? (
-              <tr key={row.label} className={!available ? styles.unavailable : undefined} title={!available ? `${row.label} недоступен для этого артикула` : undefined}>
-                <td><b>{row.label}</b></td>
-                <td>
-                  <div className={styles.qty}>
-                    <button className={styles.qtyBtn} aria-label={`Уменьшить ${row.label}`} disabled={!available || readOnly} onClick={() => setSize(row.label, Math.max(0, (parseInt(sizes[row.label]) || 0) - 1))}>−</button>
-                    <input
-                      ref={el => { sizeRefs.current[inputKey] = el; }}
-                      type="number"
-                      className={styles.qtyInput}
-                      min={0}
-                      max={99999}
-                      value={sizes[row.label] || ''}
-                      placeholder="0"
-                      aria-label={`Размер ${row.label}`}
-                      disabled={!available || readOnly}
-                      tabIndex={available ? idx + 1 : -1}
-                      onChange={e => setSize(row.label, e.target.value)}
-                      onKeyDown={e => handleSizeKeyDown(e, inputKey, allInputLabels)}
-                    />
-                    <button className={styles.qtyBtn} aria-label={`Увеличить ${row.label}`} disabled={!available || readOnly} onClick={() => setSize(row.label, (parseInt(sizes[row.label]) || 0) + 1)}>+</button>
-                  </div>
-                </td>
-                {showPrice && <td className={`${styles.num} ${styles.price}`}>{price.toLocaleString('ru-RU')} ₽</td>}
-                {showPrice && <td className={`${styles.num} ${styles.sum}`}>{q > 0 ? (rowSum.toLocaleString('ru-RU') + ' ₽') : '—'}</td>}
-              </tr>
-            ) : (
-              <tr key={'cs-' + row.idx}>
-                <td>
-                  <input
-                    type="text"
-                    className={styles.labelInput}
-                    aria-label="Название размера"
-                    disabled={readOnly}
-                    value={row.label}
-                    onChange={e => setCustomSizeLabel(row.idx, e.target.value)}
-                  />
-                </td>
-                <td>
-                  <div className={styles.qty}>
-                    <button className={styles.qtyBtn} aria-label={`Уменьшить ${row.label}`} disabled={readOnly} onClick={() => setCustomSizeQty(row.idx, Math.max(0, (parseInt(row.qty) || 0) - 1))}>−</button>
-                    <input
-                      ref={el => { sizeRefs.current[inputKey] = el; }}
-                      type="number"
-                      className={styles.qtyInput}
-                      min={0}
-                      value={row.qty || ''}
-                      placeholder="0"
-                      aria-label={`Размер ${row.label}`}
-                      disabled={readOnly}
-                      tabIndex={idx + 1}
-                      onChange={e => setCustomSizeQty(row.idx, e.target.value)}
-                      onKeyDown={e => handleSizeKeyDown(e, inputKey, allInputLabels)}
-                    />
-                    <button className={styles.qtyBtn} aria-label={`Увеличить ${row.label}`} disabled={readOnly} onClick={() => setCustomSizeQty(row.idx, (parseInt(row.qty) || 0) + 1)}>+</button>
-                  </div>
-                  {/* Без цены колонок две, как в шапке: ✕ — рядом с количеством */}
-                  {!showPrice && removeBtn}
-                </td>
-                {showPrice && <td className={`${styles.num} ${styles.price}`}>{price.toLocaleString('ru-RU')} ₽</td>}
-                {showPrice && (
-                  <td className={`${styles.num} ${styles.sum}`}>
-                    <span>{q > 0 ? (rowSum.toLocaleString('ru-RU') + ' ₽') : '—'}</span>
-                    {removeBtn}
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-          <tr className={styles.totalRow}>
-            <td>ИТОГО</td>
-            <td>{totalQty} шт</td>
-            {showPrice && <td></td>}
-            {showPrice && <td className={styles.num}>{totalSum > 0 ? (totalSum.toLocaleString('ru-RU') + ' ₽') : '0 ₽'}</td>}
-          </tr>
-        </tbody>
-      </table>
-
-      {/* Mobile vertical list */}
-      <div className={styles.mobile}>
+      <div className={styles.grid}>
         {allRows.map((row) => {
-          const available = row.type === 'std' ? isSizeAvailable(row.label) : true;
-          const inputKey = row.type === 'std' ? row.label : 'cs-' + row.idx;
+          const std = row.type === 'std';
+          const available = std ? isSizeAvailable(row.label) : true;
+          const inputKey = inputKeyOf(row);
+          const qty = parseInt(row.qty) || 0;
+          const set = (v) => (std ? setSize(row.label, v) : setCustomSizeQty(row.idx, v));
           return (
-            <div key={inputKey} className={`${styles.mobileRow}${!available ? ` ${styles.unavailable}` : ''}`} title={!available ? `${row.label} недоступен для этого артикула` : undefined}>
-              <span className={styles.mobileLabel}>{row.label}</span>
-              <div className={styles.qty}>
-                <button className={styles.qtyBtn} aria-label={`Уменьшить ${row.label}`} disabled={!available || readOnly} onClick={() => row.type === 'std' ? setSize(row.label, Math.max(0, (parseInt(sizes[row.label]) || 0) - 1)) : setCustomSizeQty(row.idx, Math.max(0, (parseInt(row.qty) || 0) - 1))}>−</button>
-                <input
-                  type="number"
-                  className={styles.qtyInput}
-                  min={0}
-                  value={row.type === 'std' ? (sizes[row.label] || '') : (row.qty || '')}
-                  placeholder="0"
-                  aria-label={`Размер ${row.label}`}
-                  disabled={!available || readOnly}
-                  inputMode="numeric"
-                  onChange={e => row.type === 'std' ? setSize(row.label, e.target.value) : setCustomSizeQty(row.idx, e.target.value)}
-                />
-                <button className={styles.qtyBtn} aria-label={`Увеличить ${row.label}`} disabled={!available || readOnly} onClick={() => row.type === 'std' ? setSize(row.label, (parseInt(sizes[row.label]) || 0) + 1) : setCustomSizeQty(row.idx, (parseInt(row.qty) || 0) + 1)}>+</button>
-              </div>
-              <span className={styles.unit}>шт</span>
-              {row.type === 'custom' && !readOnly && <button className={styles.removeBtn} onClick={() => removeCustomSize(row.idx)} aria-label={`Удалить размер ${row.label}`}><Icon name="x" size={16} /></button>}
-            </div>
+            <SizeCell
+              key={inputKey}
+              name={row.label}
+              head={std
+                ? <span className={styles.label}>{row.label}</span>
+                : <input type="text" className={styles.labelInput} aria-label="Название размера" disabled={readOnly} value={row.label} onChange={e => setCustomSizeLabel(row.idx, e.target.value)} />}
+              value={row.qty || ''}
+              qty={qty}
+              unavailable={!available}
+              disabled={!available || readOnly}
+              inputRef={el => { sizeRefs.current[inputKey] = el; }}
+              onKeyDown={e => handleSizeKeyDown(e, inputKey, allInputLabels)}
+              inputName={`Размер ${row.label}`}
+              minus={`Уменьшить ${row.label}`}
+              plus={`Увеличить ${row.label}`}
+              onInput={set}
+              onStep={(d) => set(Math.max(0, qty + d))}
+            >
+              {!std && !readOnly && (
+                <button type="button" className={`${kit.iconBtn} ${styles.removeBtn}`} onClick={() => removeCustomSize(row.idx)} aria-label={`Удалить размер ${row.label}`}><Icon name="x" /></button>
+              )}
+            </SizeCell>
           );
         })}
-        <div className={styles.mobileTotal}>Итого: {totalQty} шт{showPrice ? ` · ${totalSum > 0 ? (totalSum.toLocaleString('ru-RU') + ' ₽') : '0 ₽'}` : ''}</div>
       </div>
+      {children}
 
-      {/* Add custom size */}
       {readOnly ? null : showAddForm ? (
         <div className={styles.addForm}>
-          <label htmlFor="add-size-label" className={styles.addLabel}>РАЗМЕР</label>
-          <input
-            id="add-size-label"
-            type="text"
-            className={styles.addInput}
-            placeholder="4XL, 5XL..."
-            value={newLabel}
-            onChange={e => setNewLabel(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleAddSize()}
-            autoFocus
-          />
-          <label htmlFor="add-size-qty" className={styles.addLabel}>КОЛ-ВО</label>
-          <input
-            id="add-size-qty"
-            type="number"
-            className={`${styles.addInput} ${styles.addQty}`}
-            min={0}
-            value={newQty || ''}
-            placeholder="0"
-            onChange={e => setNewQty(parseInt(e.target.value) || 0)}
-            onKeyDown={e => e.key === 'Enter' && handleAddSize()}
-          />
-          <button className={styles.formBtn} onClick={handleAddSize}>ДОБАВИТЬ</button>
-          <button className={`${styles.formBtn} ${styles.formBtnGhost}`} onClick={() => { setShowAddForm(false); setNewLabel(''); setNewQty(0); }}>ОТМЕНА</button>
+          <label className={`${kit.field} ${styles.addField}`}>Размер
+            <input
+              type="text"
+              className={kit.input}
+              placeholder="4XL, 5XL..."
+              value={newLabel}
+              onChange={e => setNewLabel(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAddSize()}
+              autoFocus
+            />
+          </label>
+          <label className={`${kit.field} ${styles.addField}`}>Кол-во
+            <input
+              type="number"
+              className={kit.input}
+              min={0}
+              value={newQty || ''}
+              placeholder="0"
+              onChange={e => setNewQty(parseInt(e.target.value) || 0)}
+              onKeyDown={e => e.key === 'Enter' && handleAddSize()}
+            />
+          </label>
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={handleAddSize}>Добавить</button>
+          <button type="button" className={ui.btn} onClick={() => { setShowAddForm(false); setNewLabel(''); setNewQty(0); }}>Отмена</button>
         </div>
       ) : (
-        <button className={styles.addBtn} onClick={() => setShowAddForm(true)}>+ ДОБАВИТЬ РАЗМЕР</button>
+        <button type="button" className={panel.add} onClick={() => setShowAddForm(true)}><Icon name="plus" />Добавить размер</button>
       )}
     </div>
   );

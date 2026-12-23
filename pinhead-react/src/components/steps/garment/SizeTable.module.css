@@ -1,238 +1,95 @@
-/* Размеры и тираж позиции (веха 8, задача 6; было `.size-*`, `.qty-*`,
-   `.add-size-*` в `garment.css` и `responsive.css`). Высоты кнопок и полей —
-   токенами `--control-h-*`: 32 px на компьютере, 44 px на тач-экране. */
+/* Размеры и тираж: клетки с «−/+», свой размер — та же клетка с названием и крестиком */
 
-.table {
-  width: 100%;
-  margin-bottom: var(--space-lg);
-  border: 1px solid var(--border-light);
-  border-collapse: collapse;
-}
-.table th {
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-  background: var(--surface);
-  font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-align: left;
-  text-transform: uppercase;
-  color: var(--text-mid);
-}
-.table td {
-  padding: var(--space-sm) var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
-  font-family: var(--font-body);
-  font-size: var(--type-body-sm);
-  font-weight: 500;
-}
-.table tbody tr:nth-child(even) { background: var(--surface); }
-.num { text-align: right; white-space: nowrap; }
-.price { color: var(--text-dim); }
-.sum { font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-shot), 1fr)); gap: var(--sp-sm); }
 
-.unavailable td { opacity: .4; }
-
-.totalRow td {
-  padding-top: var(--space-md);
-  border-top: 2px solid var(--accent);
-  border-bottom: none;
-  background: var(--card);
-  font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.qty { display: flex; align-items: center; gap: var(--space-sm); }
-
-.qtyBtn {
+.cell {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
+  gap: var(--sp-2xs);
+  min-width: 0;
+  padding: var(--sp-sm-md) var(--sp-xs-sm) var(--sp-xs-sm);
+  border: var(--border-ctl) solid var(--line);
+  border-radius: var(--r-md);
   background: var(--card);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-title);
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.qtyBtn:hover:not(:disabled) { border-color: var(--btn-primary-bg); background: var(--btn-primary-bg); color: var(--btn-primary-fg); }
-.qtyBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.qtyBtn:disabled { cursor: not-allowed; opacity: .5; }
+.cell:focus-within { border-color: var(--accent); }
+.has { border-color: var(--accent-line); background: var(--accent-soft); }
+.unavailable { opacity: var(--o-disabled); }
 
-.qtyInput {
-  width: 56px;
-  height: var(--control-h-sm);
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-body);
-  font-weight: 700;
-  text-align: center;
-  outline: none;
-}
-.qtyInput:focus-visible { border-color: var(--accent); box-shadow: var(--focus-ring); }
-.qtyInput:disabled { cursor: not-allowed; }
-
-.unit { font-family: var(--font-body); font-size: var(--type-body-sm); color: var(--text-dim); }
-
-.labelInput {
-  width: 72px;
-  height: var(--control-h-sm);
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-body-sm);
-  font-weight: 700;
-  text-align: center;
-  text-transform: uppercase;
-  outline: none;
-}
-.labelInput:focus-visible { border-color: var(--accent); box-shadow: var(--focus-ring); }
-
-.removeBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-  margin-left: var(--space-sm);
-  border: none;
-  border-radius: var(--radius-sm);
+.label { color: var(--mid); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; }
+/* `.cell` перед полем перебивает глобальный `input[type]` из forms-base.css */
+.cell .labelInput {
+  width: calc(100% - var(--ctl-xl));
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: var(--hair) dashed var(--line-strong);
   background: none;
-  color: var(--color-error-ink);
-  cursor: pointer;
-}
-.removeBtn:hover { background: var(--bg-error); }
-.removeBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-/* Телефон: список вместо таблицы */
-.mobile { display: none; }
-.mobileRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) 0;
-  border-bottom: 1px solid var(--border-light);
-}
-.mobileRow.unavailable { opacity: .4; }
-.mobileLabel {
-  min-width: 48px;
-  font-family: var(--font-body);
-  font-size: var(--type-title);
-  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   text-align: center;
   text-transform: uppercase;
 }
-.mobileTotal {
-  padding: var(--space-md) 0;
-  margin-bottom: var(--space-lg);
-  font-family: var(--font-body);
-  font-size: var(--type-body);
-  font-weight: 700;
-  letter-spacing: .3px;
-  color: var(--accent);
-}
 
-/* Свой размер */
-.addBtn {
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-lg);
-  border: 1px dashed var(--border-control);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-mid);
-  font-family: var(--font-body);
-  font-size: var(--type-label);
+.cell .qtyInput {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-title);
   font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.qtyInput::-webkit-inner-spin-button,
+.qtyInput::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cell .qtyInput:disabled { border: 0; background: none; color: var(--dim); }
+.qtyInput::placeholder { color: var(--line-strong); }
+/* Фокус показывает рамка клетки, без второго прямоугольника */
+.cell .qtyInput:focus-visible { border: 0; outline: none; caret-color: var(--accent); }
+.cell:focus-within .qtyInput { text-decoration: underline; text-decoration-color: var(--accent); }
+
+.step { display: flex; gap: var(--sp-xs); width: 100%; }
+.qtyBtn {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  height: var(--ctl-xs);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  color: var(--mid);
   cursor: pointer;
 }
-.addBtn:hover { border-style: solid; border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
-.addBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.has .qtyBtn { background: var(--card); }
+.qtyBtn:hover:not(:disabled) { color: var(--accent); }
+.qtyBtn:disabled { cursor: not-allowed; opacity: var(--o-disabled); }
 
-.addForm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
-  margin-top: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-family: var(--font-body);
-}
-.addLabel {
-  font-size: var(--type-label);
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--text-mid);
-  white-space: nowrap;
-}
-.addInput {
-  width: 100px;
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-md);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--type-body-sm);
-}
-.addQty { width: 72px; text-align: center; }
-.addInput:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.removeBtn { position: absolute; top: var(--sp-2xs); right: var(--sp-2xs); }
 
-.formBtn {
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-xl);
-  border: 1px solid var(--btn-primary-bg);
-  border-radius: var(--radius-sm);
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-fg);
-  font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.formBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.formBtnGhost { border-color: var(--border-control); background: var(--card); color: var(--text-mid); }
+.one { max-width: var(--w-field); }
+
+
+.addForm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-sm-md); }
+.addField { width: var(--w-shot); }
 
 @media (max-width: 760px) {
-  .desktop { display: none; }
-  .mobile { display: block; }
-  .addForm { flex-direction: column; align-items: stretch; }
-  .addInput,
-  .addQty { width: 100%; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (pointer: coarse) {
-  .qtyBtn,
-  .removeBtn { width: var(--control-h-md); height: var(--control-h-md); }
-  .qtyInput,
-  .labelInput { height: var(--control-h-md); }
-  .addBtn,
-  .addInput,
-  .formBtn { min-height: var(--control-h-md); }
+  .cell { padding-inline: var(--sp-2xs); }
+  .cell .qtyBtn { height: var(--ctl-xl); min-width: 0; }
+  .cell .qtyInput,
+  .cell .labelInput { min-height: var(--ctl-xl); }
+  .removeBtn { width: var(--ctl-xl); height: var(--ctl-xl); }
+  .cell .labelInput { width: calc(100% - var(--ctl-xl) - var(--sp-sm)); align-self: flex-start; }
 }

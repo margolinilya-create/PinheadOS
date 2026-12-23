@@ -6,8 +6,9 @@ import {
 } from './rulesForm';
 import { SALES_PRINT_METHODS } from '../../model/types';
 import { METHOD_LABELS } from '../../screens/labels';
-import base from '../../screens/Sales.module.css';
-import styles from './RulesTabs.module.css';
+import kit from '../../../ui/kit.module.css';
+import styles from '../admin.module.css';
+import rules from './RulesTabs.module.css';
 
 const NAME = 'Правила цены';
 
@@ -36,60 +37,64 @@ export default function PricingRulesTab({ readOnly }) {
   };
 
   return (
-    <section className={base.panel} aria-labelledby="pricing-rules-head">
-      <h2 id="pricing-rules-head" className={base.panelTitle}>Правила цены</h2>
+    <section className={styles.stack} aria-labelledby="pricing-rules-head">
+      <h2 id="pricing-rules-head" className={kit.srOnly}>Правила цены</h2>
       <CatalogNotice editor={editor} name={NAME} />
       {editor.state !== 'loading' && (
-        <fieldset className={styles.fieldset} disabled={!editable}>
-          <legend className={styles.srOnly}>Правила цены</legend>
-          <h3 className={base.sectionTitle}>Маржа</h3>
-          <label className={`${base.field} ${styles.marginField}`}>
-            Предупреждать, если маржа ниже, %
-            <input
-              className={base.input}
-              type="number"
-              min="0"
-              max="100"
-              step="0.1"
-              inputMode="decimal"
-              value={margin}
-              placeholder="не предупреждать"
-              aria-invalid={mErr ? 'true' : undefined}
-              aria-describedby={mErr ? 'margin-error margin-hint' : 'margin-hint'}
-              onChange={(e) => setMargin(e.target.value)}
-            />
-          </label>
-          <p id="margin-hint" className={styles.hint}>
-            Пусто — не предупреждать. Порог сравнивается с маржой заказа после скидки.
-          </p>
-          {mErr && <p id="margin-error" className={styles.error}>{mErr}</p>}
+        <fieldset className={kit.fieldset} disabled={!editable}>
+          <legend className={kit.srOnly}>Правила цены</legend>
+          <div className={`${kit.card} ${kit.block}`}>
+            <h3>Маржа</h3>
+            <label className={`${kit.field} ${rules.marginField}`}>
+              Предупреждать, если маржа ниже, %
+              <input
+                className={kit.input}
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                inputMode="decimal"
+                value={margin}
+                placeholder="не предупреждать"
+                aria-invalid={mErr ? 'true' : undefined}
+                aria-describedby={mErr ? 'margin-error margin-hint' : 'margin-hint'}
+                onChange={(e) => setMargin(e.target.value)}
+              />
+            </label>
+            <p id="margin-hint" className={kit.muted}>
+              Пусто&nbsp;— не&nbsp;предупреждать. Порог сравнивается с&nbsp;маржой заказа после скидки.
+            </p>
+            {mErr && <p id="margin-error" className={styles.error}>{mErr}</p>}
+          </div>
 
-          <h3 className={base.sectionTitle}>Подготовка, ₽ на заказ</h3>
-          <p className={styles.intro}>
-            Формы, программа вышивки и прочая подготовка — одна сумма на заказ за каждую
-            технику нанесения, которая в нём есть. Пусто — 0 ₽.
-          </p>
-          <div className={base.grid2}>
-            {SALES_PRINT_METHODS.map((m) => (
-              <div key={m}>
-                <label className={base.field}>
-                  {METHOD_LABELS[m]}
-                  <input
-                    className={base.input}
-                    type="number"
-                    min="0"
-                    step="1"
-                    inputMode="decimal"
-                    value={prep[m] ?? ''}
-                    placeholder="0"
-                    aria-invalid={pErr[m] ? 'true' : undefined}
-                    aria-describedby={pErr[m] ? `prep-${m}-error` : undefined}
-                    onChange={(e) => setPrep(m, e.target.value)}
-                  />
-                </label>
-                {pErr[m] && <p id={`prep-${m}-error`} className={styles.error}>{pErr[m]}</p>}
-              </div>
-            ))}
+          <div className={`${kit.card} ${kit.block}`}>
+            <h3>Подготовка, ₽ на&nbsp;заказ</h3>
+            <p className={`${kit.muted} ${styles.intro}`}>
+              Формы, программа вышивки и&nbsp;прочая подготовка&nbsp;— одна сумма на&nbsp;заказ за&nbsp;каждую
+              технику нанесения, которая в&nbsp;нём есть. Пусто&nbsp;— 0&nbsp;₽.
+            </p>
+            <div className={kit.fields}>
+              {SALES_PRINT_METHODS.map((m) => (
+                <div key={m}>
+                  <label className={kit.field}>
+                    {METHOD_LABELS[m]}
+                    <input
+                      className={kit.input}
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="decimal"
+                      value={prep[m] ?? ''}
+                      placeholder="0"
+                      aria-invalid={pErr[m] ? 'true' : undefined}
+                      aria-describedby={pErr[m] ? `prep-${m}-error` : undefined}
+                      onChange={(e) => setPrep(m, e.target.value)}
+                    />
+                  </label>
+                  {pErr[m] && <p id={`prep-${m}-error`} className={styles.error}>{pErr[m]}</p>}
+                </div>
+              ))}
+          </div>
           </div>
         </fieldset>
       )}

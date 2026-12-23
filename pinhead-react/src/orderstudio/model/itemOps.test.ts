@@ -190,14 +190,14 @@ describe('itemTitle — название позиции', () => {
       product_type: 'Худи',
       size_grid: { sizes: ['S', 'M'], rows: [{ color: 'Чёрный', sizes: { S: 20, M: 25 } }] },
     });
-    expect(itemTitle(it1)).toBe('Худи · Чёрный · 45 шт');
+    expect(itemTitle(it1)).toBe('Худи, Чёрный, 45 шт');
   });
 
   it('без цвета — «цвет не выбран»', () => {
-    expect(itemTitle(newSalesItem({ product_type: 'Худи' }))).toBe('Худи · цвет не выбран');
+    expect(itemTitle(newSalesItem({ product_type: 'Худи' }))).toBe('Худи, цвет не выбран');
     expect(itemTitle(newSalesItem({
       product_type: 'Худи', size_grid: { sizes: ['M'], rows: [{ color: '  ', sizes: { M: 2 } }] },
-    }))).toBe('Худи · цвет не выбран');
+    }))).toBe('Худи, цвет не выбран');
   });
 
   it('без модели — «Новое изделие»', () => {
@@ -205,6 +205,6 @@ describe('itemTitle — название позиции', () => {
   });
 
   it('несколько цветов перечисляются', () => {
-    expect(itemTitle(multiColor())).toBe('Худи · Чёрный, Белый, Серый · 61 шт');
+    expect(itemTitle(multiColor())).toBe('Худи, Чёрный, Белый, Серый, 61 шт');
   });
 });

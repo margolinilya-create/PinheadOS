@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { fileSizeText } from './tzUiText';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import styles from './tz.module.css';
 
 /**
@@ -62,18 +65,18 @@ export default function TzPreviewButton({ label, idleText, fileName, loadEngine,
     <div className={styles.actions}>
       {state.url ? (
         <>
-          <a className={styles.action} href={state.url} target="_blank" rel="noopener noreferrer">
+          <a className={`${ui.btn} ${ui.primary} ${ui.sm}`} href={state.url} target="_blank" rel="noopener noreferrer">
             Открыть {label} (PDF, {fileSizeText(state.size)})
           </a>
-          <a className={styles.action} href={state.url} download={fileName}>Скачать</a>
-          <button type="button" className="btn btn-ghost" onClick={run}>Собрать заново</button>
+          <a className={`${ui.btn} ${ui.sm}`} href={state.url} download={fileName}><Icon name="download" />Скачать</a>
+          <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={run}>Собрать заново</button>
         </>
       ) : (
-        <button type="button" className="btn btn-ghost" aria-busy={state.busy || undefined} disabled={state.busy} onClick={run}>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} aria-busy={state.busy || undefined} disabled={state.busy} onClick={run}>
           {state.busy ? 'Собираем ТЗ…' : idleText}
         </button>
       )}
-      {state.error && <p ref={errRef} tabIndex={-1} role="alert" className={styles.error}>{state.error}</p>}
+      {state.error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{state.error}</p>}
     </div>
   );
 }

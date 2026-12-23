@@ -18,7 +18,7 @@ export type SniffResult =
   | { ok: true; kind: ArtworkKind; width?: number; height?: number }
   | { ok: false; error: string };
 
-export const MSG_FORMAT = 'Этот формат нельзя поставить на изделие — сохраните в PNG, SVG или PDF. Приложить файл можно на вкладке «Изделие»';
+export const MSG_FORMAT = 'Этот формат нельзя поставить на изделие — сохраните в PNG, SVG или PDF. Приложить его можно в разделе «Нанесения»';
 export const MSG_AI = 'Пересохраните в Illustrator с флажком «Создать PDF-совместимый файл» или в PDF/PNG';
 export const MSG_MISMATCH = 'Содержимое файла не совпадает с расширением — сохраните его заново в PNG, SVG или PDF';
 export const MSG_TOO_BIG = 'Картинка слишком большая: не больше 12 000 px по стороне и 80 Мп — уменьшите её';

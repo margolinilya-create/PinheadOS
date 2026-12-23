@@ -49,5 +49,6 @@ export function useArtworkActions(target, blockedReason = '') {
   }, [target, blockedReason]);
   const addFile = useCallback((file, opts) => run((m) => m.addArtworkFile(file, target, opts)), [run, target]);
   const addExisting = useCallback((entry, opts) => run((m) => m.addExistingArtwork(entry, target, opts)), [run, target]);
-  return { addFile, addExisting, busy: pending > 0, blockedReason };
+  const replaceFile = useCallback((file, key) => run((m) => m.replaceArtworkFile(file, target, key)), [run, target]);
+  return { addFile, addExisting, replaceFile, busy: pending > 0, blockedReason };
 }

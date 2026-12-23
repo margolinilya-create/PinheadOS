@@ -1,232 +1,96 @@
-/* «К запуску» (веха 6+7, К22). Только токены из :root; тач-цели ≥ 44 px. */
+/* «К запуску» (веха 6+7, К22): только то, чего нет в `ui/kit.module.css` */
 
-.page {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
-  /* Липкая панель кнопок на ≤ 760 не перекрывает поле с фокусом */
-  scroll-padding-bottom: 120px;
-}
-
-.head { margin-bottom: var(--space-lg); }
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--type-h3);
-  margin: 0;
-}
-
-.sub {
-  margin: var(--space-xs) 0 0;
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-/* «Открыть заказ» в подзаголовке — тоже тач-цель (замер e2e задачи 7: было 16 px по высоте) */
-.sub a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-/* Слева PDF, справа сводка и действия; на ≤ 760 — одна колонка, ТЗ в конце */
+/* Слева проверка, ТЗ и маршрут, справа липкая карточка запуска; на узком — карточка первой */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
-  grid-template-areas: 'tz side';
-  gap: var(--space-xl);
+  grid-template-columns: minmax(0, 1fr) var(--w-aside);
+  grid-template-areas: 'main aside';
   align-items: start;
+  gap: var(--sp-lg);
 }
+.main { grid-area: main; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
+.aside { grid-area: aside; position: sticky; top: 0; }
 
-.side { grid-area: side; min-width: 0; }
-.tzCol { grid-area: tz; min-width: 0; }
+/* Ссылка в виде кнопки */
+.link { text-decoration: none; }
 
-.block {
-  background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: var(--space-lg);
-  margin-bottom: var(--space-lg);
+.part { display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; }
+.part + .part { padding-top: var(--sp-md); border-top: var(--hair) solid var(--line); }
+.partHead { display: flex; align-items: center; gap: var(--sp-sm-md); }
+.summary { margin: 0; font-size: var(--fs-body); font-weight: 600; text-wrap: pretty; }
+.warnIcon { margin-right: var(--sp-xs); vertical-align: middle; }
+
+.actions { display: flex; flex-direction: column; gap: var(--sp-sm); }
+.actions > button { width: 100%; }
+
+.outcome { align-items: center; text-align: center; }
+.outcomeMark {
+  display: grid;
+  place-items: center;
+  width: var(--ctl-3xl);
+  height: var(--ctl-3xl);
+  border-radius: 50%;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
-
-.blockTitle {
-  font-size: var(--type-title);
-  margin: 0 0 var(--space-sm);
-}
-
-.summary {
-  margin: 0;
-  font-size: var(--type-body);
-  font-weight: 600;
-}
-
-.muted { margin: var(--space-xs) 0 0; color: var(--text-dim); font-size: var(--type-body-sm); }
-.ok { margin: 0; color: var(--color-success-ink); font-size: var(--type-body-sm); }
-
-/* Значок «ниже порога» стоит в строке текста — опускаем к базовой линии */
-.warnIcon {
-  margin-right: var(--space-xs);
-  vertical-align: -2px;
-}
-
-.warn {
-  margin: var(--space-sm) 0 0;
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-sm);
-  background: var(--bg-warning);
-  color: var(--color-warning-ink);
-  font-size: var(--type-body-sm);
-}
-
-.label { display: block; font-size: var(--type-body-sm); font-weight: 600; margin-bottom: var(--space-xs); }
-.hint { margin: var(--space-xs) 0 0; color: var(--text-dim); font-size: var(--type-label); }
-
-.date,
-.textarea {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-sm);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-}
-
-.textarea { min-height: 96px; resize: vertical; }
-
-/* «Вернуть менеджеру» слева, «Запустить» справа, между ними ≥ 16 px */
-.actions {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-sm);
-}
-
-.touch { min-height: 44px; min-width: 44px; }
-
-.touch[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
-
-.error {
-  margin: var(--space-sm) 0;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--bg-error);
-  color: var(--color-error-ink);
-  font-size: var(--type-body-sm);
-}
-
-.error:focus-visible,
-.warn:focus-visible,
-.outcomeTitle:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.outcomeMark > svg { width: var(--icon-nav); height: var(--icon-nav); }
+.outcomeTitle { margin: 0; font-size: var(--fs-heading); font-weight: 700; text-wrap: balance; }
+.outcomeActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-sm); }
 
 .checklist,
 .route,
-.warnList {
-  margin: 0;
-  padding-left: var(--space-lg);
-  font-size: var(--type-body-sm);
-  overflow-wrap: anywhere;
+.warnList { margin: 0; padding: 0; list-style: none; font-size: var(--fs-body); overflow-wrap: anywhere; text-wrap: pretty; }
+
+.checklist,
+.warnList { display: flex; flex-direction: column; gap: var(--sp-xs-sm); }
+.checklist li,
+.warnList li { padding: var(--sp-sm-md) var(--sp-md); border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-sm); }
+.checklist li { display: flex; align-items: flex-start; gap: var(--sp-sm); }
+.checklist .blocking { background: var(--err-soft); color: var(--err); }
+.warnList { text-align: left; }
+
+.route li + li { margin-top: var(--sp-sm); padding-top: var(--sp-sm); border-top: var(--hair) solid var(--line); }
+
+/* Название изделия в переключателе ТЗ бывает длинным */
+.groupBtn { flex: 0 1 auto; max-width: 100%; height: auto; min-height: var(--ctl-md); white-space: normal; text-align: left; }
+
+.frame { width: 100%; height: 80vh; border: var(--hair) solid var(--line); border-radius: var(--r-lg); background: var(--stage); }
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: var(--sp-2xl) var(--sp-lg);
+  border-radius: var(--r-lg);
+  background: var(--stage);
+  color: var(--mid);
+  text-align: center;
 }
+.stageTitle { margin: 0; color: var(--ink); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 
-.checklist li + li,
-.route li + li,
-.warnList li + li { margin-top: var(--space-xs); }
+.dialogForm { display: flex; flex-direction: column; gap: var(--sp-xs-sm); }
+.dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-sm); margin-top: var(--sp-sm); }
 
-.blocking { color: var(--color-error-ink); }
+.outcomeTitle:focus-visible { outline: var(--bar-xs) solid var(--focus); }
 
-.warnList { margin-top: var(--space-sm); color: var(--color-warning-ink); }
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+@media (max-width: 1024px) {
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'aside' 'main'; gap: var(--sp-sm); }
+  .main { gap: var(--sp-sm); }
+  .aside { position: static; }
 }
-
-/* ── ТЗ ─────────────────────────────────────────────────────────────── */
-
-.tz { display: flex; flex-direction: column; gap: var(--space-sm); }
-
-.groups { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-
-.groupBtn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: var(--space-xs) var(--space-md);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-pill);
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--type-body-sm);
-  cursor: pointer;
-}
-
-.groupBtn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.groupBtn:focus-visible { box-shadow: var(--focus-ring); outline: none; }
-
-.frame {
-  width: 100%;
-  height: 80vh;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.tzCard {
-  padding: var(--space-lg);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.tzCardTitle { margin: 0; font-weight: 600; }
-
-.tzActions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.tzActions :global(.btn) { min-height: 44px; }
-
-/* ── Итог ───────────────────────────────────────────────────────────── */
-
-.outcome {
-  background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: var(--space-xl);
-}
-
-.outcomeTitle { font-size: var(--type-h4); margin: 0 0 var(--space-md); }
-
-.outcomeActions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
-.outcomeActions :global(.btn) { min-height: 44px; }
-
-/* ── Окно возврата ─────────────────────────────────────────────────── */
-
-.dialog { max-width: 520px; }
-.dialogForm { display: flex; flex-direction: column; gap: var(--space-xs); }
-.dialogActions { display: flex; justify-content: flex-end; gap: var(--space-sm); margin-top: var(--space-md); }
-
 @media (max-width: 760px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'side' 'tz';
-  }
-
-  /* Кнопки — колонкой у большого пальца: «Запустить» снизу; липкая панель */
+  /* Кнопки — липкой панелью у большого пальца. Липкое считает низ от отступа `main`: без вычета под панелью видна полоска текста */
   .actions {
     position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
-    flex-direction: column;
-    gap: var(--space-lg);
-    margin: 0 calc(-1 * var(--space-lg)) var(--space-sm);
-    padding: var(--space-sm) var(--space-lg) calc(var(--space-sm) + env(safe-area-inset-bottom));
+    bottom: calc(-1 * var(--main-pad));
+    z-index: var(--z-menu);
+    margin: 0 calc(-1 * var(--sp-lg));
+    padding: var(--sp-sm) var(--sp-lg) calc(var(--sp-sm) + env(safe-area-inset-bottom));
+    border-top: var(--hair) solid var(--line);
     background: var(--card);
-    border-top: 1px solid var(--border-light);
   }
-
-  .actions :global(.btn) { width: 100%; }
+  .aside input { scroll-margin-bottom: calc(3 * var(--ctl-xl)); }
   .frame { height: 60vh; }
 }
+@media (pointer: coarse) { .groupBtn { min-height: var(--ctl-xl); } }

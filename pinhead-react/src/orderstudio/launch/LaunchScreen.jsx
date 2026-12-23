@@ -4,17 +4,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
 import { toast } from '../../store/useToastStore';
-import { EmptyState } from '../../erp/components/ErpStates';
-/*
- * Скелетон и пустое состояние — примитивы ERP, как у списка заказов. Импорт
- * обоих держит ErpStates, ErpSkeletons и общий CSS в прежних чанках: без них
- * экран (Modal, Button, useMediaQuery) требовал часть общего чанка без
- * ErpStates, и Rollup перекраивал оболочку ERP (веха 6+7, задача 6, замер).
- */
-import { ScreenSkeleton } from '../../erp/components/ErpSkeletons';
 import { useSalesStore } from '../store/useSalesStore';
 import { transitionOrder } from '../api/salesTransitions';
-import { canLaunch, canReturn, canSeeLaunchQueue } from '../layout/orderNav';
+import { LAUNCH_QUEUE_PATH, canLaunch, canReturn, canSeeLaunchQueue } from '../layout/orderNav';
 import { launchToErp, bridgeWarningTexts } from '../bridge/launch';
 import { tzToErpDraft } from '../bridge/tzToErpDraft';
 import { checkTzHashes } from '../bridge/tzCheck';
@@ -24,11 +16,16 @@ import PaymentPanel from '../payment/PaymentPanel';
 import { isoLocal, nextWorkingDay } from './nextWorkingDay';
 import { STAGE_TEXT, launchDateError, launchFailText, launchDateWarnings, launchSummary, marginLine } from './launchView';
 import LaunchOutcome from './LaunchOutcome';
-import LaunchSide from './LaunchSide';
+import LaunchCheck from './LaunchCheck';
+import RouteView from './RouteView';
 import ReturnDialog from './ReturnDialog';
 import TzFrame from './TzFrame';
+import { typograph } from '../../utils/typograph';
 import styles from './Launch.module.css';
-import { Icon } from '../../erp/components/Icon';
+import { Empty, HeadIcon, PageHead, PageSkeleton } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 
 export const NO_PAYMENT = 'Нет отметки оплаты — отметьте оплату или попросите руководителя разрешить запуск без оплаты';
 const CHECKING = 'Сверяем ТЗ с данными заказа…';
@@ -82,27 +79,30 @@ export default function LaunchScreen() {
   const warnings = useMemo(() => (order ? bridgeWarningTexts(order, tzToErpDraft(order).warnings) : []), [order]);
 
   if (!canSeeLaunchQueue(user)) return <Navigate to={`/sales/${id}`} replace />;
-  if (loading || opened !== id || (order && order.id !== id)) return <ScreenSkeleton />;
+  if (loading || opened !== id || (order && order.id !== id)) return <PageSkeleton />;
   if (!order) {
     return (
-      <div className={styles.page}>
-        <EmptyState icon="orders" title="Заказ не найден или недоступен" text="Проверьте ссылку или откройте очередь «К запуску»." />
+      <div className={kit.card}>
+        <Empty title={'Заказ не\u00a0найден или недоступен'} text={'Проверьте ссылку или\u00a0откройте очередь «К\u00a0запуску».'} />
       </div>
     );
   }
 
   const head = (
-    <div className={styles.head}>
-      <h1 className={styles.title}>К запуску: {order.number || 'без номера'}</h1>
-      <p className={styles.sub}>{[order.customer, order.title].filter(Boolean).join(' · ')} · <Link to={`/sales/${order.id}`}>Открыть заказ</Link></p>
-    </div>
+    <PageHead
+      title={`К запуску: ${order.number || 'без номера'}`}
+      text={[order.customer, order.title].filter(Boolean).join(', ')}
+      back={<Link className={kit.back} to={LAUNCH_QUEUE_PATH}><Icon name="arrowLeft" />Очередь запуска</Link>}
+    >
+      <Link className={`${ui.btn} ${styles.link}`} to={`/sales/${order.id}`}>Открыть заказ</Link>
+    </PageHead>
   );
   // Итог — только своего заказа: «Следующий к запуску» меняет id, а экран тот же
   const mine = outcome?.id === order.id ? outcome : null;
   // «Сдан» перекрывает итог запуска: после «Отметить: заказ сдан» заголовок — «Заказ сдан»
   const kind = order.status === 'done' ? 'done' : mine?.kind ?? (order.status === 'ready_to_launch' ? null : order.status);
   if (kind) {
-    return <div className={styles.page}>{head}<LaunchOutcome order={order} user={user} kind={kind} warnings={mine?.warnings} /></div>;
+    return <>{head}<LaunchOutcome order={order} user={user} kind={kind} warnings={mine?.warnings} /></>;
   }
 
   const tzState = tz.key === tzKey ? tz : { ok: null, reason: '' };
@@ -141,46 +141,50 @@ export default function LaunchScreen() {
   };
 
   return (
-    <div className={styles.page}>
+    <>
       {head}
       <div className={styles.layout}>
-        <div className={styles.side}>
-          <section className={styles.block} aria-label="Сводка запуска">
-            <p id={`${uid}-summary`} className={styles.summary}>{launchSummary(order, date, warnings.length)}</p>
-            {margin && <p className={margin.low ? styles.warn : styles.muted}>{margin.low && <Icon name="alert" size={14} className={styles.warnIcon} />}{margin.text}{margin.low && ' — ниже порога'}</p>}
-            {tzState.ok === false && <p ref={tzRef} tabIndex={-1} role="status" className={styles.warn}>{tzState.reason}</p>}
+        <div className={`${kit.card} ${kit.block} ${styles.aside}`}>
+          <section className={styles.part} aria-label="Сводка запуска">
+            <div className={styles.partHead}><HeadIcon name="checkCircle" /><span className={kit.label}>Запуск</span></div>
+            <p id={`${uid}-summary`} className={styles.summary}>{typograph(launchSummary(order, date, warnings.length))}</p>
+            {margin && <p className={margin.low ? `${kit.note} ${kit.noteWarn}` : kit.muted}>{margin.low && <Icon name="alert" className={styles.warnIcon} />}{margin.text}{margin.low && ' — ниже порога'}</p>}
+            {tzState.ok === false && <p ref={tzRef} tabIndex={-1} role="status" className={`${kit.note} ${kit.noteWarn}`}>{typograph(tzState.reason ?? '')}</p>}
           </section>
-          <div ref={payRef}><PaymentPanel order={order} user={user} /></div>
-          <div className={styles.block}>
-            <label htmlFor={`${uid}-date`} className={styles.label}>Дата запуска</label>
-            <input ref={dateRef} id={`${uid}-date`} type="date" className={styles.date} min={today} value={date}
+          <div ref={payRef} className={styles.part}><PaymentPanel order={order} user={user} /></div>
+          <div className={`${styles.part} ${kit.field}`}>
+            <label htmlFor={`${uid}-date`}>Дата запуска</label>
+            <input ref={dateRef} id={`${uid}-date`} type="date" className={kit.input} min={today} value={date}
               aria-invalid={dateError ? 'true' : undefined}
               aria-describedby={`${uid}-date-hint${dateError ? ` ${uid}-date-err` : ''}`} onChange={(e) => setDate(e.target.value)} />
-            <p id={`${uid}-date-hint`} className={styles.hint}>По умолчанию — следующий рабочий день</p>
-            {dateError && <p id={`${uid}-date-err`} className={styles.error}>{dateError}</p>}
-            {dateWarnings.map((w) => <p key={w} className={styles.warn}>{w}</p>)}
+            <p id={`${uid}-date-hint`} className={kit.hint}>По&nbsp;умолчанию&nbsp;— следующий рабочий день</p>
+            {dateError && <p id={`${uid}-date-err`} className={kit.fieldError}>{dateError}</p>}
+            {dateWarnings.map((w) => <p key={w} className={`${kit.note} ${kit.noteWarn}`}>{typograph(w)}</p>)}
           </div>
           <div className={styles.actions}>
-            {canReturn(user, order) && (
-              <button ref={returnRef} type="button" className={`btn btn-ghost ${styles.touch}`} disabled={busy} onClick={() => setReturning(true)}>
-                Вернуть менеджеру
-              </button>
-            )}
             {canLaunch(user, order) && (
-              <button type="button" className={`btn btn-primary ${styles.touch}`} disabled={busy} aria-disabled={blocked ? 'true' : undefined}
+              <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={busy} aria-disabled={blocked ? 'true' : undefined}
                 aria-describedby={`${uid}-summary${blocked ? ` ${uid}-why` : ''}`} onClick={launch}>
                 {busy ? 'Запускаем…' : 'Запустить в производство'}
               </button>
             )}
+            {canReturn(user, order) && (
+              <button ref={returnRef} type="button" className={ui.btn} disabled={busy} onClick={() => setReturning(true)}>
+                Вернуть менеджеру
+              </button>
+            )}
           </div>
-          {blocked && <p id={`${uid}-why`} className={styles.hint}>{blocked}</p>}
-          <p className={styles.srOnly} aria-live="polite">{busy ? (STAGE_TEXT[stage] ?? 'Запускаем…') : ''}</p>
-          {error && <p ref={errRef} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
-          <LaunchSide order={order} catalogs={catalogs} warnings={warnings} />
+          {blocked && <p id={`${uid}-why`} className={kit.muted}>{typograph(blocked)}</p>}
+          <p className={kit.srOnly} aria-live="polite">{busy ? (STAGE_TEXT[stage] ?? 'Запускаем…') : ''}</p>
+          {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{typograph(error)}</p>}
         </div>
-        <div className={styles.tzCol}><TzFrame order={order} /></div>
+        <div className={styles.main}>
+          <LaunchCheck order={order} catalogs={catalogs} />
+          <TzFrame order={order} />
+          <RouteView order={order} warnings={warnings} />
+        </div>
       </div>
       {returning && <ReturnDialog onSubmit={sendBack} onClose={() => { setReturning(false); returnRef.current?.focus(); }} />}
-    </div>
+    </>
   );
 }

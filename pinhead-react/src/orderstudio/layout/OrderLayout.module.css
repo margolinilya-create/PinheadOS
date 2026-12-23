@@ -19,15 +19,19 @@
 :global(html[data-theme='dark']) [aria-current] > .count { background: var(--accent); color: var(--on-accent); }
 
 /* Высота шапки обнуляется: липкие панели визарда и каталога считают отступ от `--header-h` */
-.main { --header-h: 0px; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--sp-lg); overflow-y: auto; outline: none; }
+.main {
+  --header-h: 0px; --main-pad: var(--sp-lg);
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; padding: var(--main-pad); overflow-y: auto; outline: none;
+}
+/* Блоки страницы не сжимаются: карточка с `overflow: hidden` иначе обрезала бы длинный список вместо прокрутки */
+.main > * { flex-shrink: 0; }
 
 /*
- * Экраны, которые ещё не переехали: прежняя вёрстка, но цвета, шрифты
- * и скругления нового дизайна под старыми именами токенов. `--accent`, `--card`
- * и `--ink` называются одинаково и приходят из темы сами. Экран переехал —
- * убрать его из этого режима (`isMigrated` в OrderLayout.jsx).
+ * Мост для примитивов ERP внутри раздела (подтверждения, скелеты, состояния):
+ * прежние имена токенов получают значения новой темы. Свои экраны раздела
+ * пишутся на токенах `src/ui/theme.module.css` и деталях `src/ui/kit`.
  */
-.legacy {
+.bridge {
   --bg: var(--page); --bg1: var(--soft); --bg2: var(--soft); --bg3: var(--line); --surface: var(--card);
   --text: var(--ink); --text-mid: var(--mid); --text-dim: var(--dim); --text-muted: var(--dim); --text-secondary: var(--mid);
   --border: var(--ink); --border-light: var(--line); --border-mid: var(--line-strong); --border-control: var(--line-ctl);
@@ -44,14 +48,58 @@
   --font-body: var(--font); --font-display: var(--font-hero);
   --focus-ring: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
   --focus-ring-error: 0 0 0 2px var(--card), 0 0 0 4px var(--err);
-  display: block; padding: var(--space-lg) 28px var(--space-3xl); color: var(--text);
+}
+
+/*
+ * Свёрнутое меню: колонка сужается до значков, сами значки с места не сдвигаются.
+ * Только на компьютере: на телефоне и планшете меню открывается поверх страницы.
+ */
+.fold { display: none; }
+@media (min-width: 1025px) {
+  .side { overflow-x: hidden; }
+  .item { position: relative; overflow: hidden; }
+  .label { white-space: nowrap; }
+  .head { position: relative; }
+  :global(html) .side .logo { width: calc(var(--logo-h) * 1741 / 424); aspect-ratio: auto; -webkit-mask-size: auto var(--logo-h); mask-size: auto var(--logo-h); }
+  .fold {
+    position: absolute; top: calc(-1 * var(--sp-2xs)); left: calc(100% - var(--ctl-md) - var(--sp-xs));
+    display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); padding: 0;
+    border: 0; border-radius: var(--r-md); background: none; color: color-mix(in srgb, var(--on-dark) 70%, var(--side)); cursor: pointer;
+  }
+  .fold:hover { background: color-mix(in srgb, var(--on-dark) 8%, transparent); color: var(--on-dark); }
+  .fold svg { width: var(--icon-nav); height: var(--icon-nav); }
+  .count { position: absolute; top: calc(50% - var(--mark-md) / 2); right: var(--sp-md); transform-origin: right top; }
+  /* Низ сворачивается, как шапка: аватар стоит в ряду значков, «Выйти» съезжает под него */
+  .side .user { position: relative; min-height: calc(var(--ctl-xl) + var(--sp-lg)); padding-right: calc(var(--ctl-xl) + var(--sp-lg)); }
+  .exit { position: absolute; right: var(--sp-sm); bottom: var(--sp-sm); }
+
+  :global(html) .folded { grid-template-columns: calc(var(--w-rail) + var(--sp-lg)) minmax(0, 1fr); }
+  .folded .label { opacity: 0; }
+  :global(html) .folded .logo { width: calc(var(--logo-h) * 416 / 424); }
+  .folded .head { padding-bottom: calc(var(--sp-md) + var(--ctl-md) + var(--sp-sm)); }
+  .folded .fold { top: calc(var(--ctl-xl) - var(--sp-2xs)); }
+  .folded .count { top: var(--sp-xs); right: var(--sp-xs); transform: scale(.82); box-shadow: 0 0 0 var(--bar-2xs) var(--side); }
+  .folded [aria-current] > .count { box-shadow: 0 0 0 var(--bar-2xs) var(--accent); }
+  .folded .track { display: none; }
+  .folded .user { padding: var(--sp-xs) 0 calc(var(--ctl-xl) + var(--sp-xs)) var(--sp-xs); background: none; }
+  .folded .exit { right: 0; bottom: 0; }
+}
+@media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
+  .frame { transition: grid-template-columns var(--fold-t); }
+  .head { transition: padding-bottom var(--fold-t); }
+  .side .logo { transition: width var(--fold-t); }
+  .fold { transition: top var(--fold-t), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+  .count { transition: top var(--fold-t), right var(--fold-t), transform var(--fold-t); }
+  .user { transition: padding var(--fold-t), background var(--fold-t); }
+  .exit { transition: right var(--fold-t), bottom var(--fold-t); }
+  /* Подпись появляется, когда колонка уже раскрылась, а гаснет сразу */
+  .label { transition: opacity var(--t-base) var(--ease) .1s; }
+  .folded .label { transition-delay: 0s; transition-duration: .1s; }
 }
 
 @media (max-width: 1024px) {
   :global(html) .frame { grid-template-rows: auto minmax(0, 1fr); }
   :global(html) .top { margin: var(--sp-sm) var(--sp-sm) 0; }
   :global(html) .side { height: auto; margin: 0; }
-  .main { gap: var(--sp-sm); padding: var(--sp-sm); }
-  .legacy { padding: var(--space-lg) 14px var(--space-3xl); }
+  .main { --main-pad: var(--sp-sm); gap: var(--sp-sm); }
 }
-@media (max-width: 480px) { .legacy { padding: var(--space-md) 10px 40px; } }

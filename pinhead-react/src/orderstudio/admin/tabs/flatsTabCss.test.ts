@@ -21,6 +21,7 @@ describe('FlatsTab.module.css', () => {
   });
 
   it('прокручиваемая область таблицы показывает кольцо фокуса', () => {
-    expect(CSS).toMatch(/\.scroll:focus-visible\s*\{[^}]*var\(--focus-ring\)/);
+    const kit = readSource(join(SRC_DIR, 'ui', 'kit.module.css'));
+    expect(kit).toMatch(/\.tableScroll:focus-visible\s*\{[^}]*var\(--focus\)/);
   });
 });

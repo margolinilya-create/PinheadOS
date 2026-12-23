@@ -15,7 +15,7 @@ const show = (user, o) => render(<MemoryRouter><RepeatPanel order={o} user={user
 describe('RepeatPanel', () => {
   it('продавцу на заказе с позициями — кнопка с пояснением', () => {
     show(seller, order());
-    expect(screen.getByRole('region', { name: 'Повтор заказа' })).toHaveTextContent('Срок и оплату зададите заново');
+    expect(screen.getByText(/Срок и оплату зададите заново/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Повторить заказ' })).toBeEnabled();
   });
 

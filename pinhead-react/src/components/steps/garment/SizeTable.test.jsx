@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import SizeTable from './SizeTable';
 import { useStore } from '../../../store/useStore';
 
@@ -8,23 +8,21 @@ beforeEach(() => {
   useStore.setState({ type: 'tshirt', sizes: { M: 3 }, customSizes: [{ label: '5XL', qty: 2 }] });
 });
 
-/** Число ячеек в каждой строке настольной таблицы (шапка, размеры, итог) */
-function cellCounts(container) {
-  const table = within(container).getByRole('table');
-  return [...table.querySelectorAll('tr')].map((tr) => tr.children.length);
-}
-
-describe('SizeTable — свой размер', () => {
-  it('без цены у строки своего размера столько же колонок, сколько в шапке', () => {
-    const { container } = render(<SizeTable showPrice={false} />);
-    expect(new Set(cellCounts(container))).toEqual(new Set([2]));
-    // ✕ есть и в таблице, и в мобильном списке — оба называют размер
-    expect(screen.getAllByRole('button', { name: 'Удалить размер 5XL' })).toHaveLength(2);
+describe('SizeTable — клетки размеров', () => {
+  it('у своего размера — название, количество и крестик с именем размера', () => {
+    render(<SizeTable />);
+    expect(screen.getByRole('textbox', { name: 'Название размера' })).toHaveValue('5XL');
+    expect(screen.getByRole('spinbutton', { name: 'Размер 5XL' })).toHaveValue(2);
+    expect(screen.getAllByRole('button', { name: 'Удалить размер 5XL' })).toHaveLength(1);
   });
 
-  it('с ценой колонок четыре во всех строках, ✕ — у суммы', () => {
-    const { container } = render(<SizeTable />);
-    expect(new Set(cellCounts(container))).toEqual(new Set([4]));
-    expect(screen.getAllByRole('button', { name: 'Удалить размер 5XL' })).toHaveLength(2);
+  it('«+» и «−» меняют количество, только чтение их закрывает', () => {
+    const { unmount } = render(<SizeTable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Увеличить M' }));
+    expect(useStore.getState().sizes.M).toBe(4);
+    unmount();
+    render(<SizeTable readOnly />);
+    expect(screen.getByRole('button', { name: 'Увеличить M' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Удалить размер 5XL' })).toBeNull();
   });
 });

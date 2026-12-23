@@ -131,7 +131,7 @@ describe('OrderSettings — несохранённый справочник', ()
 describe('OrderSettings — шапка и телефон', () => {
   it('admin: ссылка на «Каталог моделей и цен»', () => {
     renderAt('/order-settings', 'admin');
-    expect(screen.getByRole('link', { name: '«Каталоге моделей и цен»' })).toHaveAttribute('href', '/sku');
+    expect(screen.getByRole('link', { name: /«Каталоге моделей и\s+цен»/ })).toHaveAttribute('href', '/sku');
   });
 
   it('rop: каталог моделей не открыт — текст без ссылки', () => {

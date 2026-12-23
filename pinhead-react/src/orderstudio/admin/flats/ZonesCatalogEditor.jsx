@@ -25,7 +25,12 @@ import {
   addZone, addZoneError, defaultTzRowLabel, moveZone, setZoneCategories, setZoneField,
   sortedZones, toggleZoneActive, zoneErrors,
 } from './zonesEdit';
-import base from '../../screens/Sales.module.css';
+import { Select } from '../../../ui/kit';
+import { ScrollBox } from '../../../ui/ScrollBox';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
+import { Icon } from '../../../ui/Icon';
 import styles from './ZonesCatalogEditor.module.css';
 
 const NAME = 'Зоны нанесения';
@@ -73,12 +78,12 @@ function ZoneRow({ zone, index, count, saved, edit, onDrop }) {
   return (
     <tr className={off ? styles.off : undefined}>
       <td className={styles.order}>
-        <button type="button" className={styles.icon} disabled={index === 0} onClick={() => edit((l) => moveZone(l, zone.id, -1))} aria-label={`Поднять зону «${zone.name}»`}>↑</button>
-        <button type="button" className={styles.icon} disabled={index === count - 1} onClick={() => edit((l) => moveZone(l, zone.id, 1))} aria-label={`Опустить зону «${zone.name}»`}>↓</button>
+        <button type="button" className={kit.iconBtn} disabled={index === 0} onClick={() => edit((l) => moveZone(l, zone.id, -1))} aria-label={`Поднять зону «${zone.name}»`}><Icon name="arrowUp" /></button>
+        <button type="button" className={kit.iconBtn} disabled={index === count - 1} onClick={() => edit((l) => moveZone(l, zone.id, 1))} aria-label={`Опустить зону «${zone.name}»`}><Icon name="arrowDown" /></button>
       </td>
       <td>
         <input
-          className={base.input}
+          className={kit.input}
           value={zone.name}
           readOnly={saved}
           onChange={(e) => edit((l) => setZoneField(l, zone.id, { name: e.target.value }))}
@@ -86,7 +91,7 @@ function ZoneRow({ zone, index, count, saved, edit, onDrop }) {
           aria-describedby={saved ? 'zones-name-hint' : undefined}
         />
         <span className={styles.id}>{zone.id}</span>
-        {!saved && <button type="button" className={base.link} onClick={() => onDrop(zone.id)}>Убрать новую зону</button>}
+        {!saved && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onDrop(zone.id)}>Убрать новую зону</button>}
       </td>
       <td><Categories zone={zone} edit={edit} /></td>
       <td className={styles.flags}>
@@ -94,20 +99,20 @@ function ZoneRow({ zone, index, count, saved, edit, onDrop }) {
         <Flag zone={zone} field="requiresPocket" label="Только с карманом" edit={edit} />
       </td>
       <td>
-        <select
-          className={base.select}
+        <Select
           value={zone.tz_row ?? ''}
           onChange={(e) => edit((l) => setZoneField(l, zone.id, { tz_row: e.target.value }))}
           aria-label={`Строка ТЗ: зона «${zone.name}»`}
         >
           <option value="">{defaultTzRowLabel(zone.id)}</option>
           {TZ_ROW_CODES.map((c) => <option key={c} value={c}>{TZ_ROW_LABELS[c]}</option>)}
-        </select>
+        </Select>
       </td>
       <td>
-        <label className={styles.flag}>
+        <label className={shared.toggle}>
           <input
             type="checkbox"
+            className={shared.switch}
             checked={!off}
             onChange={() => edit((l) => toggleZoneActive(l, zone.id))}
             aria-label={`Предлагать для новых позиций: зона «${zone.name}»`}
@@ -132,14 +137,14 @@ function AddZone({ zones, edit }) {
     setName('');
   };
   return (
-    <div className={styles.add}>
-      <label className={base.field}>id новой зоны
-        <input className={base.input} value={id} onChange={(e) => setId(e.target.value)} placeholder="pocket-l" aria-describedby="zones-add-error" />
+    <div className={`${kit.card} ${kit.block} ${styles.add}`}>
+      <label className={kit.field}>id новой зоны
+        <input className={kit.input} value={id} onChange={(e) => setId(e.target.value)} placeholder="pocket-l" aria-describedby="zones-add-error" />
       </label>
-      <label className={base.field}>Название новой зоны
-        <input className={base.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Левый карман" aria-describedby="zones-add-error" />
+      <label className={kit.field}>Название новой зоны
+        <input className={kit.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Левый карман" aria-describedby="zones-add-error" />
       </label>
-      <button type="button" className="btn" onClick={add}>Добавить зону</button>
+      <button type="button" className={ui.btn} onClick={add}>Добавить зону</button>
       <p id="zones-add-error" className={styles.error} aria-live="polite">{error}</p>
     </div>
   );
@@ -149,10 +154,10 @@ function ZoneCards({ zones }) {
   return (
     <ul className={styles.cards}>
       {zones.map((z) => (
-        <li key={z.id} className={`${styles.card}${z.active === false ? ` ${styles.off}` : ''}`}>
+        <li key={z.id} className={z.active === false ? styles.off : undefined}>
           <h3 className={styles.cardTitle}>{z.name}</h3>
-          <p className={base.muted}>
-            Строка ТЗ: {TZ_ROW_LABELS[tzRowOfZone(z)]}{z.active === false && ' · снята'}
+          <p className={kit.muted}>
+            Строка ТЗ: {TZ_ROW_LABELS[tzRowOfZone(z)]}{z.active === false && <> <span className={ui.badge}>снята</span></>}
           </p>
         </li>
       ))}
@@ -180,27 +185,27 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
   const drop = (id) => edit((l) => l.filter((z) => z.id !== id));
 
   return (
-    <section className={styles.root} aria-label={NAME} data-readonly={locked ? 'true' : undefined}>
-      <p className={styles.intro}>
-        Справочник зон нанесения: где на изделии можно разместить нанесение и в какую строку ТЗ оно попадёт.
-        Зона не удаляется, а снимается — в старых заказах она остаётся.
+    <section className={shared.stack} aria-label={NAME} data-readonly={locked ? 'true' : undefined}>
+      <div className={`${kit.card} ${kit.block}`}>
+      <p className={`${kit.muted} ${shared.intro}`}>
+        Справочник зон нанесения: где на&nbsp;изделии можно разместить нанесение и&nbsp;в&nbsp;какую строку ТЗ&nbsp;оно попадёт.
+        Зона не&nbsp;удаляется, а&nbsp;снимается&nbsp;— в&nbsp;старых заказах она остаётся.
       </p>
-      {!isWriter && <p className={styles.intro} role="note">Зоны меняет администратор или директор</p>}
+      {!isWriter && <p className={kit.note} role="note">Зоны меняет администратор или&nbsp;директор</p>}
       <CatalogNotice editor={editor} name={NAME} />
       {list && zones.length === 0 && (
-        <p className={base.muted}>{locked ? 'Зон нанесения пока нет' : 'Зон нанесения пока нет — добавьте первую'}</p>
+        <p className={kit.muted}>{locked ? 'Зон нанесения пока нет' : 'Зон нанесения пока нет — добавьте первую'}</p>
       )}
       {list && zones.length > 0 && compact && <ZoneCards zones={zones} />}
       {list && zones.length > 0 && !compact && (
-        <fieldset className={styles.fieldset} disabled={locked || editor.state === 'saving'}>
-          <legend className={styles.legend}>{NAME}</legend>
-          <p id="zones-name-hint" className={styles.hint}>
-            Название сохранённой зоны не меняется — оно стоит в заказах. Опечатку исправляют так: снимите зону и добавьте новую.
-            Снятая зона остаётся в старых заказах. Техники по зонам — в «Правилах категорий».
+        <fieldset className={`${shared.plain} ${shared.stack}`} disabled={locked || editor.state === 'saving'}>
+          <legend className={kit.srOnly}>{NAME}</legend>
+          <p id="zones-name-hint" className={`${kit.muted} ${shared.intro}`}>
+            Название сохранённой зоны не&nbsp;меняется&nbsp;— оно стоит в&nbsp;заказах. Опечатку исправляют так: снимите зону и&nbsp;добавьте новую.
+            Снятая зона остаётся в&nbsp;старых заказах. Техники по&nbsp;зонам&nbsp;— в&nbsp;«Правилах категорий».
           </p>
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable */}
-          <div className={styles.scroll} role="region" aria-label={`Зон в справочнике: ${zones.length}`} tabIndex={0}>
-            <table className={styles.table}>
+          <ScrollBox label={`Зон в справочнике: ${zones.length}`}>
+            <table className={`${kit.table} ${styles.table}`}>
               <thead>
                 <tr>
                   <th scope="col">Порядок</th>
@@ -217,14 +222,15 @@ export default function ZonesCatalogEditor({ readOnly = false }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
         </fieldset>
       )}
+      </div>
       {list && !locked && (
         <>
           <AddZone zones={list} edit={edit} />
           {errors.length > 0 && (
-            <ul className={styles.problems} role="status">
+            <ul className={`${kit.note} ${kit.noteErr} ${shared.list}`} role="status">
               {errors.map((e) => <li key={`${e.id}:${e.message}`}>{e.message}</li>)}
             </ul>
           )}

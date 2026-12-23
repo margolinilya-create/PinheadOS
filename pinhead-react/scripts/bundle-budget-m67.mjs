@@ -11,13 +11,13 @@
  *    у рабочего места свой потолок: замер задачи 0 + 15 КБ; окончательное число ставит T7.
  *
  * 2. «ТЗ PDF» = статический граф `tz/pdf/tzPdf.ts` минус оболочка Order минус граф
- *    `SummaryTab` (если у него своя запись) минус `vendor-pdf`. jsPDF и svg2pdf (≈ 151 кБ)
+ *    `OrderTotal` (если у него своя запись) минус `vendor-pdf`. jsPDF и svg2pdf (≈ 151 кБ)
  *    общие с PDF макета и сторожатся его потолком («PDF макета» в bundle-budget.mjs);
  *    здесь — только код движка ТЗ. Потолок временный, 60 000 Б; T7 ставит замер T3 + 10 %.
  *
- * 3. `vendor-pdf` НЕ в статическом графе оболочки Order, `SummaryTab` и `LaunchScreen`:
+ * 3. `vendor-pdf` НЕ в статическом графе оболочки Order, `OrderTotal` и `LaunchScreen`:
  *    движок ТЗ грузится только по клику (`import()`). Мутация «статический
- *    `import './tz/pdf/tzPdf'` в SummaryTab» даёт красный «ТЗ PDF в оболочке».
+ *    `import './tz/pdf/tzPdf'` в OrderTotal» даёт красный «ТЗ PDF в оболочке».
  *
  * 4. «ЭКРАН ЗАПУСКА» = граф `launch/LaunchScreen.jsx` минус вход и `OrderStudioApp`.
  *    В нём нет `vendor-pdf`, `vendor-konva` и стора ERP: стор ERP грузит только
@@ -71,7 +71,7 @@ export const ERP_STORE_SRC = 'src/erp/store/useErpStore.ts';
 export const ERP_STORE_MARKER = '[loadBootstrap]';
 
 const ORDER_APP_SRC = 'src/orderstudio/OrderStudioApp.jsx';
-const SUMMARY_SRC = 'src/orderstudio/workplace/SummaryTab.jsx';
+const SUMMARY_SRC = 'src/orderstudio/workplace/OrderTotal.jsx';
 const TZ_PDF_SRC = 'src/orderstudio/tz/pdf/tzPdf.ts';
 const LAUNCH_SRC = 'src/orderstudio/launch/LaunchScreen.jsx';
 
@@ -119,20 +119,20 @@ export function checkTzLaunch(ctx) {
     check('Рабочее место, JS', workplaceTotal, WORKPLACE_BUDGET);
   }
 
-  const summaryKey = ctx.findKey('SummaryTab', SUMMARY_SRC);
+  const summaryKey = ctx.findKey('OrderTotal', SUMMARY_SRC);
   const summaryJs = summaryKey ? staticGraph(manifest, [summaryKey]).js : [];
   const pdfInShell = vendorIn([...orderJs, ...summaryJs], 'vendor-pdf');
   if (pdfInShell.length) {
-    fail(`ТЗ PDF в оболочке: vendor-pdf в статическом графе оболочки Order или SummaryTab (${pdfInShell.join(', ')}) — движок ТЗ только через import()`);
+    fail(`ТЗ PDF в оболочке: vendor-pdf в статическом графе оболочки Order или OrderTotal (${pdfInShell.join(', ')}) — движок ТЗ только через import()`);
   } else {
-    console.log('✓ vendor-pdf не в статическом графе оболочки Order и SummaryTab');
+    console.log('✓ vendor-pdf не в статическом графе оболочки Order и OrderTotal');
   }
 
   const tzPdfKey = m67Key(ctx, 'tzPdf', TZ_PDF_SRC, [SUMMARY_SRC, LAUNCH_SRC], 'tzExport');
   let tzPdfTotal = null;
   if (tzPdfKey) {
     const files = minus(staticGraph(manifest, [tzPdfKey]).js, orderJs, summaryJs).filter((f) => !f.includes('vendor-pdf'));
-    tzPdfTotal = report('ТЗ PDF — JS (tzPdf минус оболочка Order, SummaryTab и vendor-pdf)', files).total;
+    tzPdfTotal = report('ТЗ PDF — JS (tzPdf минус оболочка Order, OrderTotal и vendor-pdf)', files).total;
     check('ТЗ PDF, JS', tzPdfTotal, TZ_PDF_BUDGET);
   }
 

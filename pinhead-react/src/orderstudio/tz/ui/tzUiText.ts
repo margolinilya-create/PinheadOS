@@ -18,7 +18,7 @@ export function groupTitle(g: TzGroup, cat: TzCatalogs | null): string {
     : first.main_fabric.trim();
   const colors = new Set(g.items.flatMap(itemColors)).size;
   const qty = g.items.reduce((n, it) => n + gridQty(it.size_grid), 0);
-  const tail = [colors > 0 ? `${colors} ${pluralize(colors, 'цвет', 'цвета', 'цветов')}` : '', `${qty} шт.`].filter(Boolean).join(', ');
+  const tail = [colors > 0 ? `${colors} ${pluralize(colors, 'цвет', 'цвета', 'цветов')}` : '', `${qty.toLocaleString('ru-RU')} шт.`].filter(Boolean).join(', ');
   return `ТЗ ${g.index} из ${g.total}: ${[model, fabric].filter(Boolean).join(', ')} — ${tail}`;
 }
 

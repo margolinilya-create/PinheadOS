@@ -1,10 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useStore } from '../../../../store/useStore';
+import { makeOrderPricer } from '../../../screens/useOrderPrice';
+import { techUnitPrices } from '../../../pricing/techPrices';
+import { METHOD_ORDER } from '../../../model/printMethods';
+import { flatsForModel } from '../../catalog/pickFlat';
+import { areaFor } from '../../model/areaFor';
+import { placementOf, zoneNameOf } from '../../model/layout';
+import FlatPicker from './FlatPicker';
 import PrintRow from '../../../screens/PrintRow';
 import { ISSUE_LABELS, rub } from '../../../screens/labels';
 import { printTechText } from '../../../pricing/printTech';
-import { placementOf } from '../../model/layout';
 import { useDesignStore } from '../../store/useDesignStore';
 import ArtworkPicker from './ArtworkPicker';
+import { SUB_METHODS } from './subMethods';
 import PreflightList from './PreflightList';
 import CopyToView from './CopyToView';
 import { artContextOf, preflightIssues } from './preflightIssues';
@@ -12,25 +21,30 @@ import { useArtStats } from './useArtStats';
 import { isLightFabric } from '../../assets/artStats';
 import { printStatus } from './printStatus';
 import LayerList from './LayerList';
-import UnplacedList from './UnplacedList';
+import Step from './Step';
+import { Icon } from '../../../../ui/Icon';
+import ui from '../../../../ui/theme.module.css';
 import { duplicateLayer, moveLayer, patchPrint, placeGeometry, viewPlacements } from './panelOps';
 import { CANVAS_LABELS } from '../canvas/canvasChange';
 import styles from '../DesignTab.module.css';
 
 /* Инспектор нужен только при выбранном нанесении — своим чанком (потолок холста 100 кБ) */
 const GeometryInspector = lazy(() => import('./GeometryInspector'));
+/* «Без холста» — тот же чанк, что у холста (`DesignTab`): список бывает редко */
+const UnplacedList = lazy(() => import('./UnplacedList'));
 /* «Мои раскладки» (Э8) — своим чанком: API таблицы и раскладка грузятся только в черновике «Дизайна» 2.0 */
 const MyLayouts = lazy(() => import('./MyLayouts'));
 
 /**
- * Панель справа от холста (перенос DM `SidePanel`, разрезан по проверке
- * скиллами): логотипы, нанесения вида, инспектор выбранного и его поля
- * строки (Pantone, цвета, эффект), цена позиции, проверка макета, «Без холста».
+ * Колонка шагов справа от холста и подвал панели (перенос DM `SidePanel`):
+ * «Макет» (слои вида и загрузка), «Техника» и «Расположение» выбранного, его поля
+ * строки (Pantone, цвета, эффект), проверка макета, «Без холста», «Силуэт»; в подвале —
+ * цена изделия, файлы и «Готово». `presets`, `checks`, `files` — ленивые части сцены от панели.
  *
  * Все правки — `d.commitPrints` (история undo вкладки); только чтение —
  * без кнопок правки, выбор и просмотр остаются.
  */
-export default function DesignSide({ d, order, item, price, readOnly, onOpenItem }) {
+export default function DesignSide({ d, order, item, price, readOnly, onOpenItem, onClose, presets = null, checks = null, files = null }) {
   const { ctx, view, selectedKey } = d;
   const [focusKey, setFocusKey] = useState(null);
   const [focusWidth, setFocusWidth] = useState(null);
@@ -53,7 +67,16 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
     [d.studio, ctx, placements, d.rules, d.pick.modelChanged, art],
   );
   const unitOf = (key) => price?.prints.find((x) => x.key === key) ?? null;
-  const selectedTech = selected ? unitOf(selected.print.key)?.tech ?? null : null;
+  const selectedPrice = selected ? unitOf(selected.print.key) : null;
+
+  const catalogs = useStore(useShallow((s) => ({
+    prices: s.prices, skuCatalog: s.skuCatalog, fabricsCatalog: s.fabricsCatalog, trimCatalog: s.trimCatalog,
+    extrasCatalog: s.extrasCatalog, usdRate: s.usdRate, labelLibrary: s.labelLibrary, zonesCatalog: s.zonesCatalog,
+  })));
+  const pricer = useMemo(() => makeOrderPricer(catalogs), [catalogs]);
+  const techPrices = selected ? techUnitPrices(pricer, order, item, selected.print.key, METHOD_ORDER) : {};
+  const destination = areaFor(ctx.flat, view, ctx.areaAllowed, d.targetAreaId);
+  const silhouettes = useMemo(() => flatsForModel(d.flats.catalog, item, d.sku), [d.flats.catalog, item, d.sku]);
 
   useEffect(() => {
     if (d.unplaced) undoRef.current?.focus();
@@ -88,88 +111,135 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
     setFocusKey(key);
   };
 
-  return (
-    <aside className={styles.side} aria-label="Панель дизайна">
-      {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
-
-      {d.unplaced && (
-        <p className={styles.notice} role="status">
-          Нанесение снято с холста — строка осталась на вкладке «Изделие».
-          <button ref={undoRef} type="button" className={styles.btn} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
-            Вернуть
-          </button>
-        </p>
-      )}
-
-      <section className={styles.section} aria-label="Нанесения вида">
-        <h3 className={styles.sectionTitle}>Нанесения на виде</h3>
-        <LayerList
-          entries={entries}
-          selectedKey={selectedKey}
-          readOnly={readOnly}
-          focusKey={focusKey}
-          onFocused={clearFocus}
-          onSelect={select}
-          onMove={onMove}
-          onDuplicate={onDuplicate}
-          onUnplace={onUnplace}
-          statusOf={d.studio ? (key) => printStatus(issues, key) : undefined}
+  const copy = d.studio && !readOnly && selected ? <CopyToView d={d} entry={selected} /> : null;
+  const extra = selected && (
+    <details className={styles.exact}>
+      <summary><span><b>Цвета, Pantone, комментарий</b></span><Icon name="chevronDown" /></summary>
+      <fieldset className={styles.foldBody} disabled={readOnly}>
+        <PrintRow
+          print={selected.print}
+          index={selected.index}
+          itemSizes={item.size_grid.sizes}
+          zones={[]}
+          unitPrice={unitOf(selected.print.key)?.unit ?? null}
+          qty={unitOf(selected.print.key)?.qty ?? 0}
+          placed
+          embedded
+          onChange={(patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`)}
         />
-      </section>
+      </fieldset>
+    </details>
+  );
+  const empty = (
+    <>
+      <Step n={2} title="Техника">
+        <p className={styles.muted}>Нанесение не&nbsp;выбрано. Выберите слой в{'\u00a0'}списке или&nbsp;на{'\u00a0'}изделии{'\u00a0'}— появятся техника и{'\u00a0'}размеры.</p>
+      </Step>
+      {presets && <Step n={3} title="Расположение">{presets}</Step>}
+    </>
+  );
 
-      {selected && (
-        <Suspense fallback={<p className={styles.muted} role="status">Открываю размеры нанесения…</p>}>
-          <GeometryInspector
-            entry={selected}
-            ctx={ctx}
-            rules={d.rules}
-            readOnly={readOnly}
-            studio={d.studio}
-            autoFocus={focusWidth === selected.print.key}
-            onFocused={clearWidth}
-            onGeometry={(g, label, key) => d.commitPrints(label, (prints) => placeGeometry(prints, selected.print.key, g, ctx), key)}
-            onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, { method }))}
-          />
-          {d.studio && !readOnly && <CopyToView d={d} entry={selected} />}
-          <details className={styles.details}>
-            <summary>Цвета, Pantone, эффект</summary>
-            <fieldset className={styles.section} disabled={readOnly}>
-              <PrintRow
-                print={selected.print}
-                index={selected.index}
-                itemSizes={item.size_grid.sizes}
-                zones={[]}
-                unitPrice={unitOf(selected.print.key)?.unit ?? null}
-                qty={unitOf(selected.print.key)?.qty ?? 0}
-                placed
-                embedded
-                onChange={(patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`)}
-              />
-            </fieldset>
-          </details>
-        </Suspense>
-      )}
+  return (
+    <>
+      <aside className={styles.side} aria-label="Панель дизайна">
+        {d.unplaced && (
+          <p className={styles.notice} role="status">
+            Нанесение снято с{'\u00a0'}холста, строка осталась в{'\u00a0'}разделе «Нанесения».
+            <button ref={undoRef} type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
+              Вернуть
+            </button>
+          </p>
+        )}
 
-      {d.studio && !readOnly && (
-        <Suspense fallback={null}>
-          <MyLayouts d={d} item={item} selected={selected} />
-        </Suspense>
-      )}
+        <Step n={1} title="Макет" done={entries.length > 0}>
+          <section className={styles.stack} aria-label="Нанесения вида">
+            <LayerList
+              entries={entries}
+              orderId={order.id}
+              colorHex={d.colorHex}
+              busy={d.art.busy}
+              onReplace={d.art.replaceFile}
+              selectedKey={selectedKey}
+              readOnly={readOnly}
+              focusKey={focusKey}
+              onFocused={clearFocus}
+              onSelect={select}
+              onMove={onMove}
+              onDuplicate={onDuplicate}
+              onUnplace={onUnplace}
+              statusOf={d.studio ? (key) => printStatus(issues, key) : undefined}
+            />
+          </section>
+          {!readOnly && destination && <p className={styles.where}>Место: {zoneNameOf(destination, ctx.zonesCatalog)}</p>}
+          {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
+        </Step>
 
-      <section className={styles.section} aria-label="Цена позиции">
-        <h3 className={styles.sectionTitle}>Цена за штуку: {rub(price?.calc_unit)}</h3>
-        {selectedTech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedTech)}</p>}
-        {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
-      </section>
+        {selected ? (
+          <Suspense fallback={<p className={styles.muted} role="status">Открываю размеры нанесения…</p>}>
+            <GeometryInspector
+              entry={selected}
+              ctx={ctx}
+              rules={d.rules}
+              readOnly={readOnly}
+              studio={d.studio}
+              autoFocus={focusWidth === selected.print.key}
+              onFocused={clearWidth}
+              onGeometry={(g, label, key) => d.commitPrints(label, (prints) => placeGeometry(prints, selected.print.key, g, ctx), key)}
+              onMethod={(method) => d.commitPrints('Техника', (prints) => patchPrint(prints, selected.print.key, {
+                method,
+                // Подрядчик задаётся только у вышивки и DTG: уходя с них, не оставлять его невидимым в ТЗ
+                ...(SUB_METHODS.includes(selected.print.method) && !SUB_METHODS.includes(method) ? { contractor: '', contractor_days: null } : {}),
+              }))}
+              prices={techPrices}
+              onContract={(patch) => d.commitPrints('Подряд', (prints) => patchPrint(prints, selected.print.key, patch), `contractor:${selected.print.key}`)}
+              presets={presets}
+              copy={copy}
+              extra={extra}
+            />
+          </Suspense>
+        ) : empty}
 
-      {!d.studio && <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
-      <UnplacedList
-        prints={free}
-        flatId={item.flat_id}
-        readOnly={readOnly}
-        onOpenItem={onOpenItem}
-        onRelease={d.releaseLayout}
-      />
-    </aside>
+        {d.studio && !readOnly && (
+          <Suspense fallback={null}>
+            <MyLayouts d={d} item={item} selected={selected} />
+          </Suspense>
+        )}
+
+        {d.studio ? checks : <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
+        {free.length > 0 && (
+          <Suspense fallback={null}>
+            <UnplacedList prints={free} flatId={item.flat_id} readOnly={readOnly} onOpenItem={onOpenItem} onRelease={d.releaseLayout} />
+          </Suspense>
+        )}
+        <section className={styles.step}>
+          <h3 className={styles.stepHead}>Силуэт</h3>
+          <div className={styles.stepBody}>
+            <FlatPicker flats={silhouettes} current={d.flat} readOnly={readOnly} onPick={d.switchFlat} />
+          </div>
+        </section>
+      </aside>
+
+      <footer className={styles.foot}>
+        <section className={styles.price} aria-label="Цена изделия">
+          <dl className={styles.sum}>
+            {selected && <><dt>Это нанесение</dt><dd>{selectedPrice?.unit != null ? `+${rub(selectedPrice.unit)} за\u00a0штуку` : '—'}</dd></>}
+            {price?.qty > 0 ? (
+              <>
+                <dt>{price.manual ? 'Ручная цена за\u00a0штуку' : 'Цена за\u00a0штуку'}</dt>
+                <dd><b data-testid="design-unit">{rub(price.unit)}</b></dd>
+                <dt className={styles.sumTotal}>Итог за{'\u00a0'}тираж, {price.qty}{'\u00a0'}шт</dt>
+                <dd className={styles.sumTotal}>{rub(price.total)}</dd>
+              </>
+            ) : <><dt>Цена за{'\u00a0'}штуку</dt><dd>Не{'\u00a0'}посчитана: нет размеров</dd></>}
+          </dl>
+          {selectedPrice?.tech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedPrice.tech)}</p>}
+          {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
+        </section>
+        <div className={styles.footActs}>
+          {files}
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onClose}>Готово</button>
+        </div>
+      </footer>
+    </>
   );
 }

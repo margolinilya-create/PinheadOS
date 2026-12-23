@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { fetchSalesStaff, fetchStaffEvents, setSalesStaff } from '../api/salesStaff';
 import SalesStaffJournal from './SalesStaffJournal';
 import { ROLE_LABELS } from '../../data/roles';
-import base from '../screens/Sales.module.css';
+import { PageHead } from '../../ui/kit';
+import { ScrollBox } from '../../ui/ScrollBox';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import shared from './admin.module.css';
 import styles from './SalesStaff.module.css';
 
 /** Признак → поле строки и подписи колонки и переключателя */
@@ -87,72 +91,78 @@ export default function SalesStaff() {
   const countOf = (field) => (rows ? rows.filter((r) => r[field] && r.active).length : 0);
 
   return (
-    <div className={base.page}>
-      <div className={base.head}>
-        <div>
-          <h1 className={base.title}>Сотрудники продаж</h1>
-          <div className={base.sub}>
-            <p className={styles.subLine}>«Ведёт заказы» — заводит и ведёт свои заказы.</p>
-            <p className={styles.subLine}>
-              «МС» — видит заказы в работе и запускает их в производство. Должность в ERP и роль «Менеджер» доступа не дают.
-            </p>
-          </div>
-        </div>
-        {rows && (
-          <div className={styles.count}>Продавцов: {countOf('is_sales')} · МС: {countOf('is_ms')}</div>
+    <div className={shared.page}>
+      <PageHead
+        title="Сотрудники продаж"
+        text={(
+          <>
+            <span className={styles.sub}>«Ведёт заказы»&nbsp;— заводит и&nbsp;ведёт свои заказы.</span>
+            <span className={styles.sub}>
+              «МС»&nbsp;— видит заказы в&nbsp;работе и&nbsp;запускает их&nbsp;в&nbsp;производство. Должность в&nbsp;ERP и&nbsp;роль «Менеджер» доступа не&nbsp;дают.
+            </span>
+          </>
         )}
-      </div>
+      >
+        {rows && <span className={ui.badge}>Продавцов: {countOf('is_sales')}, МС: {countOf('is_ms')}</span>}
+      </PageHead>
 
       {failed ? (
-        <div className={base.empty}>
-          <p>Список не загрузился.</p>
-          <button type="button" className="btn" onClick={retry}>Загрузить снова</button>
+        <div className={`${kit.card} ${kit.empty}`}>
+          <b>Список не&nbsp;загрузился.</b>
+          <button type="button" className={ui.btn} onClick={retry}>Загрузить снова</button>
         </div>
       ) : !rows ? (
-        <div className={base.empty}>Загрузка…</div>
+        <div className={`${kit.card} ${kit.empty}`}>Загрузка…</div>
       ) : rows.length === 0 ? (
-        <div className={base.empty}>Учётных записей нет.</div>
+        <div className={`${kit.card} ${kit.empty}`}>Учётных записей нет.</div>
       ) : (
-        <table className={`${base.table} ${base.listTable}`}>
-          <thead>
-            <tr>
-              <th>Имя</th>
-              <th>Почта</th>
-              <th>Роль</th>
-              {KINDS.map((k) => <th key={k.kind}>{k.column}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const name = r.name || r.email || 'без имени';
-              const state = !r.active ? 'отключён' : !r.approved ? 'не одобрен' : null;
-              return (
-                <tr key={r.id} className={state ? styles.off : undefined}>
-                  <td data-label="Имя">
-                    {name}
-                    {state && <span className={base.muted}> · {state}</span>}
-                  </td>
-                  <td className={styles.email} data-label="Почта">{r.email || '—'}</td>
-                  <td data-label="Роль">{ROLE_LABELS[r.role] ?? r.role}</td>
-                  {KINDS.map((k) => (
-                    <td key={k.kind} data-label={k.column}>
-                      <label className={styles.toggle}>
-                        <input
-                          type="checkbox"
-                          checked={r[k.field] === true}
-                          disabled={saving.has(savingKey(r.id, k.kind))}
-                          onChange={() => onToggle(r, k)}
-                          aria-label={`${k.aria}: ${name}`}
-                        />
-                        <span aria-hidden="true">{r[k.field] ? 'Да' : 'Нет'}</span>
-                      </label>
-                    </td>
-                  ))}
+        <div className={`${kit.card} ${kit.block} ${styles.card}`}>
+          <ScrollBox label="Кто ведёт заказы и кто МС">
+            <table className={`${kit.table} ${styles.table}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Имя</th>
+                  <th scope="col">Почта</th>
+                  <th scope="col">Роль</th>
+                  {KINDS.map((k) => <th scope="col" key={k.kind}>{k.column}</th>)}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const name = r.name || r.email || 'без имени';
+                  const state = !r.active ? 'отключён' : !r.approved ? 'не одобрен' : null;
+                  return (
+                    <tr key={r.id} className={state ? styles.off : undefined}>
+                      <td data-label="Имя">
+                        <span className={styles.name}>
+                          {name}
+                          {state && <span className={`${ui.badge} ${ui.warn} ${styles.state}`}>{state}</span>}
+                        </span>
+                      </td>
+                      <td className={styles.email} data-label="Почта">{r.email || '—'}</td>
+                      <td data-label="Роль">{ROLE_LABELS[r.role] ?? r.role}</td>
+                      {KINDS.map((k) => (
+                        <td key={k.kind} data-label={k.column}>
+                          <label className={shared.toggle}>
+                            <input
+                              type="checkbox"
+                              className={shared.switch}
+                              checked={r[k.field] === true}
+                              disabled={saving.has(savingKey(r.id, k.kind))}
+                              onChange={() => onToggle(r, k)}
+                              aria-label={`${k.aria}: ${name}`}
+                            />
+                            <span aria-hidden="true">{r[k.field] ? 'Да' : 'Нет'}</span>
+                          </label>
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollBox>
+        </div>
       )}
 
       {rows && <SalesStaffJournal events={events} rows={rows} onRetry={reloadJournal} />}

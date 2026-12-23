@@ -45,6 +45,8 @@ describe('рабочее место — исходники', () => {
     expect(bad).toEqual([]);
     const wp = files(DIR).find((f) => f.name === 'OrderWorkplace.jsx')!.text;
     expect(wp).toMatch(/lazy\(\(\) => import\('\.\.\/design\/ui\/DesignTab'\)\)/);
+    const preview = files(DIR).find((f) => f.name === 'ItemPreview.jsx')!.text;
+    expect(preview).toMatch(/lazy\(\(\) => import\('\.\.\/design\/preview\/FlatViews'\)\)/);
     expect(readFileSync(join(DIR, '../design/model/layoutMark.ts'), 'utf8')).not.toMatch(/from\s+['"]zod/);
   });
 
@@ -57,7 +59,7 @@ describe('рабочее место — исходники', () => {
 
   it('файлы рабочего места на месте', () => {
     const names = files(DIR).map((f) => f.name);
-    for (const n of ['OrderWorkplace.jsx', 'ItemTab.jsx', 'GarmentPanel.jsx', 'ClientTab.jsx', 'SummaryTab.jsx', 'SaveIndicator.jsx']) {
+    for (const n of ['OrderWorkplace.jsx', 'ItemTab.jsx', 'GarmentPanel.jsx', 'ClientPanel.jsx', 'OrderTotal.jsx', 'SaveIndicator.jsx', 'OrderHead.jsx', 'ItemPreview.jsx', 'useItemOps.js']) {
       expect(names).toContain(n);
     }
   });

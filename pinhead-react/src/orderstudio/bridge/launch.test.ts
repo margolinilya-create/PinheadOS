@@ -263,7 +263,7 @@ describe('launchToErp', () => {
 
   it('нет позиций с количеством — stage payload', async () => {
     const r = await launchToErp(order({ items: [newSalesItem({ product_type: 'Худи' })] }), opts());
-    expect(r).toEqual({ ok: false, stage: 'payload', reason: 'В заказе нет позиций с количеством' });
+    expect(r).toEqual({ ok: false, stage: 'payload', reason: 'В заказе нет изделий с количеством' });
     expect(erp.createOrder).not.toHaveBeenCalled();
   });
 
@@ -363,7 +363,7 @@ describe('launchToErp', () => {
     expect(warnings).toHaveLength(3);
     expect(warnings[0]).toMatch(/^«Худи»: .*DTG/);
     expect(warnings[1]).toMatch(/^«Худи»: .*Сублимация/);
-    expect(warnings[2]).toMatch(/^«Футболка»: .*не ушла в производство/);
+    expect(warnings[2]).toMatch(/^«Футболка»: .*изделие не ушло в производство/);
     expect(erp.createOrder.mock.calls[0][0].items).toHaveLength(1);
     // позиция без количества ТЗ не получает
     expect(erp.createOrder.mock.calls[0][0].tz.documents).toHaveLength(1);

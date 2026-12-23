@@ -29,3 +29,6 @@ export const VIEW_LABELS: Record<FlatViewKind, string> = {
   hood: 'Капюшон',
   pocket: 'Карман',
 };
+
+/** Название силуэта в выборе и подписях */
+export const flatLabel = (flat: { name: string; typical: boolean }): string => `${flat.name}${flat.typical ? ' — типовой' : ''}`;

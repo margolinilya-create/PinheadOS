@@ -1,81 +1,33 @@
-/* Сотрудники продаж (веха 3 и 4, задача 0). Раскладка таблицы — из Sales.module.css; здесь переключатели. */
+/* Сотрудники продаж (веха 3 и 4, задача 0): таблица с переключателями и журнал */
 
-.subLine { margin: 0; }
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  cursor: pointer;
-  font-size: var(--type-body-sm);
-}
-
-.toggle input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.toggle input:focus-visible { box-shadow: var(--focus-ring); outline: none; }
-
-.toggle input:disabled { cursor: progress; }
-
-.count {
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.off { color: var(--text-dim); }
+.sub { display: block; }
+.table td { vertical-align: middle; }
+.email { overflow-wrap: anywhere; }
+.name { font-weight: 500; }
+.off td { color: var(--dim); }
+.state { margin-left: var(--sp-sm); }
 
 /* Журнал «Кто и когда менял» (веха 8): раскрывающийся блок под таблицей */
-.journal {
-  margin-top: var(--space-lg);
-  font-size: var(--type-body-sm);
-}
+.journal > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-lg-xl) var(--sp-xl); font-size: var(--fs-section); font-weight: 600; list-style: none; cursor: pointer; }
+.journal > summary::-webkit-details-marker { display: none; }
+.journal > summary > svg { color: var(--mid); transition: transform var(--t-base) var(--ease); }
+.journal[open] > summary > svg { transform: rotate(180deg); }
+.journalBody { padding: 0 var(--sp-xl) var(--sp-lg); }
+.journalList { margin: 0; padding: 0; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; list-style: none; }
+.journalItem { padding: var(--sp-sm-md) 0; border-top: var(--hair) solid var(--line); text-wrap: pretty; }
+.journalEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md); }
+.journalEmpty p { margin: 0; }
 
-.journalSummary {
-  cursor: pointer;
-  font-weight: 600;
-  min-height: var(--control-h-sm);
-  display: flex;
-  align-items: center;
-}
-
-.journalSummary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-.journalList {
-  list-style: none;
-  margin: var(--space-sm) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.journalEmpty { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
-
-/* Тач-цель ≥ 44 px: вся подпись — цель */
-@media (pointer: coarse) {
-  .toggle { min-height: 44px; }
-  .toggle input { width: 24px; height: 24px; }
-  .journalSummary { min-height: 44px; }
-}
-
-/* Телефон: строки журнала — карточками */
+/* Телефон: строка таблицы — карточка, ячейка — пара «подпись, значение» */
 @media (max-width: 760px) {
-  .journalList { gap: var(--space-sm); }
-  .journalItem {
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-sm);
-    padding: var(--space-sm);
-    background: var(--card);
-  }
+  .card { padding: var(--sp-sm) var(--sp-lg); }
+  .table thead { display: none; }
+  .table, .table tbody, .table tr { display: block; width: 100%; }
+  .table tr { padding: var(--sp-sm) 0; border-bottom: var(--hair) solid var(--line); }
+  .table tr:last-child { border-bottom: 0; }
+  .table td { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-xs) 0; border: 0; text-align: right; }
+  .table td::before { content: attr(data-label); color: var(--dim); font-size: var(--fs-xs); text-align: left; }
+  .journal > summary { padding: var(--sp-lg); }
+  .journalBody { padding: 0 var(--sp-lg) var(--sp-md); }
 }
-
-@media (max-width: 480px) {
-  .email { word-break: break-all; }
-}
+@media (prefers-reduced-motion: reduce) { .journal > summary > svg { transition: none; } }

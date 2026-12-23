@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import OrderWorkplace from './OrderWorkplace';
@@ -29,7 +29,7 @@ vi.mock('../../lib/supabase', () => {
 });
 
 /**
- * Вкладка «Дизайн» — заглушка: холст (konva, справочник флэтов) проверяет
+ * Панель «Нанесения» — заглушка: холст (konva, справочник флэтов) проверяет
  * `design/ui/DesignTab.test.jsx`, здесь — встройка: ленивый вход, пропсы, адрес
  */
 vi.mock('../design/ui/DesignTab', () => ({
@@ -53,6 +53,11 @@ vi.mock('../tz/tzCatalogs', async () => {
   const catalogs = fixtureCatalogs();
   return { useTzCatalogs: () => ({ catalogs, failed: false }) };
 });
+
+/* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
+beforeAll(() => Promise.all([
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+]), 60000);
 
 const SKU = SKU_CATALOG_DEFAULT[2];
 /**
@@ -106,6 +111,14 @@ function renderFetched(order) {
 }
 
 const current = () => useSalesStore.getState().current;
+const location = () => screen.getByTestId('location').textContent;
+/** Панели грузятся лениво */
+const dialog = (name) => screen.findByRole('dialog', { name });
+const tiles = () => within(screen.getByRole('list', { name: 'Изделия заказа' })).getAllByRole('button', { name: /^(?!Удалить).*шт$/ });
+/** jsdom без matchMedia: панели (`Drawer`) читают его; «меньше движения» — без анимаций */
+const stubMedia = (compact = false) => vi.stubGlobal('matchMedia', (q) => ({
+  matches: q.includes('reduced-motion') || (compact && q.includes('760')), media: q, addEventListener() {}, removeEventListener() {},
+}));
 const swatches = (root = document) => [...root.querySelectorAll('[data-swatch-circle]')].map((c) => c.closest('button'));
 /** Образец цвета, которого нет у позиции: код из подписи «Имя (код)» */
 function otherSwatch() {
@@ -116,6 +129,7 @@ function otherSwatch() {
 
 beforeEach(() => {
   __resetSalesStoreForTests();
+  stubMedia();
   useStore.getState().resetItemFields();
   useStore.setState({ skuCatalog: SMALL_SKU_CATALOG });
   vi.mocked(api.saveSalesOrder).mockReset();
@@ -131,7 +145,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('OrderWorkplace — вкладка «Изделие»', () => {
+describe('OrderWorkplace — разделы изделия', () => {
   it('выбор цвета пишет в сетку выбранной позиции, вторую не трогает', async () => {
     const a = itemA();
     const b = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'Белый (01-01)', sizes: { S: 7 } }] } });
@@ -148,9 +162,7 @@ describe('OrderWorkplace — вкладка «Изделие»', () => {
     const a = itemA();
     const b = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'Белый (01-01)', sizes: { S: 3 } }] } });
     renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }), `?item=${a.key}`);
-    const list = screen.getByRole('list', { name: 'Изделия заказа' });
-    const buttons = within(list).getAllByRole('button', { name: /шт$/ });
-    fireEvent.click(buttons[1]);
+    fireEvent.click(tiles()[1]);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toContain(`item=${b.key}`));
     const { el, code } = otherSwatch();
     fireEvent.click(el);
@@ -187,7 +199,7 @@ describe('OrderWorkplace — вкладка «Изделие»', () => {
       size_grid: { sizes: ['S'], rows: [{ color: 'Белый', sizes: { S: 1 } }, { color: 'Чёрный', sizes: { S: 2 } }] },
     });
     renderWp(newSalesOrder({ id: 'o-1', items: [multi] }));
-    expect(screen.getByText(/В позиции 2 цвета — разнесите по цветам, чтобы править изделие/)).toBeInTheDocument();
+    expect(screen.getByText(/В изделии 2 цвета — разнесите по цветам, чтобы править изделие/)).toBeInTheDocument();
     expect(swatches()).toHaveLength(0);
     expect(screen.getAllByRole('button', { name: /^Разнести по цветам/ }).length).toBeGreaterThan(0);
   });
@@ -199,8 +211,7 @@ describe('OrderWorkplace — вкладка «Изделие»', () => {
     });
     renderWp(newSalesOrder({ id: 'o-1', items: [multi] }));
     const ask = vi.spyOn(confirmStore, 'confirm').mockResolvedValue(true);
-    const panel = screen.getByRole('tabpanel');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Разнести по цветам' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Разнести по цветам' }));
     await waitFor(() => expect(current().items).toHaveLength(2));
     expect(ask).toHaveBeenCalled();
     expect(current().items.map((it) => it.prints[0].textile)).toEqual(['white', 'color']);
@@ -232,146 +243,99 @@ describe('OrderWorkplace — вкладка «Изделие»', () => {
     expect(screen.queryByText('Цена/шт')).toBeNull();
   });
 
-  it('«Далее: клиент и доставка» открывает вкладку клиента', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    fireEvent.click(screen.getByText('Далее: клиент и доставка'));
-    expect(screen.getByRole('tab', { name: /^Клиент/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('location').textContent).toContain('tab=client');
-    // Сюда пришли кнопкой «Далее» — фокус в первом поле формы
-    expect(document.activeElement).toBe(screen.getByLabelText('Клиент'));
-  });
 });
 
-describe('OrderWorkplace — вкладки', () => {
-  it('?tab=client открывает клиента; стрелки, Home и End переключают', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }), '?tab=client');
-    const client = screen.getByRole('tab', { name: /^Клиент/ });
-    expect(client).toHaveAttribute('aria-selected', 'true');
-    expect(client).toHaveAttribute('tabindex', '0');
-    const panel = screen.getByRole('tabpanel');
-    expect(client.getAttribute('aria-controls')).toBe(panel.id);
-    expect(screen.getByLabelText('Клиент')).toBeInTheDocument();
-
-    client.focus();
-    fireEvent.keyDown(client, { key: 'ArrowRight' });
-    const summary = screen.getByRole('tab', { name: /^ТЗ и цена/ });
-    expect(summary).toHaveAttribute('aria-selected', 'true');
-    expect(document.activeElement).toBe(summary);
-    expect(screen.getByTestId('location').textContent).toContain('tab=summary');
-
-    fireEvent.keyDown(summary, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /^Изделие/ })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(document.activeElement, { key: 'End' });
-    expect(summary).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(document.activeElement, { key: 'Home' });
-    expect(screen.getByRole('tab', { name: /^Изделие/ })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(document.activeElement, { key: 'ArrowLeft' });
-    expect(summary).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /^Изделие/ })).toHaveAttribute('tabindex', '-1');
+describe('OrderWorkplace — панели и адрес', () => {
+  it('?tab=client открывает «Заказ и клиент»; «Готово» убирает tab, изделие остаётся', async () => {
+    const a = itemA();
+    renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?tab=client&item=${a.key}`);
+    expect(within(await dialog('Заказ и клиент')).getByLabelText('Компания или имя')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location()).toBe(`/sales/o-1?item=${a.key}`);
   });
 
-  it('стрелкой на «Клиент» фокус остаётся на вкладке, а не уходит в поле', () => {
+  it('плитки клиента и сроков открывают панель; Escape закрывает и возвращает фокус на них', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    const item = screen.getByRole('tab', { name: /^Изделие/ });
-    item.focus();
-    fireEvent.keyDown(item, { key: 'Home' });
-    fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /^Дизайн/ })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
-    const client = screen.getByRole('tab', { name: /^Клиент/ });
-    expect(client).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Клиент')).toBeInTheDocument();
-    expect(document.activeElement).toBe(client);
-    // следующая стрелка снова переключает вкладку
-    fireEvent.keyDown(document.activeElement, { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: /^ТЗ и цена/ })).toHaveAttribute('aria-selected', 'true');
+    const facts = screen.getByRole('button', { name: /изменить клиента и\s+сроки/ });
+    facts.focus();
+    fireEvent.click(facts);
+    expect(location()).toContain('tab=client');
+    const panel = await dialog('Заказ и клиент');
+    expect(panel.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location()).not.toContain('tab=');
+    await waitFor(() => expect(document.activeElement).toBe(facts));
   });
 
-  it('клик по вкладке «Клиент» не переносит фокус в поле', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    const client = screen.getByRole('tab', { name: /^Клиент/ });
-    client.focus();
-    fireEvent.click(client);
-    expect(document.activeElement).not.toBe(screen.getByLabelText('Клиент'));
-  });
-
-  it('маркеры готовности: изделие готово, клиент не заполнен', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    expect(screen.getByRole('tab', { name: 'Изделие — готово' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Клиент — не заполнено' })).toBeInTheDocument();
-  });
-
-  /**
-   * 375 px (веха 8, задача 5): у каждого маркера есть точка-значок для глаза
-   * (`aria-hidden`, видна на ≤ 480 px), текст остаётся в имени вкладки;
-   * «готово» — иконкой, без глифа ✓
-   */
-  it('маркеры: точка-значок aria-hidden, текст в имени, «готово» — иконкой', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    const dot = screen.getByTestId('tab-mark-client');
-    expect(dot).toHaveAttribute('aria-hidden', 'true');
-    expect(dot.textContent).toBe('');
-    const item = screen.getByRole('tab', { name: 'Изделие — готово' });
-    expect(item.textContent).not.toContain('✓');
-    expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.queryByTestId('tab-mark-item')).toBeNull();
-  });
-
-  it('менеджер на вкладке клиента — только чтение', () => {
+  it('менеджер в панели клиента — только чтение', async () => {
     renderWp(newSalesOrder({ id: 'o-1', manager: 'Анна' }), '?tab=client');
-    const manager = screen.getByLabelText('Менеджер');
+    const manager = await screen.findByLabelText('Менеджер');
     expect(manager).toHaveAttribute('readonly');
     expect(manager).toHaveValue('Анна');
   });
+
+  it('?tab=summary фокусирует заголовок «Итога»', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }), '?tab=summary');
+    await waitFor(() => expect(document.activeElement?.id).toBe('wp-send-head'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('«Открыть ТЗ» — панель «ТЗ заказа» с предпросмотром', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть ТЗ' }));
+    expect(await within(await dialog('ТЗ заказа')).findByRole('button', { name: 'Предпросмотр ТЗ' })).toBeInTheDocument();
+  });
 });
 
-describe('OrderWorkplace — вкладка «Дизайн» (веха 5а)', () => {
+describe('OrderWorkplace — панель «Нанесения» (веха 5а)', () => {
   const layout = { v: 1, flat_id: 'tshirt-test', flat_version: 1, view: 'front', area_id: 'chest', x_mm: 240, y_mm: 167, rotation_deg: 0, flip_h: false, flip_v: false,
     asset: { type: 'png', source_file: 'logo.png', intrinsic_w_mm: 120, intrinsic_h_mm: 80, size_estimated: false, has_preview: false } };
 
-  it('?tab=design: холст лениво, позиции выпадающим списком; открытие ничего не пишет', async () => {
+  it('?tab=design: холст выбранного изделия лениво; открытие ничего не пишет', async () => {
     const a = itemA();
     const b = itemA();
     renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }), `?tab=design&item=${b.key}`);
-    expect(screen.getByRole('tab', { name: /^Дизайн/ })).toHaveAttribute('aria-selected', 'true');
-    const stub = await screen.findByTestId('design-tab');
+    const stub = await within(await dialog('Нанесения')).findByTestId('design-tab');
     expect(stub.textContent).toContain(`позиция ${b.key}; только чтение: false; узко: false`);
-    expect(screen.queryByRole('list', { name: 'Изделия заказа' })).toBeNull();
     expect(current().items[0]).toBe(a);
     expect(current().items[1]).toBe(b);
     expect(useSalesStore.getState().saveState).toBe('clean');
   });
 
-  it('маркер вкладки: «— не размещено N», когда строки без холста', () => {
-    const a = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', layout }), newSalesPrint({ zone: 'Рукав' })] });
-    renderWp(newSalesOrder({ id: 'o-1', items: [a] }));
-    expect(screen.getByRole('tab', { name: 'Дизайн — не размещено: 1' })).toBeInTheDocument();
-    // На ≤ 480 px глазу — бейдж с числом, без слов (aria-hidden)
-    const badge = screen.getByTestId('tab-mark-design');
-    expect(badge.textContent).toBe('1');
-    expect(badge).toHaveAttribute('aria-hidden', 'true');
+  it('≤ 760: холсту передаётся узкая раскладка', async () => {
+    stubMedia(true);
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }), '?tab=design');
+    expect((await screen.findByTestId('design-tab')).textContent).toContain('узко: true');
   });
 
-  it('все нанесения на холсте — «готово»; нанесений нет — без маркера', () => {
-    const a = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', layout })] });
-    const { unmount } = renderWp(newSalesOrder({ id: 'o-1', items: [a] }));
-    expect(screen.getByRole('tab', { name: 'Дизайн — готово' })).toBeInTheDocument();
-    unmount();
-    renderWp(newSalesOrder({ id: 'o-2', items: [itemA()] }));
-    expect(screen.getByRole('tab', { name: 'Дизайн' })).toBeInTheDocument();
+  it('«Не размещено на изделии: N», когда строки без холста; все на холсте или нанесений нет — пометки нет', () => {
+    const half = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', layout }), newSalesPrint({ zone: 'Рукав' })] });
+    const first = renderWp(newSalesOrder({ id: 'o-1', items: [half] }));
+    expect(screen.getByText(/^Не размещено на изделии: 1$/)).toBeInTheDocument();
+    first.unmount();
+    const full = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', layout })] });
+    const second = renderWp(newSalesOrder({ id: 'o-2', items: [full] }));
+    expect(screen.queryByText(/Не размещено/)).toBeNull();
+    second.unmount();
+    renderWp(newSalesOrder({ id: 'o-3', items: [itemA()] }));
+    expect(screen.queryByText(/Не размещено/)).toBeNull();
   });
 
-  it('«Изделие»: строка на холсте — мм только чтение, «Изменить на холсте» ведёт на ?tab=design', async () => {
+  it('строка на холсте — мм только чтение, «Изменить на холсте» открывает панель; из неё — назад к строкам', async () => {
     const a = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', width_mm: 120, height_mm: 80, layout })] });
-    renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?tab=item&item=${a.key}`);
-    // Первое «Ширина, мм» — у нанесения (второе — упаковка позиции)
+    renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?item=${a.key}`);
+    fireEvent.click(screen.getByRole('button', { name: /^Грудь/, expanded: false }));
+    // Первое «Ширина, мм» — у нанесения
     expect(screen.getAllByLabelText('Ширина, мм')[0]).toHaveAttribute('readonly');
     fireEvent.click(screen.getByRole('button', { name: 'Изменить на холсте' }));
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toContain('tab=design'));
-    expect(screen.getByTestId('location').textContent).toContain(`item=${a.key}`);
+    await waitFor(() => expect(location()).toContain('tab=design'));
+    expect(location()).toContain(`item=${a.key}`);
     await screen.findByTestId('design-tab');
     fireEvent.click(screen.getByRole('button', { name: 'Открыть нанесения' }));
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toContain('tab=item'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(location()).not.toContain('tab=');
   });
 
   it('заказ не черновик — холст только для чтения', async () => {
@@ -380,57 +344,127 @@ describe('OrderWorkplace — вкладка «Дизайн» (веха 5а)', ()
   });
 });
 
-describe('OrderWorkplace — «ТЗ и цена»', () => {
-  it('итог заказа и пометка «нужна ручная цена» ссылкой на позицию', () => {
+describe('OrderWorkplace — ссылка на раздел изделия (`sec`)', () => {
+  const summaryOf = (key) => document.querySelector(`#item-sec-${key} > summary`);
+
+  it('раскрывает раздел, ставит на него фокус и уходит из адреса', async () => {
+    const a = itemA();
+    const b = itemA();
+    renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }), `?tab=item&item=${b.key}&sec=labels`);
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('labels')));
+    expect(document.getElementById('item-sec-labels')).toHaveAttribute('open');
+    await waitFor(() => expect(location()).toBe(`/sales/o-1?item=${b.key}`));
+  });
+
+  it('просьба выполняется один раз: другое изделие фокус к разделу не уводит', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), itemA()] }), '?sec=labels');
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('labels')));
+    await waitFor(() => expect(location()).not.toContain('sec='));
+    const second = tiles()[1];
+    second.focus();
+    fireEvent.click(second);
+    await act(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+    expect(document.activeElement).toBe(second);
+    expect(document.getElementById('item-sec-labels')).not.toHaveAttribute('open');
+  });
+
+  it('замечание цены ведёт в раздел, где его исправляют', async () => {
     const bad = itemA({ sku_code: 'NOPE', product_type: 'Нечто' });
-    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), bad] }), '?tab=summary');
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), bad] }));
+    fireEvent.click(screen.getByRole('link', { name: /нужна ручная цена/ }));
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('model')));
+    await waitFor(() => expect(location()).toBe(`/sales/o-1?item=${bad.key}`));
+  });
+
+  it('раздела нет (изделие в нескольких цветах) — к началу изделия; изделий нет — к кнопке «Добавить изделие»', async () => {
+    const many = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'A', sizes: { S: 1 } }, { color: 'B', sizes: { S: 1 } }] } });
+    const first = renderWp(newSalesOrder({ id: 'o-1', items: [many] }), '?sec=fabric');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: new RegExp(`^${SKU.name}`) })));
+    first.unmount();
+    renderWp(newSalesOrder({ id: 'o-2' }), '?tab=item&sec=item');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Добавить изделие' })));
+  });
+
+  it('обычное открытие заказа фокус не трогает', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }), '?tab=item');
+    await act(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('OrderWorkplace — «Итог»', () => {
+  it('итог заказа и пометка «нужна ручная цена» ссылкой на изделие', () => {
+    const bad = itemA({ sku_code: 'NOPE', product_type: 'Нечто' });
+    renderWp(newSalesOrder({ id: 'o-1', items: [itemA(), bad] }));
     expect(screen.getByTestId('order-total').textContent).toMatch(/₽/);
     const link = screen.getByRole('link', { name: /нужна ручная цена/ });
     expect(link.getAttribute('href')).toContain(`item=${bad.key}`);
     expect(link.getAttribute('href')).toContain('tab=item');
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('Из чего сложилась цена')).toBeInTheDocument();
   });
 });
 
 describe('OrderWorkplace — сохранение и только чтение', () => {
   it('заказ в производстве: панели только для чтения, текст по статусу', () => {
     renderWp(newSalesOrder({ id: 'o-1', status: 'production', items: [itemA()] }));
-    expect(screen.getByRole('status')).toHaveTextContent('В производстве — только просмотр');
+    expect(screen.getByText('Только просмотр')).toHaveAttribute('role', 'status');
+    expect(screen.getAllByText('В производстве').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /изменить клиента/ })).toBeNull();
     const all = swatches();
     expect(all.length).toBeGreaterThan(0);
     expect(all.every((s) => s.getAttribute('aria-disabled') === 'true')).toBe(true);
     const before = current();
     fireEvent.click(all.find((s) => s.getAttribute('aria-pressed') === 'false'));
     expect(current()).toBe(before);
-    expect(screen.queryByText('+ Изделие')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Добавить изделие' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Действия с изделием/ })).toBeNull();
     expect(screen.getAllByLabelText('Увеличить M')[0]).toBeDisabled();
   });
 
+  it('заказ в производстве: клиента и нанесения можно посмотреть', async () => {
+    renderWp(newSalesOrder({ id: 'o-1', status: 'production', bitrix_id: '[777]', items: [itemA({ prints: [newSalesPrint({ zone: 'Грудь' })] })] }));
+    fireEvent.click(screen.getByRole('button', { name: /посмотреть клиента и\s+сроки/ }));
+    const client = await dialog('Заказ и клиент');
+    expect(within(client).getByLabelText('Сделка Bitrix')).toHaveValue('[777]');
+    expect(within(client).getByLabelText('Сделка Bitrix')).toBeDisabled();
+    fireEvent.click(within(client).getByRole('button', { name: 'Готово' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^(Изделие|Перед|Спина): посмотреть/ })[0]);
+    expect((await screen.findByTestId('design-tab')).textContent).toContain('только чтение: true');
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть нанесения' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Посмотреть нанесения' }));
+    expect(await screen.findByTestId('design-tab')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Нанесение' })).toBeNull();
+  });
+
   it.each([
-    ['ready_to_launch', 'Отправлен в работу — правка закрыта'],
-    ['done', 'Готов — только просмотр'],
-    ['archived', 'В архиве — только просмотр'],
+    ['ready_to_launch', 'Отправлен в работу, правки закрыты'],
+    ['done', 'Только просмотр'],
+    ['archived', 'Только просмотр'],
   ])('статус %s — «%s»', (status, text) => {
     renderWp(newSalesOrder({ id: 'o-1', status, items: [itemA()] }));
-    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByText(text)).toHaveAttribute('role', 'status');
   });
 
   it('вышло обновление — текст и кнопка «Обновить страницу»', () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     act(() => useSalesStore.setState({ saveState: 'outdated' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Вышло обновление — обновите страницу, последняя правка не сохранена');
-    expect(screen.getByText('Обновить страницу').tagName).toBe('BUTTON');
+    expect(screen.getByText('Вышло обновление: обновите страницу, последняя правка не сохранена')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('button', { name: 'Обновить страницу' })).toBeInTheDocument();
   });
 
   it.each([
     ['clean', 'Сохранено'],
     ['saving', 'Сохраняю…'],
-    ['error', 'Не сохранено — повторим при следующей правке'],
-    ['conflict', 'Заказ изменён в другой вкладке — обновите страницу'],
+    ['error', 'Не сохранено, повторим при следующей правке'],
+    ['conflict', 'Заказ изменён в другой вкладке: обновите страницу'],
   ])('состояние %s — «%s»', (state, text) => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     act(() => useSalesStore.setState({ saveState: state }));
-    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByText(text)).toHaveAttribute('role', 'status');
   });
 
   it.each([
@@ -445,7 +479,7 @@ describe('OrderWorkplace — сохранение и только чтение',
   ])('открытие заказа (%s) не зовёт сохранение', async (_name, order) => {
     const { unmount } = renderFetched(order);
     await waitFor(() => expect(current()?.id).toBe('o-1'));
-    await screen.findByRole('tablist');
+    await screen.findByRole('heading', { level: 1 });
     unmount();
     await act(() => useSalesStore.getState().flush());
     expect(api.saveSalesOrder).not.toHaveBeenCalled();
@@ -456,7 +490,7 @@ describe('OrderWorkplace — сохранение и только чтение',
     // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
     fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
     // Плитки сетки моделей (10.12): кнопки с aria-pressed, ни одна не перетаскивается
-    const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => el.textContent.includes(' · '));
+    const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => SMALL_SKU_CATALOG.some((s) => el.textContent.includes(s.name) && el.textContent.includes(s.code)));
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.every((r) => r.getAttribute('draggable') !== 'true')).toBe(true);
     fireEvent.drop(rows[1], { dataTransfer: { dropEffect: 'move' } });
@@ -474,7 +508,7 @@ describe('OrderWorkplace — перенесено из карточки зака
   });
 
   it('скидка в рублях: вид выбирают при пустой сумме — он не слетает на «%»', () => {
-    renderWp(newSalesOrder({ id: 'o-1', items: [priced()] }), '?tab=summary');
+    renderWp(newSalesOrder({ id: 'o-1', items: [priced()] }));
     fireEvent.change(screen.getByLabelText('Вид скидки'), { target: { value: 'sum' } });
     const amount = screen.getByLabelText('Размер скидки');
     fireEvent.focus(amount);
@@ -508,22 +542,5 @@ describe('OrderWorkplace — перенесено из карточки зака
     const payload = vi.mocked(api.saveSalesOrder).mock.calls.at(-1)[0];
     expect(payload.price_total).toEqual(expect.any(Number));
     expect(payload.items[0].price_unit).toEqual(expect.any(Number));
-  });
-});
-
-describe('OrderWorkplace — компактная раскладка', () => {
-  it('≤ 760: позиции — выпадающий список, рядом действия и «+ Изделие»', () => {
-    // В jsdom нет matchMedia — подставляем на время теста (снимает afterEach)
-    vi.stubGlobal('matchMedia', (q) => ({
-      matches: q.includes('760'), media: q, addEventListener() {}, removeEventListener() {},
-    }));
-    const a = itemA();
-    const b = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'Чёрный', sizes: { S: 1 } }] } });
-    renderWp(newSalesOrder({ id: 'o-1', items: [a, b] }));
-    const select = screen.getByRole('combobox', { name: 'Изделие' });
-    fireEvent.change(select, { target: { value: b.key } });
-    expect(screen.getByTestId('location').textContent).toContain(`item=${b.key}`);
-    expect(screen.getByLabelText(/^Действия с изделием/).tagName).toBe('BUTTON');
-    expect(screen.getByText('+ Изделие').tagName).toBe('BUTTON');
   });
 });

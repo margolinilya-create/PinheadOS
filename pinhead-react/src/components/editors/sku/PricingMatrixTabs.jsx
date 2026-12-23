@@ -2,7 +2,9 @@
 // «Доп» и «История» — вынесены из `PricingTabContent.jsx` (веха 8, задача 3):
 // экран не растёт. Правку передают наверх `onMatrix` / `onScalar` / `onUndo`.
 import { FLEX_MATRIX as DEFAULT_FLEX_MATRIX } from '../../../data/prices';
-import { Button } from '../../../erp/components/Button';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import ScrollTable from './ScrollTable';
 import { useReadOnly } from './readOnlyContext';
 import p from './Pricing.module.css';
@@ -17,9 +19,9 @@ function Matrix({ title, tiers, rows, label, onChange }) {
   const readOnly = useReadOnly();
   return (
     <div className={p.block}>
-      <h4 className={p.blockTitle}>{title}</h4>
-      <ScrollTable className={p.scroll} label={`${label} ${title}`}>
-        <table className={p.matrix} aria-label={`${label} ${title}`}>
+      <h3 className={p.blockTitle}>{title}</h3>
+      <ScrollTable label={`${label} ${title}`}>
+        <table className={`${kit.table} ${p.matrix}`} aria-label={`${label} ${title}`}>
           <thead>
             <tr>
               <th scope="col">Цвета</th>
@@ -32,7 +34,7 @@ function Matrix({ title, tiers, rows, label, onChange }) {
                 <th scope="row" className={p.label}>{colors}</th>
                 {values.map((val, ti) => (
                   <td key={ti}>
-                    <input type="number" className={p.cell} value={val} disabled={readOnly}
+                    <input type="number" className={`${kit.input} ${p.cell}`} value={val} disabled={readOnly}
                       aria-label={`${label} ${title}, ${colors} цв., тираж ${tiers[ti]}+`}
                       onChange={(e) => onChange(title, String(colors), ti, e.target.value)} />
                   </td>
@@ -51,7 +53,7 @@ function Scalar({ label, value, onChange, step, unit }) {
   return (
     <label className={p.row}>
       <span className={p.rowLabel}>{label}</span>
-      <input type="number" className={p.field} step={step} value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} />
+      <input type="number" className={`${kit.input} ${p.field}`} step={step} value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} />
       {unit && <span className={p.unit}>{unit}</span>}
     </label>
   );
@@ -72,15 +74,15 @@ export function ScreenTab({ prices, onMatrix, onScalar }) {
   const colors = Array.from({ length: prices.screenMaxColors || 8 }, (_, c) => c + 1);
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Матрица шелкографии</h3>
+      <h2 className={p.title}>Матрица шелкографии</h2>
       <p className={p.hint}>Пороги тиража: {tiers.join(', ')}</p>
       {(prices.screenFormats || SCREEN_FORMATS).map((fmt) => (
         <Matrix key={fmt} title={fmt} tiers={tiers} label="Шелкография"
           rows={colors.map((c) => ({ colors: c, values: prices.screenMatrix?.[fmt]?.[c] || [] }))}
           onChange={(f, c, ti, v) => onMatrix('screenMatrix', f, c, ti, v)} />
       ))}
-      <h3 className={p.title}>Наценки шелкографии</h3>
-      <p className={p.hint}>Надбавки «цветной» и «футер» не складываются — берётся большая, затем коэффициент эффекта.</p>
+      <h2 className={p.title}>Наценки шелкографии</h2>
+      <p className={p.hint}>Надбавки «цветной» и&nbsp;«футер» не&nbsp;складываются&nbsp;— берётся большая, затем коэффициент эффекта.</p>
       <div className={p.grid}>
         {SCREEN_MULTS.map(([key, label, def, step]) => (
           <Scalar key={key} label={label} step={step} value={prices[key] ?? def} onChange={(v) => onScalar(key, v)} />
@@ -95,7 +97,7 @@ export function FlexTab({ prices, onMatrix }) {
   const colors = Array.from({ length: FLEX_MAX_COLORS }, (_, c) => c + 1);
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Матрица флекс-печати</h3>
+      <h2 className={p.title}>Матрица флекс-печати</h2>
       <p className={p.hint}>Пороги тиража: {FLEX_TIERS.join(', ')}</p>
       {FLEX_FORMATS.map((fmt) => (
         <Matrix key={fmt} title={fmt} tiers={FLEX_TIERS} label="Флекс"
@@ -109,12 +111,12 @@ export function FlexTab({ prices, onMatrix }) {
 export function ExtrasTab({ prices, onScalar }) {
   return (
     <div className={p.section}>
-      <h3 className={p.title}>Дополнительные услуги</h3>
+      <h2 className={p.title}>Дополнительные услуги</h2>
       <div className={p.grid}>
         <Scalar label="Бирка" unit="₽" value={prices.label ?? 30} onChange={(v) => onScalar('label', v)} />
         <Scalar label="Упаковка" unit="₽" value={prices.pack ?? 15} onChange={(v) => onScalar('pack', v)} />
       </div>
-      <h3 className={p.title}>Минимальный тираж по технике</h3>
+      <h2 className={p.title}>Минимальный тираж по технике</h2>
       <p className={p.hint}>Настраивается через конфигурацию заказа</p>
     </div>
   );
@@ -123,9 +125,9 @@ export function ExtrasTab({ prices, onScalar }) {
 export function HistoryTab({ history, onUndo, readOnly }) {
   return (
     <div className={p.section}>
-      <h3 className={p.title}>История изменений</h3>
+      <h2 className={p.title}>История изменений</h2>
       {history.length === 0 ? (
-        <p className={p.empty}>Изменений пока нет</p>
+        <p className={kit.empty}>Изменений пока нет</p>
       ) : (
         <ul className={p.history}>
           {history.map((h, i) => (
@@ -135,7 +137,9 @@ export function HistoryTab({ history, onUndo, readOnly }) {
                 <span className={p.was}>{h.was}</span> → {h.now}
               </span>
               <span className={p.historyTime}>{h.date} {h.time}</span>
-              {!readOnly && <Button icon="undo" onClick={() => onUndo(h)}>Отменить</Button>}
+              {!readOnly && (
+                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onUndo(h)}><Icon name="undo" />Отменить</button>
+              )}
             </li>
           ))}
         </ul>

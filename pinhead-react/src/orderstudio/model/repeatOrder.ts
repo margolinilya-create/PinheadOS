@@ -161,6 +161,7 @@ export function previewSources(src: SalesOrder): Set<string> {
       const asset = (p.layout as { asset?: { has_preview?: unknown } } | null)?.asset;
       if (p.artwork_path && asset?.has_preview === true) out.add(p.artwork_path);
     }
+    for (const l of it.labels) for (const path of l.preview_paths) if (/\.pdf$/i.test(path)) out.add(path);
   }
   return out;
 }

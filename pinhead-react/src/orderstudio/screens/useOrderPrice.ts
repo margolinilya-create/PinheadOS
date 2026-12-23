@@ -50,7 +50,8 @@ export function makeOrderPricer(src: PricerSource): (o: SalesOrder) => OrderPric
   return (o: SalesOrder) => priceOrder(o, P, src, rules);
 }
 
-export function useOrderPrice(order: SalesOrder | null): OrderPrice | null {
+/** Расчёт заказа по прайсу и каталогам стора; новый — только когда они сменились */
+export function useOrderPricer(): (o: SalesOrder) => OrderPrice {
   const cat = useStore(useShallow((s) => ({
     prices: s.prices,
     skuCatalog: s.skuCatalog,
@@ -65,7 +66,11 @@ export function useOrderPrice(order: SalesOrder | null): OrderPrice | null {
     zonesCatalog: s.zonesCatalog,
   })));
 
-  const pricer = useMemo(() => makeOrderPricer(cat as unknown as PricerSource), [cat]);
+  return useMemo(() => makeOrderPricer(cat as unknown as PricerSource), [cat]);
+}
+
+export function useOrderPrice(order: SalesOrder | null): OrderPrice | null {
+  const pricer = useOrderPricer();
 
   // Снимок цены при сохранении — тот же расчёт, что видит менеджер.
   // При размонтировании расчёт НЕ снимается: очистка этого эффекта идёт

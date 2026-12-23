@@ -17,11 +17,16 @@ export function ddmm(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '' : DDMM.format(d);
 }
 
-/** Статус оплаты текстом: «Оплата: не отмечена» / «Предоплата получена 18.10» / «Оплачен полностью 18.10» */
+const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: FACTORY_TIMEZONE });
+
+/** Дата события «18 октября» по фабричному поясу */
+export const dayMonth = (iso: string): string => DAY_MONTH.format(new Date(iso)).replace(' ', '\u00a0');
+
+/** Статус оплаты текстом: «Не отмечена» / «Предоплата получена 18.10» / «Оплачен полностью 18.10» */
 export function paymentStatusText(order: Pick<SalesOrder, 'paid_kind' | 'paid_at'>): string {
   if (order.paid_kind === 'prepaid') return `Предоплата получена ${ddmm(order.paid_at)}`.trim();
   if (order.paid_kind === 'full') return `Оплачен полностью ${ddmm(order.paid_at)}`.trim();
-  return 'Оплата: не отмечена';
+  return 'Не отмечена';
 }
 
 /** Строка «без оплаты» в режиме чтения: кто, когда и почему; без журнала — только причина */

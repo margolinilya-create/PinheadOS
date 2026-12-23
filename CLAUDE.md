@@ -54,7 +54,7 @@ Pinhead — внутренняя ERP/CRM-система для типограф�
 - **Графики:** библиотеки графиков нет. Chart.js и react-chartjs-2 убраны вместе
   с аналитикой продаж (веха 1 единого потока, 16.10; решение владельца); Recharts
   не было никогда. Понадобятся графики — обсудить библиотеку заново
-- **Дизайн-мейкер (веха 5а, вкладка «Дизайн»):** `konva` 9.3.22 + `react-konva` 19.2.7 (холст,
+- **Холст нанесений (веха 5а, панель «Нанесения» в заказе):** `konva` 9.3.22 + `react-konva` 19.2.7 (холст,
   только Core-импорты), `jspdf` 4.2.1 + `svg2pdf.js` 2.8.1 (PDF макета), `pdfjs-dist` 4.10.38
   (логотипы PDF/AI), `zod` 4.3.6 (только `zod/mini`, схема флэтов) — все в ленивых чанках
 - **Тесты:** Vitest + Testing Library (unit), Playwright (e2e)
@@ -70,8 +70,8 @@ pinhead-react/src/
 ├── components/
 │   ├── auth/                # AuthScreen, AdminPanel (вкладка ERP «Заказы ТЗ»: старые заказы v3 только просмотр, примитивы ERP, веха 8)
 │   ├── steps/               # Шаги визарда v3 убраны в вехе 3 (17.10); остались панели:
-│   │   └── garment/         # SkuList, FabricGrid, ColorPicker, SizeTable, ExtrasAccordion — вкладка «Изделие» рабочего места (readOnly, reorderable, showPrice); веха 8 — свои *.module.css + panel.module.css, палитра модели — `allowedFor`
-│   ├── editors/             # SkuEditor («Каталог моделей и цен», 8 вкладок на примитивах ERP; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт») — веха 8, свои *.module.css
+│   │   └── garment/         # SkuList, FabricGrid, ColorPicker, SizeTable, ExtrasAccordion — разделы экрана заказа (readOnly, reorderable); свои *.module.css, палитра модели — `allowedFor`
+│   ├── editors/             # SkuEditor («Каталог моделей и цен», 8 вкладок; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт») — на деталях `src/ui/` (23.12), свои *.module.css
 │   │   ├── express/         # expressModel (чистая модель цены экспресса), OptionGroup (radiogroup), ExpressSilk/Flex/Dtf/Dtg/Embroidery, ExpressZones, ExpressExtras, ExpressTotals, ExpressField
 │   │   └── sku/             # SkuItemsTab, SkuFabricsTab, SkuTrimsTab, ExtrasEditor, SkuHardwareTab, PricingTabContent (+ PricingMatrixTabs, PricingRulesTabs), CategoryRulesTab, ZonesCatalogTab (просмотр, веха 5б), AddSkuModal, ZonesModal, SkuDetailModal (+ skuDetail/ — секции карточки, modelPalette), RateBar, ScrollTable, skuExcel, useSkuSave
 │   └── shared/              # ErrorBoundary, Toast, Skeleton, UpdateBanner, ConfirmDialog (шапка страниц PageHeader удалена в вехе 8)
@@ -110,6 +110,7 @@ pinhead-react/src/
 │   ├── mockup.ts            # SVG-мокап генерация
 │   ├── deadline.ts          # Расчёт дедлайнов
 │   ├── displayNames.ts      # Показ: ткань названием, надбавка «+N ₽/шт», вид упаковки (16.10)
+│   ├── typograph.ts         # Неразрывные пробелы: строка не кончается предлогом (раздел «Оформление заказа», 23.12)
 │   ├── quoteRules.ts        # Округление цены за штуку до 5 ₽ и порог шелкографии — одни для экспресса и рабочего места (веха 8)
 │   └── i18n.ts              # Pluralize, translateSupabaseError
 ├── config/                  # features.ts (флаги; FEATURE_STORAGE_KEYS, env-тройка), shellChoice.ts (выбор оболочки, веха 8)
@@ -121,19 +122,20 @@ pinhead-react/src/
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
                              # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
-                             # PrintRow/LabelRow, PricePanel), workplace/ (рабочее место /sales/:id: OrderWorkplace,
-                             # ItemList, ItemTab + GarmentPanel, ClientTab, SummaryTab, SaveIndicator, itemBuffer —
-                             # буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
+                             # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
+                             # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы
+                             # + GarmentPanel + QtyScale (шкала тиража), OrderTotal — «Итог» справа, ClientPanel — панель клиента, SaveIndicator,
+                             # screens/orders/orderFacts — подписи и силуэты, itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
                              # admin/SalesStaff (/sales-staff), api/salesStaff, leaveGuard, switchToProduction;
                              # веха 4: catalog/ (типы и сиды справочников, suppliers — палитры, labels — бирки),
                              # api/catalogAdmin (catalog_put/prices_patch — единственный писатель справочников),
                              # admin/OrderSettings (/order-settings) + useCatalogEditor + tabs/ (вкладки справочников);
-                             # веха 5а: design/ — вкладка «Дизайн» одним ленивым чанком (карта и бюджет — design/README.md):
+                             # веха 5а: design/ — холст панели «Нанесения» одним ленивым чанком (карта и бюджет — design/README.md):
                              # types/limits, geometry/ (перенос DM), catalog/ (flatsSchema на zod/mini, pickFlat,
                              # useFlatsCatalog), assets/ (sanitizeSvg, sniff, loadPdf, кэши картинок, useAddArtwork),
                              # model/ (layout + layoutMark — разбор без zod, placeArtwork, offset), store/useDesignStore
                              # (выбор, вид, undo; запись — только commit → useSalesStore.edit), ui/ (DesignTab, canvas/,
-                             # panel/, DesignPreview, свои иконки designIcons), export/ (PDF макета, сцена, шрифты),
+                             # panel/, DesignPreview), export/ (PDF макета, сцена, шрифты),
                              # seed/ (35 флэтов, 67 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
                              # garment-flats), model/printMethods (профили 8 техник, DPI, TECH_TO_METHOD),
                              # admin/tabs/FlatsTab (/order-settings?tab=flats);
@@ -143,25 +145,24 @@ pinhead-react/src/
                              # flatLabels; catalog/tzRows (строки матрицы ТЗ, ZONE_ID_RE); admin/flats/ — редактор
                              # флэта (ленивые FlatEditor с холстом canvas/ и FlatPreview без konva для телефона,
                              # saveFlat + useFlatEditor — файлы → версия → справочник, ZonesCatalogEditor + zonesEdit,
-                             # свои иконки flatIcons); api/garmentFlatsRead (чтение бакета для холста);
+                             # иконки — общие `src/ui/Icon`); api/garmentFlatsRead (чтение бакета для холста);
                              # веха 6+7: tz/ — ТЗ в PDF (model/ — группы tzGroups, документ tzDocument, раскладка
                              # layoutTz/layoutTzPrints/layoutPager, fitText, глифы, хэш tzHash, имя tzFileName,
                              # чек-лист sendChecklist, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только
-                             # import() из ui/tzExport; ui/ — «ТЗ и цена»: TzSummary (ленивый), SendPanel, ChecklistView,
-                             # TzPreviewButton, ReturnBanner; sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
+                             # import() из ui/tzExport; ui/ — внутри «Итога»: TzSummary (ленивый), SendPanel, ChecklistView,
+                             # TzGroupsPanel («ТЗ заказа»), TzPreviewButton, ReturnBanner; sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
                              # справочников для хэша); design/export/pdfCore (единственный файл с jsPDF/svg2pdf);
                              # payment/ (PaymentPanel — оплата и «без оплаты»); api/salesEvents (возврат, «без оплаты»),
                              # api/erpFiles (единственный писатель erp-attachments вне ERP); bridge/launch (шаги
                              # check → bootstrap → payload → tzcheck → files → recheck → create → transition),
                              # bridge/launchFiles (копии ТЗ и макетов), bridge/erpKeys (ключи tz/v4-…, att/v4-…),
                              # bridge/tzCheck (хэш ТЗ против пути), bridge/erpGateway (шлюз к стору ERP);
-                             # launch/ — экран «К запуску» (LaunchScreen ленивый, LaunchSide, LaunchOutcome,
+                             # launch/ — экран «К запуску» (LaunchScreen ленивый, LaunchOutcome,
                              # ReturnDialog, TzFrame, RouteView, launchView, nextWorkingDay); fixtures/ — 5 образцов ТЗ;
                              # веха 8: layout/salesAccess (canUseSales без импортов — во входе, orderNav реэкспортирует),
                              # ui/a11y.module.css (общий .srOnly), catalog/allowedColors (пересечение с палитрой поставщика),
                              # model/garmentTextile (подложка по цвету изделия), api/serverZoneNotes (сервер знает zone_id
-                             # и notes), workplace/OrderNotesField («Комментарий для цехов»), TabMarker + tabState (маркеры
-                             # вкладок), admin/SalesStaffJournal («Кто и когда менял»)
+                             # и notes), workplace/OrderNotesField («Комментарий для цехов»), admin/SalesStaffJournal («Кто и когда менял»)
                              # веха 5в (Э1): design/catalog/pickFlat — flatFitsModel/flatsForModel/flatMismatch (силуэт
                              # только своей модели), model/printMethods — пределы размера `size` + methodSizeIssue,
                              # pricing/printTech (строка техники в цене), model/printOffset.offsetNote (отступ в ERP и ТЗ)
@@ -176,7 +177,7 @@ pinhead-react/src/
                              # веха 5в (Э8): design/model/layoutTemplate + ui/panel/templateOps + MyLayouts («Мои раскладки»,
                              # api/layoutTemplates — единственный писатель order_templates), model/orderPaths + repeatOrder,
                              # api/artworkCopy (второй писатель order-artworks — только copy), workplace/repeatFlow,
-                             # tz/ui/RepeatPanel («Повторить заказ» на «ТЗ и цена»)
+                             # tz/ui/RepeatPanel («Повторить заказ» в «Итоге»)
                              # веха 5в (Э4б): bridge/launchPrintFiles (PNG 300 dpi нанесений вложением print при запуске,
                              # необязательный шаг после files, import() из bridge/launch; рендер — printFiles.rasterizePrint)
                              # веха 5в (Э9): виды флэта hood/pocket (FLAT_VIEW_KINDS, FLAT_PATH_RE; сервер — миграция O)
@@ -247,7 +248,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 | `/admin` | AdminScreen (единая админка ERP) | admin, director |
 | `/orders`, `/print`, `/analytics`, `*` | → redirect `/sales` (`legacyRedirect`; старый `/sales/:id/item/:key` — тоже) | С продажами |
 | `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director): доска по этапам или список (`pinhead_sales_view`), фильтры в адресе (`q`, `status`, `mine`, `mgr`, `pay`, `due`); колонки «Оплата», «Отправлен», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
-| `/sales/:id` | OrderWorkplace — рабочее место: список изделий + вкладки «Изделие» / «Дизайн» / «Клиент» / «ТЗ и цена»; вкладка и позиция в адресе `?tab=item\|design\|client\|summary&item=<key>`. «Дизайн» (веха 5а) — холст konva с флэтом позиции, логотипы, «Скачать PDF макета»; на ≤ 760 px — превью `<img>`. «ТЗ и цена» (веха 6+7) — оплата, ТЗ по группам с предпросмотром, чек-лист и «Отправить в работу» (якорь `#send`, единственная точка отправки); в шапке — бейдж оплаты, «Отправить в работу · N пунктов» (навигация), «Отметить: заказ сдан» | С продажами |
+| `/sales/:id` | OrderWorkplace — один экран без вкладок (23.12): шапка с клиентом и плитками, лента изделий, перед и спина, разделы изделия, справа «Итог» — готовность, оплата, цена и «Отправить в работу» (`#send`, единственная точка отправки). Изделие и панели — в адресе: `?item=<key>`, `tab=client` — «Заказ и клиент», `tab=design` — «Нанесения» с холстом konva (≤ 760 px — превью `<img>`), `tab=summary#send` — фокус на «Итоге». ТЗ по группам с предпросмотром — панель «ТЗ заказа» | С продажами |
 | `/sales/:id/launch` | LaunchScreen — «К запуску» (веха 6+7): PDF ТЗ (`TzFrame`), чек-лист МС в форме факта, оплата, маршрут (просмотр), маржа, дата запуска; «Вернуть менеджеру» / «Запустить в производство»; итог — «Открыть PH-… в производстве», «Отметить: заказ сдан», «Следующий к запуску» | МС, admin, director (`canSeeLaunchQueue`) |
 | `/sales-staff` | SalesStaff — «Сотрудники продаж»: «Ведёт заказы» (`is_sales`) и «Запускает в производство (МС)» (`is_ms`), `sales_set_staff(id, kind, on)`; веха 8 — журнал «Кто и когда менял (последние 50)» из `sales_staff_events` | admin, director, rop |
 | `/order-settings` | OrderSettings — «Справочники заказа»: вкладки `?tab=suppliers\|labels\|packaging\|pricing\|tz\|flats` (поставщики и палитры, бирки и схемы, упаковка, правила цены, подвал ТЗ, «Флэты и зоны» — веха 5а: список силуэтов и кнопка «Загрузить типовые флэты» для admin/director; веха 5б — редактор флэта `?tab=flats&flat=<id>&view=<вид>` (`flat=new` — новый из SVG), режим «Зоны нанесения» `?tab=flats&part=zones`; правят admin/director, rop — просмотр); на ≤ 760 px — только просмотр (флэт — `FlatPreview` картинкой) | admin, director, rop |
@@ -273,9 +274,10 @@ silkscreen, embroidery, designer, pending. Совпадение имени `desi
 - Стейт: Zustand слайсы, useShallow обязателен для объектных селекторов
 - Тесты рядом с файлами: `Component.test.jsx`, `util.test.ts`
 - Lazy loading: ExpressCalc, AdminPanel, SkuEditor, SalesList, OrderWorkplace, SalesStaff, OrderSettings;
+  экран заказа (23.12) — ClientPanel, TzGroupsPanel, ColorCopyDialog, FlatViews;
   веха 5а — DesignTab (холст), DesignSide, DesignPreview, exportPdf, loadPdf, seedFlats, FlatsTab, схема флэтов;
   веха 5б — FlatEditor (редактор флэта с холстом konva), FlatPreview (телефон, без konva);
-  веха 6+7 — TzSummary (панели «ТЗ и цена»), модель чек-листа (`useSendChecklist`), движок `tzPdf`
+  веха 6+7 — TzSummary (готовность и отправка в «Итоге»), модель чек-листа (`useSendChecklist`), движок `tzPdf`
   (по клику, чанк `vendor-pdf`), LaunchScreen («К запуску»), шлюз `bridge/erpGateway` (стор ERP — по «Запустить»);
   веха 8 — новых ленивых чанков нет (рестайл SkuEditor/ExpressCalc — в прежних чанках)
 - Ошибки: toast уведомления через useToastStore
@@ -439,11 +441,8 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
   `docs/rules/pravila-rabochego-mesta-i-revizii-klienta-veha-3-17-10.md`
 - Состояния сохранения v4 `locked`/`outdated`/`conflict` — конечные: без повторов и потока RPC;
   правка только в `draft` (`model/editable`); выход сбрасывает заказ и буфер (`registerAppReset`)
-- Новый импорт ERP-примитива в Order — сверять `npm run bundle:budget`: бюджет оболочки ERP
-  держится на том, как Rollup режет чанки `ErpStates`/`ErpSkeletons` (запас ~200 Б на 18.10 после вехи 8:
-  194 797 / 195 000; на 19.10 после правок плана A — 195 057 / 196 000: `Button.ariaDisabledReason`
-  и `embroideryPhase` в ядре маршрута — потолок поднят до 196 000 решением Р6 (запас ≤ 1 000 Б — под «Бизнес-задачи», разбор — `design/README.md`, «Замеры 19.10»); ленивый экран с примитивами без `ErpStates` режет общий чанк — держать импорт `EmptyResult`,
-  как `SkuItemsTab`/`OrderSettings`, или снимок CSS в модуль, как `ExpressCalc`)
+- Бюджет чанков — `npm run bundle:budget` после сборки. С 23.12 раздел «Оформление заказа» не берёт детали ERP,
+  поэтому его правки оболочку ERP не режут; потолок ERP — 196 000 Б (решение Р6), разбор — `design/README.md`
 - **Статус, оплата и связь с ERP у v4 — только RPC** (`order_v4_transition` / `_launch_check` /
   `_set_payment`); прямую запись отклоняют стражи Order (`order_v4_guard` белым списком,
   `_delete_guard`, `_child_guard`). Новая колонка `orders` — классифицировать в страже (сторож
@@ -469,8 +468,8 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
   список RPC и в `CATALOG_PUT_KEYS` одним коммитом. Порог маржи — подсказка, сервер доверяет
   `price_total`; тексты справочников в PDF — только текстовым API. Подробно —
   `docs/rules/pravila-spravochnikov-zakaza-i-ms-veha-4-17-10.md`
-- **Вкладка «Дизайн» (веха 5а): источник правды — заказ.** Холст пишет только
-  `useDesignStore.commit` → `useSalesStore.edit`; открытие заказа и вкладки ничего не пишет (и `flat_id`);
+- **Панель «Нанесения» с холстом (веха 5а): источник правды — заказ.** Холст пишет только
+  `useDesignStore.commit` → `useSalesStore.edit`; открытие заказа и панели ничего не пишет (и `flat_id`);
   не черновик — только чтение, undo не копит. Мм, зона, техника, отступ, файл — в стандартных полях
   нанесения (одна цена со строкой), `layout` — только геометрия v1, **путей в нём нет**; превью PDF/AI —
   `<artwork_path>.preview.png`. SVG — санитайзер белым списком, тип по байтам (`sniff`), на холсте только
@@ -549,12 +548,12 @@ admin/director с `active and approved` (`catalog_writer()`). Чтение — �
   `p_task_id` — по одной перегрузке; сообщения задачи уведомлений не создают, кроме `task_mention`. Файлы — только
   `erp_biz_task_attach` (`biz_task_id`, restrictive-политика). Realtime — только звонок в существующем канале.
   Подробно — `docs/rules/pravila-biznes-zadach-19-10.md`
-- **Order импортирует из ERP** только `erp/erp.module.css`, белый список примитивов
-  `ERP_PRIMITIVES` (`erp/components`) и стор для моста (через шлюз `bridge/erpGateway.ts`) — сторож `erpImports.test.ts`
-  (реэкспорт и динамический `import()` тоже считаются)
-- Оболочка Order (`orderstudio/layout/`) — на новом дизайне (23.12): общие токены, меню и иконки в `src/ui/`
-  (с ними же `/dev-board`), от палитры ERP не зависит. Непереехавшие экраны — режим `.legacy`: старые имена токенов
-  получают цвета новой темы. Экран переехал — добавить в `isMigrated` (`OrderLayout.jsx`); сторож `orderLayoutCss.test.ts`
+- **Order не берёт из ERP ни вёрстку, ни детали** (23.12): только типы и чистые хелперы, мост `bridge/tzToErpDraft.ts`
+  и стор через шлюз `bridge/erpGateway.ts` — сторож `erpImports.test.ts` (реэкспорт и `import()` тоже считаются)
+- **Новый дизайн раздела (23.12)** — `docs/DESIGN.md`, первый раздел. Токены, меню, иконки, кнопки, поля, карточки,
+  панели — `src/ui/` (с ними же `/dev-board`); вторых копий не заводить. Токены Order не зависят от палитры ERP
+- **Тексты раздела** не кончают строку предлогом: свои абзацы — с `&nbsp;`, тексты из данных — через `typograph()`
+  (`utils/typograph.ts`, меняет только пробелы). Имя кнопки и поля в тестах ищется дословно — в них обычный пробел
 
 ## Где искать правило
 

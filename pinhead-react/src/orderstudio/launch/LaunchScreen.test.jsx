@@ -89,7 +89,7 @@ describe('LaunchScreen', () => {
     await waitFor(() => expect(launchBtn()).not.toHaveAttribute('aria-disabled'));
     expect(screen.getByRole('button', { name: 'Вернуть менеджеру' })).toBeInTheDocument();
     const ids = launchBtn().getAttribute('aria-describedby').split(' ');
-    expect(document.getElementById(ids[0])).toHaveTextContent(/^Будет создан заказ в производстве: 1 позиция, 10 шт\., запуск/);
+    expect(document.getElementById(ids[0])).toHaveTextContent(/^Будет создан заказ в производстве: 1 изделие, 10 шт\., запуск/);
   });
 
   it('без оплаты — aria-disabled с причиной, кнопка в Tab-порядке; клик ведёт фокус к оплате, запуска нет', async () => {
@@ -97,7 +97,7 @@ describe('LaunchScreen', () => {
     const btn = await screen.findByRole('button', { name: 'Запустить в производство' });
     expect(btn).toHaveAttribute('aria-disabled', 'true');
     expect(btn).not.toBeDisabled();
-    expect(btn).toHaveAccessibleDescription(/Нет отметки оплаты — отметьте оплату или попросите руководителя/);
+    expect(btn).toHaveAccessibleDescription(/Нет отметки оплаты\s— отметьте оплату или\sпопросите руководителя/);
     fireEvent.click(btn);
     expect(bridge.launchToErp).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Оплата' }));
@@ -107,7 +107,8 @@ describe('LaunchScreen', () => {
     const reason = 'ТЗ не соответствует текущим данным заказа или справочникам — верните менеджеру, он отправит заново';
     tz.checkTzHashes.mockResolvedValue({ ok: false, reason });
     renderScreen(MS);
-    expect(await screen.findByRole('status')).toHaveTextContent(reason);
+    // До ответа сверки роль `status` носит заглушка загрузки — ждём текст, а не роль
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(reason));
     expect(launchBtn()).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(launchBtn());
     expect(bridge.launchToErp).not.toHaveBeenCalled();
@@ -160,7 +161,7 @@ describe('LaunchScreen', () => {
     const back = await screen.findByRole('button', { name: 'Вернуть менеджеру' });
     fireEvent.click(back);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Отмена' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(back);
   });
 
@@ -235,7 +236,7 @@ describe('LaunchScreen', () => {
     await waitFor(() => expect(launchBtn()).not.toHaveAttribute('aria-disabled'));
     fireEvent.click(launchBtn());
     api.fetchSalesOrder.mockResolvedValue(order({ id: 'n-2', number: 'PH-2' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Следующий к запуску (осталось 1)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Следующий к\u00a0запуску (осталось 1)' }));
     expect(await screen.findByRole('heading', { name: 'К запуску: PH-2' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Заказ запущен в производство' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Запустить в производство' })).toBeInTheDocument();
@@ -248,7 +249,7 @@ describe('LaunchScreen', () => {
       { id: 'n-soon', status: 'ready_to_launch', due_date: '2026-11-01', updated_at: 'x' },
     ]);
     renderScreen(MS, order({ status: 'draft' }));
-    const next = await screen.findByRole('button', { name: 'Следующий к запуску (осталось 2)' });
+    const next = await screen.findByRole('button', { name: 'Следующий к\u00a0запуску (осталось 2)' });
     fireEvent.click(next);
     await waitFor(() => expect(api.fetchSalesOrder).toHaveBeenLastCalledWith('n-soon'));
   });

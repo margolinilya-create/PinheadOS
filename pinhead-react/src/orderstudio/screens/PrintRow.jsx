@@ -7,7 +7,11 @@ import { formatPantone, parseIntIn, parsePantone } from './fieldParse';
 import { offsetText } from '../model/printOffset';
 import { methodSizeIssue } from '../model/printMethods';
 import { zoneIdByName } from '../catalog/tzRows';
-import styles from './Sales.module.css';
+import { Select } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import styles from './ItemRows.module.css';
 
 const toInt = (v) => {
   const n = Math.floor(Number(v));
@@ -63,35 +67,37 @@ export default function PrintRow({
   });
 
   return (
-    <div className={styles.subCard}>
-      <div className={styles.subHead}>
-        <span>Нанесение {index + 1} · {METHOD_LABELS[m]}</span>
-        <span className={styles.row}>
-          <span className={styles.muted}>{unitPrice != null ? `${rub(unitPrice)} × ${qty} шт.` : ''}</span>
+    <div className={styles.row}>
+      <div className={styles.head}>
+        <span className={styles.title}>{[`Нанесение ${index + 1}`, METHOD_LABELS[m]].filter(Boolean).join(', ')}</span>
+        <span className={styles.tools}>
+          <span className={kit.muted}>{unitPrice != null ? `${rub(unitPrice)} × ${qty.toLocaleString('ru-RU')} шт.` : ''}</span>
           {onOpenDesign && (placed || !designViewOnly) && (
-            <button type="button" className={styles.link} onClick={onOpenDesign}>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenDesign}>
               {designViewOnly ? 'Открыть на холсте' : placed ? 'Изменить на холсте' : 'Поставить на изделие →'}
             </button>
           )}
-          {!embedded && onRemove && <button type="button" className={styles.remove} onClick={onRemove}>Удалить</button>}
+          {!embedded && onRemove && (
+            <button type="button" className={`${kit.iconBtn} ${kit.danger}`} aria-label="Удалить" title="Удалить" onClick={onRemove}><Icon name="trash" /></button>
+          )}
         </span>
       </div>
       {placed && !embedded && (
-        <p className={styles.muted}>
-          Зона, размер и отступ заданы на холсте{offsetText(print) ? ` · отступ ${offsetText(print)}` : ''}.
+        <p className={kit.muted}>
+          Зона, размер и&nbsp;отступ заданы на&nbsp;холсте{offsetText(print) ? `: отступ ${offsetText(print)}` : ''}.
         </p>
       )}
-      <div className={styles.grid2}>
+      <div className={kit.fields}>
         {!embedded && (
           <>
-            <label className={styles.field}>Техника
-              <select className={styles.select} value={m} onChange={(e) => onChange({ method: e.target.value, special: '' })}>
+            <label className={kit.field} htmlFor={`${id}-method`}>Техника
+              <Select id={`${id}-method`} value={m} onChange={(e) => onChange({ method: e.target.value, special: '' })}>
                 {METHOD_ORDER.map((k) => <option key={k} value={k}>{METHOD_LABELS[k]}</option>)}
-              </select>
+              </Select>
             </label>
-            <label className={styles.field}>Зона
+            <label className={kit.field}>Зона
               <input
-                className={styles.input}
+                className={kit.input}
                 list={`${id}-zones`}
                 value={print.zone}
                 readOnly={placed}
@@ -104,42 +110,42 @@ export default function PrintRow({
                 {retired && !zones.includes(retired.name) && <option value={retired.name} label={`${retired.name} (снята)`} />}
               </datalist>
             </label>
-            <label className={styles.field}>Ширина, мм
-              <input className={styles.input} type="number" min="1" value={print.width_mm ?? ''} readOnly={placed} aria-describedby={sizeRef} onChange={(e) => onChange({ width_mm: toInt(e.target.value) })} />
+            <label className={kit.field}>Ширина, мм
+              <input className={kit.input} type="number" min="1" value={print.width_mm ?? ''} readOnly={placed} aria-describedby={sizeRef} onChange={(e) => onChange({ width_mm: toInt(e.target.value) })} />
             </label>
-            <label className={styles.field}>Высота, мм
-              <input className={styles.input} type="number" min="1" value={print.height_mm ?? ''} readOnly={placed} aria-describedby={sizeRef} onChange={(e) => onChange({ height_mm: toInt(e.target.value) })} />
+            <label className={kit.field}>Высота, мм
+              <input className={kit.input} type="number" min="1" value={print.height_mm ?? ''} readOnly={placed} aria-describedby={sizeRef} onChange={(e) => onChange({ height_mm: toInt(e.target.value) })} />
             </label>
           </>
         )}
         {needsColors && (
-          <label className={styles.field}>Цветов
-            <BufferedInput className={styles.input} inputMode="numeric" value={print.colors} format={String} parse={parseIntIn(1, maxColors)} onCommit={(colors) => onChange({ colors })} />
+          <label className={kit.field}>Цветов
+            <BufferedInput className={kit.input} inputMode="numeric" value={print.colors} format={String} parse={parseIntIn(1, maxColors)} onCommit={(colors) => onChange({ colors })} />
           </label>
         )}
         {needsTextile && (
-          <label className={styles.field}>Изделие
-            <select className={styles.select} value={print.textile} onChange={(e) => onChange({ textile: e.target.value })}>
+          <label className={kit.field} htmlFor={`${id}-textile`}>Изделие
+            <Select id={`${id}-textile`} value={print.textile} onChange={(e) => onChange({ textile: e.target.value })}>
               <option value="white">Белое / светлое</option>
               <option value="color">Цветное (подложка)</option>
-            </select>
+            </Select>
           </label>
         )}
         {m === 'embroidery' && (
-          <label className={styles.field}>Заполнение, %
-            <BufferedInput className={styles.input} inputMode="numeric" value={Math.round(print.fill * 100)} format={String} parse={parseIntIn(10, 100)} onCommit={(pct) => onChange({ fill: pct / 100 })} />
+          <label className={kit.field}>Заполнение, %
+            <BufferedInput className={kit.input} inputMode="numeric" value={Math.round(print.fill * 100)} format={String} parse={parseIntIn(10, 100)} onCommit={(pct) => onChange({ fill: pct / 100 })} />
           </label>
         )}
         {effects && (
-          <label className={styles.field}>Эффект
-            <select className={styles.select} value={print.special} onChange={(e) => onChange({ special: e.target.value })}>
+          <label className={kit.field} htmlFor={`${id}-special`}>Эффект
+            <Select id={`${id}-special`} value={print.special} onChange={(e) => onChange({ special: e.target.value })}>
               {effects.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
-        <label className={styles.field}>Pantone (через запятую)
+        <label className={kit.field}>Pantone (через запятую)
           <BufferedInput
-            className={styles.input}
+            className={kit.input}
             value={print.pantone}
             format={formatPantone}
             parse={parsePantone}
@@ -147,44 +153,44 @@ export default function PrintRow({
             placeholder="186 C, Black C"
           />
         </label>
-        <label className={styles.field}>Где наносим
-          <select className={styles.select} value={print.on} onChange={(e) => onChange({ on: e.target.value })}>
+        <label className={kit.field} htmlFor={`${id}-on`}>Где наносим
+          <Select id={`${id}-on`} value={print.on} onChange={(e) => onChange({ on: e.target.value })}>
             <option value="finished">На готовом изделии</option>
             <option value="cut">На крое</option>
-          </select>
+          </Select>
         </label>
-        <label className={styles.field}>Отступ / привязка
-          <input className={styles.input} value={print.offset_note} onChange={(e) => onChange({ offset_note: e.target.value })} placeholder="8 см от горловины" />
+        <label className={kit.field}>Отступ / привязка
+          <input className={kit.input} value={print.offset_note} onChange={(e) => onChange({ offset_note: e.target.value })} placeholder="8 см от горловины" />
         </label>
-        <label className={styles.field}>Ссылка на макет
-          <input className={styles.input} value={print.artwork_url} onChange={(e) => onChange({ artwork_url: e.target.value })} placeholder="https://…" />
+        <label className={kit.field}>Ссылка на макет
+          <input className={kit.input} value={print.artwork_url} onChange={(e) => onChange({ artwork_url: e.target.value })} placeholder="https://…" />
         </label>
       </div>
-      <p id={`${id}-size`} role="status" data-size-hint className={styles.muted}>{sizeHint}</p>
+      <p id={`${id}-size`} role="status" data-size-hint className={`${kit.muted}`}>{sizeHint}</p>
       {retired && !embedded && (
-        <p id={`${id}-retired`} className={styles.muted}>
-          Зона «{retired.name}» снята — новым позициям не предлагается, в этом заказе остаётся
+        <p id={`${id}-retired`} className={kit.muted}>
+          Зона «{retired.name}» снята&nbsp;— новым изделиям не&nbsp;предлагается, в&nbsp;этом заказе остаётся
         </p>
       )}
       {itemSizes.length > 0 && (
-        <div className={styles.row}>
-          <span className={styles.muted}>Размеры нанесения:</span>
+        <div className={styles.sizes}>
+          <span className={kit.muted}>Размеры нанесения:</span>
           {itemSizes.map((s) => (
             <button
               key={s}
               type="button"
               aria-pressed={print.sizes.includes(s)}
-              className={`${styles.sizeToggle}${print.sizes.includes(s) ? ` ${styles.sizeOn}` : ''}`}
+              className={kit.group}
               onClick={() => toggleSize(s)}
             >
               {s}
             </button>
           ))}
-          <span className={styles.muted}>{print.sizes.length === 0 ? 'все размеры' : ''}</span>
+          <span className={kit.muted}>{print.sizes.length === 0 ? 'все размеры' : ''}</span>
         </div>
       )}
-      <label className={styles.field}>Комментарий
-        <input className={styles.input} value={print.comment} onChange={(e) => onChange({ comment: e.target.value })} />
+      <label className={kit.field}>Комментарий
+        <input className={kit.input} value={print.comment} onChange={(e) => onChange({ comment: e.target.value })} />
       </label>
     </div>
   );

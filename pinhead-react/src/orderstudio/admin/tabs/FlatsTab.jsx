@@ -19,8 +19,10 @@ import FlatsList from '../flats/FlatsList';
 import ZonesCatalogEditor from '../flats/ZonesCatalogEditor';
 import { EMPTY_LIST_TEXT } from '../flats/flatsListView';
 import { FLAT_WRITER_ROLES, flatRow, SEED_CONFLICT_TEXT, seedStatusText, spokenProgress } from './flatsView';
-import base from '../../screens/Sales.module.css';
-import notices from '../OrderSettings.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import shared from '../admin.module.css';
+import { onTabKeys } from '../tabKeys';
 import styles from './FlatsTab.module.css';
 
 /**
@@ -190,14 +192,16 @@ export default function FlatsTab({ readOnly }) {
 
   const previewOf = () => {
     if (data.state === 'loading') return <CatalogNotice editor={{ state: 'loading', reload }} name={NAME} />;
-    return <FlatPreview flat={data.flats.find((f) => f.id === flatId) ?? null} flatId={flatId} onBack={back} />;
+    return <FlatPreview flat={data.flats.find((f) => f.id === flatId) ?? null} flatId={flatId} onBack={back} onTabKeys={onTabKeys} />;
   };
 
   const flatPane = (
-    <Suspense fallback={<p className={styles.hint} role="status">Загрузка редактора флэта…</p>}>
+    <Suspense fallback={<p className={kit.muted} role="status">Загрузка редактора флэта…</p>}>
       {readOnly ? previewOf() : (
         <FlatEditor
           flatId={flatId}
+          // Пропом, а не импортом в редакторе: иначе его чанк тянет чанк страницы
+          onTabKeys={onTabKeys}
           view={params.get('view')}
           onView={(k) => nav({ view: k })}
           onBack={back}
@@ -210,32 +214,32 @@ export default function FlatsTab({ readOnly }) {
   );
 
   const list = (
-    <>
-      <p className={styles.intro}>
-        Силуэты изделий для вкладки «Дизайн»: виды, печатные зоны и подбор по модели.
-        Типовой силуэт подходит многим моделям одной категории, это не лекало модели.
+    <div className={`${kit.card} ${kit.block}`}>
+      <p className={`${kit.muted} ${shared.intro}`}>
+        Силуэты изделий для&nbsp;холста нанесений: виды, печатные зоны и&nbsp;подбор по&nbsp;модели.
+        Типовой силуэт подходит многим моделям одной категории, это не&nbsp;лекало модели.
       </p>
 
       {conflict && (
-        <div className={notices.notice} role="alert">
+        <div className={`${kit.note} ${kit.noteWarn} ${shared.notice}`} role="alert">
           <p>{SEED_CONFLICT_TEXT}</p>
-          <button type="button" className="btn" onClick={reload}>Загрузить свежую версию</button>
+          <button type="button" className={ui.btn} onClick={reload}>Загрузить свежую версию</button>
         </div>
       )}
       {data.state === 'loading' && <CatalogNotice editor={{ state: 'loading', reload }} name={NAME} />}
       {data.state === 'error' && (
-        <div className={notices.notice} role="status">
-          <p>Справочник флэтов не загрузился.</p>
-          <button type="button" className="btn" onClick={reload}>Загрузить снова</button>
+        <div className={`${kit.note} ${kit.noteErr} ${shared.notice}`} role="status">
+          <p>Справочник флэтов не&nbsp;загрузился.</p>
+          <button type="button" className={ui.btn} onClick={reload}>Загрузить снова</button>
         </div>
       )}
 
       {data.state === 'ready' && rows.length === 0 && data.issues.length === 0 && (
-        <div className={base.empty}><p>{emptyText(canSeed, isWriter)}</p></div>
+        <div className={kit.empty}><p>{emptyText(canSeed, isWriter)}</p></div>
       )}
 
       {data.issues.length > 0 && (
-        <div className={styles.issues} role="note">
+        <div className={`${kit.note} ${kit.noteWarn} ${styles.issues}`} role="note">
           <p>{issuesTitle(data.dropped)}</p>
           <details>
             <summary>Что не так</summary>
@@ -246,16 +250,16 @@ export default function FlatsTab({ readOnly }) {
 
       {rows.length > 0 && <FlatsList rows={rows} compact={readOnly} focusId={returnTo} onFocused={focused} />}
 
-      {!isWriter && <p className={styles.hint}>Флэты меняет администратор или директор</p>}
+      {!isWriter && <p className={kit.muted}>Флэты меняет администратор или&nbsp;директор</p>}
 
       {canSeed && (
         <div className={styles.seed}>
-          <button type="button" className="btn btn-primary" onClick={() => openNew(null)} disabled={data.state !== 'ready'}>
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => openNew(null)} disabled={data.state !== 'ready'}>
             Новый флэт
           </button>
           <button
             type="button"
-            className="btn"
+            className={ui.btn}
             onClick={runSeed}
             disabled={data.state !== 'ready' || conflict}
             aria-disabled={busy || undefined}
@@ -264,7 +268,7 @@ export default function FlatsTab({ readOnly }) {
           >
             Загрузить типовые флэты
           </button>
-          <p id="flats-seed-hint" className={styles.hint}>
+          <p id="flats-seed-hint" className={`${kit.muted} ${styles.seedHint}`}>
             {`Дописывает недостающие типовые силуэты дизайн-мейкера (${SEED_FLATS_COUNT} моделей). Уже загруженные не меняет.`}
           </p>
           {progress && <progress className={styles.progress} max={progress.total || 1} value={progress.done} aria-label="Загрузка типовых флэтов" />}
@@ -273,7 +277,7 @@ export default function FlatsTab({ readOnly }) {
         </div>
       )}
       <p className={styles.srOnly} role="status" aria-live="polite">{seedStatusText(spoken, busy)}</p>
-    </>
+    </div>
   );
 
   let content = list;
@@ -281,17 +285,17 @@ export default function FlatsTab({ readOnly }) {
   else if (flatId) content = flatPane;
 
   return (
-    <section className={base.panel} aria-labelledby="flats-head" data-readonly={readOnly ? 'true' : undefined}>
-      <h2 id="flats-head" className={base.panelTitle}>{NAME}</h2>
-      <div className={styles.parts} role="tablist" aria-label="Флэты или зоны нанесения">
+    <section className={shared.stack} aria-labelledby="flats-head" data-readonly={readOnly ? 'true' : undefined}>
+      <h2 id="flats-head" className={kit.srOnly}>{NAME}</h2>
+      <div className={kit.seg} role="tablist" aria-label="Флэты или зоны нанесения" onKeyDown={onTabKeys} tabIndex={-1}>
         {PARTS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" id={`flats-part-${id}`} className={styles.part}
-            aria-selected={part === id} onClick={() => switchPart(id)}>
+          <button key={id} type="button" role="tab" id={`flats-part-${id}`}
+            aria-selected={part === id} tabIndex={part === id ? 0 : -1} onClick={() => switchPart(id)}>
             {label}
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-labelledby={`flats-part-${part}`}>{content}</div>
+      <div role="tabpanel" aria-labelledby={`flats-part-${part}`} className={shared.stack}>{content}</div>
     </section>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
-import { rub } from '../../../screens/labels';
 import { defaultAreaId } from '../../geometry/view';
-import { placementOf } from '../../model/layout';
+import { placementOf, zoneNameOf } from '../../model/layout';
+import { VIEW_LABELS } from '../../catalog/flatLabels';
+import ViewTabs from '../panel/ViewTabs';
+import { Icon } from '../../../../ui/Icon';
 import { garmentHexOf } from '../../assets/garmentHex';
 import { useDesignStore } from '../../store/useDesignStore';
 import { placeGeometry, viewPlacements, whereOf } from '../panel/panelOps';
@@ -11,12 +13,15 @@ import { useArtStats } from '../panel/useArtStats';
 import { isLightFabric } from '../../assets/artStats';
 import { PRESET_WIDTH_MM, studioPresets, withStudioPreset } from '../panel/presetOps';
 import { MockupsButton, PrintFilesButton } from './PrintFilesButton';
+import { Seg } from '../../../../ui/kit';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
 import a11y from '../../../ui/a11y.module.css';
 import styles from './stage.module.css';
 
 /*
  * Части сцены вкладки «Дизайн» 2.0 (веха 5в, Э2) — ОДИН ленивый модуль:
- * `DesignTab` берёт полосы через `React.lazy` от одного `import()`, поэтому
+ * `DesignTab` берёт их через `React.lazy` от одного `import()`, поэтому
  * чанк один и запрос один. В чанк холста отсюда не попадает ничего.
  */
 
@@ -36,8 +41,9 @@ function targetOf(d, item) {
 }
 
 /** «Стандарты Pinhead»: пресеты вида с размером; без выбора — недоступны с причиной */
-function PresetChips({ d, item }) {
+export function Presets({ d, item }) {
   const id = useId();
+  if (!d.flat || !d.ctx) return null;
   const t = targetOf(d, item);
   if (!t) return null;
   const reasonId = `${id}-reason`;
@@ -48,58 +54,34 @@ function PresetChips({ d, item }) {
     d.commitPrints(sized ? `${p.label} (стандарт)` : p.label, (prints) => placeGeometry(prints, t.entry.print.key, g, d.ctx));
   };
   return (
-    <div className={styles.group} role="group" aria-label="Стандарты Pinhead">
+    <div className={styles.presets} role="group" aria-label="Стандарты Pinhead">
       <p className={styles.groupTitle} aria-hidden="true">Стандарты Pinhead</p>
-      {studioPresets(t.view, t.area).map((p) => (
-        <span key={p.key} className={styles.chip}>
+      <div className={styles.tpls}>
+        {studioPresets(t.view, t.area).map((p) => (
           <button
+            key={p.key}
             type="button"
-            className={styles.chipBtn}
+            className={styles.tpl}
+            aria-label={p.label}
             aria-disabled={t.entry ? undefined : 'true'}
             aria-describedby={t.entry ? `${id}-${p.key}` : `${id}-${p.key} ${reasonId}`}
             onClick={() => apply(p)}
           >
-            {p.label}
+            <b>{p.label}</b>
+            <small id={`${id}-${p.key}`}>{p.hint}</small>
           </button>
-          <span id={`${id}-${p.key}`} className={styles.hint}>{p.hint}</span>
-        </span>
-      ))}
+        ))}
+      </div>
       {!t.entry && <p id={reasonId} className={styles.hint}>{MSG_PICK_PRINT}</p>}
     </div>
   );
 }
 
 const DISPLAYS = [
-  { key: 'markup', label: 'Разметка' },
-  { key: 'garment', label: 'Как на изделии' },
-  { key: 'pattern', label: 'Выкройка' },
+  { value: 'markup', label: 'Разметка' },
+  { value: 'garment', label: 'Как на изделии' },
+  { value: 'pattern', label: 'Выкройка' },
 ];
-
-/** Вид холста: кнопки с неизменным текстом; «Выкройка» — только с лекалами; работает и в только чтении */
-function DisplayToggle({ display, hasPattern }) {
-  const setDisplay = useDesignStore((s) => s.setDisplay);
-  return (
-    <div className={styles.group} role="group" aria-label="Вид холста">
-      {DISPLAYS.filter((x) => x.key !== 'pattern' || hasPattern).map((x) => (
-        <button key={x.key} type="button" className={styles.chipBtn} aria-pressed={display === x.key} onClick={() => setDisplay(x.key)}>
-          {x.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Полоса над холстом: стандарты (только черновик) и вид холста */
-export function StageTop({ d, item, readOnly }) {
-  if (!d.flat || !d.ctx) return null;
-  return (
-    <div className={styles.bar}>
-      {!readOnly && <PresetChips d={d} item={item} />}
-      <span className={styles.grow} />
-      <DisplayToggle display={d.display} hasPattern={d.hasPattern} />
-    </div>
-  );
-}
 
 /** Цвета позиции без дублей и пустых — ключ — подпись цвета строки сетки */
 function itemColors(item) {
@@ -113,10 +95,9 @@ function FabricChips({ d, item }) {
   if (colors.length < 2) return null;
   const current = d.fabricColor && colors.includes(d.fabricColor) ? d.fabricColor : colors[0];
   return (
-    <div className={styles.group} role="group" aria-label="Показать на цвете">
-      <p className={styles.groupTitle} aria-hidden="true">Показать на цвете</p>
+    <div className={styles.colors} role="group" aria-label="Показать на цвете">
       {colors.map((c) => (
-        <button key={c} type="button" className={styles.chipBtn} aria-pressed={c === current} onClick={() => setFabricColor(c)}>
+        <button key={c} type="button" className={styles.color} aria-pressed={c === current} onClick={() => setFabricColor(c)}>
           <span className={styles.swatch} style={{ background: garmentHexOf(item, d.suppliers ?? [], null, c) }} aria-hidden="true" />
           {c}
         </button>
@@ -140,10 +121,10 @@ function useSettled(value, ms) {
 const LEVEL_CLS = { serious: styles.serious, warn: styles.warn, info: '' };
 
 /**
- * Проверка макета под холстом: видна, пока двигаешь нанесение. Живой регион —
+ * Проверка макета: видна, пока двигаешь нанесение. Живой регион —
  * только короткая сводка, список — без `aria-live` (холст озвучивает своё).
  */
-function CanvasChecks({ d, item }) {
+function Checks({ d, item }) {
   const { ctx } = d;
   const placements = useMemo(() => item.prints.map((p) => placementOf(p, ctx.flat)).filter(Boolean), [item.prints, ctx]);
   const artStats = useArtStats(d.orderId, placements);
@@ -161,14 +142,14 @@ function CanvasChecks({ d, item }) {
   };
   return (
     <section className={styles.checks} aria-label="Проверка макета">
-      <h3 className={styles.checksTitle}>Проверка макета · <span aria-hidden="true">{summary}</span></h3>
+      <h3 className={styles.checksTitle}>Проверка макета <span aria-hidden="true" className={`${ui.badge} ${n === 0 ? ui.ok : ui.warn}`}>{summary}</span></h3>
       <p className={a11y.srOnly} role="status">{spoken}</p>
       {n > 0 && (
         <ul className={styles.issues}>
           {issues.map((iss, i) => (
             <li key={`${iss.printKey ?? ''}-${i}`} className={styles.issue}>
               <span className={LEVEL_CLS[iss.level]}>{LEVEL_LABELS[iss.level]}: {iss.message}</span>
-              {iss.printKey && <button type="button" className={styles.chipBtn} onClick={() => show(iss.printKey)}>Показать</button>}
+              {iss.printKey && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => show(iss.printKey)}>Показать</button>}
             </li>
           ))}
         </ul>
@@ -177,46 +158,107 @@ function CanvasChecks({ d, item }) {
   );
 }
 
-/** Полоса под холстом: проверки (и в только чтении — их видно всем) */
-export function StageBelow({ d, item }) {
+/** Карточка проверок (и в только чтении — их видно всем) */
+export function CanvasChecks({ d, item }) {
   if (!d.flat || !d.ctx) return null;
+  return <Checks d={d} item={item} />;
+}
+
+/** Зоны всех видов флэта с нанесениями в каждой; свободная недопустимая для модели не показывается */
+function placesOf(d, item, readOnly) {
+  const placed = item.prints.map((p) => placementOf(p, d.ctx.flat)).filter(Boolean);
+  const list = d.views.flatMap((view) => d.flat.views.find((v) => v.kind === view).print_areas.map((area) => ({
+    view,
+    area,
+    name: zoneNameOf(area, d.ctx.zonesCatalog),
+    keys: placed.filter((pl) => pl.view === view && pl.area_id === area.id).map((pl) => pl.print_key),
+  }))).filter((x) => x.keys.length > 0 || (!readOnly && d.ctx.areaAllowed?.(x.area) !== false));
+  // Одно имя на двух видах (служебные зоны) — с видом, иначе две одинаковые кнопки
+  return list.map((x) => (list.some((y) => y !== x && y.name === x.name) ? { ...x, name: `${x.name}, ${VIEW_LABELS[x.view]}` } : x));
+}
+
+/**
+ * «Места» изделия в шапке окна: занятое открывает вид и выбирает верхнее
+ * нанесение, свободное («+») становится местом следующего макета
+ */
+export function Places({ d, item, readOnly }) {
+  if (!d.flat || !d.ctx) return null;
+  const open = (view) => {
+    if (view !== d.view) useDesignStore.getState().setView(view);
+  };
   return (
-    <div className={styles.below}>
-      <FabricChips d={d} item={item} />
-      <CanvasChecks d={d} item={item} />
+    <div className={kit.groups} role="group" aria-label="Места нанесения">
+      {placesOf(d, item, readOnly).map(({ view, area, name, keys }) => {
+        const id = `${view}:${area.id}`;
+        if (keys.length === 0) {
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`${kit.group} ${styles.place} ${styles.free}`}
+              aria-label={`Добавить нанесение: ${name}`}
+              aria-pressed={view === d.view && d.targetAreaId === area.id}
+              onClick={() => {
+                const s = useDesignStore.getState();
+                // `setView` снимает выбор и место — сначала вид
+                s.setView(view);
+                s.setTargetArea(area.id);
+              }}
+            >
+              <Icon name="plus" />{name}
+            </button>
+          );
+        }
+        const chosen = keys.includes(d.selectedKey);
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`${kit.group} ${styles.place}`}
+            aria-pressed={chosen}
+            onClick={() => {
+              open(view);
+              useDesignStore.getState().select(chosen ? d.selectedKey : keys.at(-1));
+            }}
+          >
+            {name}{keys.length > 1 && <>{' '}<small>{keys.length}</small></>}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/**
- * Итог позиции под холстом: нанесения, цена за штуку и за позицию — те же
- * `unit` и `total`, что на «ТЗ и цена» (ручная цена тоже). Кнопки «Далее»
- * здесь нет: под вкладкой уже есть «Далее: клиент и доставка».
- */
-export function ItemTotalBar({ d, order, item, price }) {
-  const n = item.prints.length;
-  const prints = n === 0 ? 'Нанесений нет' : `${n} ${pluralize(n, 'нанесение', 'нанесения', 'нанесений')}`;
-  const priced = price && price.qty > 0;
+/** Поверх холста: вид изделия, режим и цвет ткани — только показ; «Выкройка» — только с лекалами */
+export function ViewControls({ d, item }) {
+  const setDisplay = useDesignStore((s) => s.setDisplay);
+  const setView = useDesignStore((s) => s.setView);
+  if (!d.flat) return null;
   return (
-    <section className={styles.total} aria-label="Итог позиции">
-      <span>{prints}</span>
-      {priced ? (
-        <>
-          <span aria-hidden="true">·</span>
-          <span><strong>{rub(price.unit)}</strong>/шт{price.manual ? ' (ручная цена)' : ''}</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>{rub(price.total)}</strong> за позицию</span>
-        </>
-      ) : (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>Цена не посчитана</span>
-        </>
-      )}
-      <span className={styles.grow} />
-      {d.flat && <MockupsButton order={order} item={item} flat={d.flat} suppliers={d.suppliers} />}
-      <PrintFilesButton order={order} item={item} />
-    </section>
+    <div className={styles.overlay}>
+      <div className={styles.switches}>
+        {d.views.length > 1 && (
+          <div className={styles.plate}>
+            <ViewTabs flat={d.flat} views={d.views} prints={item.prints} view={d.view} onView={setView} />
+          </div>
+        )}
+        {d.studio && (
+          <div className={styles.plate}>
+            <Seg label="Вид холста" value={d.display} options={DISPLAYS.filter((x) => x.value !== 'pattern' || d.hasPattern)} onChange={setDisplay} />
+          </div>
+        )}
+      </div>
+      {d.studio && <FabricChips d={d} item={item} />}
+    </div>
   );
 }
 
+/** Файлы изделия в подвале панели: мокапы для клиента и файлы для печати */
+export function ItemFiles({ d, order, item }) {
+  return (
+    <div className={styles.files} role="group" aria-label="Файлы изделия">
+      {d.flat && <MockupsButton order={order} item={item} flat={d.flat} suppliers={d.suppliers} />}
+      <PrintFilesButton order={order} item={item} />
+    </div>
+  );
+}

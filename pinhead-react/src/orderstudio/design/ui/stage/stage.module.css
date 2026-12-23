@@ -1,107 +1,116 @@
-/* Части сцены вкладки «Дизайн» 2.0 (веха 5в, Э2): полосы над холстом и под ним.
-   Только токены из :root; тач-цели — по токену высоты контрола. */
+/* Части сцены «Дизайн» 2.0 (веха 5в, Э2): поверх холста, пресеты, проверки, итог, выкройка.
+   Только токены темы. */
 
-.bar {
+/* Поверх холста: сам слой клики не ловит, только кнопки */
+.overlay {
+  position: absolute;
+  z-index: 2;
+  top: var(--sp-sm);
+  right: var(--sp-sm);
+  left: var(--sp-sm);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-md);
-  min-height: var(--control-h-md);
+  justify-content: space-between;
+  gap: var(--sp-sm);
+  pointer-events: none;
 }
 
-.group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  border: 0;
+.overlay > * { pointer-events: auto; }
+.switches { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-sm); }
+/* Подложка переключателя над холстом */
+.plate { display: flex; border-radius: var(--pill); background: var(--card); box-shadow: var(--sh-card); }
+
+/* Места изделия в шапке: свободное — пунктиром */
+.free { border-style: dashed; }
+
+@media (pointer: coarse) {
+  .place { height: var(--ctl-xl); }
 }
 
-.groupTitle {
-  align-self: center;
-  margin: 0;
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-mid);
-}
+.colors { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
 
-.chip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.chipBtn {
+.color {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--control-h-md);
-  padding: 0 var(--space-md);
-  font: inherit;
-  font-size: var(--type-body-sm);
-  color: var(--text);
+  gap: var(--sp-xs-sm);
+  min-height: var(--ctl-md);
+  padding: 0 var(--sp-md);
+  border: var(--border-ctl) solid transparent;
+  border-radius: var(--pill);
   background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  box-shadow: var(--sh-card);
+  color: var(--ink);
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
-.chipBtn:hover { background: var(--bg1); }
-
-.chipBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.chipBtn[aria-disabled='true'] { cursor: default; opacity: 0.5; }
-
-.chipBtn[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-
-.grow { flex: 1; }
+.color[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
 .swatch {
-  display: inline-block;
-  width: var(--space-md);
-  height: var(--space-md);
-  margin-right: var(--space-xs);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-pill);
+  flex: none;
+  width: var(--sp-md);
+  height: var(--sp-md);
+  border: var(--hair) solid var(--line-strong);
+  border-radius: var(--pill);
 }
+
+.presets { display: flex; flex-direction: column; gap: var(--sp-xs-sm); }
+.groupTitle { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
+.tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr)); gap: var(--sp-xs); }
+
+.tpl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2xs);
+  min-width: 0;
+  min-height: var(--ctl-row);
+  padding: var(--sp-xs-sm) var(--sp-sm-md);
+  border: var(--hair) solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tpl:hover { border-color: var(--mid); }
+.tpl b { font-size: var(--fs-sm); font-weight: 600; }
+.tpl small { color: var(--mid); font-size: var(--fs-xs); text-wrap: balance; }
+.tpl[aria-disabled='true'] { border-color: var(--line); opacity: var(--o-muted); cursor: default; }
 
 .hint {
-  font-size: var(--type-label);
-  color: var(--text-mid);
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--fs-xs);
+  text-wrap: pretty;
 }
 
-.below {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
+/* Проверка макета — та же карточка, что у шагов панели (`.step` в `DesignTab.module.css`) */
 .checks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
+  overflow: hidden;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-lg);
 }
 
 .checksTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-sm);
   margin: 0;
-  font-size: var(--type-body);
-  font-weight: 600;
-  color: var(--text);
+  padding: var(--sp-md);
+  background: var(--soft);
+  font-size: var(--fs-section);
+  font-weight: 700;
 }
+
+.checks > .issues { padding: var(--sp-md); border-top: var(--hair) solid var(--line); }
 
 .issues {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--sp-xs-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -111,44 +120,34 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
-  font-size: var(--type-body-sm);
-  color: var(--text);
+  gap: var(--sp-sm);
+  font-size: var(--fs-sm);
 }
 
-.serious { color: var(--color-error-ink); font-weight: 600; }
+.serious { color: var(--err); font-weight: 600; }
+.warn { color: var(--warn); }
 
-.warn { color: var(--color-warning-ink); }
+/* Файлы изделия — в подвале панели */
+.files { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 
-/* Строка итога позиции — под проверками в колонке холста; не липкая: липкая
-   перекрывала поля панели при прокрутке (обход 26.10, 1440 и 1100 px) */
-.total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  font-size: var(--type-body-sm);
-  color: var(--text);
-  background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-}
-
-/* Лист «Выкройка» (веха 5в, Э2б): натуральная величина, прокрутка по ширине */
+/* Лист «Выкройка» (веха 5в, Э2б): натуральная величина, прокрутка по ширине; сверху — место под переключатель */
 .sheet {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--sp-sm);
   min-width: 0;
+  min-height: 0;
+  padding-top: calc(var(--ctl-xl) + var(--sp-md));
 }
 
 .sheetScroll {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
   overflow: auto;
-  max-height: min(72vh, 760px);
-  background: var(--card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--r-lg);
+  background: var(--stage);
 }
 
 .sheetImg {
@@ -157,4 +156,10 @@
   width: 100%;
   min-width: 640px;
   height: auto;
+}
+
+.pieces { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs-sm); }
+
+@media (pointer: coarse) {
+  .color { min-height: var(--ctl-xl); }
 }

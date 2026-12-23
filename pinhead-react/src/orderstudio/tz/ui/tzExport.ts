@@ -5,7 +5,7 @@
  * задача 6) держит статически только этот лёгкий модуль, а движок с jsPDF
  * и svg2pdf (`vendor-pdf`) приезжает по клику.
  *
- * Бюджет: строка `tzExport` в `SummaryTab.jsx` или `LaunchScreen.jsx`
+ * Бюджет: строка `tzExport` в `OrderTotal.jsx` или `LaunchScreen.jsx`
  * включает проверку «ТЗ PDF» (`scripts/bundle-budget-m67.mjs`) — загрузчик
  * обязан жить в живом коде, иначе Rollup выбросит чанк вместе с `import()`.
  */

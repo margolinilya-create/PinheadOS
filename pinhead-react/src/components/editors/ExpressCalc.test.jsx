@@ -65,7 +65,7 @@ describe('ExpressCalc — суммы старого экрана, цена за 
     expect(within(total()).getByText('176 000 ₽')).toBeInTheDocument();
 
     const extras = screen.getByRole('group', { name: 'Обработки' });
-    fireEvent.click(within(extras).getByRole('button', { name: /Петля для вешалки/ }));
+    fireEvent.click(within(extras).getByRole('button', { name: /Петля для\sвешалки/ }));
     fireEvent.click(within(extras).getByRole('button', { name: /Двойная отстрочка/ }));
     pick('Тираж, шт', '40');
 
@@ -109,7 +109,7 @@ describe('ExpressCalc — доступный выбор параметров', (
   it('обработка — кнопка с aria-pressed, выбирается с клавиатуры; цена «+15 ₽/шт»', () => {
     renderExpress();
     pick('Изделие', 'T-003');
-    const btn = within(screen.getByRole('group', { name: 'Обработки' })).getByRole('button', { name: /Петля для вешалки/ });
+    const btn = within(screen.getByRole('group', { name: 'Обработки' })).getByRole('button', { name: /Петля для\sвешалки/ });
     expect(btn.tagName).toBe('BUTTON');
     expect(btn).toHaveAttribute('aria-pressed', 'false');
     expect(btn).toHaveTextContent('+15 ₽/шт');

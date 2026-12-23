@@ -34,6 +34,22 @@ test('оболочка раздела ТЗ: сайдбар и список за�
   await expect(nav.getByRole('link', { name: 'Все заказы' })).toBeVisible();
 });
 
+test('меню сворачивается до значков и остаётся таким после перезагрузки', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1025, 'на телефоне и планшете меню открывается поверх страницы');
+  await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
+  await page.goto('/sales?studio=1');
+  const width = async () => (await page.getByRole('main').boundingBox())!.width;
+  const before = await width();
+  await page.getByRole('button', { name: 'Свернуть меню' }).click();
+  await expect.poll(width).toBeGreaterThan(before + 150);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Развернуть меню' })).toBeVisible();
+  // Значок без видимой подписи всё равно назван и ведёт в раздел
+  await page.getByRole('link', { name: 'Экспресс-расчёт' }).click();
+  await expect(page).toHaveURL(/\/express/);
+});
+
 test('/ раздела ТЗ ведёт в список заказов', async ({ page }) => {
   await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
   await page.goto('/?studio=1');
@@ -41,7 +57,7 @@ test('/ раздела ТЗ ведёт в список заказов', async ({
   await expect(page.getByRole('link', { name: /PH-9001/ })).toBeVisible();
 });
 
-test('«Новый заказ» создаёт черновик и открывает его на вкладке «Изделие»', async ({ page }) => {
+test('«Новый заказ» создаёт черновик и открывает его', async ({ page }) => {
   const calls: MockCall[] = [];
   await installSupabaseMock(page, { salesOrders: [SALES_ROW], calls });
   await page.goto('/sales?studio=1');
@@ -263,7 +279,7 @@ test.describe('выбор оболочки по профилю', () => {
 test.describe('оболочка на 375 px', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('«ТЗ и цена» видна целиком при неразмещённом нанесении и пустом клиенте; шапка без переполнения', async ({ page }) => {
+  test('«Итог» виден целиком при неразмещённом нанесении и пустом клиенте; шапка без переполнения', async ({ page }) => {
     const ORDER = '6f1c2d3e-0000-4000-8000-0000000005a1';
     const order = draftOrder(ORDER, [hoodieItem('6f1c2d3e-0000-4000-8000-0000000005a2', 'Чёрный (40-01)', [
       { id: '6f1c2d3e-0000-4000-8000-0000000005a3', method: 'dtf', zone: 'Спина', sort_order: 0 },
@@ -271,12 +287,14 @@ test.describe('оболочка на 375 px', () => {
     await installSupabaseMock(page, { catalogs: orderCatalogs(), salesOrders: [{ ...order, customer: '' }] });
     await page.goto(`/sales/${ORDER}?tab=summary`);
 
-    const summary = page.getByRole('tab', { name: /^ТЗ и цена/ });
-    await expect(summary).toBeVisible();
-    await expect(page.getByRole('tab', { name: /^Клиент — не заполнено/ })).toBeAttached();
-    const box = await summary.boundingBox();
-    expect(box).not.toBeNull();
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+    // Старый адрес «ТЗ и цена» ведёт к заголовку «Итога»
+    const summary = page.locator('#wp-send-head');
+    await expect(summary).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Без клиента');
+    await expect(page.getByRole('list', { name: 'Чек-лист отправки' }).getByRole('link', { name: /Укажите клиента/ })).toBeVisible();
+    const total = await page.getByRole('complementary', { name: 'Итог заказа' }).boundingBox();
+    expect(total).not.toBeNull();
+    expect((total?.x ?? 0) + (total?.width ?? 0)).toBeLessThanOrEqual(375);
 
     const header = await page.locator('header').first().evaluate((h) => [h.scrollWidth, h.clientWidth]);
     expect(header[0]).toBeLessThanOrEqual(header[1]);
@@ -287,6 +305,43 @@ test.describe('оболочка на 375 px', () => {
     await expect(page.getByRole('button', { name: 'Перейти в раздел Производство' })).toBeVisible();
   });
 });
+
+/*
+ * Прокручивается содержимое, а не страница. Невидимые подписи для читалок стоят `absolute`: без
+ * позиции у блока прокрутки они растягивали документ, и под заказом открывалась пустая полоса.
+ */
+for (const width of [375, 1024, 1440]) {
+  test(`длинный заказ на ${width} px: до конца листается содержимое, оболочка стоит на месте`, async ({ page }) => {
+    const ORDER = '6f1c2d3e-0000-4000-8000-0000000005b1';
+    const items = ['5b2', '5b3'].map((k, i) => ({ ...hoodieItem(`6f1c2d3e-0000-4000-8000-000000000${k}`, 'Чёрный (40-01)'), sort_order: i }));
+    await page.setViewportSize({ width, height: 800 });
+    await installSupabaseMock(page, { catalogs: orderCatalogs(), salesOrders: [draftOrder(ORDER, items)] });
+    await page.goto(`/sales/${ORDER}`);
+    await expect(page.getByRole('complementary', { name: 'Итог заказа' })).toBeVisible();
+
+    await page.getByRole('main').hover();
+    await page.mouse.wheel(0, 20000);
+    await expect.poll(() => page.getByRole('main').evaluate((m) => m.scrollHeight - m.clientHeight - m.scrollTop)).toBeLessThanOrEqual(1);
+    await page.mouse.wheel(0, 20000);
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+  });
+}
+
+for (const width of [375, 1440]) for (const view of ['Доска', 'Список']) {
+  test(`сорок заказов на ${width} px, «${view}»: колесо доводит до последнего`, async ({ page }) => {
+    const salesOrders = Array.from({ length: 40 }, (_, i) => ({ ...SALES_ROW, id: `sales-${i}`, order_number: `PH-${9000 + i}`, customer: `ООО Клиент ${i}` }));
+    await page.setViewportSize({ width, height: 800 });
+    await installSupabaseMock(page, { salesOrders });
+    await page.goto('/sales?studio=1');
+    await page.getByRole('button', { name: view, exact: true }).click();
+    const orders = page.getByRole('main').getByRole('link', { name: /PH-90\d\d/ });
+    await expect(orders).toHaveCount(40);
+
+    await orders.first().hover();
+    await page.mouse.wheel(0, 20000);
+    await expect(orders.last()).toBeInViewport();
+  });
+}
 
 for (const width of [481, 760, 1024]) {
   test(`шапка раздела на ${width} px без переполнения`, async ({ page }) => {

@@ -5,6 +5,7 @@
  * без раскладки и `fitText` (сторож `tzModelGuards`).
  */
 import type { SalesItem } from '../../model/types';
+import { itemHref, type ItemSection } from '../../model/itemHref';
 import { charName, unsupportedChars } from './pdfGlyphs';
 import { itemColors } from './tzDocument';
 import type { TzDoc } from './tzDocTypes';
@@ -17,25 +18,26 @@ export function itemName(item: SalesItem): string {
   return [model, ...colors].join(', ');
 }
 
-export const itemHref = (item: SalesItem) => `?tab=item&item=${encodeURIComponent(item.key)}`;
+/** Куда вести правку: панель клиента, раздел изделия или некуда (справочник) */
+type Target = 'client' | ItemSection | null;
 
-/** Названия печатаемых полей документа: путь → подпись и куда вести правку */
-const FIELD_NAMES: [RegExp, string, 'client' | 'item' | null][] = [
+/** Названия печатаемых полей документа: путь → подпись и куда вести правку; `item` — своего поля на экране нет */
+const FIELD_NAMES: [RegExp, string, Target][] = [
   [/^header\.(title|bitrixId|orderNumber)$/, 'Название заказа', 'client'],
   [/^header\.manager$/, 'Менеджер', 'client'],
-  [/^header\.(packaging|packagingNote|packagingSize)$/, 'Упаковка', 'item'],
+  [/^header\.(packaging|packagingNote|packagingSize)$/, 'Упаковка', 'pack'],
   [/^header\.(stickers|stickersNote)$/, 'Стикеры', 'client'],
-  [/^header\.productTitle$/, 'Вид изделия', 'item'],
+  [/^header\.productTitle$/, 'Вид изделия', 'model'],
   [/^header\.comments\./, 'Комментарий ТЗ', 'item'],
   [/^header\.orderNotes$/, 'Комментарий для цехов', 'client'],
-  [/^fabric\.(main|trim)$/, 'Ткань', 'item'],
-  [/^fabric\.supplier$/, 'Поставщик', 'item'],
-  [/^fabric\.(colors|grid)\./, 'Цвет', 'item'],
+  [/^fabric\.(main|trim)$/, 'Ткань', 'tz'],
+  [/^fabric\.supplier$/, 'Поставщик', 'fabric'],
+  [/^fabric\.(colors|grid)\./, 'Цвет', 'fabric'],
   [/^fabric\.modelDescription$/, 'Описание модели', 'item'],
-  [/^fabric\.extraProcessing\./, 'Доп. обработки', 'item'],
-  [/^fabric\.matrix\./, 'Зона нанесения', 'item'],
-  [/^labels\./, 'Бирки', 'item'],
-  [/^prints\.(\d+)\./, 'Нанесение', 'item'],
+  [/^fabric\.extraProcessing\./, 'Доп. обработки', 'extras'],
+  [/^fabric\.matrix\./, 'Зона нанесения', 'prints'],
+  [/^labels\./, 'Бирки', 'labels'],
+  [/^prints\.(\d+)\./, 'Нанесение', 'prints'],
   [/^notes\./, 'Заметки к заказу', 'item'],
   [/^footer\.text$/, 'Подвал ТЗ в справочнике', null],
 ];
@@ -57,7 +59,7 @@ function walk(v: unknown, path: string, out: { path: string; text: string }[]): 
 export function glyphItems(doc: TzDoc, first: SalesItem, ms: boolean): CheckItem[] {
   const strings: { path: string; text: string }[] = [];
   walk(doc, '', strings);
-  const byField = new Map<string, { chars: string[]; target: 'client' | 'item' | null }>();
+  const byField = new Map<string, { chars: string[]; target: Target }>();
   for (const s of strings) {
     const bad = unsupportedChars(s.text);
     if (bad.length === 0) continue;
@@ -68,13 +70,17 @@ export function glyphItems(doc: TzDoc, first: SalesItem, ms: boolean): CheckItem
     bad.forEach((c) => { if (!cur.chars.includes(c)) cur.chars.push(c); });
     byField.set(name, cur);
   }
-  return [...byField.entries()].map(([name, { chars, target }]) => {
+  // Упаковка «как в заказе» берётся из заказа — там её и правят
+  const sharedPack = !first.packaging || first.packaging === 'inherit';
+  return [...byField.entries()].map(([name, field]) => {
+    const { chars } = field;
+    const target = field.target === 'pack' && sharedPack ? 'client' : field.target;
     const list = chars.map(charName).join(', ');
     const tail = ms ? 'верните менеджеру' : (target ? 'замените их' : 'попросите руководителя поправить справочник');
     return {
       id: `glyphs:${first.key}:${name}`, ok: false, blocking: true,
       text: `${name} у «${itemName(first)}»: знаки ${list} не напечатаются в ТЗ — ${tail}`,
-      href: ms || !target ? null : target === 'client' ? '?tab=client' : itemHref(first),
+      href: ms || !target ? null : target === 'client' ? '?tab=client' : itemHref(first.key, target),
     };
   });
 }

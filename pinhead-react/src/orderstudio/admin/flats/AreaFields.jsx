@@ -6,7 +6,9 @@ import { METHOD_LABELS, METHOD_ORDER } from '../../model/printMethods';
 import AreaPoints from './AreaPoints';
 import { Field, MmField } from './flatFields';
 import { areaFieldId, errorsAt, fieldAria, GEOMETRY_HINT } from './flatEditorView';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import { Select } from '../../../ui/kit';
 import styles from './FlatEditor.module.css';
 
 /** Пометки зоны справочника в списке выбора */
@@ -59,10 +61,11 @@ export default function AreaFields({ ctx, kind, area }) {
 
   return (
     <div className={styles.areaFields}>
+      <div className={`${kit.card} ${kit.block}`}>
       <Field id={id('name')} label="Название" hint={nameLocked ? NAME_LOCKED : null} errors={err('name')}>
         <input
           {...fieldAria(id('name'), err('name'), nameLocked)}
-          className={base.input}
+          className={kit.input}
           value={area.name}
           readOnly={nameLocked}
           onChange={(e) => patch({ name: e.target.value })}
@@ -70,27 +73,29 @@ export default function AreaFields({ ctx, kind, area }) {
       </Field>
 
       <Field id={id('zone_id')} label="Зона из справочника" hint={GEOMETRY_HINT} errors={err('zone_id')}>
-        <select {...fieldAria(id('zone_id'), err('zone_id'), true)} className={base.select} value={area.zone_id ?? ''} onChange={(e) => patch({ zone_id: e.target.value || null })}>
+        <Select {...fieldAria(id('zone_id'), err('zone_id'), true)} value={area.zone_id ?? ''} onChange={(e) => patch({ zone_id: e.target.value || null })}>
           <option value="">Служебная — без зоны справочника</option>
           {zones.map((z) => <option key={z.id} value={z.id}>{zoneOptionLabel(z, ctx.draft.categories, zones)}</option>)}
-        </select>
+        </Select>
       </Field>
 
       <Field id={id('tz_row')} label="Строка ТЗ" errors={err('tz_row')}>
-        <select {...fieldAria(id('tz_row'), err('tz_row'))} className={base.select} value={area.tz_row ?? ''} onChange={(e) => patch({ tz_row: e.target.value || undefined })}>
+        <Select {...fieldAria(id('tz_row'), err('tz_row'))} value={area.tz_row ?? ''} onChange={(e) => patch({ tz_row: e.target.value || undefined })}>
           <option value="">{`По умолчанию: ${TZ_ROW_LABELS[area.zone_id === null ? 'other' : tzRowOfZone(zone ?? { id: area.zone_id })]}`}</option>
           {TZ_ROW_CODES.map((c) => <option key={c} value={c}>{TZ_ROW_LABELS[c]}</option>)}
-        </select>
+        </Select>
       </Field>
 
-      <fieldset className={styles.group}>
+      </div>
+
+      <fieldset className={`${kit.card} ${styles.group}`}>
         <legend>{poly ? 'Точки зоны' : 'Рамка зоны'}</legend>
         <p className={styles.geoHint}>{GEOMETRY_HINT}</p>
         {poly ? (
           <>
             <AreaPoints ctx={ctx} kind={kind} area={area} errors={err('polygon_mm')} />
-            <p className={styles.hint}>На холсте заказа логотип проверяется по описывающему прямоугольнику зоны</p>
-            <button type="button" className="btn" onClick={() => { setRect('x', rect.x); setPoly(false); }}>Сделать прямоугольником</button>
+            <p className={kit.muted}>На&nbsp;холсте заказа логотип проверяется по&nbsp;описывающему прямоугольнику зоны</p>
+            <button type="button" className={ui.btn} onClick={() => { setRect('x', rect.x); setPoly(false); }}>Сделать прямоугольником</button>
           </>
         ) : (
           <>
@@ -100,36 +105,37 @@ export default function AreaFields({ ctx, kind, area }) {
               <MmField id={`${id('polygon_mm')}-w`} label="Ш, мм" value={rect.w} min={0.1} onCommit={(v) => setRect('w', v)} />
               <MmField id={`${id('polygon_mm')}-h`} label="В, мм" value={rect.h} min={0.1} onCommit={(v) => setRect('h', v)} />
             </div>
-            <button type="button" className="btn" onClick={() => setPoly(true)}>Многоугольник</button>
+            <button type="button" className={ui.btn} onClick={() => setPoly(true)}>Многоугольник</button>
           </>
         )}
+      <MmField id={id('safe_inset_mm')} label="Отступ от края зоны, мм" value={area.safe_inset_mm} onCommit={(v) => patch({ safe_inset_mm: v })} errors={err('safe_inset_mm')} />
       </fieldset>
 
-      <MmField id={id('safe_inset_mm')} label="Отступ от края зоны, мм" value={area.safe_inset_mm} onCommit={(v) => patch({ safe_inset_mm: v })} errors={err('safe_inset_mm')} />
-
-      <fieldset className={styles.group} id={id('methods')} tabIndex={-1}>
+      <fieldset className={`${kit.card} ${styles.group}`} id={id('methods')} tabIndex={-1}>
         <legend>Техники</legend>
-        <p className={styles.hint}>Ничего не отмечено — все. Итог — пересечение с правилами категорий</p>
+        <p className={kit.muted}>Ничего не&nbsp;отмечено&nbsp;— все. Итог&nbsp;— пересечение с&nbsp;правилами категорий</p>
         <div className={styles.checks}>
           {METHOD_ORDER.map((m) => (
-            <label key={m} className={styles.checkLabel}>
+            <label key={m} className={kit.check}>
               <input type="checkbox" checked={methods.includes(m)} onChange={() => toggleMethod(m)} />
               {METHOD_LABELS[m]}
             </label>
           ))}
         </div>
-        {err('methods').length > 0 && <p className={styles.fieldError}>{err('methods').join('; ')}</p>}
+        {err('methods').length > 0 && <p className={kit.fieldError}>{err('methods').join('; ')}</p>}
       </fieldset>
 
+      <div className={`${kit.card} ${kit.block}`}>
       <Field id={id('default_method')} label="Техника по умолчанию" errors={err('default_method')}>
-        <select {...fieldAria(id('default_method'), err('default_method'))} className={base.select} value={area.default_method ?? ''} onChange={(e) => patch({ default_method: e.target.value || undefined })}>
+        <Select {...fieldAria(id('default_method'), err('default_method'))} value={area.default_method ?? ''} onChange={(e) => patch({ default_method: e.target.value || undefined })}>
           <option value="">Не задана</option>
           {defaultChoices.map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}</option>)}
-        </select>
+        </Select>
       </Field>
 
       <Limits ctx={ctx} kind={kind} area={area} field="max_print_mm" label="Наибольший отпечаток" />
       <Limits ctx={ctx} kind={kind} area={area} field="min_print_mm" label="Наименьший отпечаток" />
+      </div>
     </div>
   );
 }

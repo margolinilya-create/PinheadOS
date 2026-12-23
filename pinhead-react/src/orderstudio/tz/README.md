@@ -25,7 +25,7 @@
 | `PrintMethod` | тип `SalesPrintMethod` (`model/types.ts:41`), значения — `SALES_PRINT_METHODS` | — |
 | `offsetText` — три копии | `design/export/maketPages.ts:81`, `design/ui/canvas/canvasText.ts:40` (в плане 34), `screens/PrintRow.jsx:27` (в плане 16) | T2 сводит в `model/printOffset.ts` |
 | `order_artwork_path_ok` | только SQL (`20261017053703`); в TS — `artworkPath` (`api/artworks.ts`) | — |
-| `itemPackaging` | `pricing/priceOrder.ts:258` (его зовёт и `workplace/SummaryTab.jsx`) и `erp/utils/packaging.ts:68` | T2 выносит в `model/packaging.ts` с реэкспортом |
+| `itemPackaging` | `pricing/priceOrder.ts:258` (его зовёт и `workplace/OrderTotal.jsx`) и `erp/utils/packaging.ts:68` | T2 выносит в `model/packaging.ts` с реэкспортом |
 
 ### Белый список типов `order-artworks` — литерал для J
 
@@ -98,11 +98,11 @@ H (`20261017185435_garment_flats.sql`) и I (`20261018090000_flats_admin.sql`) �
 
 1. **«Рабочее место»** = граф `workplace/OrderWorkplace.jsx` минус вход и `OrderStudioApp`; потолок
    `WORKPLACE_BUDGET` = 94 705.
-2. **«ТЗ PDF»** = граф `tz/pdf/tzPdf.ts` минус оболочка Order, граф `SummaryTab` (если у него своя
+2. **«ТЗ PDF»** = граф `tz/pdf/tzPdf.ts` минус оболочка Order, граф `OrderTotal` (если у него своя
    запись) и `vendor-pdf`. `vendor-pdf` (≈ 151 кБ) общий с PDF макета и сторожится его потолком —
    иначе временный потолок плана 60 000 Б был бы превышен самим jsPDF. Потолок `TZ_PDF_BUDGET` —
    временно 60 000; T7 ставит замер T3 + 10 %.
-3. `vendor-pdf` не в статическом графе оболочки Order и `SummaryTab` — красный «ТЗ PDF в оболочке».
+3. `vendor-pdf` не в статическом графе оболочки Order и `OrderTotal` — красный «ТЗ PDF в оболочке».
 4. **«Экран запуска»** = граф `launch/LaunchScreen.jsx`: без `vendor-pdf`, `vendor-konva` и стора ERP;
    размер — минус вход и `OrderStudioApp`, потолок `LAUNCH_BUDGET` — временно 25 000.
    Стор ERP своей записи в манифесте не имеет (Rollup вклеивает его в общий чанк, на 18.10 —
@@ -110,7 +110,7 @@ H (`20261017185435_garment_flats.sql`) и I (`20261018090000_flats_admin.sql`) �
    `[loadBootstrap]` из `erp/store/slices/bootstrapSlice.ts` (ERP заморожен — литерал не уедет).
 
 **Когда проверка включается (контракт для T3, T5, T6):**
-- `tzPdf` считается подключённым, когда `workplace/SummaryTab.jsx` или `launch/LaunchScreen.jsx`
+- `tzPdf` считается подключённым, когда `workplace/OrderTotal.jsx` или `launch/LaunchScreen.jsx`
   содержит строку `tzExport` (загрузчик `tz/ui/tzExport.ts` по образцу `maketExport.pdfEngine`).
   До этого — «⧗». Подключён, а в манифесте нет — красный: загрузчик обязан жить в живом коде
   (неиспользуемый экспорт Rollup выбрасывает вместе с `import()`).
@@ -123,7 +123,7 @@ H (`20261017185435_garment_flats.sql`) и I (`20261018090000_flats_admin.sql`) �
 - заглушки `tz/pdf/tzPdf.ts` (jsPDF), `tz/ui/tzExport.ts` (`import()`), `launch/LaunchScreen.jsx`
   (`React.lazy` в `OrderStudioApp`) — зелёный: ТЗ PDF 146 Б, экран запуска 149 Б, вход и оболочка ERP
   как в базе;
-- статический `import { … } from '../tz/pdf/tzPdf'` в `SummaryTab` — красный: «ТЗ PDF в оболочке»,
+- статический `import { … } from '../tz/pdf/tzPdf'` в `OrderTotal` — красный: «ТЗ PDF в оболочке»,
   `vendor-pdf` в оболочке Order, «Рабочее место» 231 353 из 94 705, `tzPdf.ts` подключён, но не в манифесте;
 - статический `import { useErpStore } from '../../erp/store/useErpStore'` в `LaunchScreen` — красный:
   «стор ERP в статическом графе LaunchScreen» (Rollup вынес стор в свой чанк `useErpStore-*.js`,

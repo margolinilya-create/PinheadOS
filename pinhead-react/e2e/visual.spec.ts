@@ -275,7 +275,7 @@ async function shootExpress(page: Page, name: string) {
   const zone = page.getByRole('group', { name: 'Зоны нанесения' }).getByRole('button', { name: /Лицевая сторона/ });
   await expect(zone).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Техника' }).first()).toBeVisible();
-  await expect(page.getByText(/^Итого за 100 шт/).first()).toBeVisible();
+  await expect(page.getByText(/^Итого за\s100\sшт/).first()).toBeVisible();
   await shoot(page, name, page.locator('#main-content'));
 }
 
@@ -329,7 +329,7 @@ async function shootWorkplace(page: Page, name: string) {
     }],
   });
   await page.goto(`/sales/${id}?tab=item&studio=1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
   await openSection(page, 'Размеры и тираж');
   await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
   // Раскрытие раздела прокручивает экран: снимок — с шапки заказа
@@ -432,7 +432,7 @@ test('visual: studio-design', async ({ page }) => {
   skipUntilBaseline('studio-design');
   await installSupabaseMock(page, designExtras());
   await page.goto(`/sales/${FLATS_ORDER}?tab=design&item=${FLATS_ITEM}&studio=1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('PH-9100 · ООО Тест');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
   const compact = (page.viewportSize()?.width ?? 1280) <= 760;
   if (compact) {
     await expect(page.getByRole('img', { name: /нанесений 1$/ })).toBeVisible();
@@ -511,7 +511,7 @@ test('visual: studio-settings-zones', async ({ page }) => {
   await shoot(page, 'studio-settings-zones', page.locator('#main-content'));
 });
 
-// ─── Веха 6+7: «ТЗ и цена», «К запуску», PDF ТЗ образца 67108 ───
+// ─── Веха 6+7: заказ с «Итогом», «К запуску», PDF ТЗ образца 67108 ───
 
 /** Сборка через экраны идёт на десктопной ширине (холст «Дизайн»), снимок — на ширине проекта */
 const projectWidth = (page: Page) => page.viewportSize()!.width;
@@ -526,8 +526,8 @@ test('visual: studio-tz-summary', async ({ page }) => {
   await buildOrder(page, flowMock([]));
   await markPrepaid(page);
   await page.setViewportSize({ width, height: 900 });
-  await expect(page.getByRole('button', { name: 'Предпросмотр ТЗ' })).toBeVisible();
-  await expect(page.getByText('Чек-лист пройден — заказ готов к отправке')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отправить в работу', exact: true }).last()).toBeVisible();
+  await expect(page.getByText('Чек-лист пройден. ТЗ соберётся в PDF при отправке.')).toBeVisible();
   await shoot(page, 'studio-tz-summary', page.locator('#main-content'), [toasts(page)], 0.01);
 });
 

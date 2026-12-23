@@ -105,7 +105,7 @@ describe('бюджет 6+7: до задач T3 и T6', () => {
         'src/orderstudio/tz/pdf/tzPdf.ts': 'export {}',
         'src/orderstudio/launch/LaunchScreen.jsx': 'export default 1',
         'src/orderstudio/OrderStudioApp.jsx': 'routes',
-        'src/orderstudio/workplace/SummaryTab.jsx': 'tab',
+        'src/orderstudio/workplace/OrderTotal.jsx': 'tab',
       },
     });
     expect(errors).toEqual([]);
@@ -126,14 +126,14 @@ describe('бюджет 6+7: после задачи 7 (M67_REQUIRED)', () => {
 });
 
 describe('бюджет 6+7: красный', () => {
-  it('статический импорт tzPdf в SummaryTab (vendor-pdf в оболочке Order) — «ТЗ PDF в оболочке»', () => {
+  it('статический импорт tzPdf в OrderTotal (vendor-pdf в оболочке Order) — «ТЗ PDF в оболочке»', () => {
     const m: Manifest = { ...BASE, '_OrderWorkplace.js': { ...BASE['_OrderWorkplace.js'], imports: ['index.html', '_vendor-pdf.js'] } };
     const { errors } = run({ manifest: m });
     expect(errors.some((e) => e.startsWith('ТЗ PDF в оболочке'))).toBe(true);
   });
 
-  it('у SummaryTab своя запись и в его графе vendor-pdf — красный', () => {
-    const m: Manifest = { ...BASE, 'src/orderstudio/workplace/SummaryTab.jsx': { file: 'assets/SummaryTab.js', name: 'SummaryTab', imports: ['_vendor-pdf.js'] } };
+  it('у OrderTotal своя запись и в его графе vendor-pdf — красный', () => {
+    const m: Manifest = { ...BASE, 'src/orderstudio/workplace/OrderTotal.jsx': { file: 'assets/OrderTotal.js', name: 'OrderTotal', imports: ['_vendor-pdf.js'] } };
     const { errors } = run({ manifest: m });
     expect(errors.some((e) => e.startsWith('ТЗ PDF в оболочке'))).toBe(true);
   });
@@ -154,7 +154,7 @@ describe('бюджет 6+7: красный', () => {
       manifest: BASE,
       sources: {
         'src/orderstudio/tz/pdf/tzPdf.ts': 'export {}',
-        'src/orderstudio/workplace/SummaryTab.jsx': "import { exportTz } from '../tz/ui/tzExport';",
+        'src/orderstudio/workplace/OrderTotal.jsx': "import { exportTz } from '../tz/ui/tzExport';",
       },
     });
     expect(errors).toHaveLength(1);

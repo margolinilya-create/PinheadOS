@@ -32,6 +32,7 @@ import { itemTitle } from '../../../model/itemOps';
 import { STATUS_LABELS } from '../../../screens/labels';
 import { garmentHexOf } from '../../assets/garmentHex';
 import { hasMaketPages, loadMaketTools, loadPdfEngine } from './maketExport';
+import ui from '../../../../ui/theme.module.css';
 import styles from './ExportPdfButton.module.css';
 
 const LABEL = 'Скачать PDF макета';
@@ -106,13 +107,12 @@ export default function ExportPdfButton({ order, item, flat, disabled = false })
     <div className={styles.wrap}>
       <button
         type="button"
-        className={`btn btn-primary ${styles.button}${busy ? ' loading' : ''}`}
+        className={`${ui.btn} ${ui.sm}`}
         onClick={onExport}
         disabled={off}
         aria-busy={busy}
         aria-describedby={reason ? hintId : undefined}
       >
-        {busy && <span className="btn-spinner" aria-hidden="true" />}
         {busy ? BUSY_LABEL : LABEL}
       </button>
       {reason && <p id={hintId} className={styles.hint}>{reason}</p>}

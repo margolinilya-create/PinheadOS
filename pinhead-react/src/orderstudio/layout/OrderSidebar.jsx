@@ -51,8 +51,11 @@ function presetMatches(to, loc) {
   return [...new URLSearchParams(to.slice(at))].every(([k, v]) => here.get(k) === v);
 }
 
-/** Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает его на телефоне */
-export function OrderSidebar({ user, open, onClose }) {
+/**
+ * Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает
+ * его на телефоне; на компьютере сворачивается до значков — подписи тогда в подсказках.
+ */
+export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Ловушка фокуса только пока меню открыто поверх страницы
   const trapRef = useFocusTrap(open, onClose);
   const { start: startNewOrder, busy } = useNewOrder();
@@ -68,13 +71,18 @@ export function OrderSidebar({ user, open, onClose }) {
     ? n === preset
     : !preset && (loc.pathname === n.to || loc.pathname.startsWith(`${n.to}/`)));
   const name = user?.name || user?.email || '';
+  const tip = (label) => (folded ? label : undefined);
+  const foldLabel = folded ? 'Развернуть меню' : 'Свернуть меню';
 
   return (
     <aside ref={trapRef} id="order-menu" className={`${shell.side} ${styles.side} ${open ? shell.open : ''}`} aria-label="Меню">
-      <div className={shell.sideHead}>
+      <div className={`${shell.sideHead} ${styles.head}`}>
         <Link to="/" onClick={onClose} className={shell.brand} aria-label="На главную раздела заказов">
-          <span className={shell.logo} />
+          <span className={`${shell.logo} ${styles.logo}`} />
         </Link>
+        <button type="button" className={styles.fold} aria-label={foldLabel} title={foldLabel} aria-expanded={!folded} onClick={onFold}>
+          <Icon name="sidebar" />
+        </button>
         <button type="button" className={`${shell.iconBtn} ${shell.close}`} aria-label="Закрыть меню" onClick={onClose}>
           <Icon name="x" />
         </button>
@@ -86,17 +94,17 @@ export function OrderSidebar({ user, open, onClose }) {
             {i > 0 && (
               <>
                 <div className={shell.sep} />
-                <div className={styles.navLabel}>{g.title}</div>
+                <div className={`${styles.navLabel} ${styles.label}`}>{g.title}</div>
               </>
             )}
             {g.items.map((n) => (n.action === NEW_ORDER ? (
               /* «Новый заказ» — действие: свой пустой черновик либо новый заказ */
-              <button key={n.action} type="button" className={shell.item} disabled={busy} onClick={() => { onClose(); startNewOrder(); }}>
-                <Icon name={n.icon} />{n.label}
+              <button key={n.action} type="button" className={`${shell.item} ${styles.item}`} title={tip(n.label)} disabled={busy} onClick={() => { onClose(); startNewOrder(); }}>
+                <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
               </button>
             ) : (
-              <Link key={n.to} to={n.to} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={shell.item}>
-                <Icon name={n.icon} />{n.label}
+              <Link key={n.to} to={n.to} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={`${shell.item} ${styles.item}`} title={tip(n.label)}>
+                <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
                 {counts[n.to] > 0 && <span className={styles.count} aria-hidden="true">{counts[n.to]}</span>}
               </Link>
             )))}
@@ -107,18 +115,18 @@ export function OrderSidebar({ user, open, onClose }) {
       <div className={shell.sep} />
       {/* Помнит ли выбор, решает `switchToProduction`: admin/director — да, продавец/МС/rop — один заход */}
       {canUseSales(user) && (
-        <button type="button" className={shell.item} title="Перейти в раздел Производство" aria-label="Перейти в раздел Производство" onClick={() => switchToProduction('/', user)}>
-          <Icon name="factory" />Производство
+        <button type="button" className={`${shell.item} ${styles.item}`} title="Перейти в раздел Производство" aria-label="Перейти в раздел Производство" onClick={() => switchToProduction('/', user)}>
+          <Icon name="factory" /><span className={styles.label}>Производство</span>
         </button>
       )}
-      <button type="button" role="switch" aria-checked={theme === 'dark'} className={shell.item} onClick={toggleTheme}>
-        <Icon name="moon" />Тёмная тема<span className={shell.track} />
+      <button type="button" role="switch" aria-checked={theme === 'dark'} className={`${shell.item} ${styles.item}`} title={tip('Тёмная тема')} onClick={toggleTheme}>
+        <Icon name="moon" /><span className={styles.label}>Тёмная тема</span><span className={`${shell.track} ${styles.track}`} />
       </button>
 
-      <div className={shell.user}>
-        <b aria-hidden="true">{name.charAt(0).toUpperCase()}</b>
-        <span>{name}<small>{roleCaption(user)}</small></span>
-        <button type="button" className={shell.iconBtn} aria-label="Выйти" title="Выйти" onClick={askLogout}>
+      <div className={`${shell.user} ${styles.user}`}>
+        <b aria-hidden="true" title={tip(name)}>{name.charAt(0).toUpperCase()}</b>
+        <span className={styles.label}>{name}<small>{roleCaption(user)}</small></span>
+        <button type="button" className={`${shell.iconBtn} ${styles.exit}`} aria-label="Выйти" title="Выйти" onClick={askLogout}>
           <Icon name="power" />
         </button>
       </div>

@@ -1,130 +1,34 @@
-/*
- * «Каталог моделей и цен» (`/sku`) — страница на примитивах ERP (веха 8, задача 3).
- * Раскладка страницы — `orderstudio/screens/Sales.module.css` (`.page`), здесь —
- * шапка, курс, ряд вкладок и плашки. Только токены `:root`.
- */
+/* «Каталог моделей и цен» (`/sku`): раскладка страницы, плашки, курс доллара.
+   Шапка и карточки — из `src/ui/kit`, здесь только токены новой темы. */
 
-.page { min-width: 0; }
+.page { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-md);
-}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); }
+.actions [role='status']:empty { display: none; }
 
-.actions {
-  display: flex;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.readOnlyNote {
-  margin: 0 0 var(--space-md);
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-.notice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--card);
-  border: 1px solid var(--border-mid);
-  border-left: 4px solid var(--color-warning-ink);
-  border-radius: var(--radius-md);
-  font-size: var(--type-body-sm);
-}
-
+.notice { margin: 0; padding: var(--sp-lg) var(--sp-xl); color: var(--mid); text-wrap: pretty; }
+div.notice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-sm-md); color: var(--ink); }
 .notice p { margin: 0; }
+.noticeWarn { background: var(--warn-soft); }
+.noticeError { background: var(--err-soft); }
 
-.noticeError { border-left-color: var(--color-error); }
-
-/* ── Курс доллара ── */
-
-.rateBar {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-lg);
-}
-
-.rateField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.rateLabel {
-  font-size: var(--type-label);
-  color: var(--text-dim);
-  font-weight: 600;
-}
-
-.rateBar .rateInput {
-  width: 120px;
-  min-height: var(--control-h-md);
-  font-family: var(--mono);
-}
-
+.rateBar { display: grid; grid-template-columns: auto minmax(0, max-content) auto; justify-content: start; align-items: end; gap: var(--sp-md); }
+.rateBar > button { margin-bottom: var(--sp-xs); }
+.rateField { display: flex; flex-direction: column; gap: var(--sp-xs-sm); }
+.rateLabel { font-size: var(--fs-sm); font-weight: 600; }
 .rateCb {
-  margin: 0;
-  align-self: center;
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-  font-variant-numeric: tabular-nums;
+  display: flex; align-items: center; min-height: var(--ctl-xl); margin: 0;
+  color: var(--dim); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-wrap: balance;
 }
 
-.iconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-h-md);
-  height: var(--control-h-md);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.iconBtn:hover { background: var(--surface); }
-.iconBtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-/* ── Вкладки ── */
-
-/* Ряд из восьми вкладок длиннее экрана — прокручивается ряд, а не страница */
-.tabs {
-  overflow-x: auto;
-  margin-bottom: var(--space-lg);
-}
-
-/*
- * «Есть несохранённые правки»: кольцо цветом текста вкладки. Формой отличается
- * от точки «не заполнено» рабочего места (сплошная, `--color-warning-ink`) —
- * разные вопросы: «чего не хватает» и «что не сохранено». На активной вкладке
- * (тёмный фон) кольцо берёт её цвет текста и остаётся видимым.
- */
+/* «Есть несохранённые правки»: кольцо цветом текста вкладки */
 .dirtyDot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-left: var(--space-xs);
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  vertical-align: 1px;
+  display: inline-block; width: var(--dot-md); height: var(--dot-md); margin-left: var(--sp-xs);
+  border: var(--bar-2xs) solid currentColor; border-radius: 50%; vertical-align: 1px;
 }
 
-.panel { min-width: 0; }
-.panel:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.panel { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 
 @media (max-width: 760px) {
-  .actions { width: 100%; }
+  .notice { padding: var(--sp-lg); }
 }

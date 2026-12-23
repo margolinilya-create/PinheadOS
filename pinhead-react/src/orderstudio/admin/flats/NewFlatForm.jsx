@@ -12,7 +12,9 @@ import ModelPicker from './ModelPicker';
 import { Field } from './flatFields';
 import { readSvgFile } from './flatFile';
 import { exactCopy, fieldAria, flatFieldId, removedSummary, typeOfCategory } from './flatEditorView';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import { Select } from '../../../ui/kit';
 import styles from './FlatEditor.module.css';
 
 /** Тексты всех видов прежнего флэта свежим скачиванием (как перенос К2); сбой — `null` */
@@ -76,55 +78,55 @@ export default function NewFlatForm({ reservedIds, zones, skus, copyFrom, onRead
   };
 
   return (
-    <form className={styles.newForm} onSubmit={submit} aria-labelledby="flat-new-head">
-      <h3 id="flat-new-head" className={styles.sectionHead}>
+    <form className={`${kit.card} ${kit.block} ${styles.newForm}`} onSubmit={submit} aria-labelledby="flat-new-head">
+      <h3 id="flat-new-head">
         {copyFrom ? `Точный силуэт из «${copyFrom.name}»` : 'Новый флэт из SVG'}
       </h3>
       {copyFrom ? (
-        <p className={styles.hint}>Виды, зоны и якоря скопируются; модели выберите после создания. Прежний флэт не меняется</p>
+        <p className={kit.muted}>Виды, зоны и&nbsp;якоря скопируются; модели выберите после создания. Прежний флэт не&nbsp;меняется</p>
       ) : (
         <>
-          <label className={base.field} htmlFor="flat-new-file">
+          <label className={kit.field} htmlFor="flat-new-file">
             SVG первого вида
-            <input id="flat-new-file" type="file" accept=".svg,image/svg+xml" onChange={pick} autoFocus
+            <input id="flat-new-file" className={styles.file} type="file" accept=".svg,image/svg+xml" onChange={pick} autoFocus
               aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? 'flat-new-file-err' : undefined} />
           </label>
-          <label className={base.field} htmlFor="flat-new-kind">
+          <label className={kit.field} htmlFor="flat-new-kind">
             Какой это вид
-            <select id="flat-new-kind" className={base.select} value={kind} onChange={(e) => setKind(e.target.value)}>
+            <Select id="flat-new-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
               {FLAT_VIEW_KINDS.map((k) => <option key={k} value={k}>{VIEW_LABELS[k]}</option>)}
-            </select>
+            </Select>
           </label>
           {svg?.removed.length > 0 && (
             <div className={styles.removed}>
-              <p>Из файла убрано:</p>
+              <p>Из&nbsp;файла убрано:</p>
               <ul>{svg.removed.map((r) => <li key={r.label}>{removedText(r)}</li>)}</ul>
             </div>
           )}
-          <p className={styles.srOnly} aria-live="polite">{svg ? removedSummary(svg.removed) : ''}</p>
+          <p className={kit.srOnly} aria-live="polite">{svg ? removedSummary(svg.removed) : ''}</p>
         </>
       )}
-      {fileError && <p id="flat-new-file-err" className={styles.fieldError} role="alert">{fileError}</p>}
+      {fileError && <p id="flat-new-file-err" className={kit.fieldError} role="alert">{fileError}</p>}
 
-      <label className={base.field} htmlFor={flatFieldId('name')}>
+      <label className={kit.field} htmlFor={flatFieldId('name')}>
         Название флэта
-        <input id={flatFieldId('name')} className={base.input} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!!copyFrom} />
+        <input id={flatFieldId('name')} className={kit.input} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!!copyFrom} />
       </label>
-      <Field id={flatFieldId('id')} label="id флэта" hint="Латиница, цифры и дефис; после создания не меняется" errors={idErr ? [idErr] : null}>
-        <input {...fieldAria(flatFieldId('id'), idErr ? [idErr] : null, true)} className={base.input} value={id} onChange={(e) => setOwnId(e.target.value)} />
+      <Field id={flatFieldId('id')} label="id флэта" hint="Латиница, цифры и&nbsp;дефис; после создания не&nbsp;меняется" errors={idErr ? [idErr] : null}>
+        <input {...fieldAria(flatFieldId('id'), idErr ? [idErr] : null, true)} className={kit.input} value={id} onChange={(e) => setOwnId(e.target.value)} />
       </Field>
       {!copyFrom && (
         <>
-          <label className={base.field} htmlFor={flatFieldId('garment_type')}>
+          <label className={kit.field} htmlFor={flatFieldId('garment_type')}>
             Тип изделия
-            <select id={flatFieldId('garment_type')} className={base.select} value={type} onChange={(e) => setOwnType(e.target.value)}>
+            <Select id={flatFieldId('garment_type')} value={type} onChange={(e) => setOwnType(e.target.value)}>
               {GARMENT_TYPES.map((t) => <option key={t} value={t}>{GARMENT_TYPE_LABELS[t]}</option>)}
-            </select>
+            </Select>
           </label>
           <ModelPicker id={flatFieldId('sku_codes')} label="Модели (пусто — типовой силуэт)" skus={skus} value={models} onChange={setModels} />
         </>
       )}
-      <button type="submit" className="btn btn-primary" disabled={!ready || busy} aria-busy={busy || undefined}>
+      <button type="submit" className={`${ui.btn} ${ui.primary} ${styles.self}`} disabled={!ready || busy} aria-busy={busy || undefined}>
         {copyFrom ? 'Подготовить точный силуэт' : 'Подготовить флэт'}
       </button>
     </form>

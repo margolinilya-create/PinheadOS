@@ -1,12 +1,16 @@
-import { useEffect, useId, useRef, useState, useDeferredValue } from 'react';
+import { useEffect, useRef, useState, useDeferredValue } from 'react';
 import { skuDescription } from '../../../utils/skuDescription';
+import { typograph } from '../../../utils/typograph';
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { SKU_CATEGORIES } from '../../../data';
 import { ZONE_LABELS } from '../../../data/constants';
 import { overlayClick } from '../../../utils/overlayClick';
-import { useFocusTrap } from '../../../hooks/useFocusTrap';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import { Drawer } from '../../../ui/Drawer';
+import { Seg } from '../../../ui/kit';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import { mockupSrc } from './garmentMockup';
 import panel from './panel.module.css';
 import styles from './SkuList.module.css';
@@ -25,7 +29,7 @@ function SkuPhoto({ s }) {
   if (photo) return <img src={photo} alt={s.name} className={styles.cover} />;
   const src = mockupSrc(s.mockupType, '#d9d9d9');
   if (src) return <img src={src} alt="" className={styles.mockup} />;
-  return <span className={styles.placeholder}><Icon name="image" size={20} /></span>;
+  return <span className={styles.placeholder}><Icon name="image" /></span>;
 }
 
 function PhotoLightbox({ photos, startIdx, onClose }) {
@@ -43,12 +47,12 @@ function PhotoLightbox({ photos, startIdx, onClose }) {
         <img src={photos[idx]} alt={`Фото ${idx + 1}`} />
         {photos.length > 1 && (
           <>
-            <button type="button" className={`${styles.lbBtn} ${styles.lbPrev}`} onClick={prev} aria-label="Предыдущее фото"><Icon name="chevronLeft" /></button>
-            <button type="button" className={`${styles.lbBtn} ${styles.lbNext}`} onClick={next} aria-label="Следующее фото"><Icon name="chevronRight" /></button>
+            <button type="button" className={`${kit.iconBtn} ${styles.lbBtn} ${styles.lbPrev}`} onClick={prev} aria-label="Предыдущее фото"><Icon name="chevronRight" /></button>
+            <button type="button" className={`${kit.iconBtn} ${styles.lbBtn} ${styles.lbNext}`} onClick={next} aria-label="Следующее фото"><Icon name="chevronRight" /></button>
             <span className={styles.lbCounter}>{idx + 1} / {photos.length}</span>
           </>
         )}
-        <button type="button" className={`${styles.lbBtn} ${styles.lbClose}`} onClick={onClose} aria-label="Закрыть фото"><Icon name="x" /></button>
+        <button type="button" className={`${kit.iconBtn} ${styles.lbBtn} ${styles.lbClose}`} onClick={onClose} aria-label="Закрыть фото"><Icon name="x" /></button>
       </div>
     </div>
   );
@@ -61,7 +65,7 @@ function ExpandPhotos({ s, photos, onOpen }) {
     return (
       <div className={styles.photos}>
         <div className={`${styles.photoBtn} ${styles.photoMain}`}>
-          {src ? <img src={src} alt="" className={styles.mockup} /> : <span className={styles.placeholder}><Icon name="image" size={40} /></span>}
+          {src ? <img src={src} alt="" className={styles.mockup} /> : <span className={styles.placeholder}><Icon name="image" /></span>}
         </div>
       </div>
     );
@@ -90,43 +94,38 @@ function ExpandPanel({ s, fabricsCatalog, onSelect, fabricCode, readOnly }) {
   const [lightbox, setLightbox] = useState(null);
 
   return (
-    <div className={styles.expandInner}>
+    <div className={styles.expand}>
       <ExpandPhotos s={s} photos={photos} onOpen={setLightbox} />
-      <div>
-        <div className={styles.title}>{s.name}</div>
-        <div className={styles.subtitle}>{s.code} · {s.fit ? s.fit + ' fit' : ''}</div>
-        {desc && <div className={styles.desc}>{desc}</div>}
-        {s.sizeChart && (
-          <>
-            <div className={styles.label}>Табель мер (см)</div>
-            <table className={styles.sizeChart}>
-              <thead>
-                <tr>{s.sizeChart.headers.map((h, i) => <th key={i}>{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {s.sizeChart.rows.map((row, ri) => (
-                  <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-        {s.zones?.length > 0 && (
-          <>
-            <div className={styles.label}>Зоны нанесения</div>
-            <div className={styles.zones}>
-              {s.zones.map(z => <span key={z} className={styles.zone}>{ZONE_LABELS[z] || z}</span>)}
-            </div>
-          </>
-        )}
-        <div className={styles.buy}>
-          {!readOnly && (
-            <button type="button" className={styles.select} onClick={() => onSelect(s)}>
-              Выбрать модель
-            </button>
-          )}
+      <p className={kit.muted}>{[s.code, s.fit && `${s.fit} fit`].filter(Boolean).join(', ')}</p>
+      {desc && <p className={styles.desc}>{desc}</p>}
+      {s.sizeChart && (
+        <div className={kit.tableScroll}>
+          <p className={kit.label}>Табель мер (см)</p>
+          <table className={kit.table}>
+            <thead>
+              <tr>{s.sizeChart.headers.map((h, i) => <th key={i}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {s.sizeChart.rows.map((row, ri) => (
+                <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
+      {s.zones?.length > 0 && (
+        <>
+          <p className={kit.label}>Зоны нанесения</p>
+          <div className={styles.zones}>
+            {s.zones.map(z => <span key={z} className={kit.chip}>{ZONE_LABELS[z] || z}</span>)}
+          </div>
+        </>
+      )}
+      {!readOnly && (
+        <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => onSelect(s)}>
+          Выбрать модель
+        </button>
+      )}
       {lightbox !== null && photos.length > 0 && (
         <PhotoLightbox photos={photos} startIdx={lightbox} onClose={() => setLightbox(null)} />
       )}
@@ -134,39 +133,27 @@ function ExpandPanel({ s, fabricsCatalog, onSelect, fabricCode, readOnly }) {
   );
 }
 
-/** Плитка модели: клик выбирает, «i» открывает подробности */
+/** Плитка модели: клик выбирает, «глаз» открывает подробности */
 function SkuTile({ s, isSelected, readOnly, onSelect, onInfo }) {
   return (
     <div className={styles.tileWrap}>
       <button
         type="button"
-        className={styles.tile}
+        className={`${kit.tile} ${styles.tile}`}
         aria-pressed={isSelected}
         aria-disabled={readOnly || undefined}
         onClick={() => onSelect(s)}
       >
-        <span className={styles.tilePhoto}><SkuPhoto s={s} /></span>
-        <span className={styles.tileName}>{s.name}</span>
-        <span className={styles.tileMeta}>{s.fit || '—'} · {s.code}</span>
+        <span className={`${kit.pic} ${styles.tilePhoto}`}>
+          <SkuPhoto s={s} />
+          {isSelected && <span className={kit.picked} aria-hidden="true"><Icon name="check" /></span>}
+        </span>
+        <b>{s.name}</b>
+        <small>{s.fit || '—'}, {s.code}</small>
       </button>
-      <button type="button" className={styles.tileInfo} onClick={() => onInfo(s)} aria-label={`Подробнее: ${s.name}`}>
-        <Icon name="eye" size={16} />
+      <button type="button" className={`${kit.iconBtn} ${styles.tileInfo}`} onClick={() => onInfo(s)} aria-label={`Подробнее: ${s.name}`}>
+        <Icon name="eye" />
       </button>
-    </div>
-  );
-}
-
-/** Подробности модели в диалоге: Escape и крестик закрывают, фокус заперт внутри */
-function SkuDetails({ s, fabricsCatalog, fabricCode, readOnly, onSelect, onClose }) {
-  const trapRef = useFocusTrap(true, onClose);
-  const titleId = useId();
-  return (
-    <div className={styles.dialogOverlay} role="presentation" onClick={overlayClick(onClose)}>
-      <div ref={trapRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <button type="button" className={styles.dialogClose} onClick={onClose} aria-label="Закрыть подробности"><Icon name="x" /></button>
-        <span id={titleId} className={styles.srOnly}>Подробности: {s.name}</span>
-        <ExpandPanel s={s} fabricsCatalog={fabricsCatalog} fabricCode={fabricCode} readOnly={readOnly} onSelect={onSelect} />
-      </div>
     </div>
   );
 }
@@ -174,30 +161,29 @@ function SkuDetails({ s, fabricsCatalog, fabricCode, readOnly, onSelect, onClose
 /** Поиск и фит */
 function Filters({ fitFilter, setFitFilter, skuSearch, setSkuSearch }) {
   return (
-    <>
-      <div className={styles.searchWrap}>
+    <div className={styles.filters}>
+      <Seg label="Фит" value={fitFilter} options={FIT_OPTIONS.map((f) => ({ value: f.key, label: f.label }))} onChange={setFitFilter} />
+      <div className={panel.search}>
+        <Icon name="search" />
         <input
           type="text"
-          className={panel.search}
+          className={kit.input}
           placeholder="Поиск: футболка, худи, артикул..."
           aria-label="Поиск модели"
           value={skuSearch}
           onChange={e => setSkuSearch(e.target.value)}
         />
         {skuSearch && (
-          <button type="button" className={styles.clear} onClick={() => setSkuSearch('')} aria-label="Очистить поиск">
-            <Icon name="x" size={16} />
+          <button type="button" className={kit.iconBtn} onClick={() => setSkuSearch('')} aria-label="Очистить поиск">
+            <Icon name="x" />
           </button>
         )}
       </div>
-      <div className={styles.fits} role="group" aria-label="Фит">
-        {FIT_OPTIONS.map(f => (
-          <button key={f.key} type="button" className={styles.fit} aria-pressed={fitFilter === f.key} onClick={() => setFitFilter(f.key)}>{f.label}</button>
-        ))}
-      </div>
-    </>
+    </div>
   );
 }
+
+const categoryName = (id) => SKU_CATEGORIES.find((c) => c.id === id)?.name || id;
 
 /**
  * Выбранная модель одной строкой (08.12): после выбора каталог сворачивается,
@@ -208,11 +194,12 @@ function ChosenSku({ s, desc, readOnly, onChange }) {
     <div className={styles.chosen} data-testid="sku-chosen">
       <div className={styles.photo}><SkuPhoto s={s} /></div>
       <div className={styles.info}>
-        <div className={styles.name}>{s.name}</div>
-        <div className={styles.meta}>{desc}</div>
+        <span className={styles.name}>{s.name}</span>
+        <span className={styles.meta}>{s.code}, {categoryName(s.category)}</span>
+        {desc && <span className={styles.meta}>{typograph(desc)}</span>}
       </div>
       {!readOnly && (
-        <button type="button" className={`btn ${styles.change}`} onClick={onChange}>Сменить модель</button>
+        <button type="button" className={`${ui.btn} ${ui.sm} ${styles.change}`} onClick={onChange}>Сменить модель</button>
       )}
     </div>
   );
@@ -233,6 +220,7 @@ export default function SkuList({ readOnly = false }) {
   const [fitFilter, setFitFilter] = useState('all');
   const [skuSearch, setSkuSearch] = useState('');
   const [detailsCode, setDetailsCode] = useState(null);
+  const [pickedCat, setPickedCat] = useState('');
   const [picking, setPicking] = useState(false);
   // После выбора каталог сворачивается, и прокрутка осталась бы внизу длинного списка —
   // экран возвращается к выбранной модели, под ней ткань
@@ -244,7 +232,6 @@ export default function SkuList({ readOnly = false }) {
     chosenRef.current.scrollIntoView({ block: 'start' });
   });
   const deferredSearch = useDeferredValue(skuSearch);
-  const groupRefs = useRef({});
 
   let filtered = skuCatalog;
   if (fitFilter !== 'all') {
@@ -264,10 +251,8 @@ export default function SkuList({ readOnly = false }) {
   filtered.forEach(s => { if (!groups[s.category]) groups[s.category] = []; groups[s.category].push(s); });
   const catOrder = SKU_CATEGORIES.map(c => c.id);
   const orderedCats = Object.keys(groups).sort((a, b) => catOrder.indexOf(a) - catOrder.indexOf(b));
-  const goToGroup = (catId) => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    groupRefs.current[catId]?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
-  };
+  const cat = groups[pickedCat] ? pickedCat : '';
+  const shownCats = cat ? [cat] : orderedCats;
   const detailsSku = skuCatalog.find(s => s.code === detailsCode);
 
   const handleSelect = (s) => {
@@ -281,7 +266,7 @@ export default function SkuList({ readOnly = false }) {
   if (sku && !picking) {
     return (
       <section ref={chosenRef} className={panel.section} aria-labelledby="garment-sku-title">
-        <div className={panel.sectionLabel} id="garment-sku-title">Изделие</div>
+        <span className={panel.srOnly} id="garment-sku-title">Изделие</span>
         <ChosenSku s={sku} desc={skuDescription(sku, fabric, fabricsCatalog)} readOnly={readOnly} onChange={() => setPicking(true)} />
       </section>
     );
@@ -289,46 +274,45 @@ export default function SkuList({ readOnly = false }) {
 
   return (
     <section className={panel.section} aria-labelledby="garment-sku-title">
-      <div className={panel.sectionLabel} id="garment-sku-title">Изделие</div>
+      <span className={panel.srOnly} id="garment-sku-title">Изделие</span>
       <Filters fitFilter={fitFilter} setFitFilter={setFitFilter} skuSearch={skuSearch} setSkuSearch={setSkuSearch} />
       {skuSearch.trim() && (
-        <div className={styles.count}>Найдено: {filtered.length} из {totalBeforeSearch}</div>
+        <p className={kit.muted}>Найдено: {filtered.length} из&nbsp;{totalBeforeSearch}</p>
       )}
       {orderedCats.length === 0 ? (
-        <p className={styles.empty}>Моделей не найдено. Измените поиск или&nbsp;фит.</p>
+        <p className={styles.empty}>Моделей не&nbsp;найдено. Измените поиск или&nbsp;фит.</p>
       ) : (
-        <div className={styles.pick}>
-          <nav className={styles.groups} aria-label="Группы изделий">
-            {orderedCats.map(catId => (
-              <button key={catId} type="button" onClick={() => goToGroup(catId)}>
-                {SKU_CATEGORIES.find(c => c.id === catId)?.name || catId}
-                <small>{groups[catId].length}</small>
+        <>
+          <div className={kit.groups} role="group" aria-label="Группы изделий">
+            {[['', 'Все', filtered.length], ...orderedCats.map((id) => [id, categoryName(id), groups[id].length])].map(([id, name, n]) => (
+              <button key={id || 'all'} type="button" className={kit.group} aria-pressed={cat === id} onClick={() => setPickedCat(id)}>
+                {name}
+                <small>{n}</small>
               </button>
             ))}
-          </nav>
-          <div className={styles.catalog}>
-            {orderedCats.map(catId => (
-              <section key={catId} ref={el => { groupRefs.current[catId] = el; }} className={styles.group} aria-labelledby={`sku-group-${catId}`}>
-                <h3 id={`sku-group-${catId}`} className={styles.groupTitle}>{SKU_CATEGORIES.find(c => c.id === catId)?.name || catId}</h3>
-                <div className={styles.grid}>
-                  {groups[catId].map(s => (
-                    <SkuTile key={s.code} s={s} isSelected={sku?.code === s.code} readOnly={readOnly} onSelect={handleSelect} onInfo={x => setDetailsCode(x.code)} />
-                  ))}
-                </div>
-              </section>
-            ))}
           </div>
-        </div>
+          {shownCats.map(catId => (
+            <section key={catId} className={styles.group} aria-labelledby={`sku-group-${catId}`}>
+              <h3 id={`sku-group-${catId}`} className={styles.groupTitle}>{categoryName(catId)}</h3>
+              <div className={kit.tiles}>
+                {groups[catId].map(s => (
+                  <SkuTile key={s.code} s={s} isSelected={sku?.code === s.code} readOnly={readOnly} onSelect={handleSelect} onInfo={x => setDetailsCode(x.code)} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
       )}
       {detailsSku && (
-        <SkuDetails
-          s={detailsSku}
-          fabricsCatalog={fabricsCatalog}
-          fabricCode={sku?.code === detailsSku.code ? fabric : null}
-          readOnly={readOnly}
-          onSelect={handleSelect}
-          onClose={() => setDetailsCode(null)}
-        />
+        <Drawer title={`Подробности: ${detailsSku.name}`} onClose={() => setDetailsCode(null)} narrow>
+          <ExpandPanel
+            s={detailsSku}
+            fabricsCatalog={fabricsCatalog}
+            fabricCode={sku?.code === detailsSku.code ? fabric : null}
+            readOnly={readOnly}
+            onSelect={handleSelect}
+          />
+        </Drawer>
       )}
     </section>
   );

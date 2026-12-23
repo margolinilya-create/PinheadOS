@@ -2,38 +2,30 @@ import { test, expect } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
 
 /**
- * Конструктор изделия (10.12): разделы карточками с пометками, готовность
- * справа ведёт к незаполненному разделу, «Кастом» добавляет поля ТЗ.
+ * Конструктор изделия (10.12): разделы строками одной карточки с пометками,
+ * следующий обязательный раскрывается сам, необязательные ждут внизу.
  */
 
-test('разделы идут по порядку, готовность ведёт к разделу, «Кастом» добавляет поля ТЗ', async ({ page }) => {
+test('разделы идут по порядку, поля ТЗ и упаковка — ниже, по желанию', async ({ page }) => {
   await installSupabaseMock(page);
   await page.goto('/sales?studio=1');
   await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
   await page.getByRole('button', { name: 'Добавить изделие' }).click();
 
-  const aside = page.getByRole('complementary', { name: 'Итог позиции' });
-  await expect(aside.getByRole('heading', { name: /^Готовность/ })).toContainText('0 из 3');
+  const model = page.locator('#item-sec-model');
+  await expect(model).toHaveAttribute('open', '');
+  await expect(model.locator('summary')).toContainText('Заполнить');
 
   await page.getByRole('button', { name: /^Худи Regular/ }).first().click();
-  await expect(aside.getByRole('heading', { name: /^Готовность/ })).toContainText('1 из 3');
   // Модель выбрана — пометка в шапке раздела, следующий обязательный раскрылся сам
-  const model = page.locator('#item-sec-model');
   await expect(model.locator('summary')).toContainText('Худи Regular');
+  await expect(model.locator('summary')).toContainText('Готово');
   await expect(page.locator('#item-sec-fabric')).toHaveAttribute('open', '');
   await expect(page.locator('#item-sec-sizes')).not.toHaveAttribute('open', '');
 
-  // Шаг готовности — кнопка: раскрывает свой раздел
-  await aside.getByRole('button', { name: 'Размеры и тираж' }).click();
-  await expect(page.locator('#item-sec-sizes')).toHaveAttribute('open', '');
-
-  // Поля кроя и упаковки — только в «Кастоме»
-  await expect(page.locator('#item-sec-tz')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'Кастом' }).click();
-  await expect(page.getByRole('radio', { name: 'Кастом' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#item-sec-tz summary')).toContainText('Крой и пошив для ТЗ');
-  await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка позиции');
-
-  // Себестоимости и маржи продавец в итоге не видит
-  await expect(aside).not.toContainText(/себестоимост|маржа/i);
+  // Поля кроя и упаковка есть всегда, но свёрнуты и заполнять их не просят
+  await expect(page.locator('#item-sec-tz summary')).toContainText(/Крой и\sпошив для\sТЗ/);
+  await expect(page.locator('#item-sec-tz')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка изделия');
+  await expect(page.locator('#item-sec-pack summary')).not.toContainText('Заполнить');
 });

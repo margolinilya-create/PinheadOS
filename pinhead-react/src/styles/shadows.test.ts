@@ -47,8 +47,7 @@ const ALLOWED: Record<string, string> = {
   '0 0 0 4px var(--bg-warning)': 'кольцо-индикатор у текущего шага маршрута, а не тень',
   'inset 0 3px 0 0 var(--accent)': 'метка места вставки при перетаскивании',
   'inset 0 -3px 0 0 var(--accent)': 'она же снизу',
-  'inset 0 0 0 2px var(--accent)': 'кольцо фокуса ВНУТРИ строки списка (панели изделия, веха 8): внешнее обрезал бы скролл-контейнер',
-  'inset 3px 0 0 var(--accent)': 'полоса выбранной строки слева (панели изделия, веха 8) — метка выбора, а не тень слоя',
+  '0 0 0 var(--bar-2xs) var(--card), 0 0 0 var(--dot-sm) var(--accent)': 'кольцо выбранного образца цвета в карточке модели — метка выбора, а не тень слоя',
   none: 'снятие тени',
 };
 
@@ -77,7 +76,9 @@ describe('тени раздела описаны токенами', () => {
 
   it('каждая тень — либо токен, либо названное исключение', () => {
     const bad = shadows()
+      // `--shadow-*` — токены ERP, `--sh-*` — слои нового дизайна (`ui/theme.module.css`)
       .filter((s) => !s.value.includes('var(--shadow')
+        && !/var\(--sh-(card|raise|modal)\)/.test(s.value)
         && !s.value.includes('var(--focus-ring')
         && !Object.keys(ALLOWED).some((k) => s.value.includes(k)))
       .map((s) => `${s.file}:${s.line} — ${s.value}`);

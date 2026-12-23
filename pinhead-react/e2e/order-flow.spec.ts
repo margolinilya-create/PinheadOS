@@ -8,8 +8,8 @@ import {
   FLAT, MS, MS2, NEW_ORDER, artworkObject, flowMock, pdfInfo, rpcCalls, settled, smallTargets, storageUploads,
 } from './support/orderFlowFx';
 import {
-  CUSTOMER, TITLE, buildOrder, buildOrderUntilDesign, expectedPages, launchButton, markPrepaid, openLaunchAsMs, sendButton, sendToWork, sentOrder,
-  tzPathOf, uploadLogo,
+  CUSTOMER, TITLE, buildOrder, buildOrderUntilDesign, closePanel, doneClient, expectSent, expectedPages, launchButton, markPrepaid, openClient,
+  openLaunchAsMs, sendButton, sendToWork, sentOrder, tzPathOf, uploadLogo,
 } from './support/orderFlowUi';
 
 /**
@@ -39,6 +39,7 @@ test('поток заказа: продавец собирает и отправ
 
   // Предпросмотр: PDF в память, ссылкой в новой вкладке; в бакет ничего не уходит
   const before = storageUploads(calls, 'order-artworks').length;
+  await page.getByRole('button', { name: 'Открыть ТЗ', exact: true }).click();
   await page.getByRole('button', { name: 'Предпросмотр ТЗ' }).click();
   const open = page.getByRole('link', { name: /^Открыть ТЗ 1 из 1 \(PDF, / });
   await expect(open).toHaveAttribute('target', '_blank');
@@ -51,6 +52,7 @@ test('поток заказа: продавец собирает и отправ
   const head = await page.evaluate(async (u) => new Uint8Array(await (await fetch(u!)).arrayBuffer()).slice(0, 5).join(','), href);
   expect(String.fromCharCode(...head.split(',').map(Number))).toBe('%PDF-');
   expect(storageUploads(calls, 'order-artworks')).toHaveLength(before);
+  await closePanel(page, 'ТЗ заказа');
 
   await sendToWork(page);
   const send = rpcCalls(calls, 'order_v4_transition').at(-1)!.body;
@@ -164,7 +166,7 @@ test('сбой перехода после erp_create_order: повтор — п
   await failOnce(page, 'order_v4_transition', (b) => b.p_to === 'production');
 
   await launchButton(page).click();
-  await expect(page.getByRole('alert').filter({ hasText: /статус не обновился/ })).toBeFocused();
+  await expect(page.getByRole('alert').filter({ hasText: /статус\sне\sобновился/ })).toBeFocused();
   const uploads = [...erpUploadsByAttempt(extra).values()].reduce((a, b) => a + b, 0);
   calls.splice(0);
 
@@ -201,22 +203,23 @@ test.describe('отказы потока', () => {
     const extra = flowMock(calls);
     await buildOrder(page, extra);
     await markPrepaid(page);
-    await page.getByRole('tab', { name: /^Клиент/ }).click();
+    await openClient(page);
     await page.getByLabel('Название заказа').fill('Футболки для Алматы қ');
     await settled(page);
-    await page.getByRole('tab', { name: /^ТЗ и цена/ }).click();
+    await doneClient(page);
 
     const send = sendButton(page);
     await expect(send).toHaveAttribute('aria-disabled', 'true');
-    await expect(send).toHaveAccessibleDescription(/^Исправьте 1 пункт чек-листа/);
+    await expect(send).toHaveAccessibleDescription(/^Заполните ещё\s1\sпункт, чтобы отправить$/);
     const item = page.getByRole('list', { name: 'Чек-лист отправки' }).getByRole('listitem').filter({ hasText: 'Название заказа' });
     await expect(item).toContainText('знаки қ не напечатаются в ТЗ — замените их');
-    const fix = item.getByRole('link', { name: 'Исправить' });
+    // Пункт чек-листа целиком — ссылка на место правки
+    const fix = item.getByRole('link');
     await expect(fix).toHaveAttribute('href', new RegExp(`/sales/${NEW_ORDER}\\?tab=client$`));
     // `aria-disabled` — кнопка в Tab-порядке и нажимается; Playwright считает её недоступной для click()
     await send.focus();
     await page.keyboard.press('Enter');
-    await expect(item).toBeFocused();
+    await expect(fix).toBeFocused();
     expect(rpcCalls(calls, 'order_v4_transition')).toHaveLength(0);
     expect(storageUploads(calls, 'order-artworks').filter((p) => p.includes('/tz/'))).toHaveLength(0);
   });
@@ -249,14 +252,14 @@ test.describe('отказы потока', () => {
     await expect(page.getByRole('heading', { name: 'Заказ возвращён менеджеру' })).toBeFocused();
     expect(rpcCalls(calls, 'order_v4_transition').at(-1)!.body).toMatchObject({ p_to: 'draft', p_reason: 'Уточните цвет бирки' });
 
-    // Продавец снова правит: плашка с причиной над вкладками
+    // Продавец снова правит: плашка с причиной под шапкой заказа
     extra.v4 = undefined;
     await page.goto(`/sales/${NEW_ORDER}?tab=summary&studio=1`);
-    await expect(page.getByRole('status').filter({ hasText: /«Уточните цвет бирки»\. Исправьте и отправьте снова$/ })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /«Уточните цвет бирки»\.\sИсправьте\sи\sотправьте\sснова$/ })).toBeVisible();
     await expect(page.getByLabel('Название заказа')).toHaveCount(0);
     await expect(sendButton(page)).not.toHaveAttribute('aria-disabled', 'true');
     await sendButton(page).click();
-    await expect(page.getByRole('heading', { name: /^Отправлен в работу/ })).toBeFocused();
+    await expectSent(page);
     // Модель не менялась — PDF прежний, новых загрузок нет
     expect(tzUploads()).toBe(1);
   });
@@ -313,24 +316,29 @@ test.describe('отказы потока', () => {
 /** Ширины проверки доступности: телефон, граница раскладки, планшет, десктоп */
 const WIDTHS = [375, 760, 768, 1280] as const;
 
-test('доступность «ТЗ и цена» и «К запуску» (375, 760, 768, 1280): axe serious/critical = 0, тач-цели «К запуску» ≥ 44 px', async ({ page }) => {
-  const calls: MockCall[] = [];
-  const extra = flowMock(calls);
-  await buildOrder(page, extra);
-  await markPrepaid(page);
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator('#send')).toBeVisible();
-    expect(await axeSerious(page), `«ТЗ и цена», ${width} px`).toEqual([]);
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await sendToWork(page);
-  await openLaunchAsMs(page, extra);
-  await expect(launchButton(page)).not.toHaveAttribute('aria-disabled', 'true');
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(launchButton(page)).toBeVisible();
-    expect(await axeSerious(page), `«К запуску», ${width} px`).toEqual([]);
-    expect(await smallTargets(page), `тач-цели «К запуску», ${width} px`).toEqual([]);
-  }
+test.describe('на касании', () => {
+  // Высота 44 px у мелких кнопок включается только при `pointer: coarse`
+  test.use({ hasTouch: true });
+
+  test('доступность «Итога» заказа и «К запуску» (375, 760, 768, 1280): axe serious/critical = 0, тач-цели «К запуску» ≥ 44 px', async ({ page }) => {
+    const calls: MockCall[] = [];
+    const extra = flowMock(calls);
+    await buildOrder(page, extra);
+    await markPrepaid(page);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator('#send')).toBeVisible();
+      expect(await axeSerious(page), `«Итог», ${width} px`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await sendToWork(page);
+    await openLaunchAsMs(page, extra);
+    await expect(launchButton(page)).not.toHaveAttribute('aria-disabled', 'true');
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(launchButton(page)).toBeVisible();
+      expect(await axeSerious(page), `«К запуску», ${width} px`).toEqual([]);
+      expect(await smallTargets(page), `тач-цели «К запуску», ${width} px`).toEqual([]);
+    }
+  });
 });

@@ -8,6 +8,10 @@ import { confirm } from '../../store/useConfirmStore';
 import { toast } from '../../store/useToastStore';
 import { switchToProduction } from '../switchToProduction';
 import { nextInQueue } from './launchView';
+import { Icon } from '../../ui/Icon';
+import { typograph } from '../../utils/typograph';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 import styles from './Launch.module.css';
 
 const TITLES = {
@@ -17,6 +21,9 @@ const TITLES = {
   draft: 'Заказ вернули менеджеру',
   done: 'Заказ сдан',
 };
+
+/** Значок итога: успех — галочка, заказ у менеджера — стрелка назад */
+const ICONS = { launched: 'check', production: 'check', done: 'check', returned: 'undo', draft: 'undo' };
 
 /**
  * Итог экрана «К запуску»: после запуска или возврата, либо заказ уже не ждёт
@@ -54,28 +61,29 @@ export default function LaunchOutcome({ order, user, kind, warnings = [] }) {
   };
 
   return (
-    <section className={styles.outcome} aria-labelledby="launch-outcome">
+    <section className={`${kit.card} ${kit.block} ${styles.outcome}`} aria-labelledby="launch-outcome">
+      <span className={styles.outcomeMark} aria-hidden="true"><Icon name={ICONS[kind] ?? 'alert'} /></span>
       <h2 id="launch-outcome" ref={headRef} tabIndex={-1} className={styles.outcomeTitle}>{title}</h2>
       {warnings.length > 0 && (
         <ul className={styles.warnList} aria-label="Предупреждения запуска">
-          {warnings.map((w) => <li key={w}>{w}</li>)}
+          {warnings.map((w) => <li key={w}>{typograph(w)}</li>)}
         </ul>
       )}
       <div className={styles.outcomeActions}>
+        {next ? (
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => navigate(`/sales/${next.id}/launch`)}>
+            Следующий к&nbsp;запуску (осталось {left})
+          </button>
+        ) : (
+          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => navigate(LAUNCH_QUEUE_PATH)}>К списку</button>
+        )}
         {erpId && (order.status === 'production' || order.status === 'done') && (
-          <button type="button" className="btn btn-ghost" onClick={() => switchToProduction(`/orders/${erpId}`)}>
+          <button type="button" className={ui.btn} onClick={() => switchToProduction(`/orders/${erpId}`)}>
             {order.number ? `Открыть ${order.number} в производстве` : 'Открыть заказ в производстве'}
           </button>
         )}
         {canFinish(user, order) && (
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={finish}>Отметить: заказ сдан</button>
-        )}
-        {next ? (
-          <button type="button" className="btn btn-primary" onClick={() => navigate(`/sales/${next.id}/launch`)}>
-            Следующий к запуску (осталось {left})
-          </button>
-        ) : (
-          <button type="button" className="btn btn-primary" onClick={() => navigate(LAUNCH_QUEUE_PATH)}>К списку</button>
+          <button type="button" className={ui.btn} disabled={busy} onClick={finish}>Отметить: заказ сдан</button>
         )}
       </div>
     </section>

@@ -47,7 +47,7 @@ describe('SalesStaff', () => {
     expect(salesOf('Борис')).toBeChecked();
     expect(msOf('Борис')).toBeChecked();
     // Вера отключена — признаки есть, но в счётчики не входит
-    expect(screen.getByText('Продавцов: 1 · МС: 1')).toBeInTheDocument();
+    expect(screen.getByText('Продавцов: 1, МС: 1')).toBeInTheDocument();
   });
 
   it('подзаголовок объясняет оба признака', async () => {
@@ -67,7 +67,7 @@ describe('SalesStaff', () => {
     expect(setSalesStaff).toHaveBeenCalledWith('p-1', 'ms', true);
     expect(msOf('Анна')).toBeChecked();
     expect(salesOf('Анна')).not.toBeChecked();
-    expect(screen.getByText('Продавцов: 1 · МС: 2')).toBeInTheDocument();
+    expect(screen.getByText('Продавцов: 1, МС: 2')).toBeInTheDocument();
   });
 
   it('«Ведёт заказы» сохраняется через RPC с видом sales', async () => {
@@ -77,7 +77,7 @@ describe('SalesStaff', () => {
     fireEvent.click(salesOf('Анна'));
     await waitFor(() => expect(salesOf('Анна')).not.toBeDisabled());
     expect(setSalesStaff).toHaveBeenCalledWith('p-1', 'sales', true);
-    expect(screen.getByText('Продавцов: 2 · МС: 1')).toBeInTheDocument();
+    expect(screen.getByText('Продавцов: 2, МС: 1')).toBeInTheDocument();
   });
 
   it('отказ сервера откатывает только свой признак; второй переключатель строки не заблокирован', async () => {
@@ -108,7 +108,7 @@ describe('SalesStaff', () => {
     expect(salesOf('Борис')).not.toBeChecked();
     expect(setSalesStaff).toHaveBeenCalledWith('p-2', 'ms', false);
     expect(setSalesStaff).toHaveBeenCalledWith('p-2', 'sales', false);
-    expect(screen.getByText('Продавцов: 0 · МС: 1')).toBeInTheDocument();
+    expect(screen.getByText('Продавцов: 0, МС: 1')).toBeInTheDocument();
   });
 
   it('список не загрузился — кнопка повтора', async () => {

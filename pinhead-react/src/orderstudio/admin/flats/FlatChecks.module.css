@@ -1,37 +1,12 @@
-/* Замечания проверки флэта над кнопкой сохранения (веха 5б, задача 6б):
-   ошибки и предупреждения различаются иконкой и заголовком, не только цветом. */
+/* Замечания проверки флэта над кнопкой сохранения (веха 5б):
+   ошибки и предупреждения различаются значком и заголовком, не только цветом. */
 
-.checks2 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  max-height: 30vh;
-  overflow-y: auto;
-}
-
-.checkGroup ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.checkTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin: 0 0 var(--space-xs);
-  font-size: var(--type-body);
-}
-
-.checkGroup[data-kind='errors'] .checkTitle { color: var(--color-error-ink); }
-.checkGroup[data-kind='warnings'] .checkTitle { color: var(--color-warning-ink); }
-
+.checks2 { position: relative; display: flex; flex-direction: column; gap: var(--sp-sm); max-height: 30vh; overflow-y: auto; }
+.checkGroup ul { margin: 0; padding: 0; list-style: none; }
+.checkTitle { display: flex; align-items: center; gap: var(--sp-xs-sm); margin: 0 0 var(--sp-xs); font-size: var(--fs-body); }
+.checkGroup[data-kind='errors'] .checkTitle { color: var(--err); }
+.checkGroup[data-kind='warnings'] .checkTitle { color: var(--warn); }
 .checkItem {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  align-items: center;
-  padding: var(--space-xs) 0;
-  font-size: var(--type-body-sm);
-  border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sm);
+  padding: var(--sp-xs) 0; border-bottom: var(--hair) solid var(--line); font-size: var(--fs-sm);
 }

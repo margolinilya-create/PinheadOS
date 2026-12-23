@@ -9,7 +9,8 @@ import {
 } from '../../../orderstudio/catalog/suppliers';
 import { allowedFor } from '../../../orderstudio/catalog/allowedColors';
 import { colorDensitiesText, colorInDensity } from '../../../orderstudio/catalog/fabricDensity';
-import { Icon } from '../../../erp/components/Icon';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
 import panel from './panel.module.css';
 import styles from './ColorPicker.module.css';
 
@@ -54,12 +55,12 @@ function OwnColorField({ initial, readOnly, onCommit, hint }) {
     if (v && v !== initial) onCommit(v);
   };
   return (
-    <div className={styles.own}>
-      <label className={styles.ownLabel} htmlFor="color-own-input">Свой цвет</label>
+    <div className={`${kit.field} ${styles.own}`}>
+      <label htmlFor="color-own-input">Свой цвет</label>
       <input
         id="color-own-input"
         type="text"
-        className={panel.search}
+        className={kit.input}
         value={text}
         disabled={readOnly}
         placeholder="Как в накладной"
@@ -68,7 +69,7 @@ function OwnColorField({ initial, readOnly, onCommit, hint }) {
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
       />
-      {hint && <p id="color-own-hint" className={panel.hint}>{hint}</p>}
+      {hint && <p id="color-own-hint" className={kit.hint}>{hint}</p>}
     </div>
   );
 }
@@ -76,7 +77,7 @@ function OwnColorField({ initial, readOnly, onCommit, hint }) {
 /** Выбранный цвет, которого нет среди предлагаемых: снятый, из другой палитры */
 function CurrentColor({ entry, note }) {
   return (
-    <p className={`${styles.selectedInfo} ${styles.current}`} data-testid="color-current">
+    <p className={`${kit.note} ${styles.current}`} data-testid="color-current">
       <span className={styles.mini} style={swatchColor(entry.hex)} aria-hidden="true" />
       Выбран: {entry.name} ({entry.code}) — {note}
     </p>
@@ -100,10 +101,12 @@ function Swatch({ color, selected, readOnly, missing, onPick }) {
       onClick={() => { if (!missing) onPick(color.code); }}
     >
       <span className={styles.circle} style={swatchColor(color.hex)} data-swatch-circle="" aria-hidden="true">
-        {selected && <span className={styles.check}><Icon name="check" size={12} /></span>}
+        {selected && <span className={styles.check}><Icon name="check" /></span>}
       </span>
-      <span className={styles.code}>{color.code}</span>
-      <span className={styles.label}>{color.name}</span>
+      <span className={styles.text}>
+        <span className={styles.label}>{color.name}</span>
+        <span className={styles.code}>{color.code}</span>
+      </span>
     </button>
   );
 }
@@ -134,6 +137,7 @@ export default function ColorPicker({ readOnly = false }) {
     })),
   );
   const [colorSearch, setColorSearch] = useState('');
+  const [pickedGroup, setPickedGroup] = useState(null);
   const rules = useEffectiveRules();
   if (isAccessory(type)) return null;
 
@@ -153,46 +157,69 @@ export default function ColorPicker({ readOnly = false }) {
   const offered = !!entry && colors.some((c) => c.code === entry.code);
   const missingCount = colors.filter((c) => missingOf(c)).length;
   const ownText = color && !entry ? color : '';
-  const pick = (code) => { if (!readOnly) selectColor(code); };
+  // Открыта группа выбранного цвета; выбор образца ленту не перестраивает
+  const allGroups = grouped(supplier, colors);
+  const wanted = pickedGroup ?? (offered ? entry.group ?? '' : '');
+  const group = allGroups.length > 1 && allGroups.some((g) => g.id === wanted) ? wanted : '';
+  const pick = (code) => {
+    if (readOnly) return;
+    setPickedGroup(group);
+    selectColor(code);
+  };
+  const visible = grouped(supplier, shown).filter((g) => q || !group || g.id === group);
 
   return (
     <section className={panel.section} aria-labelledby="garment-color-title">
-      <div className={panel.sectionLabel} id="garment-color-title">Цвет базы{supplier ? ` · ${supplier.name}` : ''}</div>
+      <p className={styles.title} id="garment-color-title">
+        Цвет базы{color && <>: <b>{entry?.name ?? color}</b></>}
+        {supplier && allColors.length > 0 && <>, палитра «{supplier.name}»</>}
+      </p>
+      {allGroups.length > 1 && (
+        <div className={kit.groups} role="group" aria-label="Группы цветов">
+          {[{ id: '', label: 'Все', colors }, ...allGroups.filter((g) => g.id)].map((g) => (
+            <button key={g.id || 'all'} type="button" className={kit.group} aria-pressed={!q && g.id === group} onClick={() => { setPickedGroup(g.id); setColorSearch(''); }}>
+              {g.label}
+              <small>{g.colors.length}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {allColors.length > 0 && (
-        <div className={styles.searchRow}>
+        <div className={`${panel.search} ${styles.search}`}>
+          <Icon name="search" />
           <input
             type="text"
-            className={panel.search}
-            placeholder="Поиск цвета..."
+            className={kit.input}
+            placeholder="Название или код"
             aria-label="Поиск цвета"
             value={colorSearch}
             onChange={(e) => setColorSearch(e.target.value)}
           />
-          {offered && <p className={styles.selectedInfo}>Выбран: {entry.name}</p>}
-          {missingCount > 0 && (
-            <p className={panel.hint}>
-              {missingCount} из {colors.length} цветов нет в {density} г/м² — они бледные; подсказка — на образце
-            </p>
-          )}
-          {allowed && (
-            <p className={panel.hint}>
-              Для этой модели доступно {colors.length} из {allColors.length} цветов «{supplier.name}»
-            </p>
-          )}
         </div>
+      )}
+      {missingCount > 0 && (
+        <p className={kit.muted}>
+          {missingCount} из&nbsp;{colors.length} цветов нет в&nbsp;{density}&nbsp;г/м²&nbsp;— они бледные; подсказка&nbsp;—
+          на&nbsp;образце
+        </p>
+      )}
+      {allowed && (
+        <p className={kit.muted}>
+          Для&nbsp;этой модели доступно {colors.length} из&nbsp;{allColors.length} цветов «{supplier.name}»
+        </p>
       )}
       {entry && !offered && <CurrentColor entry={entry} note={offNote(entry, suppliers, supplier)} />}
       {entry && offered && missingOf(entry) && <CurrentColor entry={entry} note={missingOf(entry)} />}
       {colors.length > 0 && (
         <div className={styles.swatches} role="group" aria-label={`Палитра ${supplier?.name ?? ''}`}>
-          {grouped(supplier, shown).map((g) => [
-            !q && <div key={`gl-${g.id || 'none'}`} className={styles.groupLabel}>{g.label}</div>,
+          {visible.map((g) => [
+            !q && !group && <div key={`gl-${g.id || 'none'}`} className={styles.groupLabel}>{g.label}</div>,
             ...g.colors.map((c) => (
               <Swatch key={c.code} color={c} selected={color === c.code} readOnly={readOnly} missing={missingOf(c)} onPick={pick} />
             )),
           ])}
           {q && shown.length === 0 && (
-            <p className={`${panel.hint} ${styles.empty}`}>Такого цвета в палитре нет — впишите свой ниже</p>
+            <p className={`${kit.muted} ${styles.empty}`}>Такого цвета в&nbsp;палитре нет&nbsp;— впишите свой ниже</p>
           )}
         </div>
       )}

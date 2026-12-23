@@ -1,138 +1,54 @@
-import { useState, useMemo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useStore } from '../../store/useStore';
-import { SKU_CATEGORIES } from '../../data/skuCatalog';
-import { materialPrice } from '../../utils/costRules';
-import base from '../../orderstudio/screens/Sales.module.css';
-import ExpressField from './express/ExpressField';
-import ExpressZones from './express/ExpressZones';
-import ExpressExtras from './express/ExpressExtras';
-import ExpressTotals from './express/ExpressTotals';
-import { initZoneData, quote, toggleZone, withTech, zonesOf } from './express/expressModel';
-import s from './ExpressCalc.module.css';
+import { lazy, Suspense, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { PageHead, PageSkeleton, Seg } from '../../ui/kit';
+import ItemMode from './express/ItemMode';
+import { INITIAL_ITEM, INITIAL_PRINT } from './express/expressModel';
+
+const PrintMode = lazy(() => import('./express/PrintMode'));
+const WorksMode = lazy(() => import('./express/WorksMode'));
+const FabricMode = lazy(() => import('./express/FabricMode'));
+
+const MODES = [
+  { value: 'item', label: 'Изделие' },
+  { value: 'print', label: 'Нанесение' },
+  { value: 'works', label: 'Обработки' },
+  { value: 'fabric', label: 'Ткань на тираж' },
+];
+const INITIAL = {
+  item: INITIAL_ITEM,
+  print: INITIAL_PRINT,
+  works: { skuCode: '', qty: 100, selected: [] },
+  fabric: { skuCode: '', supplier: '', fabricCode: '', qty: 100, big: {} },
+};
+const SCREENS = { item: ItemMode, print: PrintMode, works: WorksMode, fabric: FabricMode };
 
 /**
- * Экспресс-расчёт `/express` — прикидка цены изделия с нанесением за минуту,
- * без заказа (веха 8, задача 4: на примитивах ERP `Button` и `EmptyState`, без
- * глобального `express.css`; шапка и поля — общими классами раздела `Sales.module.css`,
- * почему не `PageHead`/`Field` — `express/ExpressField.jsx`).
- * Формула и данные — `express/expressModel.ts`; суммы до и после рестайла равны.
+ * Экспресс-расчёт `/express` — прикидка цены за минуту, без заказа. Режим — в адресе `?t=`,
+ * ввод всех режимов держит экран. Слева параметры, справа липкий итог; детали — `ui/kit`.
  * Бирок здесь нет и не добавляется (К9): цена бирок v4 — по библиотеке.
  */
-const CAT_NAMES = Object.fromEntries(SKU_CATEGORIES.map((c) => [c.id, c.name]));
-
-function fabricLabel(f, usdRate) {
-  const density = f.density ? ` ${f.density} г` : '';
-  const composition = f.composition ? ` (${f.composition})` : '';
-  return `${f.name}${density}${composition} — ${Math.round(materialPrice(f, usdRate) || 0)} ₽/м · ${f.supplier}`;
-}
-
 export default function ExpressCalc() {
-  const { skuCatalog, fabricsCatalog, trimCatalog, extrasCatalog, usdRate } = useStore(
-    useShallow((st) => ({
-      skuCatalog: st.skuCatalog, fabricsCatalog: st.fabricsCatalog, trimCatalog: st.trimCatalog,
-      extrasCatalog: st.extrasCatalog, usdRate: st.usdRate,
-    })),
-  );
+  const [search, setSearch] = useSearchParams();
+  const [forms, setForms] = useState(INITIAL);
+  const asked = search.get('t');
+  const mode = MODES.some((m) => m.value === asked) ? asked : 'item';
+  const Screen = SCREENS[mode];
 
-  const [skuCode, setSkuCode] = useState('');
-  const [fabricCode, setFabricCode] = useState('');
-  const [qty, setQty] = useState(100);
-  const [zoneData, setZoneData] = useState({});
-  const [selectedExtras, setSelectedExtras] = useState([]);
-
-  const categories = useMemo(() => {
-    const cats = {};
-    for (const item of skuCatalog) (cats[item.category] ||= []).push(item);
-    return cats;
-  }, [skuCatalog]);
-
-  const sku = useMemo(() => skuCatalog.find((x) => x.code === skuCode) || null, [skuCode, skuCatalog]);
-  const fabric = useMemo(() => fabricsCatalog.find((f) => f.code === fabricCode) || null, [fabricCode, fabricsCatalog]);
-  const fabrics = useMemo(() => (sku
-    ? fabricsCatalog.filter((f) => !f.forCategories?.length || f.forCategories.includes(sku.category))
-    : fabricsCatalog), [sku, fabricsCatalog]);
-  const zones = useMemo(() => zonesOf(sku), [sku]);
-  const extras = useMemo(() => (sku
-    ? extrasCatalog.filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category))
-    : []), [sku, extrasCatalog]);
-
-  const calc = useMemo(() => (sku ? quote({
-    sku, fabric, qty, zones: zoneData, extras: selectedExtras, fabricsCatalog, trimCatalog, extrasCatalog, usdRate,
-  }) : null), [sku, fabric, qty, zoneData, selectedExtras, fabricsCatalog, trimCatalog, extrasCatalog, usdRate]);
-
-  const changeSku = (code) => {
-    setSkuCode(code);
-    setFabricCode('');
-    setSelectedExtras([]);
-    setZoneData(initZoneData(zonesOf(skuCatalog.find((x) => x.code === code) || null)));
-  };
-  const toggleExtra = (code) => setSelectedExtras((prev) => (
-    prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
-  const setTech = (id, tech) => setZoneData((prev) => ({ ...prev, [id]: withTech(prev[id], tech) }));
-  const setParam = (id, key, val) => setZoneData((prev) => ({ ...prev, [id]: { ...prev[id], [key]: val } }));
-
-  const catalogEmpty = Object.keys(categories).length === 0;
+  const changeMode = (next) => setSearch((prev) => {
+    const params = new URLSearchParams(prev);
+    if (next === 'item') params.delete('t');
+    else params.set('t', next);
+    return params;
+  });
 
   return (
-    <div className={base.page}>
-      <div className={base.head}>
-        <div>
-          <h1 className={base.title}>Экспресс-расчёт</h1>
-          <p className={base.sub}>Прикидка цены изделия с нанесением — без заказа</p>
-        </div>
-      </div>
-      <div className={s.grid}>
-        <div className={s.form}>
-          <ExpressField as="select" label="Изделие" value={skuCode} onChange={(e) => changeSku(e.target.value)}>
-            <option value="">— Выберите —</option>
-            {catalogEmpty && <option disabled>Каталог загружается…</option>}
-            {Object.entries(categories).map(([cat, items]) => (
-              <optgroup key={cat} label={CAT_NAMES[cat] || cat}>
-                {items.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </optgroup>
-            ))}
-          </ExpressField>
-
-          <ExpressField
-            as="select"
-            label="Ткань"
-            value={fabricCode}
-            hint={sku && !fabric ? 'Без ткани показана базовая цена пошива' : undefined}
-            onChange={(e) => setFabricCode(e.target.value)}
-          >
-            <option value="">— Выберите —</option>
-            {fabrics.map((f) => <option key={f.code} value={f.code}>{fabricLabel(f, usdRate)}</option>)}
-          </ExpressField>
-
-          <ExpressField
-            type="number"
-            inputMode="numeric"
-            min="1"
-            label="Тираж, шт"
-            value={qty}
-            onChange={(e) => setQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-          />
-
-          {sku && (
-            <ExpressZones
-              zones={zones}
-              data={zoneData}
-              qty={qty}
-              fabricCode={fabric?.code}
-              onToggle={(id) => setZoneData((prev) => toggleZone(prev, id))}
-              onTech={setTech}
-              onParam={setParam}
-            />
-          )}
-
-          {sku && extras.length > 0 && (
-            <ExpressExtras extras={extras} selected={selectedExtras} total={calc?.extrasCost || 0} onToggle={toggleExtra} />
-          )}
-        </div>
-
-        <ExpressTotals calc={calc} qty={qty} />
-      </div>
-    </div>
+    <>
+      <PageHead title="Экспресс-расчёт" text={'Цена без\u00a0заказа: изделие, нанесение, обработки, ткань на\u00a0тираж'}>
+        <Seg label="Что считаем" value={mode} options={MODES} onChange={changeMode} />
+      </PageHead>
+      <Suspense fallback={<PageSkeleton />}>
+        <Screen form={forms[mode]} onChange={(form) => setForms((prev) => ({ ...prev, [mode]: form }))} />
+      </Suspense>
+    </>
   );
 }

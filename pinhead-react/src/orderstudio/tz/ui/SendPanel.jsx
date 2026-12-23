@@ -1,55 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '../../../store/useToastStore';
+import { Icon } from '../../../ui/Icon';
+import { HeadIcon } from '../../../ui/kit';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
 import { pluralize } from '../../../utils/i18n';
-import { canSendToWork } from '../../layout/orderNav';
-import { ddmm } from '../../payment/paymentText';
+import { canReturn, canSendToWork } from '../../layout/orderNav';
+import { dayMonth } from '../../payment/paymentText';
+import { STATUS_LABELS } from '../../screens/labels';
+import { readiness } from '../model/readiness';
 import { sendToWork } from '../sendToWork';
 import ChecklistView from './ChecklistView';
 import styles from './tz.module.css';
 
 /** Шаг цепочки → текст индикатора и кнопки */
 function stageText(p) {
-  if (!p) return '';
-  const of = p.total > 1 ? ` ${p.group} из ${p.total}` : '';
+  if (!p) return 'Отправляем…';
+  const of = p.total > 1 ? ` ${p.group} из\u00a0${p.total}` : '';
   return {
     flush: 'Сохраняем заказ…',
     check: 'Проверяем чек-лист…',
     engine: 'Готовим сборку ТЗ…',
     build: `Собираем ТЗ${of}…`,
     upload: `Загружаем ТЗ${of}…`,
-    save: 'Сохраняем ТЗ в заказе…',
-    transition: 'Отправляем…',
+    save: 'Сохраняем ТЗ в\u00a0заказе…',
   }[p.stage] ?? 'Отправляем…';
 }
 
 /** Почему кнопка недоступна (пусто — доступна) */
 function blockReason(blocking, catalogs, catalogsFailed, ready) {
-  if (blocking > 0) return `Исправьте ${blocking} ${pluralize(blocking, 'пункт', 'пункта', 'пунктов')} чек-листа, чтобы отправить`;
-  if (catalogsFailed) return 'Справочники ТЗ не загрузились — обновите страницу';
+  if (blocking > 0) return `Заполните ещё ${blocking}\u00a0${pluralize(blocking, 'пункт', 'пункта', 'пунктов')}, чтобы отправить`;
+  if (catalogsFailed) return 'Справочники ТЗ не\u00a0загрузились. Обновите страницу';
   if (!catalogs) return 'Загружаем справочники ТЗ…';
   if (!ready) return 'Проверяем чек-лист…';
   return '';
 }
 
+function sentText(order, user) {
+  if (order.status === 'production') return 'Заказ в\u00a0цехах. Этапы видны в\u00a0разделе «Производство».';
+  if (order.status === 'done') return 'Заказ сдан клиенту.';
+  if (order.status === 'archived') return 'Заказ в\u00a0архиве.';
+  return canReturn(user, order)
+    ? 'Проверьте ТЗ и\u00a0оплату, затем запустите заказ в\u00a0производство или верните менеджеру.'
+    : 'ТЗ у\u00a0менеджера сопровождения. Нужна правка — попросите его вернуть заказ.';
+}
+
 /**
- * «Отправить в работу» (веха 6+7, задача 5) — ЕДИНСТВЕННАЯ точка отправки
- * (якорь `#send`; кнопка шапки рабочего места только ведёт сюда).
+ * Карточка «Итог» и ЕДИНСТВЕННАЯ точка отправки заказа в работу (`#send`;
+ * кнопка в шапке только ведёт сюда). Сверху — готовность, внизу — кнопка,
+ * между ними `children`: оплата и цена.
  *
- * Чек-лист из `sendChecklist` (T2): блокирующие сверху со ссылкой на место
- * правки. Есть блокирующие — кнопка `aria-disabled` с причиной
- * (`aria-describedby`): клик ведёт фокус на первый пункт, отправка не зовётся.
- * `disabled` — только пока идёт отправка; кнопка показывает шаг и держит
- * ширину. Успех — тост и фокус на заголовок «Отправлен в работу …»; отказ —
- * текст шага (`role=alert`, фокус на него).
- *
- * @param {{
- *   order: import('../../model/types').SalesOrder, user: object,
- *   checklist: import('../model/sendChecklist').CheckItem[] | null,
- *   catalogs: import('../model/tzDocTypes').TzCatalogs | null, catalogsFailed?: boolean,
- *   today: string, focusHeading?: boolean, onFocused?: () => void,
- * }} props
+ * Есть незакрытые пункты — кнопка `aria-disabled` с причиной: нажатие ведёт
+ * фокус на первый пункт. `disabled` — только пока идёт отправка. Отказ —
+ * текст шага (`role=alert`, фокус на него), успех — тост и фокус на заголовок.
  */
-export default function SendPanel({ order, user, checklist = null, catalogs, catalogsFailed = false, today, focusHeading = false, onFocused }) {
+export default function SendPanel({
+  order, user, checklist = null, catalogs, catalogsFailed = false, today, focusHeading = false, onFocused, sum, children,
+}) {
   const headRef = useRef(null);
   const firstRef = useRef(null);
   const errRef = useRef(null);
@@ -61,7 +68,8 @@ export default function SendPanel({ order, user, checklist = null, catalogs, cat
 
   useEffect(() => {
     if (!focusHeading) return;
-    headRef.current?.focus();
+    headRef.current.closest('section').scrollIntoView({ block: 'nearest' });
+    headRef.current.focus({ preventScroll: true });
     onFocused?.();
   }, [focusHeading, onFocused]);
   useEffect(() => { if (error) errRef.current?.focus(); }, [error]);
@@ -69,19 +77,25 @@ export default function SendPanel({ order, user, checklist = null, catalogs, cat
 
   if (!draft) {
     return (
-      <section id="send" className={styles.panel} aria-labelledby="wp-send-head">
-        <h2 id="wp-send-head" ref={headRef} tabIndex={-1} className={styles.title}>
-          {order.sent_at ? `Отправлен в работу ${ddmm(order.sent_at)} — правка закрыта` : 'Заказ в работе — правка закрыта'}
-        </h2>
+      <section id="send" className={`${kit.card} ${styles.total}`} aria-labelledby="wp-send-head">
+        <div className={styles.sent}>
+          <span className={styles.sentMark}><Icon name="check" /></span>
+          <h2 id="wp-send-head" ref={headRef} tabIndex={-1}>{STATUS_LABELS[order.status]}</h2>
+          <p>
+            {order.sent_at && `Отправлен в\u00a0работу ${dayMonth(order.sent_at)}. `}{sentText(order, user)}
+          </p>
+        </div>
+        {children}
+        <div className={styles.sumBox}>{sum}</div>
       </section>
     );
   }
 
-  // `null` — модель чек-листа ещё грузится (ленивый чанк рабочего места)
+  // `null` — модель чек-листа ещё грузится
   const ready = Array.isArray(checklist);
   const blocking = ready ? checklist.filter((i) => i.blocking && !i.ok).length : 0;
   const reason = blockReason(blocking, catalogs, catalogsFailed, ready);
-  const allowed = canSendToWork(user, order);
+  const { done, total } = readiness(order, checklist ?? []);
 
   const send = async () => {
     if (busy) return;
@@ -102,30 +116,45 @@ export default function SendPanel({ order, user, checklist = null, catalogs, cat
     setJustSent(true);
   };
 
-  const step = busy ? stageText(progress) || 'Отправляем…' : '';
+  const step = busy ? stageText(progress) : '';
   return (
-    <section id="send" className={styles.panel} aria-labelledby="wp-send-head" aria-busy={busy || undefined}>
-      <h2 id="wp-send-head" ref={headRef} tabIndex={-1} className={styles.title}>Отправить в работу</h2>
-      {catalogs && ready ? <ChecklistView items={checklist} firstRef={firstRef} /> : <p className={styles.muted}>{reason}</p>}
-      {allowed ? (
-        <>
-          <button
-            type="button"
-            className={`btn btn-primary ${styles.send}`}
-            disabled={busy}
-            aria-disabled={reason ? 'true' : undefined}
-            aria-describedby={reason ? 'wp-send-why' : undefined}
-            onClick={send}
-          >
-            {busy ? step : 'Отправить в работу'}
-          </button>
-          {reason && <p id="wp-send-why" className={styles.reason}>{reason}</p>}
-          <p className={styles.progress} aria-live="polite">{step}</p>
-        </>
-      ) : (
-        <p className={styles.muted}>Отправить в работу может автор заказа или руководитель продаж</p>
-      )}
-      {error && <p ref={errRef} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
+    <section id="send" className={`${kit.card} ${styles.total}`} aria-labelledby="wp-send-head" aria-busy={busy || undefined}>
+      <div className={styles.ready}>
+        <div className={styles.readyHead}>
+          <HeadIcon name="checkCircle" />
+          <h2 id="wp-send-head" ref={headRef} tabIndex={-1}>{ready && blocking === 0 ? 'Всё готово' : 'Готово к\u00a0отправке'}</h2>
+          {ready && <span className={styles.readyNum}><b>{done}</b> из&nbsp;{total}</span>}
+        </div>
+        {ready && (
+          <div className={styles.meter} role="progressbar" aria-labelledby="wp-send-head" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            <i style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+        )}
+        {catalogs && ready ? <ChecklistView items={checklist} firstRef={firstRef} /> : <p className={kit.muted} role="status">{reason}</p>}
+      </div>
+      {children}
+      <div className={styles.sumBox}>
+        {sum}
+        {canSendToWork(user, order) ? (
+          <>
+            <button
+              type="button"
+              className={`${ui.btn} ${ui.primary} ${styles.send}`}
+              disabled={busy}
+              aria-disabled={reason ? 'true' : undefined}
+              aria-describedby={reason ? 'wp-send-why' : undefined}
+              onClick={send}
+            >
+              {busy ? step : 'Отправить в\u00a0работу'}
+            </button>
+            {reason && <p id="wp-send-why" className={kit.hint}>{reason}</p>}
+            <p className={kit.srOnly} aria-live="polite">{step}</p>
+          </>
+        ) : (
+          <p className={kit.hint}>Отправить в&nbsp;работу может автор заказа или&nbsp;руководитель продаж</p>
+        )}
+        {error && <p ref={errRef} tabIndex={-1} role="alert" className={`${kit.note} ${kit.noteErr}`}>{error}</p>}
+      </div>
     </section>
   );
 }

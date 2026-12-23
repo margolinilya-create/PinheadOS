@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FlatIcon } from './FlatIcon';
-import base from '../../screens/Sales.module.css';
+import { Icon } from '../../../ui/Icon';
+import kit from '../../../ui/kit.module.css';
 import styles from './FlatEditor.module.css';
 
 const MAX_HITS = 8;
@@ -22,9 +22,9 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
 
   return (
     <div className={styles.models}>
-      <label className={base.field} htmlFor={id}>
+      <label className={kit.field} htmlFor={id}>
         {label}
-        <input id={id} className={base.input} type="search" value={query} placeholder="Код или название модели"
+        <input id={id} className={kit.input} type="search" value={query} placeholder="Код или название модели"
           onChange={(e) => setQuery(e.target.value)} aria-describedby={describedBy} aria-invalid={describedBy ? true : undefined} />
       </label>
       {hits.length > 0 && (
@@ -38,14 +38,14 @@ export default function ModelPicker({ id, label, skus, categories = [], value, o
           ))}
         </ul>
       )}
-      {q && hits.length === 0 && <p className={styles.hint}>Моделей не найдено</p>}
+      {q && hits.length === 0 && <p className={kit.muted}>Моделей не&nbsp;найдено</p>}
       {value.length > 0 && (
         <ul className={styles.chips} aria-label="Выбранные модели">
           {value.map((code) => (
             <li key={code} className={styles.chip}>
               {byCode.get(code) ? `${code} — ${byCode.get(code).name}` : code}
               <button type="button" className={styles.chipX} aria-label={`Убрать модель ${code}`} onClick={() => onChange(value.filter((c) => c !== code))}>
-                <FlatIcon name="close" size={14} />
+                <Icon name="x" />
               </button>
             </li>
           ))}

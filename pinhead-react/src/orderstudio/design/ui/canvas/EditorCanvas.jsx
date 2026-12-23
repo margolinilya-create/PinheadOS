@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Stage, Layer, Image as KImage, Transformer } from '../konva';
-import { DesignIcon } from '../DesignIcon';
+import { Icon } from '../../../../ui/Icon';
 import { placementOf } from '../../model/layout';
 import { defaultAreaId } from '../../geometry/view';
 import { polygonToZone } from '../../geometry/coords';
@@ -68,7 +68,7 @@ const nodeAttrs = (n) => ({
 });
 
 export function EditorCanvas({
-  flat, view, prints, selectedKey, readOnly, onSelect, onCommit, onDropFile,
+  flat, view, prints, selectedKey, readOnly, onSelect, onCommit, onDropFile, targetAreaId,
   orderId, colorHex = NEUTRAL_GARMENT_HEX, onUndo, onRedo, display = 'markup',
   onDuplicate, onCopyLayer, onPasteLayer,
 }) {
@@ -225,7 +225,7 @@ export function EditorCanvas({
     e.preventDefault();
   };
 
-  const gridAreaId = selected?.pl.area_id ?? defaultAreaId(flat, view);
+  const gridAreaId = selected?.pl.area_id ?? targetAreaId ?? defaultAreaId(flat, view);
   const gridArea = flatView?.print_areas.find((a) => a.id === gridAreaId) ?? null;
   const gridZone = gridArea ? polygonToZone(gridArea.polygon_mm) : null;
   const ready = flatImg.status !== 'loading' && settled;
@@ -250,6 +250,13 @@ export function EditorCanvas({
         aria-describedby={hintId}
         data-ready={ready ? 'true' : 'false'}
         onKeyDown={onKeyDown}
+        // Escape снимает выделение и не закрывает панель: она слушает нативно и иначе успела бы раньше React
+        onKeyDownCapture={(e) => {
+          if (e.key !== 'Escape' || !selected) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onSelect(null);
+        }}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
@@ -324,7 +331,7 @@ export function EditorCanvas({
             {readOnly ? 'На этом виде нанесений нет' : 'Перетащите логотип сюда или нажмите «Загрузить логотип»'}
           </p>
         )}
-        {dropActive && <p className={styles.drop}>Отпустите, чтобы поставить логотип на изделие</p>}
+        {dropActive && <p className={styles.drop}>Отпустите, чтобы поставить логотип на&nbsp;изделие</p>}
         {markup && gridArea && gridZone && (
           <p className={styles.status}>
             {gridArea.name}: {Math.round(gridZone.zw)} × {Math.round(gridZone.zh)} мм
@@ -335,14 +342,14 @@ export function EditorCanvas({
 
       <div className={styles.zoomBar} role="group" aria-label="Масштаб холста">
         <button type="button" className={styles.zoomBtn} onClick={() => vp.zoomBy(-1)} aria-label="Уменьшить">
-          <DesignIcon name="zoomOut" />
+          <Icon name="zoomOut" />
         </button>
         <output className={styles.zoomValue} aria-live="off">{Math.round(vp.zoom * 100)} %</output>
         <button type="button" className={styles.zoomBtn} onClick={() => vp.zoomBy(1)} aria-label="Увеличить">
-          <DesignIcon name="zoomIn" />
+          <Icon name="zoomIn" />
         </button>
         <button type="button" className={styles.zoomBtn} onClick={vp.fit} aria-label="Вписать в окно">
-          <DesignIcon name="fit" />
+          <Icon name="fit" />
         </button>
       </div>
 

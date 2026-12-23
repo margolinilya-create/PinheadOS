@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { routeRows } from './launchView';
+import { typograph } from '../../utils/typograph';
+import kit from '../../ui/kit.module.css';
 import styles from './Launch.module.css';
 
 /**
@@ -13,22 +15,22 @@ import styles from './Launch.module.css';
 export default function RouteView({ order, warnings }) {
   const rows = useMemo(() => routeRows(order), [order]);
   return (
-    <section className={styles.block} aria-labelledby="launch-route">
-      <h3 id="launch-route" className={styles.blockTitle}>Маршрут</h3>
+    <section className={`${kit.card} ${kit.block}`} aria-labelledby="launch-route">
+      <h2 id="launch-route">Маршрут</h2>
       <ul className={styles.route}>
         {rows.map((r) => (
           <li key={r.key}>
-            <strong>{r.name}</strong>, {r.qty} шт. — {r.production}
+            <strong>{r.name}</strong>, {r.qty.toLocaleString('ru-RU')}&nbsp;шт.&nbsp;— {r.production}
             {r.methods.length > 0 && <>; нанесения {r.brandingOn}: {r.methods.join(', ')}</>}
           </li>
         ))}
       </ul>
       {warnings.length > 0 && (
         <ul className={styles.warnList} aria-label="Предупреждения моста">
-          {warnings.map((w) => <li key={w}>{w}</li>)}
+          {warnings.map((w) => <li key={w}>{typograph(w)}</li>)}
         </ul>
       )}
-      <p className={styles.muted}>Точный маршрут построит производство при запуске</p>
+      <p className={kit.muted}>Точный маршрут построит производство при&nbsp;запуске</p>
     </section>
   );
 }

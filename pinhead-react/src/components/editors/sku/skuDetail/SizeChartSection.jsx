@@ -1,4 +1,6 @@
-import { Button } from '../../../../erp/components/Button';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
+import { Icon } from '../../../../ui/Icon';
 import ScrollTable from '../ScrollTable';
 import m from '../SkuModal.module.css';
 
@@ -26,21 +28,21 @@ export default function SizeChartSection({ sku, skuIndex, onUpdate }) {
       <h3 id="sku-detail-chart" className={m.sectionHead}>
         Табель мер, см
         <span className={m.push} />
-        <Button icon="plus" onClick={addColumn}>Колонка</Button>
-        <Button icon="plus" onClick={addRow}>Размер</Button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addColumn}><Icon name="plus" />Колонка</button>
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addRow}><Icon name="plus" />Размер</button>
       </h3>
-      <ScrollTable className={m.scroll} label="Табель мер, см">
-        <table className={m.chart}>
+      <ScrollTable label="Табель мер, см">
+        <table className={`${kit.table} ${m.chart}`}>
           <thead>
             <tr>
               {chart.headers.map((h, ci) => (
                 <th key={ci} scope="col">
                   <span className={m.headCell}>
-                    <input className={m.cell} value={h} aria-label={`Название колонки ${ci + 1}`}
+                    <input type="text" className={`${kit.input} ${m.cell}`} value={h} aria-label={`Название колонки ${ci + 1}`}
                       onChange={(e) => setHeader(ci, e.target.value)} />
                     {ci > 0 && (
-                      <Button variant="ghost" iconOnly icon="x" aria-label={`Удалить колонку «${h}»`}
-                        onClick={() => removeColumn(ci)} />
+                      <button type="button" className={kit.iconBtn} aria-label={`Удалить колонку «${h}»`}
+                        onClick={() => removeColumn(ci)}><Icon name="x" /></button>
                     )}
                   </span>
                 </th>
@@ -53,13 +55,13 @@ export default function SizeChartSection({ sku, skuIndex, onUpdate }) {
               <tr key={ri}>
                 {row.map((cell, ci) => (
                   <td key={ci}>
-                    <input className={m.cell} value={cell} aria-label={`${chart.headers[ci] || 'Колонка'}, строка ${ri + 1}`}
+                    <input type="text" className={`${kit.input} ${m.cell}`} value={cell} aria-label={`${chart.headers[ci] || 'Колонка'}, строка ${ri + 1}`}
                       onChange={(e) => setCell(ri, ci, e.target.value)} />
                   </td>
                 ))}
                 <td>
-                  <Button variant="ghost" iconOnly icon="trash" aria-label={`Удалить строку ${ri + 1}`}
-                    onClick={() => removeRow(ri)} />
+                  <button type="button" className={kit.iconBtn} aria-label={`Удалить строку ${ri + 1}`}
+                    onClick={() => removeRow(ri)}><Icon name="trash" /></button>
                 </td>
               </tr>
             ))}

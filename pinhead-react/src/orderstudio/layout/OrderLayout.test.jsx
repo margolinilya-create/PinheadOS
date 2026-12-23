@@ -36,7 +36,7 @@ describe('OrderLayout', () => {
     renderLayout(ADMIN);
     expect(screen.getByRole('button', { name: 'Новый заказ' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Все заказы' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Каталог моделей и цен' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Каталог моделей' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Справочники заказа' }).getAttribute('href')).toBe('/order-settings');
   });
 
@@ -68,7 +68,7 @@ describe('OrderLayout', () => {
   it('продавец видит «Мои заказы» и не видит настроек', () => {
     renderLayout(SELLER);
     expect(screen.getByRole('link', { name: 'Мои заказы' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Каталог моделей и цен' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Каталог моделей' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Справочники заказа' })).toBeNull();
   });
 
@@ -116,19 +116,26 @@ describe('OrderLayout', () => {
     expect(screen.queryByRole('button', { name: 'Перейти в раздел Производство' })).toBeNull();
   });
 
+  it('меню сворачивается, помнит это после перезагрузки, а пункты остаются названными', () => {
+    const { unmount } = renderLayout(ADMIN);
+    fireEvent.click(screen.getByRole('button', { name: 'Свернуть меню' }));
+    expect(screen.getByRole('button', { name: 'Развернуть меню' })).toHaveAttribute('aria-expanded', 'false');
+    unmount();
+    renderLayout(ADMIN);
+    expect(screen.getByRole('link', { name: 'Все заказы' })).toHaveAttribute('title', 'Все заказы');
+    expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }));
+    expect(screen.getByRole('link', { name: 'Все заказы' })).not.toHaveAttribute('title');
+  });
+
   it('«Меню» открывает сайдбар, переход по ссылке закрывает', () => {
     renderLayout(ADMIN);
     const toggle = screen.getByRole('button', { name: 'Меню' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByRole('link', { name: 'Каталог моделей и цен' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Каталог моделей' }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it.each([['/sales', false], ['/sales/o-1', true], ['/express', true]])('%s: прежний вид под новыми цветами — %s', (path, legacy) => {
-    const { container } = renderLayout(ADMIN, path);
-    expect(/legacy/.test(container.querySelector('main#main-content').className)).toBe(legacy);
   });
 
   it('индикатора черновика визарда больше нет — ни на /express, ни на /sales', () => {

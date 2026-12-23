@@ -1,92 +1,17 @@
-/* Вкладки «Упаковка», «Правила цены», «Подвал ТЗ» (веха 4, задача 5).
-   Поля и панели — из Sales.module.css; здесь только раскладка вкладок. */
+/* Вкладки «Упаковка» и «Правила цены» (веха 4, задача 5) */
 
-.intro {
-  margin: 0 0 var(--space-md);
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-  max-width: 72ch;
-}
+.table td, .table tbody th { vertical-align: top; }
+.table thead th { white-space: nowrap; }
+.table input { min-width: var(--w-tile); }
+.code { display: block; color: var(--dim); font-size: var(--fs-xs); font-weight: 400; }
+.priceCell { width: var(--w-col-min); }
+.marginField { max-width: var(--w-col); }
 
-/* Таблица видов упаковки: на узком экране — прокрутка таблицы, а не страницы */
-.scroll { overflow-x: auto; }
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--type-body);
-}
-
-.table th,
-.table td {
-  padding: var(--space-sm);
-  border-bottom: 1px solid var(--border-light);
-  text-align: left;
-  vertical-align: top;
-}
-
-.table th {
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.table tbody th {
-  font-size: var(--type-body);
-  color: var(--ink);
-}
-
-.code {
-  display: block;
-  font-size: var(--type-body-sm);
-  color: var(--text-dim);
-}
-
-.priceCell { width: 160px; }
-
-.error {
-  margin: var(--space-xs) 0 0;
-  color: var(--color-error-ink);
-  font-size: var(--type-body-sm);
-}
-
-.hint {
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-.marginField { max-width: 320px; }
-
-.fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-  margin-top: var(--space-lg);
-}
-
-.status {
-  color: var(--text-dim);
-  font-size: var(--type-body-sm);
-}
-
-/* Тач-цель ≥ 44 px */
-@media (pointer: coarse) {
-  .footer :global(.btn) { min-height: 44px; }
+/* Телефон: вид упаковки, под ним подпись и цена во всю ширину */
+@media (max-width: 760px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table tbody th, .table td { display: block; width: auto; }
+  .table tr { padding: var(--sp-sm-md) 0; border-bottom: var(--hair) solid var(--line); }
+  .table tbody th, .table td { padding: var(--sp-xs) 0; border: 0; }
+  .table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: var(--sp-xs); color: var(--dim); font-size: var(--fs-xs); }
 }

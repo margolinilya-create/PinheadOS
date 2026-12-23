@@ -50,6 +50,7 @@ export function useDesignTab({ order, item, readOnly }) {
   const ds = useDesignStore(useShallow((s) => ({
     view: s.view,
     selectedKey: s.selectedPrintKey,
+    targetAreaId: s.targetAreaId,
     undoLabel: s.past.length ? s.past[s.past.length - 1].label : null,
     redoLabel: s.future.length ? s.future[0].label : null,
     top: s.past.length ? s.past[s.past.length - 1] : null,
@@ -156,7 +157,7 @@ export function useDesignTab({ order, item, readOnly }) {
     if (count > 0) {
       const go = await confirm({
         title: 'Сменить силуэт?',
-        message: `На изделии ${count} ${pluralize(count, 'нанесение', 'нанесения', 'нанесений')}. Они перейдут на «${next.name}» по зонам; то, чему зоны не нашлось, останется строкой на вкладке «Изделие».`,
+        message: `На изделии ${count} ${pluralize(count, 'нанесение', 'нанесения', 'нанесений')}. Они перейдут на «${next.name}» по зонам; то, чему зоны не\u00a0нашлось, останется строкой в\u00a0разделе «Нанесения».`,
         confirmLabel: 'Сменить силуэт',
         cancelLabel: 'Оставить прежний',
       });
@@ -194,7 +195,7 @@ export function useDesignTab({ order, item, readOnly }) {
   return {
     orderId: order.id, studio, display, hasPattern, fabricColor: shownColor, suppliers: cat.suppliers,
     flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, views, view,
-    selectedKey: ds.selectedKey, undoLabel: ds.undoLabel, redoLabel: ds.redoLabel,
+    selectedKey: ds.selectedKey, targetAreaId: ds.targetAreaId, undoLabel: ds.undoLabel, redoLabel: ds.redoLabel,
     art, commitPrints, releaseLayout, onCanvasCommit, switchFlat, switchNote, addBlocked, layerOp, copyLayer,
     unplaced: unplacedAt !== null && unplacedAt === ds.top,
     clearUnplaced: () => setUnplacedAt(null),

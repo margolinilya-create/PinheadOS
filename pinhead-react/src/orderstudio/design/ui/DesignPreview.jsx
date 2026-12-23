@@ -7,6 +7,8 @@ import { svgToDataUrl } from '../export/flatMarkup';
 import { placementOf } from '../model/layout';
 import { VIEW_NAMES } from './canvas/canvasText';
 import { viewsOf } from './useItemFlat';
+import { typograph } from '../../../utils/typograph';
+import { flatLabel } from '../catalog/flatLabels';
 import styles from './DesignTab.module.css';
 
 async function buildView(orderId, view, placements, colorHex) {
@@ -53,17 +55,18 @@ export default function DesignPreview({ orderId, item, flat, colorHex }) {
   }, [orderId, groups, colorHex]);
 
   return (
-    <div className={styles.section}>
-      <p className={styles.muted}>На телефоне холст только для просмотра — правка на компьютере или планшете.</p>
+    <div className={styles.stack}>
       <div className={styles.preview}>
         {groups.map(({ view, placements }) => {
           const url = urls[view.kind];
           const alt = `${flat.name}, вид ${VIEW_NAMES[view.kind]}: нанесений ${placements.length}`;
           if (url === undefined) return <p key={view.kind} className={styles.muted}>Готовлю превью: {VIEW_NAMES[view.kind]}…</p>;
-          if (url === null) return <p key={view.kind} className={styles.muted}>Превью вида «{VIEW_NAMES[view.kind]}» не собрано.</p>;
+          if (url === null) return <p key={view.kind} className={styles.muted}>Превью вида «{VIEW_NAMES[view.kind]}» не&nbsp;собрано.</p>;
           return <img key={view.kind} className={styles.previewImg} src={url} alt={alt} />;
         })}
       </div>
+      <p className={styles.muted}>Силуэт: {typograph(flatLabel(flat))}</p>
+      <p className={styles.muted}>На&nbsp;телефоне холст только для&nbsp;просмотра&nbsp;— правка на&nbsp;компьютере или&nbsp;планшете.</p>
     </div>
   );
 }

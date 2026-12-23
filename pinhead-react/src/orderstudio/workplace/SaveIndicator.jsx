@@ -1,52 +1,38 @@
+import { Icon } from '../../ui/Icon';
+import ui from '../../ui/theme.module.css';
 import { isEditable } from '../model/editable';
-import styles from './Workplace.module.css';
-
-/** Заказ ушёл из черновика: что сказать по его статусу */
-const STATUS_TEXT = {
-  price_review: 'Отправлен в работу — правка закрыта',
-  quoted: 'Отправлен в работу — правка закрыта',
-  ready_to_launch: 'Отправлен в работу — правка закрыта',
-  cancel_requested: 'Отправлен в работу — правка закрыта',
-  production: 'В производстве — только просмотр',
-  done: 'Готов — только просмотр',
-  archived: 'В архиве — только просмотр',
-};
+import { dayMonth } from '../payment/paymentText';
+import styles from './Order.module.css';
 
 const STATE_TEXT = {
   clean: 'Сохранено',
   dirty: 'Сохраняю…',
   saving: 'Сохраняю…',
-  error: 'Не сохранено — повторим при следующей правке',
-  outdated: 'Вышло обновление — обновите страницу, последняя правка не сохранена',
-  conflict: 'Заказ изменён в другой вкладке — обновите страницу',
-  // Сервер ответил стражем, а перечитанный заказ ещё черновик — редкий случай
-  locked: 'Отправлен в работу — правка закрыта',
+  error: 'Не\u00a0сохранено, повторим при\u00a0следующей правке',
+  outdated: 'Вышло обновление: обновите страницу, последняя правка не\u00a0сохранена',
+  conflict: 'Заказ изменён в\u00a0другой вкладке: обновите страницу',
 };
 
 /** Состояния, которые лечит только перезагрузка страницы */
 const NEEDS_RELOAD = new Set(['outdated', 'conflict']);
-const ALERT = new Set(['error', 'outdated', 'conflict']);
-
-/** Текст индикатора: статус заказа важнее состояния сохранения */
-function saveIndicatorText(order, saveState) {
-  if (order && !isEditable(order)) return STATUS_TEXT[order.status] ?? STATE_TEXT.locked;
-  return STATE_TEXT[saveState] ?? STATE_TEXT.clean;
-}
 
 /**
- * Состояние сохранения заказа на рабочем месте (веха 3). `role="status"` —
- * читалка экрана сообщает смену текста, не перехватывая фокус.
- * «Обновить страницу» — только там, где помогает лишь перезагрузка.
+ * Состояние заказа рядом со статусом: черновик — сохранён ли, иначе — почему
+ * правка закрыта. `role="status"`: читалка сообщает смену, не перехватывая фокус.
  */
 export default function SaveIndicator({ order, saveState, onReload = () => window.location.reload() }) {
-  const text = saveIndicatorText(order, saveState);
-  const tone = order && !isEditable(order) ? styles.saveLocked : ALERT.has(saveState) ? styles.saveAlert : '';
+  // `locked` у черновика — сервер ответил стражем, а перечитать заказ ещё не успели
+  if (!isEditable(order) || saveState === 'locked') {
+    const sent = order.sent_at ? `Отправлен ${dayMonth(order.sent_at)}, правки закрыты` : 'Отправлен в\u00a0работу, правки закрыты';
+    return <span className={styles.flag} role="status"><Icon name="lock" />{order.status === 'draft' || order.status === 'ready_to_launch' ? sent : 'Только просмотр'}</span>;
+  }
+  const alert = saveState === 'error' || NEEDS_RELOAD.has(saveState);
   return (
-    <div className={styles.save}>
-      <span className={`${styles.saveText} ${tone}`.trim()} role="status" aria-live="polite">{text}</span>
-      {isEditable(order) && NEEDS_RELOAD.has(saveState) && (
-        <button type="button" className={styles.saveReload} onClick={onReload}>Обновить страницу</button>
+    <>
+      <span className={alert ? `${styles.flag} ${ui.warn}` : styles.saved} role="status">{STATE_TEXT[saveState] ?? STATE_TEXT.clean}</span>
+      {NEEDS_RELOAD.has(saveState) && (
+        <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onReload}><Icon name="refresh" />Обновить страницу</button>
       )}
-    </div>
+    </>
   );
 }

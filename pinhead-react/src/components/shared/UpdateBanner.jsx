@@ -1,10 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useAppUpdateStore } from '../../store/useAppUpdateStore';
-import { UPDATE_TITLE } from '../../lib/appUpdate';
+import { UPDATE_BANNER_TEXT, UPDATE_TITLE } from '../../lib/appUpdate';
 import styles from './UpdateBanner.module.css';
-
-export const UPDATE_BANNER_TEXT = 'Обновите страницу, когда закончите текущее '
-  + 'действие: несохранённое в открытых формах при этом пропадёт.';
 
 /**
  * Плашка «Вышло обновление приложения».

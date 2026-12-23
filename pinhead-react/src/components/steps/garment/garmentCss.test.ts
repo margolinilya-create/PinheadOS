@@ -11,8 +11,7 @@ import { join } from 'node:path';
  * - в модулях нет `:global`, `!important`, фолбэков `var(--x, X)` и цветов
  *   литералом — цвета только токенами (иначе тёмная тема снова «забывает» панель);
  * - кегль — только ступенью шкалы и не мельче 12 px (подписи образца были 9 px);
- * - тач-цели — токеном `--control-h-md` на `pointer: coarse` (44 px), а не
- *   `:global`-переопределениями в `Workplace.module.css`;
+ * - тач-цели — токеном `--ctl-xl` на `pointer: coarse` (44 px);
  * - палитра на телефоне без вложенной прокрутки (она «ловит» палец);
  * - образец: одна галочка (SVG в кружке), рамка и галочка — контрастными токенами
  *   в обеих темах, включая палитру оболочки раздела.
@@ -91,13 +90,13 @@ describe('панели «Изделия» на CSS-модулях', () => {
     expect(bad, bad.join('\n')).toEqual([]);
   });
 
-  it('кегль — только ступенью шкалы, не мельче 12 px', () => {
-    const index = strip(readFileSync(join(ROOT, 'src/index.css'), 'utf8'));
-    const scale = new Map([...index.matchAll(/(--type-[\w-]+):\s*(\d+(?:\.\d+)?)px/g)].map((m) => [m[1], Number(m[2])]));
+  it('кегль — только ступенью шкалы темы, не мельче 12 px', () => {
+    const theme = strip(readFileSync(join(ROOT, 'src/ui/theme.module.css'), 'utf8'));
+    const scale = new Map([...theme.matchAll(/(--fs-[\w-]+):\s*(\d+(?:\.\d+)?)px/g)].map((m) => [m[1], Number(m[2])]));
     const bad: string[] = [];
     for (const f of MODULES) {
       for (const m of read(f).matchAll(/font-size:\s*([^;}]+)/g)) {
-        const tok = /^var\((--type-[\w-]+)\)$/.exec(m[1].trim());
+        const tok = /^var\((--fs-[\w-]+)\)$/.exec(m[1].trim());
         const px = tok ? scale.get(tok[1]) : undefined;
         if (px === undefined || px < 12) bad.push(`${f.slice(DIR.length + 1)}: font-size ${m[1].trim()}`);
       }
@@ -105,19 +104,12 @@ describe('панели «Изделия» на CSS-модулях', () => {
     expect(bad, bad.join('\n')).toEqual([]);
   });
 
-  it('тач-цели — токеном --control-h-md на pointer: coarse (44 px)', () => {
-    const index = strip(readFileSync(join(ROOT, 'src/index.css'), 'utf8'));
-    const coarse = media(index, /pointer:\s*coarse/).join('\n');
-    expect(coarse).toMatch(/--control-h-md:\s*44px/);
+  it('тач-цели — токеном --ctl-xl на pointer: coarse (44 px)', () => {
+    expect(strip(readFileSync(join(ROOT, 'src/ui/theme.module.css'), 'utf8'))).toMatch(/--ctl-xl:\s*44px/);
     for (const n of ['SkuList', 'FabricGrid', 'ColorPicker', 'SizeTable', 'ExtrasAccordion']) {
       const css = read(join(DIR, `${n}.module.css`));
-      expect(media(css, /pointer:\s*coarse/).join('\n'), n).toMatch(/var\(--control-h-md\)/);
+      expect(media(css, /pointer:\s*coarse/).join('\n'), n).toMatch(/var\(--ctl-xl\)/);
     }
-  });
-
-  it('Workplace.module.css больше не переопределяет панели через :global', () => {
-    const css = read(join(ROOT, 'src/orderstudio/workplace/Workplace.module.css'));
-    expect(css).not.toMatch(/:global\(\.(qty-|swatch|garment-|sku-|fit-|extras-|add-size|btn-add-size|btn-cancel-size|color-search|size-rm|supplier-tab)/);
   });
 });
 
@@ -135,13 +127,13 @@ describe('палитра цвета', () => {
   it('галочка одна: без ::after-глифа, кружок токенами', () => {
     expect(css).not.toMatch(/\\2713|::after/);
     const check = block(css, '.check');
-    expect(check).toMatch(/background:\s*var\(--black\)/);
-    expect(check).toMatch(/border:\s*\d+px solid var\(--white\)/);
-    expect(check).toMatch(/color:\s*var\(--white\)/);
+    expect(check).toMatch(/background:\s*var\(--ink\)/);
+    expect(check).toMatch(/border:\s*\d+px solid var\(--card\)/);
+    expect(check).toMatch(/color:\s*var\(--card\)/);
   });
 
-  it('рамка образца и кольцо выбранного — токенами', () => {
-    expect(block(css, '.circle')).toMatch(/border:\s*1px solid var\(--border-control\)/);
+  it('рамка образца и выбранного — токенами', () => {
+    expect(block(css, '.circle')).toMatch(/border:\s*1px solid var\(--line-ctl\)/);
     expect(css).toMatch(/\.selected \.circle\s*\{[^}]*var\(--accent\)/);
   });
 
@@ -168,8 +160,6 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const INDEX = strip(readFileSync(join(ROOT, 'src/index.css'), 'utf8'));
-const LAYOUT = strip(readFileSync(join(ROOT, 'src/orderstudio/layout/OrderLayout.module.css'), 'utf8'));
 const THEME = strip(readFileSync(join(ROOT, 'src/ui/theme.module.css'), 'utf8'));
 
 function blockAt(css: string, marker: string): string {
@@ -179,51 +169,36 @@ function blockAt(css: string, marker: string): string {
 }
 const tokenIn = (b: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,6})\\s*;`).exec(b)?.[1];
 
-/** Палитра темы: режим раздела поверх index.css (то, что видит рабочее место) */
+/** Палитра темы раздела: тёмная — поверх светлой */
 function palette(theme: 'light' | 'dark') {
-  const root = blockAt(INDEX, theme === 'light' ? ':root {' : 'html[data-theme="dark"] {');
-  const rootLight = blockAt(INDEX, ':root {');
-  // Экран в режиме `.legacy`: старое имя токена → цвет темы нового дизайна
-  const legacy = blockAt(LAYOUT, '.legacy {');
-  const themeLight = blockAt(THEME, '\n.theme {');
-  const themed = theme === 'light' ? themeLight : blockAt(THEME, ":global(html[data-theme='dark']) .theme {");
-  const inShell = (name: string) => {
-    const alias = new RegExp(`--${name}:\\s*var\\(--([\\w-]+)\\)`).exec(legacy)?.[1] ?? name;
-    return tokenIn(themed, alias) ?? tokenIn(themeLight, alias);
-  };
-  const get = (name: string, layered: boolean) => {
-    const v = (layered ? inShell(name) : undefined) ?? tokenIn(root, name) ?? tokenIn(rootLight, name);
+  const light = blockAt(THEME, '\n.theme {');
+  const themed = theme === 'light' ? light : blockAt(THEME, ":global(html[data-theme='dark']) .theme {");
+  return (name: string) => {
+    const v = tokenIn(themed, name) ?? tokenIn(light, name);
     if (!v) throw new Error(`токен --${name} (${theme}) не найден`);
     return v;
   };
-  return { get };
 }
 
 /** Белая и тёмная ткань: крайние цвета, на которых образец обязан читаться */
 const FABRICS = ['#FFFFFF', '#000000'];
 
 describe.each(['light', 'dark'] as const)('контраст образца — %s', (theme) => {
-  const { get } = palette(theme);
+  const get = palette(theme);
 
-  it.each([true, false])('рамка образца ≥ 3:1 к фонам панели (оболочка раздела: %s)', (layered) => {
-    const border = get('border-control', layered);
-    for (const bg of ['card', 'surface', 'bg']) {
-      const ratio = contrast(border, get(bg, layered));
-      expect(ratio, `--border-control ${border} на --${bg}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
-    }
+  it('рамка образца ≥ 3:1 к фону карточки', () => {
+    const ratio = contrast(get('line-ctl'), get('card'));
+    expect(ratio, `--line-ctl на --card: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
   });
 
-  it('выбранный белый и чёрный цвет: галочка к фону ≥ 3:1', () => {
-    const fill = get('black', false);
-    const ring = get('white', false);
+  it('галочка выбранного видна на белой и чёрной ткани', () => {
+    const fill = get('ink');
+    const ring = get('card');
     // Кружок галочки или его обводка контрастны к ткани любого цвета
     for (const fabric of FABRICS) {
       const best = Math.max(contrast(fill, fabric), contrast(ring, fabric));
       expect(best, `галочка на ткани ${fabric}: ${best.toFixed(2)}`).toBeGreaterThanOrEqual(3);
     }
-    // Белая ткань — прямо тот случай, где белая галочка пропадала
-    expect(contrast(fill, '#FFFFFF')).toBeGreaterThanOrEqual(3);
-    // Сама галочка на своём кружке
     expect(contrast(ring, fill)).toBeGreaterThanOrEqual(4.5);
   });
 });

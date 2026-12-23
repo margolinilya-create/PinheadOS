@@ -19,15 +19,18 @@ import {
 } from '../../catalog/labels';
 import { useCatalogEditor } from '../useCatalogEditor';
 import CatalogNotice from '../CatalogNotice';
-import base from '../../screens/Sales.module.css';
+import kit from '../../../ui/kit.module.css';
+import ui from '../../../ui/theme.module.css';
+import InHead from '../headSave';
+import shared from '../admin.module.css';
 import styles from './LabelsTab.module.css';
 
 const NAME = 'Бирки и схемы';
 
 function ActiveToggle({ checked, onChange, label }) {
   return (
-    <label className={styles.toggle}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
+    <label className={shared.toggle}>
+      <input type="checkbox" className={shared.switch} checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
       <span aria-hidden="true">{checked ? 'В продаже' : 'Снят с продажи'}</span>
     </label>
   );
@@ -38,14 +41,14 @@ function VariantRow({ kind, v, i, edit }) {
   return (
     <li className={`${styles.row} ${v.active ? '' : styles.off}`}>
       <input
-        className={base.input}
+        className={kit.input}
         value={v.name}
         onChange={(e) => edit((l) => patchVariant(l, kind.type, v.id, { name: e.target.value }))}
         aria-label={`Название: ${what}`}
         placeholder="Название варианта"
       />
       <BufferedInput
-        className={`${base.input} ${styles.num}`}
+        className={`${kit.input} ${styles.num}`}
         inputMode="decimal"
         value={v.price}
         parse={parsePrice}
@@ -53,7 +56,7 @@ function VariantRow({ kind, v, i, edit }) {
         onCommit={(price) => edit((l) => patchVariant(l, kind.type, v.id, { price }))}
         aria-label={`Цена, ₽/шт: ${what}`}
       />
-      <label className={styles.toggle}>
+      <label className={kit.check}>
         <input
           type="checkbox"
           checked={v.withMaterial}
@@ -75,14 +78,14 @@ function MaterialRow({ kind, m, i, edit }) {
   return (
     <li className={`${styles.row} ${m.active ? '' : styles.off}`}>
       <input
-        className={base.input}
+        className={kit.input}
         value={m.name}
         onChange={(e) => edit((l) => patchMaterial(l, kind.type, m.key, { name: e.target.value }))}
         aria-label={`Название: ${what}`}
         placeholder="Название материала"
       />
       <BufferedInput
-        className={`${base.input} ${styles.num}`}
+        className={`${kit.input} ${styles.num}`}
         inputMode="decimal"
         value={m.priceDelta}
         parse={parseDelta}
@@ -103,9 +106,9 @@ function MaterialRow({ kind, m, i, edit }) {
 function KindSection({ kind, edit }) {
   const headId = `labels-kind-${kind.type}`;
   return (
-    <section className={`${styles.kind} ${kind.active ? '' : styles.off}`} aria-labelledby={headId}>
+    <section className={`${kit.card} ${kit.block} ${kind.active ? '' : styles.off}`} aria-labelledby={headId}>
       <div className={styles.kindHead}>
-        <h3 id={headId} className={styles.kindTitle}>{kind.name}</h3>
+        <h2 id={headId} className={styles.kindTitle}>{kind.name}</h2>
         <ActiveToggle
           checked={kind.active}
           onChange={(active) => edit((l) => patchKind(l, kind.type, { active }))}
@@ -113,20 +116,20 @@ function KindSection({ kind, edit }) {
         />
       </div>
 
-      <h4 className={styles.subTitle}>Варианты <span className={base.muted}>· цена за штуку, ₽</span></h4>
-      {kind.variants.length === 0 && <p className={base.muted}>Вариантов нет — бирка этого вида стоит 0 ₽.</p>}
+      <h3 className={shared.subhead}>Варианты <span className={kit.muted}>(цена за&nbsp;штуку, ₽)</span></h3>
+      {kind.variants.length === 0 && <p className={kit.muted}>Вариантов нет&nbsp;— бирка этого вида стоит 0&nbsp;₽.</p>}
       <ul className={styles.list}>
         {kind.variants.map((v, i) => <VariantRow key={v.id} kind={kind} v={v} i={i} edit={edit} />)}
       </ul>
-      <button type="button" className={`${base.add} ${styles.addBtn}`} onClick={() => edit((l) => addVariant(l, kind.type))}>
+      <button type="button" className={`${ui.btn} ${ui.sm} ${styles.addBtn}`} onClick={() => edit((l) => addVariant(l, kind.type))}>
         + Вариант: {kind.name}
       </button>
 
-      <h4 className={styles.subTitle}>Материалы <span className={base.muted}>· надбавка к цене варианта «с материалом», ₽</span></h4>
+      <h3 className={shared.subhead}>Материалы <span className={kit.muted}>(надбавка к&nbsp;цене варианта «с&nbsp;материалом», ₽)</span></h3>
       <ul className={styles.list}>
         {kind.materials.map((m, i) => <MaterialRow key={m.key} kind={kind} m={m} i={i} edit={edit} />)}
       </ul>
-      <button type="button" className={`${base.add} ${styles.addBtn}`} onClick={() => edit((l) => addMaterial(l, kind.type))}>
+      <button type="button" className={`${ui.btn} ${ui.sm} ${styles.addBtn}`} onClick={() => edit((l) => addMaterial(l, kind.type))}>
         + Материал: {kind.name}
       </button>
     </section>
@@ -135,15 +138,15 @@ function KindSection({ kind, edit }) {
 
 function SchemesSection({ schemes, edit }) {
   return (
-    <section className={styles.kind} aria-labelledby="labels-schemes">
+    <section className={`${kit.card} ${kit.block}`} aria-labelledby="labels-schemes">
       <div className={styles.kindHead}>
-        <h3 id="labels-schemes" className={styles.kindTitle}>Схемы притачивания</h3>
+        <h2 id="labels-schemes" className={styles.kindTitle}>Схемы притачивания</h2>
       </div>
       <ul className={styles.list}>
         {schemes.map((s, i) => (
           <li key={s.id} className={`${styles.row} ${styles.schemeRow} ${s.active ? '' : styles.off}`}>
             <input
-              className={base.input}
+              className={kit.input}
               value={s.name}
               onChange={(e) => edit((l) => patchScheme(l, s.id, { name: e.target.value }))}
               aria-label={`Название: схема ${i + 1}`}
@@ -157,7 +160,7 @@ function SchemesSection({ schemes, edit }) {
           </li>
         ))}
       </ul>
-      <button type="button" className={`${base.add} ${styles.addBtn}`} onClick={() => edit(addScheme)}>+ Схема притачивания</button>
+      <button type="button" className={`${ui.btn} ${ui.sm} ${styles.addBtn}`} onClick={() => edit(addScheme)}>+ Схема притачивания</button>
     </section>
   );
 }
@@ -175,30 +178,32 @@ export default function LabelsTab({ readOnly }) {
   };
 
   return (
-    <div data-readonly={readOnly ? 'true' : undefined}>
-      <p className={styles.intro}>
-        Справочник «{NAME}»: виды бирок, их варианты с ценой и материалы с надбавкой, схемы притачивания.
-        Значение не удаляется, а снимается с продажи — в заказах, где оно уже стоит, остаётся с пометкой.
+    <div className={shared.stack} data-readonly={readOnly ? 'true' : undefined}>
+      <p className={`${kit.muted} ${shared.intro}`}>
+        Справочник «{NAME}»: виды бирок, их&nbsp;варианты с&nbsp;ценой и&nbsp;материалы с&nbsp;надбавкой, схемы притачивания.
+        Значение не&nbsp;удаляется, а&nbsp;снимается с&nbsp;продажи&nbsp;— в&nbsp;заказах, где оно уже стоит, остаётся с&nbsp;пометкой.
       </p>
       <CatalogNotice editor={editor} name={NAME} />
       {ready && (
         <>
-          <fieldset className={styles.fieldset} disabled={readOnly || editor.state === 'saving'}>
-            <legend className={styles.legend}>{NAME}</legend>
+          <fieldset className={`${shared.plain} ${shared.stack}`} disabled={readOnly || editor.state === 'saving'}>
+            <legend className={kit.srOnly}>{NAME}</legend>
             {lib.kinds.map((k) => <KindSection key={k.type} kind={k} edit={editor.setValue} />)}
             <SchemesSection schemes={lib.schemes} edit={editor.setValue} />
           </fieldset>
+          {!readOnly && problems.length > 0 && (
+            <ul className={`${kit.note} ${kit.noteErr} ${shared.list}`} role="status">
+              {problems.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )}
           {!readOnly && (
-            <div className={styles.footer}>
-              {problems.length > 0 && (
-                <ul className={styles.problems} role="status">
-                  {problems.map((p) => <li key={p}>{p}</li>)}
-                </ul>
-              )}
-              <button type="button" className="btn btn-primary" disabled={!canSave} onClick={save}>
-                {editor.state === 'saving' ? 'Сохраняю…' : 'Сохранить бирки и схемы'}
-              </button>
-            </div>
+            <InHead>
+              <div className={`${shared.row} ${shared.end}`} data-unsaved={editor.dirty ? '' : undefined}>
+                <button type="button" className={`${ui.btn} ${ui.primary}`} disabled={!canSave} onClick={save}>
+                  {editor.state === 'saving' ? 'Сохраняю…' : 'Сохранить бирки и схемы'}
+                </button>
+              </div>
+            </InHead>
           )}
         </>
       )}

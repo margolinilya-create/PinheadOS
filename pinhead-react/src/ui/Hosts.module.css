@@ -1,0 +1,42 @@
+/* Своей коробки у обёртки нет: она только даёт потомкам токены темы. Вопрос — выше окон админки ERP */
+:global(html) .hosts { --z-drawer: var(--z-modal); display: contents; }
+
+.stack {
+  /* Выше нижней строки панелей: там цена и главная кнопка */
+  position: fixed; inset: auto 0 calc(var(--ctl-2xl) + var(--ctl-2xl)); z-index: var(--z-toast);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: var(--sp-sm-md); box-sizing: border-box;
+  width: max-content; max-width: min(var(--w-drawer), calc(100vw - var(--sp-2xl))); margin: var(--sp-sm) auto 0;
+  padding: var(--sp-md) var(--sp-lg-xl); border-radius: var(--r-md);
+  background: var(--toast-bg); box-shadow: var(--sh-modal); color: var(--on-toast); font-weight: 500; pointer-events: auto;
+}
+.toast :focus-visible { outline-color: var(--on-toast); outline-offset: var(--bar-2xs); }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.text b { font-weight: 700; }
+.success { color: var(--toast-ok); }
+.warning { color: var(--toast-warn); }
+.error { color: var(--toast-err); }
+
+.close, .later, .action { flex: none; border: 0; font-size: inherit; cursor: pointer; transition: background var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+.close {
+  display: grid; place-items: center; width: var(--ctl-sm); height: var(--ctl-sm); margin: calc(-1 * var(--sp-xs)) calc(-1 * var(--sp-sm-md)) calc(-1 * var(--sp-xs)) 0;
+  border-radius: var(--pill); background: none; color: inherit; opacity: var(--o-soft);
+}
+.close:hover, .close:focus-visible { opacity: 1; }
+.close:hover, .later:hover { background: color-mix(in srgb, var(--on-toast) 12%, transparent); }
+
+.update { flex-wrap: wrap; }
+.update .text { flex: 1 1 var(--w-field); font-weight: 400; }
+.later, .action { height: var(--ctl-lg); padding: 0 var(--sp-lg); border-radius: var(--pill); font-weight: 600; }
+.later { background: none; color: inherit; }
+.action { background: var(--accent); color: var(--on-accent); }
+.action:hover { background: var(--accent-hover); }
+
+@media (max-width: 760px) { .update .text { flex-basis: 100%; } .update > button { flex: 1; } }
+@media (pointer: coarse) {
+  .close { width: var(--ctl-xl); height: var(--ctl-xl); margin-block: calc(-1 * var(--sp-md)); }
+  .later, .action { height: var(--ctl-xl); }
+}
+@media (prefers-reduced-motion: reduce) { .close, .later, .action { transition: none; } }

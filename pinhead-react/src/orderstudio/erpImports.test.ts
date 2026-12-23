@@ -1,59 +1,31 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { readSource, sourceFiles, SRC_DIR } from '../testutil/sourceFiles';
 
 /**
- * Экраны и слой данных Order v4 не тянут РАНТАЙМ-код ERP.
+ * Раздел «Оформление заказа» не берёт из ERP ничего: ни кода, ни примитивов, ни стилей.
+ * Свои детали раздела — в `src/ui/`. Типы (`import type`) стираются при сборке и разрешены.
  *
- * Не из принципа: общий модуль, который импортируют и оболочка ERP, и ленивый
- * чанк Order, сборщик выносит в отдельный чанк критического пути ERP. Замер
- * 28.09: импорт `SIZE_PRESETS` из формы ERP в редактор сетки вынес
- * `garmentSource` отдельным чанком — +250 Б gzip к оболочке, стоящей на 99 %
- * бюджета. Типы (`import type`) стираются при сборке и разрешены.
+ * Причина — вес: модуль, который импортируют и оболочка ERP, и ленивый чанк Order, сборщик
+ * выносит в отдельный чанк критического пути ERP. Замеры: `SIZE_PRESETS` из формы ERP +250 Б
+ * gzip к оболочке (28.09); примитивы ERP на экранах заказа +347 Б к её CSS (23.12).
  *
- * Исключения — места, где связь с ERP и есть назначение модуля:
- * мост в ERP (`bridge/tzToErpDraft.ts`) и оболочка раздела с единой админкой.
+ * Исключения — места, где связь с ERP и есть назначение модуля: мост (`bridge/tzToErpDraft.ts`),
+ * оболочка с единой админкой (`OrderStudioApp.jsx`) и шлюз запуска (`bridge/erpGateway.ts`): ровно
+ * пять модулей ERP списком, грузится только `import('./erpGateway')` из `bridge/launch.ts`.
+ * Почему шлюз, а не три `import()` прямо в `launch.ts`, — шапка шлюза.
  *
- * Запуск в производство зовёт `createOrder` стора ERP, но пускается УЖЕ:
- * стор ERP берёт ровно один модуль Order — шлюз `bridge/erpGateway.ts`, ровно
- * пять модулей ERP списком (`GATEWAY_MODULES`), а сам шлюз грузится только
- * динамическим `import('./erpGateway')` из `bridge/launch.ts`. Статический
- * импорт шлюза или стора утянул бы слой данных ERP в чанк Order, лишний модуль —
- * ещё одну зависимость от замороженного ERP. Почему шлюз, а не три `import()`
- * модулей ERP прямо в `launch.ts` (так было до задачи 7 вехи 6+7): три новые
- * точки входа резали общий чанк оболочки ERP (+707 Б gzip) — шапка шлюза.
- *
- * Примитивы и стили ERP разрешены ЛЮБОМУ модулю Order: это общая вёрстка, а не
- * логика ERP. Примитивы — явный белый список, а не маска `erp/components/*`:
- * маска впускала компоненты, которые читают стор ERP (StaleDataBar, ErpKanban,
- * RouteEditor), и хуки (useStageReports). Стор, утилиты и экраны ERP запрещены
- * всем, кроме моста и оболочки: стор тянет за собой весь слой данных ERP и
- * ломает бюджет чанка Order.
- */
-
-/**
- * КОРНИ СКАНИРОВАНИЯ (веха 8, задача 1, решение К3). Рестайл SkuEditor,
- * экспресса и панелей визарда идёт на месте — в `components/editors/**`
- * и `components/steps/garment/**`, вне `orderstudio/`. Эти модули грузятся
- * тем же ленивым чанком Order и получают тот же белый список: примитивы
- * и `erp/erp.module.css` — да, стор и утилиты ERP — нет.
- *
- * Пути модулей и целей — от `src` (`orderstudio/bridge/launch.ts`,
- * `components/editors/ExpressCalc.jsx`, `erp/store/useErpStore`): у модулей
- * трёх корней разная глубина, и относительный префикс `../../erp/` для них
- * разный. Цель импорта разрешается `path.resolve` от каталога модуля, а не
- * регэкспом префикса: `../../../erp/…` из `steps/garment` и `/src/erp/…`
- * (адрес от корня проекта, Vite его понимает) — та же цель.
+ * Редакторы и панели изделия лежат вне `orderstudio/`, но грузятся тем же чанком — сторож смотрит и их.
+ * Цель импорта разрешается `path.resolve` от каталога модуля, а не регэкспом префикса: `../../../erp/…`
+ * и `/src/erp/…` — та же цель.
  */
 const ROOTS: ReadonlyArray<{ dir: string; label: string }> = [
   { dir: join(SRC_DIR, 'orderstudio'), label: 'Order v4' },
+  { dir: join(SRC_DIR, 'ui'), label: 'общие детали нового дизайна' },
   { dir: join(SRC_DIR, 'components', 'editors'), label: 'редакторы (SkuEditor, экспресс)' },
-  { dir: join(SRC_DIR, 'components', 'steps', 'garment'), label: 'панели визарда' },
+  { dir: join(SRC_DIR, 'components', 'steps', 'garment'), label: 'панели изделия' },
 ];
-const ERP_DIR = join(SRC_DIR, 'erp');
-const COMPONENTS_DIR = join(ERP_DIR, 'components');
 const ALLOWED_FILES = new Set(['orderstudio/bridge/tzToErpDraft.ts', 'orderstudio/OrderStudioApp.jsx']);
 
 /** Шлюз запуска: единственный модуль Order со стором ERP — и только эти модули ERP */
@@ -67,16 +39,6 @@ const GATEWAY_MODULES: ReadonlySet<string> = new Set([
 ]);
 /** Кто и как грузит шлюз: только `launch.ts`, только `import()` */
 const GATEWAY_IMPORTERS: Record<string, string> = { 'orderstudio/bridge/launch.ts': './erpGateway' };
-
-/** Верхний уровень erp/components, которым разрешено импортироваться из Order (проверено: сами не тянут стор/supabase/api) */
-const ERP_PRIMITIVES = new Set([
-  'Button', 'Icon', 'icons', 'Badge', 'Field', 'Modal', 'Drawer', 'Tabs', 'PageHead', 'ErpStates',
-  'Pagination', 'FilterBar', 'FilterChip', 'DateField', 'SearchInput', 'SortableTh', 'ScrollHintBox', 'ErpSkeletons',
-]);
-
-/** Цель `erp/components/<Name>[.js|.jsx]` с Name из белого списка либо `erp/erp.module.css` (пути от src) */
-const PRIMITIVE_TARGET = /^erp\/components\/([A-Za-z]+)(?:\.jsx?)?$/;
-const ERP_STYLES_TARGET = /^erp\/erp\.module\.css$/;
 
 /**
  * Рантайм-импорты, все три формы:
@@ -117,19 +79,10 @@ function runtimeErpImports(rel: string, text: string): string[] {
     .filter((t): t is string => t !== null);
 }
 
-/** Может ли модуль `rel` (путь от src, с `/`) импортировать цель `target` (путь от src) из ERP */
-function isAllowed(rel: string, target: string): boolean {
-  if (ALLOWED_FILES.has(rel)) return true;
-  if (ERP_STYLES_TARGET.test(target)) return true;
-  const primitive = PRIMITIVE_TARGET.exec(target);
-  return primitive !== null && ERP_PRIMITIVES.has(primitive[1]);
-}
-
 /** Недопустимые рантайм-импорты ERP модуля `rel`; шлюзу — ровно его список */
 function violations(rel: string, text: string): string[] {
-  const targets = runtimeErpImports(rel, text);
-  if (rel === GATEWAY) return targets.filter((target) => !GATEWAY_MODULES.has(target) && !isAllowed(rel, target));
-  return targets.filter((target) => !isAllowed(rel, target));
+  if (ALLOWED_FILES.has(rel)) return [];
+  return runtimeErpImports(rel, text).filter((target) => rel !== GATEWAY || !GATEWAY_MODULES.has(target));
 }
 
 /** Импорты шлюза модулем `rel`: статические (запрещены всем) и динамические */
@@ -181,31 +134,21 @@ describe('Order v4 не импортирует рантайм ERP', () => {
     expect(erpTarget(EXPRESS, '../../erp')).toBe('erp');
   });
 
-  it('примитивы и стили ERP разрешены, стор — нет', () => {
-    expect(isAllowed('orderstudio/layout/OrderLayout.jsx', 'erp/components/Button')).toBe(true);
-    expect(isAllowed('orderstudio/layout/OrderLayout.jsx', 'erp/erp.module.css')).toBe(true);
-    expect(isAllowed('orderstudio/screens/SalesList.jsx', 'erp/store/useErpStore')).toBe(false);
-    expect(isAllowed('orderstudio/OrderStudioApp.jsx', 'erp/screens/AdminScreen')).toBe(true);
-    // разрешение оболочки — по полному пути: одноимённый файл в другом корне его не получает
-    expect(isAllowed('components/editors/OrderStudioApp.jsx', 'erp/screens/AdminScreen')).toBe(false);
-  });
-
-  it('компоненты ERP вне белого списка и хуки запрещены', () => {
-    expect(isAllowed('x.jsx', 'erp/components/StaleDataBar')).toBe(false);
-    expect(isAllowed('x.jsx', 'erp/components/useStageReports')).toBe(false);
-    expect(isAllowed('x.jsx', 'erp/components/kanban/KanbanCard')).toBe(false);
-    expect(isAllowed('x.jsx', 'erp/components/Button')).toBe(true);
-  });
-
-  it('редакторы и панели визарда: стор ERP запрещён во всех трёх формах, примитивы — нет', () => {
-    const cases: [string, string][] = [[EXPRESS, '../../erp'], [COLOR_PICKER, '../../../erp']];
+  it('стор, примитивы и стили ERP запрещены во всех трёх формах; оболочке и мосту можно', () => {
+    const cases: [string, string][] = [
+      ['orderstudio/screens/SalesList.jsx', '../../erp'], ['ui/kit.jsx', '../erp'], [EXPRESS, '../../erp'], [COLOR_PICKER, '../../../erp'],
+    ];
     for (const [rel, erp] of cases) {
       expect(violations(rel, `import { useErpStore } from '${erp}/store/useErpStore';`), rel).toEqual(['erp/store/useErpStore']);
       expect(violations(rel, `export { useErpStore } from '${erp}/store/useErpStore';`), rel).toEqual(['erp/store/useErpStore']);
       expect(violations(rel, `const m = await import('${erp}/store/useErpStore');`), rel).toEqual(['erp/store/useErpStore']);
       expect(violations(rel, `import { Button } from '${erp}/components/Button';\nimport s from '${erp}/erp.module.css';`), rel)
-        .toEqual([]);
+        .toEqual(['erp/components/Button', 'erp/erp.module.css']);
     }
+    expect(violations('orderstudio/OrderStudioApp.jsx', "const S = lazy(() => import('../erp/screens/AdminScreen'));")).toEqual([]);
+    // разрешение оболочки — по полному пути: одноимённый файл в другом корне его не получает
+    expect(violations('components/editors/OrderStudioApp.jsx', "const S = lazy(() => import('../../erp/screens/AdminScreen'));"))
+      .toEqual(['erp/screens/AdminScreen']);
   });
 
   it('корни сканирования не пусты и видят редакторы и панели', () => {
@@ -213,15 +156,6 @@ describe('Order v4 не импортирует рантайм ERP', () => {
     for (const { dir, label } of ROOTS) expect(sourceFiles(dir).length, label).toBeGreaterThan(3);
     for (const rel of [EXPRESS, COLOR_PICKER, 'components/editors/SkuEditor.jsx', 'orderstudio/bridge/launch.ts']) {
       expect(rels.has(rel), rel).toBe(true);
-    }
-  });
-
-  it('примитивы из белого списка сами не тянут стор ERP', () => {
-    for (const name of ERP_PRIMITIVES) {
-      const file = [`${name}.jsx`, `${name}.js`].map((e) => join(COMPONENTS_DIR, e)).find((p) => existsSync(p));
-      expect(file, `нет файла для ${name}`).toBeDefined();
-      const specifiers = [...readSource(file!).matchAll(/\bfrom\s+(['"])([^'"]+)\1/g)].map((m) => m[2]);
-      expect(specifiers.filter((s) => /\/store\/|lib\/supabase|lib\/api/.test(s)), name).toEqual([]);
     }
   });
 
@@ -263,7 +197,7 @@ describe('Order v4 не импортирует рантайм ERP', () => {
     expect(found).toEqual(GATEWAY_IMPORTERS);
   });
 
-  it('ни один модуль трёх корней, кроме моста и оболочки', () => {
+  it('ни один модуль раздела, кроме моста, шлюза и оболочки', () => {
     const bad = scanned()
       .map(({ rel, text, label }) => ({ rel, label, imports: violations(rel, text) }))
       .filter((f) => f.imports.length > 0);

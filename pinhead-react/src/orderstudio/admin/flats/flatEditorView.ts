@@ -27,7 +27,7 @@ export const PANEL_LABELS: Record<FlatPanel, string> = {
 export const GEOMETRY_HINT = 'Меняет силуэт — сохранится новой версией';
 export const READ_ONLY_TEXT = 'Флэты меняет администратор или директор';
 export const PHONE_TEXT = 'Править — с компьютера';
-export const OFF_TEXT = 'Снят с подбора — новым позициям не предлагается, заказы на нём не меняются';
+export const OFF_TEXT = 'Снят с подбора — новым изделиям не предлагается, заказы на нём не меняются';
 export const ACTIVE_HINT = 'Снятый флэт остаётся в старых заказах';
 export const NO_AREAS_TEXT = 'На этом виде нет зон — добавьте зону, иначе менеджер не сможет поставить сюда логотип';
 export const NO_SLEEVES_TEXT = 'Рукавов нет — загрузите SVG одного рукава, второй можно сделать зеркально';
@@ -95,7 +95,7 @@ export function tooBigText(bytes: number): string {
 export function historyText(e: FlatHistoryEntry): string {
   const views = e.views.length;
   const zones = e.views.reduce((n, v) => n + v.print_areas.length, 0);
-  return `Версия ${e.version} · ${views} ${pluralize(views, 'вид', 'вида', 'видов')} · ${zones} ${pluralize(zones, 'зона', 'зоны', 'зон')}`
+  return `Версия ${e.version}, ${views} ${pluralize(views, 'вид', 'вида', 'видов')}, ${zones} ${pluralize(zones, 'зона', 'зоны', 'зон')}`
     + ` — по ней рисуются нанесения, размещённые на версии ${e.version}`;
 }
 

@@ -58,12 +58,17 @@ function mockCompact(matches) {
 
 const tab = (name) => screen.getByRole('tab', { name: new RegExp(`^${name}`) });
 
+// В jsdom нет matchMedia: «меньше движения» — окно открывается и закрывается без анимации
+beforeEach(() => vi.stubGlobal('matchMedia', (query) => ({
+  matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {},
+})));
+
 describe('SkuEditor', () => {
   afterEach(() => { delete window.matchMedia; });
 
   it('шапка — h1 «Каталог моделей и цен», кнопки называют действие, без глифов', () => {
     renderSkuEditor();
-    expect(screen.getByRole('heading', { level: 1, name: 'Каталог моделей и цен' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Каталог моделей и\sцен$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Выгрузить в Excel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Загрузить из Excel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Сохранить каталог' })).toBeInTheDocument();

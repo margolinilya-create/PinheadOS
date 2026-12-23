@@ -1,14 +1,14 @@
 {
-  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б). Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
+  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 505893,
-      "gzip": 154888,
-      "sha256": "72681c038a66488c3f8bb32b188f2bbd65c92bad8ba8025ea143dc0e98cbb038",
+      "raw": 505673,
+      "gzip": 154814,
+      "sha256": "1d70ee11299d0bec08ef296471b4031e1363d360e01e7a43e02b5fef0e00286b",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 47075,
-          "gzip": 17027
+          "raw": 46855,
+          "gzip": 16953
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287180,
@@ -21,29 +21,25 @@
       }
     },
     "shellJs": {
-      "raw": 620181,
-      "gzip": 194806,
-      "sha256": "9609c6e9d9305ba86bd17bdc69f09dd020dc39dee733c4e0e3d01e84d7e349d6",
+      "raw": 619852,
+      "gzip": 194507,
+      "sha256": "7d7a6b2142b77e82cea2a002dde668b32ed86fc47bcb1ff81cf3479e56c61cdd",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
           "gzip": 837
         },
         "assets/ErpApp-HASH.js": {
-          "raw": 23548,
-          "gzip": 7924
-        },
-        "assets/ErpSkeletons-HASH.js": {
-          "raw": 3713,
-          "gzip": 1121
+          "raw": 23485,
+          "gzip": 7861
         },
         "assets/ErpStates-HASH.js": {
-          "raw": 19071,
-          "gzip": 6791
+          "raw": 25495,
+          "gzip": 8549
         },
         "assets/index-HASH.js": {
-          "raw": 47075,
-          "gzip": 17027
+          "raw": 46855,
+          "gzip": 16953
         },
         "assets/lazyScreen-HASH.js": {
           "raw": 1071,
@@ -59,15 +55,15 @@
         },
         "assets/statusUi-HASH.js": {
           "raw": 48306,
-          "gzip": 16375
+          "gzip": 16373
         },
         "assets/types-HASH.js": {
           "raw": 10837,
           "gzip": 3912
         },
-        "assets/useErpAccess-HASH.js": {
-          "raw": 3104,
-          "gzip": 1022
+        "assets/useMediaQuery-HASH.js": {
+          "raw": 347,
+          "gzip": 225
         },
         "assets/useTheme-HASH.js": {
           "raw": 793,
@@ -84,9 +80,9 @@
       }
     },
     "shellCss": {
-      "raw": 76148,
-      "gzip": 15969,
-      "sha256": "fcec5150bcdf44f293fe3996d9b7c260e17a0af624d05ceafe4378de70b07061",
+      "raw": 75402,
+      "gzip": 15821,
+      "sha256": "666a25deb1d76cb155dd73855cb012659df33c9847ebc3a662c90319bead8899",
       "files": {
         "assets/ErpApp-HASH.css": {
           "raw": 379,
@@ -97,24 +93,24 @@
           "gzip": 10251
         },
         "assets/index-HASH.css": {
-          "raw": 22673,
-          "gzip": 5467
+          "raw": 21927,
+          "gzip": 5319
         }
       }
     }
   },
   "reference": {
-    "orderShell": 292821,
-    "designCanvas": 99531,
+    "orderShell": 292800,
+    "designCanvas": 99136,
     "vendorKonva": 76258,
-    "designImages": 10018,
-    "designPanel": 12683,
-    "designPdf": 160180,
-    "designPdfjs": 99907,
-    "flatsTab": 18306,
-    "flatEditor": 52431,
-    "workplace": 98806,
-    "tzPdf": 30119,
-    "launchScreen": 55321
+    "designImages": 7515,
+    "designPanel": 15082,
+    "designPdf": 160106,
+    "designPdfjs": 99908,
+    "flatsTab": 18316,
+    "flatEditor": 52649,
+    "workplace": 90888,
+    "tzPdf": 27512,
+    "launchScreen": 42462
   }
 }

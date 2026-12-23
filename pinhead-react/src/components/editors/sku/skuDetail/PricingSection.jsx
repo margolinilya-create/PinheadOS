@@ -3,6 +3,8 @@ import { skuCost } from '../../../../utils/costRules';
 import { getEffectiveRules } from '../../../../utils/skuRules';
 import { TECH_TABS } from '../../../../utils/pricing';
 import { SIZES } from '../../../../data';
+import kit from '../../../../ui/kit.module.css';
+import ui from '../../../../ui/theme.module.css';
 import t from '../skuTable.module.css';
 import m from '../SkuModal.module.css';
 
@@ -14,19 +16,19 @@ function Economics({ sku, fabricsCatalog, trimCatalog, usdRate }) {
     const trim = trimCatalog.find((x) => x.code === c.trimCode);
     return {
       sewing: c.sewing, fabric: Math.round(c.fabric), trim: Math.round(c.trim), extra: c.extraMaterials,
-      fabricName: fabric ? [fabric.name, fabric.supplier].filter(Boolean).join(' · ') : '—',
+      fabricName: fabric ? [fabric.name, fabric.supplier].filter(Boolean).join(', ') : '—',
       trimName: trim?.name || '—', total: Math.round(c.base),
     };
   }, [sku, fabricsCatalog, trimCatalog, usdRate]);
   return (
     <section className={m.section} aria-labelledby="sku-detail-econ">
       <h3 id="sku-detail-econ" className={m.sectionHead}>Себестоимость</h3>
-      <dl className={m.econ}>
+      <dl className={kit.price}>
         <dt>Пошив</dt><dd>{e.sewing} ₽</dd>
         <dt>Ткань ({e.fabricName})</dt><dd>{e.fabric} ₽</dd>
         <dt>Отделка ({e.trimName})</dt><dd>{e.trim} ₽</dd>
         {e.extra > 0 && <><dt>Доп. материалы</dt><dd>{e.extra} ₽</dd></>}
-        <dt className={m.econTotal}>Итого</dt><dd className={m.econTotal}>{e.total} ₽</dd>
+        <dt className={kit.total}>Итого</dt><dd className={kit.total}>{e.total} ₽</dd>
       </dl>
     </section>
   );
@@ -71,34 +73,34 @@ export default function PricingSection({ sku, skuIndex, onUpdate, categoryRules,
       <Economics sku={sku} fabricsCatalog={fabricsCatalog} trimCatalog={trimCatalog} usdRate={usdRate} />
       <section className={m.section} aria-labelledby="sku-detail-overrides">
         <h3 id="sku-detail-overrides" className={m.sectionHead}>Правила модели</h3>
-        <p className={m.hint}>Без отметки «своё» действуют правила категории. Правка здесь — только для этой модели.</p>
+        <p className={m.hint}>Без&nbsp;отметки «своё» действуют правила категории. Правка здесь&nbsp;— только для&nbsp;этой модели.</p>
 
         <div className={m.row} role="group" aria-label="Техники нанесения модели">
           <span className={m.rowLabel}>Техники{techOverride ? '' : ' (от категории)'}</span>
           {TECH_TABS.map((x) => {
             const on = techOverride ? overrides.allowedTechs.includes(x.key) : (!rules.allowedTechs || rules.allowedTechs.includes(x.key));
             return (
-              <button key={x.key} type="button" className={t.chip} aria-pressed={on} onClick={() => toggleTech(x.key)}>{x.label}</button>
+              <button key={x.key} type="button" className={kit.group} aria-pressed={on} onClick={() => toggleTech(x.key)}>{x.label}</button>
             );
           })}
-          {techOverride && <button type="button" className={t.chip} onClick={() => clear('allowedTechs')}>Сбросить</button>}
+          {techOverride && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => clear('allowedTechs')}>Сбросить</button>}
         </div>
 
         <div className={m.row}>
           <label htmlFor="sku-detail-moq" className={m.rowLabel}>Минимальный тираж</label>
-          <input id="sku-detail-moq" type="number" min="1" className={m.numInput}
+          <input id="sku-detail-moq" type="number" min="1" className={`${kit.input} ${t.short}`}
             value={overrides.moq ?? rules.moq} onChange={(e) => setMoq(e.target.value)} />
           {overrides.moq !== undefined
-            ? <button type="button" className={t.chip} onClick={() => clear('moq')}>Сбросить</button>
-            : rules.moq > 1 && <span className={m.inherited}>от категории</span>}
+            ? <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => clear('moq')}>Сбросить</button>
+            : rules.moq > 1 && <span className={m.inherited}>от&nbsp;категории</span>}
         </div>
 
         <div className={m.row}>
           <label htmlFor="sku-detail-mult" className={m.rowLabel}>Множитель цены</label>
-          <input id="sku-detail-mult" type="number" step="0.1" min="0" className={m.numInput}
+          <input id="sku-detail-mult" type="number" step="0.1" min="0" className={`${kit.input} ${t.short}`}
             value={mult ?? 1} onChange={(e) => setMultiplier(e.target.value)} />
           {mult && mult !== 1 && (
-            <span className={m.badge}>{mult > 1 ? '+' : ''}{Math.round((mult - 1) * 100)}%</span>
+            <span className={ui.badge}>{mult > 1 ? '+' : ''}{Math.round((mult - 1) * 100)}%</span>
           )}
         </div>
 
@@ -106,16 +108,16 @@ export default function PricingSection({ sku, skuIndex, onUpdate, categoryRules,
 
         <div className={m.row}>
           <span className={m.rowLabel}>Размеры{sku.availableSizes ? '' : ' (от категории)'}</span>
-          <div className={m.checks} role="group" aria-label="Размеры модели">
+          <div className={t.checks} role="group" aria-label="Размеры модели">
             {SIZES.map((s) => (
-              <label key={s} className={m.check}>
+              <label key={s} className={t.check}>
                 <input type="checkbox" checked={!sku.availableSizes || sku.availableSizes.includes(s)} onChange={() => toggleSize(s)} />
                 <span>{s}</span>
               </label>
             ))}
           </div>
           {sku.availableSizes && (
-            <button type="button" className={t.chip} onClick={() => onUpdate(skuIndex, 'availableSizes', undefined)}>Сбросить</button>
+            <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onUpdate(skuIndex, 'availableSizes', undefined)}>Сбросить</button>
           )}
         </div>
       </section>

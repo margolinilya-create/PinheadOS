@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { handlePossibleUpdate } from '../../../../lib/appUpdate';
 import { toast } from '../../../../store/useToastStore';
 import { saveBlob } from '../../../../utils/saveBlob';
+import ui from '../../../../ui/theme.module.css';
 import styles from './stage.module.css';
 
 export const MSG_ZIP_FAILED = 'Архив не собрался — обновите страницу и повторите';
@@ -34,7 +35,7 @@ export default function ZipExportButton({ label, busyLabel, reason, doneText, bu
     <>
       <button
         type="button"
-        className={styles.chipBtn}
+        className={`${ui.btn} ${ui.sm}`}
         aria-disabled={reason ? 'true' : undefined}
         aria-describedby={reason ? `${id}-why` : undefined}
         disabled={busy}
