@@ -13,17 +13,19 @@ import kit from './kit.module.css';
  * `form` — в панели набирают данные: щелчок мимо её не закрывает. `locked` — идёт запрос,
  * закрыть нельзя ничем. `viewOnly` — в теле нечего нажимать: прокручивать его с клавиатуры
  * можно, только если фокус встаёт на само тело (WCAG 2.1.1). `describedBy` — id пояснения к заголовку.
- * `foot` и `children` функцией получают `close` — закрытие с анимацией.
+ * `foot`, `actions` и `children` функцией получают `close` — закрытие с анимацией. `sub` — строка под заголовком, `actions` — кнопки у крестика.
+ * `guard(close)` спрашивает перед закрытием (несохранённые правки): `false` оставляет панель, `close(true)` закрывает без вопроса.
  */
 export function Drawer({
-  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, viewOnly = false, describedBy, bar, foot, bodyClass = '', children,
+  title, onClose, auto = false, narrow = false, center = false, form = false, locked = false, viewOnly = false, describedBy, sub, actions, guard, bar, foot, bodyClass = '', children,
 }) {
   const titleId = useId();
   const [opener] = useState(() => document.activeElement);
-  const close = async () => {
+  const close = async (force) => {
     const box = document.getElementById(titleId)?.closest('[role="dialog"]');
     // Уже закрывается: второй щелчок по крестику оборвал бы анимацию первого
     if (locked || !box || box.inert) return;
+    if (guard && force !== true && !(await guard(close))) return;
     box.inert = true;
     await shrinkOut(box, opener);
     onClose();
@@ -53,7 +55,11 @@ export function Drawer({
         className={`${kit.drawer} ${auto ? kit.drawerAuto : ''} ${narrow ? kit.drawerNarrow : ''} ${center ? kit.drawerCenter : ''}`}
       >
         <div className={kit.drawerHead}>
-          <h2 id={titleId}>{title}</h2>
+          <div className={kit.drawerTitle}>
+            <h2 id={titleId}>{title}</h2>
+            {sub && <p>{sub}</p>}
+          </div>
+          {typeof actions === 'function' ? actions(close) : actions}
           <button type="button" className={kit.iconBtn} aria-label="Закрыть" disabled={locked} onClick={close}><Icon name="x" /></button>
         </div>
         {bar}

@@ -71,7 +71,7 @@ test('«Сотрудники и доступ» открывает админку
   await page.goto('/sales');
   await openOrderMenu(page);
   await page.getByRole('link', { name: 'Сотрудники и доступ' }).click();
-  const users = page.getByRole('tab', { name: 'Пользователи' });
+  const users = page.getByRole('tab', { name: 'Люди' });
   await expect(users).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(/\/admin$/);
 
@@ -290,7 +290,8 @@ test.describe('выбор оболочки по профилю', () => {
     await page.goto('/sales');
     await page.evaluate(() => localStorage.setItem('pinhead_feature_orderStudio', '1'));
     await openOrderMenu(page);
-    await page.getByRole('button', { name: 'Выйти' }).click();
+    await page.getByRole('button', { name: /^Профиль/ }).click();
+    await page.getByRole('menuitem', { name: 'Выйти' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Выйти' }).click();
     await expect.poll(() => storedChoice(page)).toBeNull();
   });

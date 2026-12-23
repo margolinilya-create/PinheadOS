@@ -20,26 +20,28 @@ test.describe('Dark mode', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Все заказы' })).toBeVisible();
 
-    // Переключатель темы живёт в меню раздела, на телефоне меню открывают кнопкой
+    // Тема — в меню профиля, на телефоне боковое меню открывают кнопкой
     await openOrderMenu(page);
-    const toggle = page.getByRole('switch', { name: 'Тёмная тема' });
-    await toggle.click();
-    await expect(toggle).toBeChecked();
+    await page.getByRole('button', { name: /^Профиль/ }).click();
+    const dark = page.getByRole('menuitemradio', { name: 'Тёмная' });
+    await dark.click();
+    await expect(dark).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    // HTML should have data-theme="dark"
-    const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-    expect(theme).toBe('dark');
+    await page.getByRole('menuitemradio', { name: 'Светлая' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    // Toggle back
-    await toggle.click();
-    const themeLight = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-    expect(themeLight).toBe('light');
+    // «Как на устройстве» идёт за системой, пока его не сменят
+    await page.getByRole('menuitemradio', { name: 'Как на устройстве' }).click();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
   test('dark mode persists across navigation', async ({ page }) => {
     await page.goto('/');
     await openOrderMenu(page);
-    await page.getByRole('switch', { name: 'Тёмная тема' }).click();
+    await page.getByRole('button', { name: /^Профиль/ }).click();
+    await page.getByRole('menuitemradio', { name: 'Тёмная' }).click();
 
     // Navigate to orders. Тему навешивает эффект после монтирования, поэтому
     // ждём атрибут, а не читаем его сразу после goto — иначе гонка.

@@ -12,11 +12,11 @@ import styles from './SalesStaff.module.css';
  * руководству все профили; select `profiles` директору и rop показал бы
  * один свой). `events`: `undefined` — грузится, `null` — не загрузился.
  */
-export default function SalesStaffJournal({ events, rows, onRetry }) {
+export default function SalesStaffJournal({ events, rows, onRetry, open = false }) {
   const names = new Map((rows ?? []).map((r) => [r.id, r.name || r.email || 'без имени']));
   const nameOf = (id) => names.get(id) ?? 'профиль не найден';
   return (
-    <details className={`${kit.card} ${styles.journal}`}>
+    <details open={open} className={`${kit.card} ${styles.journal}`}>
       <summary>Кто и&nbsp;когда менял (последние {STAFF_EVENTS_LIMIT})<Icon name="chevronDown" /></summary>
       <div className={styles.journalBody}>
         {events === undefined ? (

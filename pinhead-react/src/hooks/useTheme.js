@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
  * засвеченный экран до тех пор, пока человек не найдёт тумблер сам.
  *
  * ВЫБОР ЧЕЛОВЕКА СИЛЬНЕЕ СИСТЕМЫ и держится вечно. Поэтому запись в
- * localStorage идёт ТОЛЬКО из `toggleTheme`, а не из эффекта: эффект
+ * localStorage идёт ТОЛЬКО из `setMode`, а не из эффекта: эффект
  * записывал бы вычисленное значение при первой же отрисовке, и системная
  * настройка оказалась бы заморожена навсегда — «авто» превратилось бы
  * в «как было в день первого визита».
@@ -38,6 +38,8 @@ function systemTheme() {
 
 export function useTheme() {
   const [theme, setTheme] = useState(() => storedTheme() ?? systemTheme());
+  /** Что выбрал человек: 'light', 'dark' или 'auto' — идти за устройством */
+  const [mode, setModeState] = useState(() => storedTheme() ?? 'auto');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -49,22 +51,24 @@ export function useTheme() {
    * читался бы как «тема сломалась».
    */
   useEffect(() => {
-    if (storedTheme() || typeof window.matchMedia !== 'function') return undefined;
+    if (typeof window.matchMedia !== 'function') return undefined;
     const mql = window.matchMedia(DARK_QUERY);
     const onChange = (e) => { if (!storedTheme()) setTheme(e.matches ? 'dark' : 'light'); };
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  const toggleTheme = () => setTheme((t) => {
-    const next = t === 'light' ? 'dark' : 'light';
+  const setMode = (next) => {
+    setModeState(next);
+    setTheme(next === 'auto' ? systemTheme() : next);
     try {
-      localStorage.setItem(THEME_KEY, next);
+      if (next === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
     } catch {
       /* хранилище недоступно — тема продержится до перезагрузки */
     }
-    return next;
-  });
+  };
+  const toggleTheme = () => setMode(theme === 'light' ? 'dark' : 'light');
 
-  return { theme, toggleTheme };
+  return { theme, mode, setMode, toggleTheme };
 }

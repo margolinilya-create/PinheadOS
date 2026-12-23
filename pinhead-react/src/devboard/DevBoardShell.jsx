@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ROLE_LABELS } from '../data/roles';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-import { useTheme } from '../hooks/useTheme';
-import { useAuthStore } from '../store/useAuthStore';
+import { ProfileMenu } from '../profile/ProfileMenu';
 import { Hosts } from '../ui/Hosts';
 import { Icon } from '../ui/Icon';
 import styles from '../ui/Shell.module.css';
@@ -12,7 +10,6 @@ import tone from './tone.module.css';
 
 /** Оболочка раздела «Разработка»: светлое меню слева, до 1024 px — шапка с выезжающим меню */
 export function DevBoardShell({ user, children }) {
-  const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const sideRef = useFocusTrap(open, close);
@@ -25,7 +22,6 @@ export function DevBoardShell({ user, children }) {
     if (toArchive) next.set('archive', '1'); else next.delete('archive');
     return { pathname: '/dev-board', search: next.toString() };
   };
-  const name = user?.name || user?.email || '';
 
   return (
     <div className={`${ui.theme} ${styles.shell} ${tone.tone}`}>
@@ -55,17 +51,7 @@ export function DevBoardShell({ user, children }) {
           <Link to={view(true)} className={styles.item} aria-current={archive ? 'page' : undefined} onClick={close}><Icon name="archive" />Архив</Link>
           <a href="/" className={styles.item}><Icon name="arrowLeft" />В&nbsp;Pinhead OS</a>
         </nav>
-        <div className={styles.sep} />
-        <button type="button" role="switch" aria-checked={theme === 'dark'} className={styles.item} onClick={toggleTheme}>
-          <Icon name="moon" />Тёмная тема<span className={styles.track} />
-        </button>
-        <div className={styles.user}>
-          <b aria-hidden="true">{name.charAt(0).toUpperCase()}</b>
-          <span>{name}<small>{ROLE_LABELS[user?.role] ?? ''}</small></span>
-          <button type="button" className={styles.iconBtn} aria-label="Выйти" title="Выйти" onClick={() => useAuthStore.getState().logout()}>
-            <Icon name="power" />
-          </button>
-        </div>
+        <ProfileMenu user={user} />
       </aside>
       <main className={styles.main} id="main-content" tabIndex={-1}>{children}</main>
       <Hosts />

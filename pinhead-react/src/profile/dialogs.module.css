@@ -1,0 +1,4 @@
+.form { display: flex; flex-direction: column; gap: var(--sp-lg); }
+.start { align-self: flex-start; }
+.answers { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+.answers > button { flex: 1 1 auto; }

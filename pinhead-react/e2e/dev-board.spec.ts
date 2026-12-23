@@ -141,9 +141,9 @@ test('закрытое окно и меню возвращают фокус ту
   if (testInfo.project.name !== 'mobile') return;
   const menu = page.getByRole('button', { name: 'Меню', exact: true });
   await menu.press('Enter');
-  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Профиль/ })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Профиль/ })).toBeHidden();
   await expect(menu).toBeFocused();
 });
 

@@ -18,9 +18,11 @@ test.beforeEach(async ({ page }) => {
 test.use({ actionTimeout: 10000 });
 
 test.describe('Admin panel', () => {
-  test('loads user management interface', async ({ page }) => {
+  test('открывает людей и права', async ({ page }) => {
     await page.goto('/admin');
-    await expect(page.getByText(/Пользователи|Администрирование|Управление/i).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('tab', { name: 'Люди', selected: true })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('tab', { name: 'Права' }).click();
+    await expect(page.getByRole('tab', { name: 'Права', selected: true })).toBeVisible();
   });
 });
 
