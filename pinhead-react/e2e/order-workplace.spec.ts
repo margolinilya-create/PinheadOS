@@ -251,6 +251,24 @@ test.describe('рабочее место заказа', () => {
     expect(saves(calls)).toHaveLength(0);
   });
 
+  test('разбор цены открыли, пока грузится блок оплаты, — он не закрывается сам', async ({ page }) => {
+    const id = '6f1c2d3e-0000-4000-8000-0000000000ab';
+    await installSupabaseMock(page, { salesOrders: [salesRow(id, 'draft', [DRAFT_ITEM])] });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/tz/ui/TzSummary.jsx*', async (route) => { await gate; await route.continue(); });
+    await page.goto(`/sales/${id}?tab=item&studio=1`, { waitUntil: 'commit' });
+    await expect(orderTotal(page).getByText('Загружаем оплату и отправку…')).toBeVisible();
+
+    // Временный вид не нажимается: раскрытое в нём закрылось бы, когда придёт настоящий
+    const opening = openBreakdown(page);
+    await Promise.race([opening, page.waitForTimeout(500)]);
+    release();
+    const breakdown = await opening;
+    await expect(orderTotal(page).getByRole('region', { name: 'Оплата' })).toBeVisible();
+    await expect(breakdown).toHaveJSProperty('open', true);
+  });
+
   test('«Вышло обновление» — плашка и кнопка «Обновить страницу», правка дальше не уходит', async ({ page }) => {
     const calls: MockCall[] = [];
     const id = '6f1c2d3e-0000-4000-8000-0000000000bb';

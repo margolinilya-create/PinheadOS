@@ -111,11 +111,17 @@ export default function OrderTotal({ order, item, price, readOnly, onDiscount, o
       {price && order.items.length > 0 && <Breakdown order={order} price={price} readOnly={readOnly} onDiscount={onDiscount} />}
     </>
   );
-  const plain = (message) => <section className={`${kit.card} ${kit.block}`}>{message}{itemPrice}{sum}</section>;
+  // Пока чанк грузится, цены только видно: раскрытое закрылось бы, а набор оборвался бы при подмене
+  const plain = (message, loading = false) => (
+    <section className={`${kit.card} ${kit.block}`}>
+      {message}
+      <div className={kit.fieldset} inert={loading}>{itemPrice}{sum}</div>
+    </section>
+  );
   return (
     <aside className={styles.aside} aria-label="Итог заказа">
       <ErrorBoundary fallback={plain(<p className={`${kit.note} ${kit.noteErr}`} role="alert">Оплата и&nbsp;отправка не&nbsp;загрузились. Обновите страницу</p>)}>
-        <Suspense fallback={plain(<p className={kit.muted} role="status">Загружаем оплату и&nbsp;отправку…</p>)}>
+        <Suspense fallback={plain(<p className={kit.muted} role="status">Загружаем оплату и&nbsp;отправку…</p>, true)}>
           <TzSummary order={order} itemPrice={itemPrice} sum={sum} {...send} />
         </Suspense>
       </ErrorBoundary>
