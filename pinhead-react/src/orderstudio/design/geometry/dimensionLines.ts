@@ -1,7 +1,7 @@
 // Обвязка как структурный объект. Перенос DM `lib/geometry/dimensionLines.ts`.
 // Каждая линия ссылается на две точки изделия или зоны, а её число ВЫЧИСЛЯЕТСЯ
 // из геометрии (мм): холст и PDF берут одни и те же значения.
-import type { FlatView } from '../types';
+import type { FlatView, SeamOffsets } from '../types';
 import type { Bbox, Zone } from './coords';
 import { placementInfo, anchorsForSize } from './view';
 
@@ -35,13 +35,18 @@ export interface DimensionScene {
   lines: DimensionLine[];
 }
 
-/** Обвязка нанесения набором размерных линий (значения — из `placementInfo`) */
+/**
+ * Обвязка нанесения набором размерных линий (значения — из `placementInfo`).
+ * С отступами от швов (`offsets`) якорные линии идут от края макета до той же
+ * опоры, что в тексте отступа: низ, боковой шов, молния, центр
+ */
 export function buildDimensionLines(
   view: FlatView,
   bbox: Bbox,
   rotationDeg: number,
   size?: string,
   areaId?: string,
+  offsets?: SeamOffsets | null,
 ): DimensionScene {
   const { aabb, zone, dimensions: d, anchor } = placementInfo(view, bbox, rotationDeg, size, areaId);
   const midX = aabb.x + aabb.w / 2;
@@ -69,14 +74,14 @@ export function buildDimensionLines(
     edge('right', { x: aabb.x + aabb.w, y: midY }, { x: zone.zx + zone.zw, y: midY }, d.right),
     edge('top', { x: midX, y: zone.zy }, { x: midX, y: aabb.y }, d.top),
     edge('bottom', { x: midX, y: aabb.y + aabb.h }, { x: midX, y: zone.zy + zone.zh }, d.bottom),
-    {
+    hemLine(aabb, offsets) ?? {
       kind: 'vertical-anchor',
       from: { x: centerX, y: anchorY },
       to: { x: centerX, y: midY },
       value: Math.abs(anchor.vertical),
       danger: false,
     },
-    {
+    sideLine(aabb, offsets) ?? {
       kind: 'horizontal-anchor',
       from: { x: centerX, y: midY },
       to: { x: midX, y: midY },
@@ -95,4 +100,23 @@ export function buildDimensionLines(
     printHeight: d.printHeight,
     lines,
   };
+}
+
+/* Линии сдвинуты на четверть макета, чтобы не лечь на отступы до краёв зоны */
+function hemLine(aabb: Bbox, offsets?: SeamOffsets | null): DimensionLine | null {
+  if (offsets?.v.from !== 'hem') return null;
+  const { mm } = offsets.v;
+  const x = aabb.x + aabb.w * 0.75;
+  const bottom = aabb.y + aabb.h;
+  return { kind: 'vertical-anchor', from: { x, y: bottom + mm }, to: { x, y: bottom }, value: mm, danger: mm < 0 };
+}
+
+function sideLine(aabb: Bbox, offsets?: SeamOffsets | null): DimensionLine | null {
+  const h = offsets?.h;
+  if (!h || h.from === 'mid') return null;
+  // Боковой шов — снаружи от макета, молния и центр — изнутри
+  const out = h.from === 'side' ? h.side : -h.side;
+  const x = out > 0 ? aabb.x + aabb.w : aabb.x;
+  const y = aabb.y + aabb.h * 0.75;
+  return { kind: 'horizontal-anchor', from: { x: x + out * h.mm, y }, to: { x, y }, value: h.mm, danger: h.mm < 0 };
 }

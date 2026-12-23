@@ -88,19 +88,19 @@ export default function SizeTable({ readOnly = false, children = null }) {
   };
 
   if (isAcc) {
-    const qty = sizes['ONE SIZE'] || 1;
+    const qty = parseInt(sizes['ONE SIZE']) || 0;
     return (
       <div className={panel.section}>
         <div className={styles.one}>
           <SizeCell
             head={<span className={styles.label}>Тираж, шт</span>}
-            value={qty}
+            value={qty || ''}
             qty={qty}
             disabled={readOnly}
             inputName="Тираж"
             minus="Уменьшить тираж"
             plus="Увеличить тираж"
-            onInput={(v) => setOneSizeQty(Math.min(99999, parseInt(v) || 1))}
+            onInput={(v) => setOneSizeQty(Math.min(99999, parseInt(v) || 0))}
             onStep={(d) => setOneSizeQty(qty + d)}
           />
         </div>
@@ -181,7 +181,7 @@ export default function SizeTable({ readOnly = false, children = null }) {
             <input
               type="text"
               className={kit.input}
-              placeholder="4XL, 5XL..."
+              placeholder="7XL, 134..."
               value={newLabel}
               onChange={e => setNewLabel(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleAddSize()}

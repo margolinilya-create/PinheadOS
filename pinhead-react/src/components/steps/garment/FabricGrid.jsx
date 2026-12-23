@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { FABRICS_CATALOG_DEFAULT, LAYER1_TYPES } from '../../../data';
 import { useState } from 'react';
 import { isAccessory } from '../../../utils/pricing';
+import { shelfOf } from '../../../utils/garmentLayers';
 import { searchFabrics } from '../../../utils/materialSearch';
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { colorSupplierOf } from '../../../utils/colorSupplier';
@@ -34,10 +35,11 @@ export default function FabricGrid({ readOnly = false }) {
   // Аксессуар без модели — ткани нет; шопперу по модели ткань выбирается (правка 13.10)
   if (isAccessory(type) && !sku?.category) return null;
 
+  const shelf = sku?.category ? shelfOf(sku) : null;
   let fabrics;
   let catalogFabrics = [];
   if (sku?.category) {
-    catalogFabrics = fabricsCatalog.filter(f => (f.forCategories || []).includes(sku.category));
+    catalogFabrics = fabricsCatalog.filter(f => (f.forCategories || []).includes(shelf));
     // Per-SKU fabric restriction
     if (sku.allowedFabrics?.length) {
       catalogFabrics = catalogFabrics.filter(f => sku.allowedFabrics.includes(f.code));
@@ -65,8 +67,8 @@ export default function FabricGrid({ readOnly = false }) {
 
   if (!fabrics.length && !query.trim()) return null;
 
-  const groups = query.trim() ? null : groupByDensity(sku?.category, fabrics);
-  const selectedTier = densityTier(sku?.category, fabricsCatalog.find(f => f.code === fabric)?.density);
+  const groups = query.trim() ? null : groupByDensity(shelf, fabrics);
+  const selectedTier = densityTier(shelf, fabricsCatalog.find(f => f.code === fabric)?.density);
   const tier = groups?.find(g => g.tier === (pickedTier ?? selectedTier ?? 'standard'))?.tier ?? groups?.[0]?.tier;
   const shown = groups ? groups.find(g => g.tier === tier).fabrics : fabrics;
 

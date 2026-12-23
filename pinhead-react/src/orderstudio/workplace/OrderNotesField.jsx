@@ -8,7 +8,7 @@ export const NOTES_MAX = 2000;
 export const NOTES_WARN_FROM = 1900;
 
 /**
- * «Комментарий для цехов» (`orders.notes`, веха 8, К5): печатается в ТЗ блоком
+ * «Комментарий к заказу и упаковке» (`orders.notes`, веха 8, К5): печатается в ТЗ блоком
  * «Общее», видят все цеха. Подсказка и счётчик — в `aria-describedby`
  * (счётчик — не живой регион, иначе читалка говорила бы на каждую букву);
  * близко к пределу — отдельная живая строка. Правка закрыта вне черновика
@@ -20,7 +20,7 @@ export default function OrderNotesField({ value, onChange }) {
   const left = NOTES_MAX - len;
   return (
     <div className={`${kit.field} ${kit.wide}`}>
-      <label htmlFor={`${id}-notes`}>Комментарий для цехов</label>
+      <label htmlFor={`${id}-notes`}>Комментарий к заказу и упаковке</label>
       <textarea
         id={`${id}-notes`}
         className={kit.input}

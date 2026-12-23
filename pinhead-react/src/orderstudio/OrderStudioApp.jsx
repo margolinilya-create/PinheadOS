@@ -54,6 +54,8 @@ const SalesList = React.lazy(() => import('./screens/SalesList'));
 const OrderWorkplace = React.lazy(() => import('./workplace/OrderWorkplace'));
 // «К запуску» (веха 6+7): экран МС — PDF ТЗ, оплата, маршрут, запуск в ERP; стор ERP — только по кнопке
 const LaunchScreen = React.lazy(() => import('./launch/LaunchScreen'));
+// «Ткани и поставщики»: справочник только для просмотра, всем с продажами
+const FabricsRefs = React.lazy(() => import('./refs/FabricsRefs'));
 // Сотрудники продаж (вехи 3, 4): признаки is_sales и is_ms ставят admin, director, rop
 const SalesStaff = React.lazy(() => import('./admin/SalesStaff'));
 // Справочники заказа (веха 4): поставщики, бирки, упаковка, правила цены, подвал ТЗ — admin, director, rop
@@ -171,6 +173,7 @@ function OrderStudioShell({ user }) {
         <Route path="/print" element={<Navigate to={legacyRedirect('/print')} replace />} />
         <Route path="/analytics" element={<Navigate to={legacyRedirect('/analytics')} replace />} />
         <Route path="/express" element={<Suspense fallback={Fallback}><ExpressCalc /></Suspense>} />
+        <Route path="/fabrics" element={<Suspense fallback={Fallback}><FabricsRefs /></Suspense>} />
         <Route path="/prices" element={<Navigate to="/sku?tab=pricing" replace />} />
         <Route path="/sku" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><SkuEditor /></Suspense></RoleGuard>} />
         <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><div className="container"><AdminScreen /></div></Suspense></RoleGuard>} />

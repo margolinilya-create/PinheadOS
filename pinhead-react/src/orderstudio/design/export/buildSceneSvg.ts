@@ -134,14 +134,15 @@ function calibrationBar(x: number, y: number): string {
     + `<text x="${num(x + 100)}" y="${num(y + 9)}" font-size="9" fill="${C.body}" text-anchor="end">100 мм</text></g>`;
 }
 
-/** Красная линия отступа от опоры (горловина, пояс, верх зоны) с числом */
-function offsetMarkup(scene: DimensionScene, sz: MarkSize): string {
+/** Красная линия отступа от опоры (горловина, пояс, верх зоны, низ изделия) с числом */
+function offsetMarkup(scene: DimensionScene, sz: MarkSize, fromHem: boolean): string {
   const v = scene.lines.find((l) => l.kind === 'vertical-anchor')!;
-  const { aabb, centerX, anchorY } = scene;
+  const { aabb } = scene;
+  const [centerX, anchorY] = fromHem ? [v.from.x, v.from.y] : [scene.centerX, scene.anchorY];
   const { k } = sz;
   const label = String(Math.round(v.value));
   const w = (label.length * 3.5 + 6) * k;
-  const ly = anchorY + Math.max(9 * k, (aabb.y - anchorY) / 2);
+  const ly = fromHem ? (v.from.y + v.to.y) / 2 + 4 * k : anchorY + Math.max(9 * k, (aabb.y - anchorY) / 2);
   const dash = k === 1 ? '5 4' : `${num(5 * k)} ${num(4 * k)}`;
   return `<line x1="${num(v.from.x)}" y1="${num(v.from.y)}" x2="${num(v.to.x)}" y2="${num(v.to.y)}" stroke="${C.anchor}" stroke-width="${num(sz.line(1))}" stroke-dasharray="${dash}"/>`
     + `<rect x="${num(centerX - 5 * k - w)}" y="${num(ly - 9 * k)}" width="${num(w)}" height="${num(12 * k)}" rx="${num(2 * k)}" fill="${C.halo}" fill-opacity="0.85"/>`
@@ -207,8 +208,8 @@ function layerAttrs(p: Placement, profileOf?: ProfileOf): string {
 function marksMarkup(input: SceneInput, sz: MarkSize, numberOf: Map<string, number>): string {
   const own = input.highlight === undefined ? input.placements : input.placements.filter((p) => p.print_key === input.highlight);
   return own.map((p) => {
-    const scene = buildDimensionLines(input.view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id);
-    return offsetMarkup(scene, sz) + sizePlate(scene, sz, numberOf.get(p.print_key));
+    const scene = buildDimensionLines(input.view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id, p.offsets);
+    return offsetMarkup(scene, sz, p.offsets?.v.from === 'hem') + sizePlate(scene, sz, numberOf.get(p.print_key));
   }).join('');
 }
 

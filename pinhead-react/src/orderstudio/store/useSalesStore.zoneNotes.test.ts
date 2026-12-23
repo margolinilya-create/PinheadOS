@@ -8,7 +8,7 @@ import { newSalesItem, newSalesOrder, newSalesPrint } from '../model/factory';
  * `zone_id` и `notes`, из ответа сохранения (ключ `notes`) или из чтения
  * заказа (`markServerZoneNotes` ставит `fetchSalesOrder`), и только тогда
  * кладёт поля в payload. Признак `serverHasNotes` показывает поле
- * «Комментарий для цехов».
+ * «Комментарий к заказу и упаковке».
  */
 const api = vi.hoisted(() => ({
   fetchSalesOrders: vi.fn(),

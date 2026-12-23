@@ -2,17 +2,30 @@ import { create } from 'zustand';
 
 export type ToastType = 'success' | 'error' | 'warning';
 
+/** Кнопка в сообщении: «Вернуть» после удаления */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 export interface ToastItem {
   id: number;
   message: string;
   type: ToastType;
   /** Сколько раз пришло одно и то же сообщение, пока оно висит на экране */
   count: number;
+  /** Есть действие — сообщение живёт `TOAST_ACTION_TTL_MS` и показывает отсчёт */
+  action?: ToastAction;
 }
 
 interface ToastStore {
   toasts: ToastItem[];
   add: (message: string, type?: ToastType) => void;
+  /** Сообщение с кнопкой; возвращает id, чтобы убрать его вместе с экраном */
+  offer: (message: string, action: ToastAction) => number;
+  /** Отсчёт стоит, пока на сообщении мышь или фокус */
+  pause: (id: number) => void;
+  resume: (id: number, leftMs: number) => void;
   remove: (id: number) => void;
 }
 
@@ -31,6 +44,7 @@ interface ToastStore {
  */
 export const TOAST_TTL_MS = 3000;
 export const TOAST_ERROR_TTL_MS = 8000;
+export const TOAST_ACTION_TTL_MS = 15000;
 
 /** Время жизни по типу сообщения */
 export function toastTtl(type: ToastType): number {
@@ -50,13 +64,13 @@ let nextId = 0;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
 export const useToastStore = create<ToastStore>((set, get) => {
-  const scheduleRemoval = (id: number, type: ToastType) => {
+  const scheduleRemoval = (id: number, ttl: number) => {
     const prev = timers.get(id);
     if (prev) clearTimeout(prev);
     timers.set(id, setTimeout(() => {
       timers.delete(id);
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-    }, toastTtl(type)));
+    }, ttl));
   };
 
   return {
@@ -73,17 +87,29 @@ export const useToastStore = create<ToastStore>((set, get) => {
      * к нему счётчик.
      */
     add: (message, type = 'success') => {
-      const same = get().toasts.find((t) => t.message === message && t.type === type);
+      const same = get().toasts.find((t) => t.message === message && t.type === type && !t.action);
       if (same) {
         set((s) => ({
           toasts: s.toasts.map((t) => (t.id === same.id ? { ...t, count: t.count + 1 } : t)),
         }));
-        scheduleRemoval(same.id, type);
+        scheduleRemoval(same.id, toastTtl(type));
         return;
       }
       const id = (nextId += 1);
       set((s) => ({ toasts: [...s.toasts, { id, message, type, count: 1 }] }));
-      scheduleRemoval(id, type);
+      scheduleRemoval(id, toastTtl(type));
+    },
+
+    offer: (message, action) => {
+      const id = (nextId += 1);
+      set((s) => ({ toasts: [...s.toasts, { id, message, type: 'success', count: 1, action }] }));
+      scheduleRemoval(id, TOAST_ACTION_TTL_MS);
+      return id;
+    },
+
+    pause: (id) => clearTimeout(timers.get(id)),
+    resume: (id, leftMs) => {
+      if (get().toasts.some((t) => t.id === id)) scheduleRemoval(id, leftMs);
     },
 
     remove: (id) => {

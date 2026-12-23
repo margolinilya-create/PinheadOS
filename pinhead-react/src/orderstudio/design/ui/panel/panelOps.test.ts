@@ -1,11 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { ZONES_CATALOG_DEFAULT } from '../../../../data/constants';
 import { newSalesPrint } from '../../../model/factory';
 import { flat as makeFlat, CENTER_X, NECKLINE_Y } from '../../fixtures.testutil';
 import { newPlacedPrint, placementOf } from '../../model/layout';
+import { offsetText } from '../../../model/printOffset';
+import { forgetSeams } from '../../geometry/seams';
+import { rememberTestSeams } from '../../seams.testutil';
 import { SLEEVE_BOTTOM_Y, SLEEVE_CENTER_X, sleevedFlat } from '../../fixtures5b.testutil';
 import {
-  duplicateLayer, horizontalOffset, moveLayer, patchPrint, placeGeometry, presetsFor, resized, rotated,
+  duplicateLayer, horizontalOffset, moveLayer, patchPrint, placeGeometry, presetsFor, resized, rotated, sideField, verticalField,
   verticalLabel, verticalOffset, viewPlacements, whereOf, withHorizontalOffset, withPreset, withVerticalOffset,
 } from './panelOps';
 
@@ -148,5 +151,56 @@ describe('panelOps — рукав (веха 5б): опора — низ рука
 
   it('пресеты рукава — только центр зоны', () => {
     expect(presetsFor(view, area).map((x) => x.key)).toEqual(['center-zone']);
+  });
+});
+
+describe('поля отступов инспектора — та же опора, что в тексте', () => {
+  beforeEach(() => rememberTestSeams(FLAT));
+  afterEach(forgetSeams);
+  const at = (x: number, y: number) => ({ ...plOf(placed()), width_mm: 100, height_mm: 80, x_mm: x, y_mm: y, rotation_deg: 0 });
+  const where = () => whereOf(plOf(placed()), ctx)!;
+
+  it('выше середины — от горловины, ниже — от низа; число двигает макет к этой опоре', () => {
+    const { view, area } = where();
+    expect(verticalField(view, area, at(250, 192), ctx)).toMatchObject({ label: 'От горловины, мм', value: 100 });
+    const low = verticalField(view, area, at(250, 552), ctx);
+    expect(low).toMatchObject({ label: 'От низа изделия, мм', value: 60 });
+    expect(low.place(50)).toMatchObject({ x_mm: 250, y_mm: 562 });
+  });
+
+  it('вбок: по центру поля нет, сдвинут — от своего шва, число двигает к нему', () => {
+    const { view, area } = where();
+    expect(sideField(view, area, at(250, 192), ctx)).toBeNull();
+    const right = sideField(view, area, at(360, 552), ctx)!;
+    expect(right).toMatchObject({ label: 'От бокового шва справа, мм', value: 40 });
+    expect(right.place(10)).toMatchObject({ x_mm: 390, y_mm: 552 });
+    const left = sideField(view, area, at(130, 552), ctx)!;
+    expect(left).toMatchObject({ label: 'От бокового шва слева, мм', value: 30 });
+    expect(left.place(10)).toMatchObject({ x_mm: 110 });
+  });
+
+  it('полочка на молнии — от молнии', () => {
+    rememberTestSeams(FLAT, { zip: true });
+    const { view, area } = where();
+    const f = sideField(view, area, at(160, 192), ctx)!;
+    expect(f).toMatchObject({ label: 'От молнии, мм', value: 40 });
+    expect(f.place(20)).toMatchObject({ x_mm: 180 });
+  });
+
+  it('швы не измерены — прежнее поле от горловины, бокового нет', () => {
+    forgetSeams();
+    const { view, area } = where();
+    expect(verticalField(view, area, at(250, 552), ctx)).toMatchObject({ label: 'От горловины, мм', value: 460 });
+    expect(sideField(view, area, at(360, 552), ctx)).toBeNull();
+  });
+
+  it('дубль и правка геометрии пересчитывают отступы, чужих не несут', () => {
+    const src = placed();
+    const [low] = placeGeometry([src], src.key, at(360, 552), ctx)!;
+    expect(offsetText(low)).toBe('60 мм от низа изделия, 40 мм от бокового шва справа');
+    const dup = duplicateLayer([low], low.key, ctx)!;
+    expect(offsetText(dup.prints[1])).toBe('50 мм от низа изделия, 30 мм от бокового шва справа');
+    const [resizedPrint] = placeGeometry([low], low.key, { ...at(360, 552), width_mm: 60 }, ctx)!;
+    expect(offsetText(resizedPrint)).toBe('60 мм от низа изделия, 80 мм от бокового шва справа');
   });
 });

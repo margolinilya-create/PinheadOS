@@ -136,6 +136,14 @@ describe('preflight — на флэтах сида', () => {
   });
 });
 
+describe('preflight — предел вышивки', () => {
+  it('больше 300 × 300 — замечание; на подряде — нет', () => {
+    const big = { method: 'embroidery' as const, x_mm: 150, y_mm: 160, width_mm: 280, height_mm: 340 };
+    expect(has(run({ placements: [pl(big)] }), 'не больше 300 × 300 мм')).toBe(true);
+    expect(has(run({ placements: [pl({ ...big, contracted: true })] }), 'не больше 300 × 300 мм')).toBe(false);
+  });
+});
+
 describe('preflight — макет клиента (веха 5в, Э3)', () => {
   const stats = (o: Partial<ArtStats>): ArtStats => ({ transparent: false, opaqueBackground: false, colors: 2, ...o });
   it('DTF с непрозрачным фоном — предупреждение; с прозрачным — нет', () => {

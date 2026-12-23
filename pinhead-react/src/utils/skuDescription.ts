@@ -8,6 +8,7 @@
  * подходящей) ткани каталога.
  */
 import type { Fabric, SkuItem } from '../types/catalog';
+import { shelfOf } from './garmentLayers';
 
 /** «хлопок 240 г/м²», «100% хлопок 180 г/м²» и т. п. — устаревшая фраза о ткани */
 const LEGACY_FABRIC = /,?\s*(?:\d+\s*%\s*)?хлопок\s*\d+\s*г\/м²/gi;
@@ -18,11 +19,11 @@ export function fabricLine(f: Pick<Fabric, 'name' | 'composition' | 'density' | 
 }
 
 export function skuDescription(
-  sku: Pick<SkuItem, 'description' | 'category'>, fabricCode: string | null | undefined, fabrics: Fabric[],
+  sku: Pick<SkuItem, 'code' | 'description' | 'category'>, fabricCode: string | null | undefined, fabrics: Fabric[],
 ): string {
   const base = (sku.description || '').replace(LEGACY_FABRIC, '').replace(/\s{2,}/g, ' ').trim();
   const fabric = (fabricCode && fabrics.find((f) => f.code === fabricCode))
-    || fabrics.find((f) => (f.forCategories || []).includes(sku.category));
+    || fabrics.find((f) => (f.forCategories || []).includes(shelfOf(sku)));
   const line = fabricLine(fabric);
   if (!line) return base;
   return base ? `${base}. Ткань: ${line}` : `Ткань: ${line}`;

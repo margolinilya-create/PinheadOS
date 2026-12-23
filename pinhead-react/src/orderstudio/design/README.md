@@ -26,10 +26,10 @@
 | Модуль | Что |
 |---|---|
 | `types.ts`, `limits.ts` | флэт, вид, зона (`zone_id`), раскладка `PrintLayoutV1`, размещение; границы данных (общие с SQL H) и формула пути SVG |
-| `geometry/` | перенос DM 1:1: `coords`, `dimension`, `zone`, `view` (пресеты, `placementInfo`, `yForNecklineOffset`), `dimensionLines`. Ростовка (`grading*`, `gradeRule`) — веха 5б |
+| `geometry/` | перенос DM 1:1: `coords`, `dimension`, `zone`, `view` (пресеты, `placementInfo`, `yForNecklineOffset`), `dimensionLines`; `seams` — низ, боковые швы и молния по контуру силуэта (чистый разбор и кэш по пути файла), `measureSeams` — само измерение в браузере (`import()` из `ui/useFlatSeams`). Ростовка (`grading*`, `gradeRule`) — веха 5б |
 | `catalog/` | `flatsSchema` (`zod/mini`, терпимый `parseFlatsCatalog`), `flatsCases` (случаи для zod и проб H), `pickFlat`, `categoryMap`, `dpi`, `svgMeta`, `fitOrder`, `zoneFit` |
 | `assets/` | `sanitizeSvg` (белый список, режим `scene`), `sniffArtwork` (тип и размер по байтам), `loadAsset` (без PDF) |
-| `model/` | `layout` (`parseLayout` строгий, `placementOf`, `applyPlacement`, `newPlacedPrint`, `remapToFlat`), `offset` (таблица решения 4) |
+| `model/` | `layout` (`parseLayout` строгий, `placementOf`, `applyPlacement`, `newPlacedPrint`, `remapToFlat`), `offset` (таблица решения 4 для колонок `offset_*`; `seamOffsets` — отступы верхней одежды от низа, бокового шва или молнии, хранятся в `layout.offsets` и действуют, пока Ш, В и `offset_mm` нанесения те же) |
 | `export/` | `resolveFlat`, `flatMarkup`, `buildPreviewSvg`, `buildSceneSvg` (лист PDF), `preflight`; строки — `svgText` (`num`, `esc`, `safeImageHref`) |
 
 Профили техник — в `model/printMethods.ts` (задача 1): ядро берёт их аргументом
@@ -71,7 +71,7 @@
 | `ui/konva.ts`, `ui/konvaCore.ts` | Core-импорты konva и react-konva; ядро без `Tween`/`Animation`/`FastLayer` |
 | `ui/canvas/EditorCanvas.jsx` | холст: контракт `<EditorCanvas flat view prints selectedKey readOnly onSelect onCommit onDropFile orderId colorHex onUndo onRedo />` (шапка файла); `role="application"`, сброс и вставка файла, `aria-live` с задержкой 500 мс, `data-ready` |
 | `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), сетка, зоны, оси, размеры, привязки |
-| `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
+| `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб колесом к курсору и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
 | `ui/canvas/canvasMath.ts`, `canvasChange.ts`, `canvasText.ts` | чистая математика, правки `dragend`/`transformend` → поля нанесения, тексты для читалки |
 
 ## PDF макета (задача 7, 17.10)
@@ -712,3 +712,18 @@ CSS — побайтно как в базе, вход — тоже. Рост —
 |---|---|---|
 | Оболочка Order, JS | 298 352 | **320 000** (было 295 400) |
 | Экспресс, JS + CSS | 6 073 | **8 000** (было 6 033) |
+
+## Замеры 23.12: отмена и отступы от швов, перезапись базы `strict`
+
+- Вход и оболочка ERP: +1310 Б JS и +125 Б CSS без сжатия (gzip меньше прежнего). Это сообщение с кнопкой «Вернуть»
+  (`ui/Hosts.jsx`, `useToastStore.offer`) и правило одного размера в `productSlice`. `src/erp` не менялся.
+- Холст: отступы от швов (`geometry/seams`, `model/offset`) и мост окна «Выберите макет» (`assets/pdfPick`).
+  Само окно, измерение швов и pdfjs — в ленивых чанках.
+
+| Что | Замер, Б gzip | Потолок |
+|---|---|---|
+| Холст, JS | 100 431 (было 99 300) | **105 000** (было 100 000) |
+| Файлы печати, JS | 3 308 | **3 800** (было 3 300) |
+| Панель, JS | 15 320 | **16 500** (было 15 250) |
+
+База `strict` — по числам CI: Node на разных машинах сжимает по-разному (до 0,3 %), без сжатия размеры совпадают.

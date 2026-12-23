@@ -5,7 +5,7 @@ import { useSalesStore } from '../store/useSalesStore';
 import ClientPanel from './ClientPanel';
 
 /**
- * Панель «Заказ и клиент» — «Комментарий для цехов» (веха 8, К5). Поле есть, только
+ * Панель «Заказ и клиент» — «Комментарий к заказу и упаковке» (веха 8, К5). Поле есть, только
  * когда сервер знает `notes` (миграция K): иначе текст молча пропал бы после F5.
  */
 function setup({ notes = '', readOnly = false } = {}) {
@@ -14,7 +14,7 @@ function setup({ notes = '', readOnly = false } = {}) {
   return { onChange };
 }
 
-const field = () => screen.queryByRole('textbox', { name: 'Комментарий для цехов' });
+const field = () => screen.queryByRole('textbox', { name: 'Комментарий к заказу и упаковке' });
 
 /** jsdom без matchMedia: панели (`Drawer`) читают его; «меньше движения» — без анимаций */
 const stubMedia = (compact = false) => vi.stubGlobal('matchMedia', (q) => ({

@@ -19,6 +19,7 @@ export default function ArtworkPicker({ order, art, onAdded }) {
   // Закрыто по условию (силуэт не от модели) — aria-disabled с причиной: кнопка в фокусе, причина видна
   const blocked = art.blockedReason || '';
   const inputRef = useRef(null);
+  const buttonRef = useRef(null);
   const known = useMemo(() => orderArtworks(order), [order]);
 
   const onFile = async (e) => {
@@ -27,12 +28,16 @@ export default function ArtworkPicker({ order, art, onAdded }) {
     if (!file) return;
     const key = await art.addFile(file);
     if (key) onAdded(key);
+    // Отмена в окне «Выберите макет»: пока шла загрузка, кнопка была выключена и фокус потерялся.
+    // Следующим тиком — кнопка уже включена
+    else setTimeout(() => { if (document.activeElement === document.body) buttonRef.current?.focus(); });
   };
 
   return (
     <section className={styles.stack} aria-label="Логотипы">
       <input id={inputId} ref={inputRef} type="file" accept={ACCEPT} className={styles.fileInput} tabIndex={-1} aria-hidden="true" onChange={onFile} />
       <button
+        ref={buttonRef}
         type="button"
         className={kit.drop}
         onClick={() => { if (!blocked) inputRef.current?.click(); }}

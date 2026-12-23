@@ -2,7 +2,7 @@
 // CONSTANTS — названия, размеры, зоны
 // ═══════════════════════════════════════════
 
-export const SIZES = ['2XS','XS','S','M','L','XL','2XL','3XL'];
+export const SIZES = ['2XS','XS','S','M','L','XL','2XL','3XL','4XL','5XL','6XL'];
 
 export const TYPE_NAMES = {
   tee:'Футболка', hoodie:'Худи', sweat:'Свитшот', longsleeve:'Лонгслив',

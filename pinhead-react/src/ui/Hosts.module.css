@@ -19,6 +19,8 @@
 .warning { color: var(--toast-warn); }
 .error { color: var(--toast-err); }
 
+.left { flex: none; min-width: var(--sp-lg-xl); font-variant-numeric: tabular-nums; text-align: right; opacity: var(--o-soft); }
+
 .close, .later, .action { flex: none; border: 0; font-size: inherit; cursor: pointer; transition: background var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .close {
   display: grid; place-items: center; width: var(--ctl-sm); height: var(--ctl-sm); margin: calc(-1 * var(--sp-xs)) calc(-1 * var(--sp-sm-md)) calc(-1 * var(--sp-xs)) 0;

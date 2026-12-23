@@ -7,9 +7,9 @@
  * позиции, а кнопки масштаба могут стоять и в шапке холста (задача 6б).
  * Метрика мм от них не зависит (`makeTransform` — только размер и флэт).
  *
- * Колесо масштабирует только с Ctrl/Cmd (и щипком трекпада — браузер шлёт
- * его как Ctrl+колесо): простое колесо листает страницу, холст прокрутку
- * не перехватывает. Без `ResizeObserver` (jsdom) — размер по умолчанию.
+ * Колесо над холстом масштабирует к курсору, страница под ним не листается.
+ * Сдвиг меньше щелчка колеса (трекпад) — соразмерный шаг; щипок трекпада
+ * (браузер шлёт его как Ctrl+колесо с мелкими сдвигами) — полный. Без `ResizeObserver` (jsdom) — размер по умолчанию.
  */
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,10 +21,20 @@ export const DEFAULT_STAGE: Size = { width: 800, height: 640 };
 export const ZOOM_STEP = 1.2;
 /** Шаг колеса */
 export const WHEEL_STEP = 1.08;
+/** Сдвиг одного щелчка колеса, px; Firefox считает строками */
+const WHEEL_NOTCH = 100;
+const LINE_PX = 33;
+
+function wheelFactor(e: WheelLike['evt']): number {
+  if (!e.deltaY) return 1;
+  const px = e.deltaMode === 1 ? e.deltaY * LINE_PX : e.deltaY;
+  const notches = e.ctrlKey || e.metaKey ? Math.sign(px) : Math.max(-1, Math.min(1, px / WHEEL_NOTCH));
+  return WHEEL_STEP ** -notches;
+}
 
 /** Событие колеса konva в той мере, в какой его читает вьюпорт */
 export interface WheelLike {
-  evt: Pick<WheelEvent, 'ctrlKey' | 'metaKey' | 'deltaY' | 'preventDefault'>;
+  evt: Pick<WheelEvent, 'ctrlKey' | 'metaKey' | 'deltaY' | 'preventDefault'> & Partial<Pick<WheelEvent, 'deltaMode'>>;
   target: { getStage: () => { getPointerPosition: () => Point | null } | null };
 }
 
@@ -72,24 +82,24 @@ export function useCanvasViewport(containerRef: RefObject<HTMLElement | null>, f
   })));
   const t = useMemo(() => makeTransform(size, flatMm), [size, flatMm]);
 
-  const zoomTo = useCallback((next: number, at: Point) => {
-    const z = clampZoom(next);
-    if (z === zoom) return;
-    setPan(zoomAround(at, zoom, z, pan));
+  // Свежие значения стора: события колеса приходят чаще перерисовок
+  const scaleAt = useCallback((factor: number, at: Point) => {
+    const now = useDesignStore.getState();
+    const z = clampZoom(now.zoom * factor);
+    if (z === now.zoom) return;
+    setPan(zoomAround(at, now.zoom, z, now.pan));
     setZoom(z);
-  }, [zoom, pan, setPan, setZoom]);
+  }, [setPan, setZoom]);
 
   const onWheel = useCallback((e: WheelLike) => {
-    if (!e.evt.ctrlKey && !e.evt.metaKey) return;
     e.evt.preventDefault();
     const pointer = e.target.getStage()?.getPointerPosition();
-    if (!pointer) return;
-    zoomTo(zoom * (e.evt.deltaY > 0 ? 1 / WHEEL_STEP : WHEEL_STEP), pointer);
-  }, [zoom, zoomTo]);
+    if (pointer) scaleAt(wheelFactor(e.evt), pointer);
+  }, [scaleAt]);
 
   const zoomBy = useCallback((dir: 1 | -1) => {
-    zoomTo(dir > 0 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP, { x: size.width / 2, y: size.height / 2 });
-  }, [zoom, zoomTo, size]);
+    scaleAt(ZOOM_STEP ** dir, { x: size.width / 2, y: size.height / 2 });
+  }, [scaleAt, size]);
 
   const fit = useCallback(() => {
     setZoom(1);

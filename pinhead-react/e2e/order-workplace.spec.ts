@@ -170,8 +170,8 @@ test.describe('рабочее место заказа', () => {
     // Клиент — в панели «Заказ и клиент» из шапки
     await openClient(page);
     await page.getByLabel('Компания или имя').fill('ООО Ромашка');
-    // «Комментарий для цехов» (веха 8): мок отвечает как сервер после K — поле есть
-    await page.getByRole('textbox', { name: 'Комментарий для цехов' }).fill('Упаковать по 10 шт.');
+    // «Комментарий к заказу и упаковке» (веха 8): мок отвечает как сервер после K — поле есть
+    await page.getByRole('textbox', { name: 'Комментарий к заказу и упаковке' }).fill('Упаковать по 10 шт.');
     await settled(page);
     await doneClient(page);
 
@@ -215,9 +215,9 @@ test.describe('рабочее место заказа', () => {
     await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
     await expect(page.getByRole('spinbutton', { name: 'Размер L', exact: true })).toHaveValue('5');
     await expect(page.getByRole('button', { name: 'Чёрный (40-01)', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    // Комментарий для цехов на месте после перезагрузки
+    // Комментарий к заказу и упаковке на месте после перезагрузки
     await openClient(page);
-    await expect(page.getByRole('textbox', { name: 'Комментарий для цехов' })).toHaveValue('Упаковать по 10 шт.');
+    await expect(page.getByRole('textbox', { name: 'Комментарий к заказу и упаковке' })).toHaveValue('Упаковать по 10 шт.');
     // Открытие ничего не пишет
     await page.waitForTimeout(1500);
     expect(saves(calls)).toHaveLength(savesBefore);

@@ -14,6 +14,10 @@ describe('подписи холста', () => {
     expect(canvasHint(false)).toMatch(/Delete — снять с изделия/);
     expect(canvasHint(true)).toMatch(/^Только просмотр/);
     expect(canvasHint(true)).not.toMatch(/Delete/);
+    for (const hint of [canvasHint(true), canvasHint(false)]) {
+      expect(hint).toMatch(/колесо мыши/);
+      expect(hint).not.toMatch(/Ctrl и колесо/);
+    }
   });
 });
 

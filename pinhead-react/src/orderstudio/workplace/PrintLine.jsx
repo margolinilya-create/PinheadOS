@@ -1,7 +1,7 @@
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
-import { methodSizeIssue } from '../model/printMethods';
+import { isContracted, methodSizeIssue } from '../model/printMethods';
 import PrintRow from '../screens/PrintRow';
 import { useArtworkThumb } from '../screens/useArtworkThumb';
 import { METHOD_LABELS, rub } from '../screens/labels';
@@ -11,6 +11,7 @@ import styles from './ItemTab.module.css';
 export default function PrintLine({ print, index, open, onToggle, readOnly, unitPrice, ...rowProps }) {
   const thumb = useArtworkThumb(print.artwork_path ?? '');
   const size = print.width_mm && print.height_mm ? `${print.width_mm}\u00a0×\u00a0${print.height_mm}\u00a0мм` : '';
+  const outOfRange = methodSizeIssue(print.method, print.width_mm, print.height_mm, isContracted(print));
   const formId = `print-form-${print.key}`;
   const hasArt = !!(print.artwork_path || print.artwork_url);
   return (
@@ -22,9 +23,9 @@ export default function PrintLine({ print, index, open, onToggle, readOnly, unit
         <span className={styles.lineText}>
           <b>{print.zone || `Нанесение ${index + 1}`}</b>
           <small>{[METHOD_LABELS[print.method], size].filter(Boolean).join(', ')}</small>
-          {(!hasArt || methodSizeIssue(print.method, print.width_mm, print.height_mm)) && (
+          {(!hasArt || outOfRange) && (
             <span className={kit.chips}>
-              {methodSizeIssue(print.method, print.width_mm, print.height_mm) && <span className={`${ui.badge} ${ui.err}`}>вне пределов</span>}
+              {outOfRange && <span className={`${ui.badge} ${ui.err}`}>вне пределов</span>}
               {!hasArt && <span className={`${ui.badge} ${ui.warn}`}>нет макета</span>}
             </span>
           )}

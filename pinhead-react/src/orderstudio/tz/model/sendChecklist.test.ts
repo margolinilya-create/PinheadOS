@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FIXTURE_NAMES, fixtureCatalogs, loadFixture } from '../../fixtures/loadFixture.testutil';
-import type { SalesOrder } from '../../model/types';
+import type { SalesOrder, SalesPrint } from '../../model/types';
 import { SERVER_SEND_RULES, canSend, sendChecklist, type CheckCtx } from './sendChecklist';
 
 const cat = fixtureCatalogs();
@@ -47,6 +47,16 @@ describe('sendChecklist — фикстуры', () => {
       expect(items[0]).toMatchObject({ text, href, blocking: true, ok: false });
       expect(canSend(items)).toBe(false);
     }
+  });
+
+  it('люверсы «Другой цвет» без цвета — блок; без люверсов цвет не спрашиваем', () => {
+    const o = ready('63886');
+    const withGrommet = { ...cat, extrasCatalog: [...cat.extrasCatalog, { code: 'grom-x', name: 'Люверсы', kind: 'grommet' }] };
+    const texts = (extras: string[], spec: SalesOrder['items'][number]['spec']) =>
+      sendChecklist(setItem(o, 0, { extras, spec }), withGrommet, seller).filter((i) => i.blocking).map((i) => i.text);
+    expect(texts(['grom-x'], { grommet: 'other' })).toEqual(['Напишите цвет люверсов у изделия «Футболка Old Money, чёрный»']);
+    expect(texts(['grom-x'], { grommet: 'other', grommet_other: 'латунь' })).toEqual([]);
+    expect(texts([], { grommet: 'other' })).toEqual([]);
   });
 
   it('пустой заказ — «Добавьте хотя бы одно изделие»', () => {
@@ -206,5 +216,16 @@ describe('sendChecklist — пределы размера по технике (B
     // мелкий, но настоящий макет — без замечаний
     const small = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'embroidery', width_mm: 40, height_mm: 12 }] }), cat, seller);
     expect(small.find((i) => i.id === `mm-size:1:${key}`)).toBeUndefined();
+  });
+
+  it('вышивка больше 300 × 300: подсказка у себя, на подряде — нет', () => {
+    const o = ready('63886');
+    const p0 = o.items[0].prints[0];
+    const big = { ...p0, method: 'embroidery' as const, width_mm: 350, height_mm: 340, contractor: '', contractor_days: null };
+    const limits = (patch: Partial<SalesPrint>) =>
+      sendChecklist(setItem(o, 0, { prints: [{ ...big, ...patch }] }), cat, seller).filter((i) => i.id.startsWith('mm-size:1:'));
+    expect(limits({})).toHaveLength(1);
+    expect(limits({ contractor: 'Ателье' })).toEqual([]);
+    expect(limits({ contractor_days: 10 })).toEqual([]);
   });
 });

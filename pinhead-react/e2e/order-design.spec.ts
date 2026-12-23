@@ -85,6 +85,30 @@ function orderRow(status: string, prints: unknown[] = []) {
   };
 }
 
+/** PDF из страниц 100 × 50 мм, каждая залита своим цветом (r, g, b от 0 до 1) */
+function pagesPdf(colors: number[][]): Buffer {
+  const kids = colors.map((_, i) => `${3 + i * 2} 0 R`).join(' ');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${kids}] /Count ${colors.length} >>`,
+    ...colors.flatMap((c, i) => {
+      const paint = `${c.join(' ')} rg 20 20 243 102 re f`;
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 283 142] /Contents ${4 + i * 2} 0 R >>`,
+        `<< /Length ${paint.length} >>\nstream\n${paint}\nendstream`,
+      ];
+    }),
+  ];
+  let body = '%PDF-1.4\n';
+  const at = objects.map((o, i) => {
+    const start = body.length;
+    body += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return start;
+  });
+  const rows = at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('');
+  return Buffer.from(`${body}xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${rows}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF`, 'latin1');
+}
+
 const LOGO_PATH = `orders/${ORDER_ID}/logo/00000000-0000-4000-8000-000000000001-logo.png`;
 
 /** Нанесение, уже стоящее на груди (строка `order_item_prints` с раскладкой v1) */
@@ -337,6 +361,33 @@ test.describe('панель «Нанесения»: места, цены тех�
     expect(prints[0].artwork_path).toMatch(/-logo\.pdf$/);
     expect(calls.filter((c) => c.kind === 'storage-remove')).toEqual([]);
   });
+
+  test('PDF с тремя страницами: окно с миниатюрами, отмена ничего не грузит, в заказ идёт выбранная', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, designMock(calls));
+    await openDesign(page);
+    const file = { name: 'many.pdf', mimeType: 'application/pdf', buffer: pagesPdf([[1, 0, 0], [0, 0.6, 0], [0, 0, 1]]) };
+    const input = page.getByRole('region', { name: 'Логотипы' }).locator('input[type="file"]');
+    const pick = page.getByRole('dialog', { name: 'Выберите макет' });
+
+    await input.setInputFiles(file);
+    await expect(pick.getByRole('button', { name: /^Страница \d из 3$/ })).toHaveCount(3);
+    await expect(pick.locator('img')).toHaveCount(3);
+    expect(await axeSerious(page)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(pick).toHaveCount(0);
+    await expect(canvas(page)).toBeVisible();
+    expect(uploads(calls, 'order-artworks')).toEqual([]);
+
+    await input.setInputFiles(file);
+    await pick.getByRole('button', { name: 'Страница 3 из 3' }).click();
+    await expect(layers(page).first().getByRole('button', { name: /many\.pdf, стр\.\s3/ })).toBeVisible();
+    await settled(page);
+    const { prints } = saves(calls).at(-1)!.items[0];
+    expect(prints).toHaveLength(1);
+    expect(prints[0].artwork_path).toMatch(/-pdfpage3of3-many\.pdf$/);
+    expect(uploads(calls, 'order-artworks')).toEqual([prints[0].artwork_path, `${prints[0].artwork_path}.preview.png`]);
+  });
 });
 
 /**
@@ -398,11 +449,12 @@ test.describe('вкладка «Дизайн»: позиция на прежне
     expect(placedY).toBeLessThan(198.8 + V2_CHEST_SHIFT);
     expect(flatGets.filter((g) => g.includes('/v2/'))).toEqual([]);
 
+    // Перенос сначала меряет швы новой версии: плашка уходит вместе с правкой, запись — следом
     await transfer.click();
-    await settled(page);
     await expect(page.getByText(/^Силуэт обновлён до версии 2/)).toHaveCount(0);
-    const moved2 = saves(calls).at(-1)!.items[0].prints;
-    expect(moved2.map((p) => (p.layout as { flat_version: number }).flat_version)).toEqual([2, 2]);
+    await expect.poll(() => saves(calls).at(-1)!.items[0].prints.map((p) => (p.layout as { flat_version: number }).flat_version))
+      .toEqual([2, 2]);
+    await settled(page);
   });
 });
 

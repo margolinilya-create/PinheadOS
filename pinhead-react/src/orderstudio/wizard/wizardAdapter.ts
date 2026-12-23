@@ -12,6 +12,8 @@
 import { findPaletteColor, supplierForFabric } from '../catalog/suppliers';
 import type { Supplier } from '../catalog/types';
 import { initSizes, sizeOrder } from '../../store/slices/helpers';
+import { skuGarmentType } from '../../utils/garmentType';
+import { isAccessory } from '../../utils/pricingCore';
 import { dtgFitSize } from '../../utils/printRules';
 import { embroideryExtras, fitFormat, screenFormat } from '../pricing/priceOrder';
 import { METHOD_TO_TECH, type WizardTech } from '../model/printMethods';
@@ -57,6 +59,15 @@ function paletteOfFabric(code: string, cat: WizardCatalogs): Supplier | null {
   return supplierForFabric(cat.fabricsCatalog.find((f) => f.code === code), cat.suppliers);
 }
 
+// ── Изделие без размеров ─────────────────────────────────────────────────
+
+/** Поле тиража в сторе визарда; до 23.12 под этим именем он уходил и в заказ */
+const ONE_SIZE_FIELD = 'ONE SIZE';
+/** Колонка сетки заказа, ТЗ и производства */
+const ONE_SIZE = 'ONE';
+
+const isOneSize = (sku: SkuItem | null | undefined): boolean => !!sku && isAccessory(skuGarmentType(sku));
+
 // ── Зона ──────────────────────────────────────────────────────────────────
 
 function zoneId(name: string, zones: ZoneDefinition[]): string {
@@ -101,7 +112,8 @@ function wizardQty(snap: { sizes?: Record<string, unknown>; customSizes?: { labe
   const out: Record<string, number> = {};
   for (const [size, q] of Object.entries(snap.sizes ?? {})) {
     const n = parseInt(String(q)) || 0;
-    if (n > 0) out[size] = n;
+    const key = size === ONE_SIZE_FIELD ? ONE_SIZE : size;
+    if (n > 0) out[key] = (out[key] ?? 0) + n;
   }
   for (const c of snap.customSizes ?? []) {
     const n = parseInt(String(c.qty)) || 0;
@@ -122,11 +134,13 @@ export function salesItemToWizard(item: SalesItem, cat: WizardCatalogs, rowColor
   const sku = cat.skuCatalog.find((s) => s.code === item.sku_code) ?? null;
   const row = item.size_grid.rows.find((r) => r.color === rowColor) ?? item.size_grid.rows[0];
   // Размеры визарда — его штатный набор; чего в нём нет, уходит в «свои размеры»
-  const sizes: Record<string, number> = initSizes();
+  const sizes: Record<string, number> = isOneSize(sku) ? {} : initSizes();
   const customSizes: { label: string; qty: number }[] = [];
+  const oneSize = isOneSize(sku);
   for (const [size, q] of Object.entries(row?.sizes ?? {})) {
     const n = Number(q) || 0;
-    if (size in sizes) sizes[size] = n;
+    if (oneSize) sizes[ONE_SIZE_FIELD] = (sizes[ONE_SIZE_FIELD] ?? 0) + n;
+    else if (size in sizes) sizes[size] = n;
     else if (n > 0) customSizes.push({ label: size, qty: n });
   }
 
@@ -246,7 +260,9 @@ export function garmentPatch(prev: GarmentSnap, next: GarmentSnap, base: SalesIt
   }
 
   if (rowColor !== (rows[0]?.color ?? '') || !sameQty(rowSizes, rows[0]?.sizes ?? {})) {
-    const sizes = [...new Set([...base.size_grid.sizes, ...Object.keys(rowSizes)])]
+    // У изделия без размеров колонка одна; прежние размеры ушедшей модели в ТЗ не нужны
+    const kept = base.size_grid.sizes.filter((s) => s !== ONE_SIZE_FIELD && s !== ONE_SIZE);
+    const sizes = isOneSize(next.sku) ? [ONE_SIZE] : [...new Set([...kept, ...Object.keys(rowSizes)])]
       .sort((a, b) => sizeOrder(a) - sizeOrder(b));
     patch.size_grid = { sizes, rows: [{ color: rowColor, sizes: rowSizes }] };
   }
@@ -256,6 +272,13 @@ export function garmentPatch(prev: GarmentSnap, next: GarmentSnap, base: SalesIt
   if (rowColor !== prevColor) {
     const fabricCode = patch.fabric_code ?? base.fabric_code;
     patch.prints = retextilePrints(base.prints, textileOfColor(prevColor, cat, fabricCode), textileOfColor(rowColor, cat, fabricCode));
+  }
+
+  if (patch.size_grid) {
+    const prints = patch.prints ?? base.prints;
+    if (prints.some((p) => p.sizes.includes(ONE_SIZE_FIELD))) {
+      patch.prints = prints.map((p) => ({ ...p, sizes: p.sizes.map((s) => (s === ONE_SIZE_FIELD ? ONE_SIZE : s)) }));
+    }
   }
 
   const changed = (Object.keys(patch) as (keyof SalesItem)[]).filter((k) => !same(patch[k], base[k]));

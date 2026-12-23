@@ -57,6 +57,26 @@ describe('groupDivergence', () => {
     expect(groupDivergence([a, changed])).toEqual(['бирки', 'упаковка', 'подрядчик', 'эффекты', 'отступ']);
   });
 
+  it('отступы от швов разные — «отступ»; есть только у одной позиции — сравнивается место макета', () => {
+    const layout = (mm: number, x = 0) => ({
+      v: 1, flat_id: 'f', flat_version: 1, view: 'front', area_id: 'a', x_mm: x, y_mm: 0, rotation_deg: 0, flip_h: false, flip_v: false,
+      asset: { type: 'png', source_file: 'l.png', intrinsic_w_mm: 100, intrinsic_h_mm: 80, size_estimated: false, has_preview: false },
+      ...(mm ? { offsets: { at: [100, 80, 70], v: { from: 'neck', mm: 70 }, h: { from: 'side', mm, side: 1 } } } : {}),
+    });
+    const a = base();
+    const withOffset = (mm: number, x = 0) => ({
+      ...a, prints: [{ ...a.prints[0], offset_mm: 70, offset_from: 'neck_seam' as const, offset_dir: 'down' as const, layout: layout(mm, x) }, a.prints[1]],
+    });
+    expect(groupDivergence([withOffset(40), withOffset(40)])).toEqual([]);
+    expect(groupDivergence([withOffset(40), withOffset(55)])).toEqual(['отступ']);
+    expect(groupDivergence([withOffset(40), withOffset(0)])).toEqual([]);
+    expect(groupDivergence([withOffset(40), withOffset(0, 25)])).toEqual(['отступ']);
+    expect(groupDivergence([withOffset(0, 25), withOffset(40)])).toEqual(['отступ']);
+    // Без раскладки место неизвестно, а в ТЗ отступ печатается иначе
+    const noLayout = { ...a, prints: [{ ...withOffset(0).prints[0], layout: null }, a.prints[1]] };
+    expect(groupDivergence([withOffset(40), noLayout])).toEqual(['отступ']);
+  });
+
   it('упаковка «как у заказа» — свои размеры позиции не считаются', () => {
     const a = base();
     const b = { ...duplicateInColor(a, 'Белый', NO_CAT), packaging_width_mm: 200 };

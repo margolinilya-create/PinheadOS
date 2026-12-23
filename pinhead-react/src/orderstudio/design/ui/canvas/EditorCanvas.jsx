@@ -320,7 +320,7 @@ export function EditorCanvas({
             )}
           </Layer>
           <Layer listening={false}>
-            {markup && selected && flatView && <DimensionOverlay view={flatView} placement={selected.pl} t={t} colors={colors} />}
+            {markup && selected && flatView && <DimensionOverlay view={flatView} garment={flat.garment_type} placement={selected.pl} t={t} colors={colors} />}
             {markup && <SnapGuides guides={guides} t={t} flatMm={flatMm} colors={colors} />}
           </Layer>
         </Stage>

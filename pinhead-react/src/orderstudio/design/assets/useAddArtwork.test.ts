@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useSalesStore, __resetSalesStoreForTests } from '../../store/useSalesStore';
 import { newSalesItem, newSalesOrder, newSalesPrint } from '../../model/factory';
@@ -10,8 +10,10 @@ import { parseLayout } from '../model/layout';
 import { flat } from '../fixtures.testutil';
 import { pngBytes, textBytes } from './bytes.testutil';
 import { MSG_FORMAT } from './sniff';
+import { getPdfPick, mountPdfPickHost } from './pdfPick';
+import type { ChoosePage } from './pdfPick';
 import {
-  MSG_NO_AREA, MSG_OTHER_ITEM, MSG_PDF_UNAVAILABLE, MSG_READ_ONLY, MSG_TARGET_CHANGED,
+  MSG_NO_AREA, MSG_OTHER_ITEM, MSG_PANEL_CLOSED, MSG_PDF_UNAVAILABLE, MSG_READ_ONLY, MSG_TARGET_CHANGED,
   addArtworkFile, addExistingArtwork, replaceArtworkFile, useAddArtwork, type ArtworkTarget,
 } from './useAddArtwork';
 
@@ -340,5 +342,81 @@ describe('replaceArtworkFile — другой файл у того же нане
     expect(await replaceArtworkFile(png('new.png'), T, key)).toBe(false);
     expect(item().prints[0].artwork_path).toBe(PATH);
     expect(useDesignStore.getState().past).toHaveLength(1);
+  });
+});
+
+describe('многостраничный PDF — выбор макета', () => {
+  const pdfFile = () => new File([textBytes('%PDF-1.7') as BlobPart], 'макеты.pdf', { type: 'application/pdf' });
+  const meta = { type: 'png', source_file: 'макеты.pdf', intrinsic_w_mm: 100, intrinsic_h_mm: 50, size_estimated: false, has_preview: true };
+  /** Как настоящий `loadPdf`: спрашивает страницу у вызывающего */
+  const multi = () => pdf.loadPdf.mockImplementation(async (_b: Uint8Array, _n: string, choose: ChoosePage) => {
+    const page = await choose({ total: 12, thumb: async () => null });
+    return page === null
+      ? { ok: false, cancelled: true, error: '' }
+      : { ok: true, asset: { meta, png: new Blob(['x'], { type: 'image/png' }), picked: { page, total: 12 } } };
+  });
+  let unmount = () => {};
+  beforeEach(() => { unmount = mountPdfPickHost(); multi(); });
+  afterEach(() => unmount());
+  const asked = () => vi.waitFor(() => expect(getPdfPick()).not.toBeNull());
+
+  it('номер страницы уходит в имя файла бакета и в подпись; нанесение — на месте начала загрузки', async () => {
+    open();
+    const done = addArtworkFile(pdfFile(), T);
+    await asked();
+    expect(api.uploadArtwork).not.toHaveBeenCalled();
+    getPdfPick()!.answer(3);
+    const key = await done;
+    const sent = api.uploadArtwork.mock.calls[0][2] as File;
+    expect([sent.name, sent.type]).toEqual(['pdfpage3of12-макеты.pdf', 'application/pdf']);
+    const print = item().prints.find((p) => p.key === key)!;
+    expect(parseLayout(print.layout)?.asset.source_file).toBe('макеты.pdf, стр.\u00a03');
+  });
+
+  it('замена файла — тот же выбор; отмена не грузит и не меняет', async () => {
+    open();
+    const key = (await addArtworkFile(png(), T))!;
+    api.uploadArtwork.mockClear();
+    const cancelled = replaceArtworkFile(pdfFile(), T, key);
+    await asked();
+    getPdfPick()!.answer(null);
+    await expect(cancelled).resolves.toBe(false);
+    expect(api.uploadArtwork).not.toHaveBeenCalled();
+    expect(item().prints[0].artwork_path).toBe(PATH);
+    expect(toast.error).not.toHaveBeenCalled();
+    const done = replaceArtworkFile(pdfFile(), T, key);
+    await asked();
+    getPdfPick()!.answer(2);
+    await expect(done).resolves.toBe(true);
+    expect((api.uploadArtwork.mock.calls[0][2] as File).name).toBe('pdfpage2of12-макеты.pdf');
+  });
+
+  it('изделие сменили при открытом окне — окно закрыто, чужому ничего не досталось', async () => {
+    open();
+    const done = addArtworkFile(pdfFile(), T);
+    await asked();
+    useDesignStore.getState().bind(ORDER, 'b');
+    await expect(done).resolves.toBeNull();
+    expect(getPdfPick()).toBeNull();
+    expect(api.uploadArtwork).not.toHaveBeenCalled();
+    expect(item('b').prints).toHaveLength(0);
+    expect(toast.error.mock.calls).toEqual([[MSG_TARGET_CHANGED]]);
+  });
+
+  it('изделие сменили, пока файл читался, — окно не открывается', async () => {
+    open();
+    const done = addArtworkFile(pdfFile(), T);
+    useDesignStore.getState().bind(ORDER, 'b');
+    await expect(done).resolves.toBeNull();
+    expect(getPdfPick()).toBeNull();
+    expect(api.uploadArtwork).not.toHaveBeenCalled();
+  });
+
+  it('панель нанесений закрыта — сообщение, файл не грузится', async () => {
+    unmount();
+    open();
+    await expect(addArtworkFile(pdfFile(), T)).resolves.toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(MSG_PANEL_CLOSED);
+    expect(api.uploadArtwork).not.toHaveBeenCalled();
   });
 });

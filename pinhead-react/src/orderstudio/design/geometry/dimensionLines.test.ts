@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildDimensionLines } from './dimensionLines';
-import type { FlatView as View } from '../types';
+import type { FlatView as View, SeamOffsets } from '../types';
 import { frontView } from '../fixtures.testutil';
 
 const view: View = frontView();
@@ -106,5 +106,36 @@ describe('buildDimensionLines — аксессуар без горловины (
     expect(s.anchorKind).toBe('panel');
     expect(s.centerX).toBe(300); // центр зоны
     expect(s.anchorY).toBe(140);
+  });
+});
+
+describe('buildDimensionLines — опоры отступов от швов', () => {
+  // Макет 320…420 × 500…580: центр 370/540
+  const box = { x: 320, y: 500, w: 100, h: 80 };
+  const lines = (offsets: SeamOffsets) => buildDimensionLines(view, box, 0, undefined, 'chest', offsets);
+
+  it('от низа изделия и бокового шва: линия — от края макета до опоры', () => {
+    const s = lines({ v: { from: 'hem', mm: 60 }, h: { from: 'side', mm: 40, side: 1 } });
+    const v = find(s, 'vertical-anchor');
+    expect(v).toMatchObject({ value: 60, danger: false });
+    expect([v.from.y, v.to.y]).toEqual([640, 580]);
+    const h = find(s, 'horizontal-anchor');
+    expect(h).toMatchObject({ value: 40, danger: false });
+    expect([h.from.x, h.to.x]).toEqual([460, 420]);
+    expect(s.lines).toHaveLength(6);
+  });
+
+  it('от шва слева и от молнии; заступ — тревожным', () => {
+    const left = find(lines({ v: { from: 'neck', mm: 408 }, h: { from: 'side', mm: 30, side: -1 } }), 'horizontal-anchor');
+    expect([left.from.x, left.to.x]).toEqual([290, 320]);
+    const zip = find(lines({ v: { from: 'neck', mm: 408 }, h: { from: 'zip', mm: 20, side: 1 } }), 'horizontal-anchor');
+    expect([zip.from.x, zip.to.x]).toEqual([300, 320]);
+    const over = find(lines({ v: { from: 'hem', mm: -10 }, h: null }), 'vertical-anchor');
+    expect(over).toMatchObject({ value: -10, danger: true });
+  });
+
+  it('от горловины и по центру — прежние линии', () => {
+    const old = buildDimensionLines(view, box, 0, undefined, 'chest');
+    expect(lines({ v: { from: 'neck', mm: 408 }, h: { from: 'mid', mm: 0, side: 0 } }).lines).toEqual(old.lines);
   });
 });

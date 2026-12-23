@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { UPDATE_BANNER_TEXT, UPDATE_TITLE } from '../lib/appUpdate';
 import { useAppUpdateStore } from '../store/useAppUpdateStore';
 import { useConfirmStore } from '../store/useConfirmStore';
-import { useToastStore } from '../store/useToastStore';
+import { TOAST_ACTION_TTL_MS, useToastStore } from '../store/useToastStore';
 import { typograph } from '../utils/typograph';
 import { Icon } from './Icon';
 import { Question } from './Question';
@@ -50,7 +50,7 @@ function Toasts() {
   );
 }
 
-function Toast({ item: { id, type, message, count, gone }, onGone }) {
+function Toast({ item: { id, type, message, count, action, gone }, onGone }) {
   const box = useRef(null);
   useLayoutEffect(() => { growIn(box.current, null); }, []);
   useEffect(() => {
@@ -59,15 +59,54 @@ function Toast({ item: { id, type, message, count, gone }, onGone }) {
 
   return (
     <div ref={box} className={styles.toast}>
-      <Icon name={type === 'success' ? 'check' : 'alert'} className={styles[type]} />
+      {action ? null : <Icon name={type === 'success' ? 'check' : 'alert'} className={styles[type]} />}
       <span className={styles.text}>{typograph(message)}{count > 1 && <b>{`\u00A0×${count}`}</b>}</span>
+      {action && !gone && <Undo id={id} action={action} box={box} />}
       {/* Успех гаснет за три секунды сам, а отказ висит дольше: его можно убрать */}
-      {type !== 'success' && (
+      {(type !== 'success' || action) && (
         <button type="button" className={styles.close} aria-label="Закрыть сообщение" onClick={() => useToastStore.getState().remove(id)}>
           <Icon name="x" />
         </button>
       )}
     </div>
+  );
+}
+
+/** Кнопка отмены с отсчётом: пока на сообщении мышь или фокус, время стоит */
+function Undo({ id, action, box }) {
+  const [left, setLeft] = useState(TOAST_ACTION_TTL_MS);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    const hold = () => { setHeld(true); useToastStore.getState().pause(id); };
+    const release = () => setHeld(el.matches(':hover') || el.contains(document.activeElement));
+    const leave = () => setTimeout(release);
+    el.addEventListener('pointerenter', hold);
+    el.addEventListener('focusin', hold);
+    el.addEventListener('pointerleave', leave);
+    el.addEventListener('focusout', leave);
+    return () => {
+      el.removeEventListener('pointerenter', hold);
+      el.removeEventListener('focusin', hold);
+      el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('focusout', leave);
+    };
+  }, [box, id]);
+  useEffect(() => {
+    if (held) return undefined;
+    const end = performance.now() + left;
+    useToastStore.getState().resume(id, left);
+    const timer = setInterval(() => setLeft(Math.max(0, end - performance.now())), 250);
+    return () => clearInterval(timer);
+    // Остаток читается на момент запуска отсчёта, а не на каждом шаге
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held, id]);
+
+  return (
+    <>
+      <span className={styles.left} aria-hidden="true">{Math.max(1, Math.ceil(left / 1000))}</span>
+      <button type="button" className={styles.action} onClick={() => { useToastStore.getState().remove(id); action.run(); }}>{action.label}</button>
+    </>
   );
 }
 

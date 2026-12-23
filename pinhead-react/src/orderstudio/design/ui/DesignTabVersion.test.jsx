@@ -114,15 +114,16 @@ describe('позиция на прежней версии силуэта', () =>
   it('«Перенести на версию 2» — один edit, раскладка на текущей версии', async () => {
     const { edit } = setup(item({ flat_id: FLAT.id, prints: [onV1()] }));
     fireEvent.click(screen.getByRole('button', { name: 'Перенести на версию 2' }));
-    expect(edit).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect(versionOf(current().prints[0])).toBe(2);
     expect(screen.getByText('Нанесения перенесены на версию 2 силуэта')).toHaveAttribute('role', 'status');
     expect(screen.queryByText(/Силуэт обновлён до версии 2/)).toBeNull();
   });
 
-  it('карман пропал в v2 — после переноса снят с холста, строка осталась, причина названа', () => {
+  it('карман пропал в v2 — после переноса снят с холста, строка осталась, причина названа', async () => {
     setup(item({ flat_id: FLAT.id, prints: [onV1('pocket')] }));
     fireEvent.click(screen.getByRole('button', { name: 'Перенести на версию 2' }));
+    expect(await screen.findByText(/^Сняты с холста: 1/)).toBeInTheDocument();
     expect(current().prints).toHaveLength(1);
     expect(current().prints[0].layout).toBeNull();
     expect(screen.getByText(/^Сняты с холста: 1 — в версии 2 силуэта нет таких зон/)).toHaveAttribute('role', 'status');

@@ -6,6 +6,7 @@ import kit from '../../ui/kit.module.css';
 import { GROMMET_COLORS, ITEM_CUSTOMS, ZIP_GAP, patchSpec, zipArea } from '../model/itemSpec';
 import { useSalesStore } from '../store/useSalesStore';
 import FileDrop from '../screens/FileDrop';
+import { useArtworkThumb } from '../screens/useArtworkThumb';
 import styles from './ItemTab.module.css';
 
 const MODES = [{ value: 'base', label: 'База' }, { value: 'custom', label: 'Кастом' }];
@@ -104,15 +105,22 @@ export function CustomsFields({ item, readOnly, onSpec }) {
   );
 }
 
-/** Пакет в масштабе: клапан сверху, пунктир — поле печати */
-function ZipScheme({ width, height, area }) {
+/** Пакет в масштабе: клапан сверху, пунктир — поле печати, в нём макет: вписан целиком */
+function ZipScheme({ width, height, area, art }) {
+  const thumb = useArtworkThumb(art);
   return (
     <svg className={styles.zip} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Пакет ${width} × ${height} мм, поле печати ${area.w} × ${area.h} мм`}>
       <rect className={styles.zipBag} x="0" y="0" width={width} height={height} />
       <line className={styles.zipFlap} x1="0" x2={width} y1={ZIP_GAP.flap / 2} y2={ZIP_GAP.flap / 2} />
       <rect className={styles.zipArea} x={ZIP_GAP.side} y={ZIP_GAP.flap} width={area.w} height={area.h} />
+      {thumb && <image href={thumb} x={ZIP_GAP.side} y={ZIP_GAP.flap} width={area.w} height={area.h} preserveAspectRatio="xMidYMid meet" />}
     </svg>
   );
+}
+
+/** Тубус, коробка и другая кастомная упаковка: макет по желанию, описание обязательно */
+export function PackArt({ item, readOnly }) {
+  return <SpecFile item={item} field="pack_art" title="Макет упаковки" icon="box" readOnly={readOnly} />;
 }
 
 /** Печать на ЗИП пакете: поле печати по размеру и макет */
@@ -123,7 +131,7 @@ export function PackPrint({ item, readOnly }) {
   const fits = area && area.w > 0 && area.h > 0;
   return (
     <div className={styles.spec}>
-      {fits && <ZipScheme width={width} height={height} area={area} />}
+      {fits && <ZipScheme width={width} height={height} area={area} art={item.spec.pack_art ?? ''} />}
       <p className={fits || !area ? kit.hint : `${kit.note} ${kit.noteWarn}`} role="status">
         {!area && <>Укажите размер пакета: посчитаем, какой макет поместится.</>}
         {area && !fits && <>Пакет меньше отступов: поле печати пустое. Проверьте размер.</>}

@@ -5,6 +5,8 @@
  * 1. тип и размер — по байтам (`loadAsset` → `sniffArtwork`); PSD, TIFF, EPS
  *    и прочее — отказ с подсказкой, ничего не грузится;
  * 2. PDF/AI — превью через `loadPdf` (pdfjs — только `import()` по действию);
+ *    страниц несколько — окно «Выберите макет» (`pdfPick`), номер уходит в имя
+ *    файла бакета (`pdfPage`), отмена ничего не грузит;
  * 3. исходник **сразу** в бакет заказа (`uploadArtwork`, вид `logo`) — правило
  *    проекта «файл, видимый приложенным, обязан быть в бакете»;
  * 4. PDF/AI — PNG-превью рядом (`uploadArtworkPreview`, путь выводится);
@@ -34,6 +36,8 @@ import { applyPlacement, placementOf } from '../model/layout';
 import type { OrderArtwork } from '../model/orderArtworks';
 import { useDesignStore } from '../store/useDesignStore';
 import { loadAsset } from './loadAsset';
+import { markPdfPage, pageSourceName } from './pdfPage';
+import { askPdfPage, cancelPdfPick, type ChoosePage } from './pdfPick';
 import { primeArtworkImage } from './artworkImages';
 
 /**
@@ -69,6 +73,7 @@ export const MSG_TARGET_CHANGED = 'Позиция сменилась, пока �
 export const MSG_NO_AREA = 'На этом виде нет зоны нанесения для этой модели — выберите другой вид';
 export const MSG_NOT_PLACED = 'Логотип не поставлен на изделие — попробуйте ещё раз';
 export const MSG_NOT_REPLACED = 'Файл не заменён — на изделии остался прежний макет';
+export const MSG_PANEL_CLOSED = 'Панель нанесений закрыта\u00a0— макет из\u00a0PDF не\u00a0поставлен';
 export const MSG_PDF_UNAVAILABLE = 'Обработка PDF не загрузилась — обновите страницу или загрузите логотип в PNG либо SVG';
 
 /**
@@ -93,15 +98,46 @@ interface Prepared {
   display: Blob;
   /** PNG-превью PDF/AI — в бакет рядом с исходником */
   preview: Blob | null;
+  /** Под каким файлом класть в бакет: у выбранной страницы PDF — с номером в имени */
+  upload: File;
 }
 
-async function prepare(file: File): Promise<Prepared | null> {
+/**
+ * Выбор страницы для позиции `t`: пока файл читался или окно открыто, могли уйти
+ * к другому изделию — тогда окно закрывается и макет никому не достаётся
+ */
+function pageChooser(t: ArtworkTarget): ChoosePage {
+  const refused = () => {
+    const reason = blockReason(t, MSG_TARGET_CHANGED);
+    if (reason) toast.error(reason);
+    return reason !== null;
+  };
+  return async (pages) => {
+    if (refused()) return null;
+    const off = useDesignStore.subscribe(() => {
+      if (!blockReason(t, MSG_TARGET_CHANGED)) return;
+      off();
+      refused();
+      cancelPdfPick();
+    });
+    const page = await askPdfPage(pages);
+    off();
+    if (page === 'no-host') {
+      toast.error(MSG_PANEL_CLOSED);
+      return null;
+    }
+    // Заказ могли отправить, пока окно открыто: стор дизайна об этом не сообщает
+    return page !== null && refused() ? null : page;
+  };
+}
+
+async function prepare(file: File, choose?: ChoosePage): Promise<Prepared | null> {
   const loaded = await loadAsset(file, file.name);
   if (loaded.status === 'error') {
     toast.error(loaded.error);
     return null;
   }
-  if (loaded.status === 'ok') return { meta: loaded.asset.meta, display: loaded.asset.blob, preview: null };
+  if (loaded.status === 'ok') return { meta: loaded.asset.meta, display: loaded.asset.blob, preview: null, upload: file };
   let mod: typeof import('./loadPdf');
   try {
     mod = await import('./loadPdf');
@@ -111,12 +147,19 @@ async function prepare(file: File): Promise<Prepared | null> {
     if (!handlePossibleUpdate(e)) toast.error(MSG_PDF_UNAVAILABLE);
     return null;
   }
-  const pdf = await mod.loadPdf(loaded.bytes, file.name);
+  const pdf = await mod.loadPdf(loaded.bytes, file.name, choose);
   if (!pdf.ok) {
-    toast.error(pdf.error);
+    if (!pdf.cancelled) toast.error(pdf.error);
     return null;
   }
-  return { meta: pdf.asset.meta, display: pdf.asset.png, preview: pdf.asset.png };
+  const { meta, png, picked } = pdf.asset;
+  if (!picked) return { meta, display: png, preview: png, upload: file };
+  return {
+    meta: { ...meta, source_file: pageSourceName(file.name, picked.page) },
+    display: png,
+    preview: png,
+    upload: new File([file], markPdfPage(file.name, picked), { type: file.type }),
+  };
 }
 
 /** Проверки до загрузки: холст на позиции, заказ можно править, на виде есть зона */
@@ -160,15 +203,15 @@ function placeOnItem(path: string, asset: AssetMeta, t: ArtworkTarget, opts: Add
 
 /** Файл с диска → бакет заказа (с превью PDF/AI) и кэш холста; `null` — причина тостом */
 export async function storeFile(
-  file: File, orderId: string, kind: 'logo' | 'label' = 'logo',
+  file: File, orderId: string, kind: 'logo' | 'label' = 'logo', choose?: ChoosePage,
 ): Promise<{ path: string; meta: AssetMeta } | null> {
   if (file.size > ARTWORK_MAX_BYTES) {
     toast.error('Файл больше 25 МБ');
     return null;
   }
-  const prepared = await prepare(file);
+  const prepared = await prepare(file, choose);
   if (!prepared) return null;
-  const path = await uploadArtwork(orderId, kind, file);
+  const path = await uploadArtwork(orderId, kind, prepared.upload);
   if (!path) return null;
   if (prepared.preview && !(await uploadArtworkPreview(orderId, path, prepared.preview))) {
     await removeArtwork(path, { missingOk: true });
@@ -188,7 +231,7 @@ export async function addArtworkFile(file: File, t: ArtworkTarget, opts: AddArtw
   // Место читается ДО загрузки: пока файл идёт, выбор могли сменить
   const at = withTargetArea(opts);
   if (!precheck(t, at, MSG_OTHER_ITEM)) return null;
-  const stored = await storeFile(file, t.orderId);
+  const stored = await storeFile(file, t.orderId, 'logo', pageChooser(t));
   return stored ? placeOnItem(stored.path, stored.meta, t, at, MSG_TARGET_CHANGED) : null;
 }
 
@@ -203,7 +246,7 @@ export async function replaceArtworkFile(file: File, t: ArtworkTarget, printKey:
     toast.error(reason);
     return false;
   }
-  const stored = await storeFile(file, t.orderId);
+  const stored = await storeFile(file, t.orderId, 'logo', pageChooser(t));
   if (!stored) return false;
   const moved = blockReason(t, MSG_TARGET_CHANGED);
   if (moved) {

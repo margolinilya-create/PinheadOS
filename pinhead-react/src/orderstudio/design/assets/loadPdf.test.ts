@@ -184,3 +184,62 @@ describe('loadPdf', () => {
     expect(FakeWorker.instances.map((w) => w.terminated)).toEqual([true, false]);
   });
 });
+
+describe('loadPdf: несколько страниц — выбор макета', () => {
+  /** Документ из `total` страниц: ширина страницы n — 72·n pt */
+  function multi(total: number, broken = 0) {
+    const getPage = vi.fn(async (n: number) => {
+      if (n === broken) throw new Error('broken page');
+      return { getViewport: ({ scale }: { scale: number }) => ({ width: 72 * n * scale, height: 36 * scale }), render };
+    });
+    return { getPage, task: { promise: Promise.resolve({ numPages: total, getPage }), destroy } };
+  }
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
+  });
+
+  it('берётся выбранная страница; пока человек выбирает, таймаут не идёт; документ уничтожен после', async () => {
+    vi.useFakeTimers();
+    const d = multi(12);
+    pdf.getDocument.mockReturnValue(d.task);
+    const res = await loadPdf(PDF, 'm.pdf', async (pages) => {
+      expect(pages.total).toBe(12);
+      expect(destroy).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(PDF_TIMEOUT_MS * 2);
+      return 3;
+    });
+    expect(res).toMatchObject({ ok: true, asset: { picked: { page: 3, total: 12 } } });
+    expect(res.ok && res.asset.meta.intrinsic_w_mm).toBeCloseTo(76.2, 1);
+    expect(d.getPage.mock.calls).toEqual([[3]]);
+    expect(destroy).toHaveBeenCalled();
+  });
+
+  it('отмена — ни ошибки, ни отрисовки', async () => {
+    pdf.getDocument.mockReturnValue(multi(5).task);
+    const res = await loadPdf(PDF, 'm.pdf', async () => null);
+    expect(res).toEqual({ ok: false, cancelled: true, error: '' });
+    expect(render).not.toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalled();
+  });
+
+  it('миниатюры — по запросу, по одной; сломанная страница — null, остальные рисуются', async () => {
+    const d = multi(60, 2);
+    pdf.getDocument.mockReturnValue(d.task);
+    await loadPdf(PDF, 'm.pdf', async (pages) => {
+      expect(d.getPage).not.toHaveBeenCalled();
+      await expect(Promise.all([pages.thumb(1), pages.thumb(2), pages.thumb(1)])).resolves.toEqual([
+        'data:image/png;base64,AA==', null, 'data:image/png;base64,AA==',
+      ]);
+      expect(d.getPage.mock.calls).toEqual([[1], [2]]);
+      return null;
+    });
+  });
+
+  it('одна страница — без окна, как раньше', async () => {
+    pdf.getDocument.mockReturnValue(multi(1).task);
+    const choose = vi.fn();
+    const res = await loadPdf(PDF, 'm.pdf', choose);
+    expect(choose).not.toHaveBeenCalled();
+    expect(res.ok && res.asset.picked).toBeUndefined();
+  });
+});

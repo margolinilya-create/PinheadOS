@@ -22,6 +22,7 @@ import type { SalesItem, SalesOrder } from '../model/types';
 import { specFiles } from '../model/itemSpec';
 import type { DraftItem } from '../../erp/utils/orderForm';
 import { artworkPreviewPath, downloadArtwork } from '../api/artworks';
+import { pdfPageOf } from '../design/assets/pdfPage';
 import { ERP_FILE_MAX_BYTES, uploadErpFile, type ErpFileType, type ErpUploadResult } from '../api/erpFiles';
 import { sanitizeSvg } from '../design/assets/sanitizeSvg';
 import { contentKind } from '../design/assets/sniff';
@@ -113,10 +114,12 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
       const declared = declaredOf(source);
       const uid = randomId();
       const ext = declared === 'raster' ? 'png' : declared === 'other' ? 'bin' : declared;
+      // Исходник многостраничного PDF уходит целиком: номер страницы производство видит в имени
+      const page = pdfPageOf(source)?.page;
       att.push({
         itemKey: item.key, itemIndex, ...owner, source, uid, kind, declared, what, ...(optional ? { optional } : {}),
         key: erpAttachmentKey(attemptId, kind, uid, ext),
-        name: erpFileName([...prefix, title, kind === 'print' ? 'nanesenie' : 'birka'], ext),
+        name: erpFileName([...prefix, title, kind === 'print' ? 'nanesenie' : 'birka', ...(page ? [`str-${page}`] : [])], ext),
       });
     };
     d.prints.forEach((dp, n) => {
@@ -131,7 +134,7 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
       for (const path of l?.preview_paths.filter(Boolean) ?? []) addFile('label', path, `превью бирки ${n + 1} «${title}»`, { labelKey: dl.key });
     });
     // Файлы особых условий: своего вида у ERP нет — вложение изделия без нанесения
-    for (const f of specFiles(item.spec)) addFile('print', f.path, `«${f.title}» изделия «${title}»`, {});
+    for (const f of specFiles(item)) addFile('print', f.path, `«${f.title}» изделия «${title}»`, {});
   });
   return { attemptId, tz, att };
 }

@@ -12,7 +12,7 @@
  *     его НЕ обходит (такие ссылки живут в закладках и письмах);
  *  2. `?studio=1|0` в адресе — на один заход;
  *  3. путь только раздела заказа (`/sales…`, `/sales-staff`, `/order-settings`,
- *     `/express`, `/sku`, `/prices`) и `canUseSales` → `order`: F5 на `/sales/:id`
+ *     `/express`, `/fabrics`, `/sku`, `/prices`) и `canUseSales` → `order`: F5 на `/sales/:id`
  *     остаётся в разделе без флага;
  *  4. явный выбор устройства (`pinhead_feature_orderStudio`): `'1'` — кнопка
  *     «в ТЗ» у admin/director; `'0'` — `LeaveToProduction` (профиль без доступа)
@@ -56,7 +56,7 @@ export interface ShellInput {
 }
 
 /** Пути, которые есть только у раздела заказа */
-const ORDER_ONLY_PATHS = ['/sales', '/sales-staff', '/order-settings', '/express', '/sku', '/prices'];
+const ORDER_ONLY_PATHS = ['/sales', '/sales-staff', '/order-settings', '/express', '/fabrics', '/sku', '/prices'];
 
 /** Роли, которых умолчание оставляет в «Производстве» */
 const PRODUCTION_FIRST_ROLES = ['admin', 'director'];

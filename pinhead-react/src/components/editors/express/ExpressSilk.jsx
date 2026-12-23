@@ -18,6 +18,7 @@ export default function ExpressSilk({ entry, onParam }) {
       <OptionGroup label="Формат" options={formats} value={entry.fmt} onChange={(v) => onParam('fmt', v)} />
       {hand && <p className={kit.hint}>Ручник 47&nbsp;×&nbsp;65&nbsp;см&nbsp;— больше рамки нашего цеха (40&nbsp;×&nbsp;50&nbsp;см): печать на&nbsp;подряде, до&nbsp;двух цветов.</p>}
       <OptionGroup label="Цвета" options={hand ? COLORS_HAND : COLORS} value={entry.col} onChange={(v) => onParam('col', v)} />
+      {!hand && <p className={kit.hint}>Больше {SCREEN_MAX_COLORS}&nbsp;цветов&nbsp;— это полноцвет: считайте DTF или DTG.</p>}
       <OptionGroup label="Текстиль" options={TEXTILES} value={entry.textile || 'white'} onChange={(v) => onParam('textile', v)} />
       <OptionGroup label="Эффект" options={EFFECTS} value={entry.fx || 'none'} onChange={(v) => onParam('fx', v)} />
     </>

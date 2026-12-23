@@ -4,6 +4,7 @@ import { typograph } from '../../../utils/typograph';
 import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { SKU_CATEGORIES } from '../../../data';
+import { GARMENT_LAYERS, SHELF_NAMES, shelfOf } from '../../../utils/garmentLayers';
 import { ZONE_LABELS } from '../../../data/constants';
 import { overlayClick } from '../../../utils/overlayClick';
 import { Icon } from '../../../ui/Icon';
@@ -183,7 +184,10 @@ function Filters({ fitFilter, setFitFilter, skuSearch, setSkuSearch }) {
   );
 }
 
-const categoryName = (id) => SKU_CATEGORIES.find((c) => c.id === id)?.name || id;
+const categoryName = (id) => SHELF_NAMES[id] || SKU_CATEGORIES.find((c) => c.id === id)?.name || id;
+const SHELVES = GARMENT_LAYERS.flatMap((l) => l.categories);
+/** Незнакомая категория — после известных */
+const shelfOrder = (id) => (SHELVES.includes(id) ? SHELVES.indexOf(id) : SHELVES.length);
 
 /**
  * Выбранная модель одной строкой (08.12): после выбора каталог сворачивается,
@@ -195,7 +199,7 @@ function ChosenSku({ s, desc, readOnly, onChange }) {
       <div className={styles.photo}><SkuPhoto s={s} /></div>
       <div className={styles.info}>
         <span className={styles.name}>{s.name}</span>
-        <span className={styles.meta}>{s.code}, {categoryName(s.category)}</span>
+        <span className={styles.meta}>{s.code}, {categoryName(shelfOf(s))}</span>
         {desc && <span className={styles.meta}>{typograph(desc)}</span>}
       </div>
       {!readOnly && (
@@ -248,11 +252,14 @@ export default function SkuList({ readOnly = false }) {
   }
 
   const groups = {};
-  filtered.forEach(s => { if (!groups[s.category]) groups[s.category] = []; groups[s.category].push(s); });
-  const catOrder = SKU_CATEGORIES.map(c => c.id);
-  const orderedCats = Object.keys(groups).sort((a, b) => catOrder.indexOf(a) - catOrder.indexOf(b));
+  filtered.forEach(s => { (groups[shelfOf(s)] ||= []).push(s); });
+  const orderedCats = Object.keys(groups).sort((a, b) => shelfOrder(a) - shelfOrder(b));
   const cat = groups[pickedCat] ? pickedCat : '';
-  const shownCats = cat ? [cat] : orderedCats;
+  const known = GARMENT_LAYERS.map((l) => ({ ...l, categories: l.categories.filter((id) => groups[id]) }));
+  const rest = orderedCats.filter((id) => !SHELVES.includes(id));
+  const sections = cat
+    ? [{ id: cat, name: categoryName(cat), categories: [cat] }]
+    : [...known, { id: 'rest', name: 'Остальное', categories: rest }].filter((l) => l.categories.length > 0);
   const detailsSku = skuCatalog.find(s => s.code === detailsCode);
 
   const handleSelect = (s) => {
@@ -291,11 +298,11 @@ export default function SkuList({ readOnly = false }) {
               </button>
             ))}
           </div>
-          {shownCats.map(catId => (
-            <section key={catId} className={styles.group} aria-labelledby={`sku-group-${catId}`}>
-              <h3 id={`sku-group-${catId}`} className={styles.groupTitle}>{categoryName(catId)}</h3>
+          {sections.map(({ id, name, categories }) => (
+            <section key={id} className={styles.group} aria-labelledby={`sku-group-${id}`}>
+              <h3 id={`sku-group-${id}`} className={styles.groupTitle}>{name}</h3>
               <div className={kit.tiles}>
-                {groups[catId].map(s => (
+                {categories.flatMap(catId => groups[catId]).map(s => (
                   <SkuTile key={s.code} s={s} isSelected={sku?.code === s.code} readOnly={readOnly} onSelect={handleSelect} onInfo={x => setDetailsCode(x.code)} />
                 ))}
               </div>
