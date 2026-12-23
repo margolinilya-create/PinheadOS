@@ -33,7 +33,7 @@ export function printQuote({ qty, entry, futer, width, height, mode, extras, dop
   const embroidery = entry.tech === 'embroidery';
   if (qty < 1) return { ...none, problem: 'qty' };
   if (embroidery && !(width > 0 && height > 0)) return { ...none, problem: 'size' };
-  const params = embroidery ? { width_mm: width, height_mm: height, mode, extras, dop } : entry;
+  const params = embroidery ? { width_mm: width, height_mm: height, mode, extras, dop: !!dop } : entry;
   // Футер формула узнаёт по коду ткани
   const unit = calcZonePriceDirect(entry.tech, params, qty, futer ? 'futher' : undefined);
   if (!unit) return { ...none, problem: entry.tech === 'dtf' ? 'nofit' : 'noprice' };
