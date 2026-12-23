@@ -61,6 +61,8 @@ test('/ и адреса скрытого «Производства» откры
 
 test('скрытый «Обзор» открывается по адресу и считает заказы', async ({ page }) => {
   await installSupabaseMock(page);
+  // На телефоне вместо таблицы карточки: строки считаем на ширине компьютера
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/overview');
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(5);
 });

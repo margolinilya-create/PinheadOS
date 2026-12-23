@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
     return fail('Тело запроса не разобрано');
   }
 
+  const denied = await adminTargetDenied(caller, admin, callerId, payload);
+  if (denied) return denied;
+
   switch (payload.action) {
     case 'create': return createUser(admin, callerId, payload);
     case 'set_password': return setPassword(admin, payload);
@@ -95,6 +98,29 @@ Deno.serve(async (req: Request) => {
 });
 
 type Admin = ReturnType<typeof createClient>;
+
+/**
+ * Страж `profiles_super_guard` служебный ключ пропускает, поэтому здесь то же
+ * правило проверяется явно. Смена пароля или почты — это захват чужого входа:
+ * без проверки администратор вошёл бы под супер-администратором.
+ */
+async function adminTargetDenied(caller: Admin, admin: Admin, callerId: string, p: Payload) {
+  if (p.user_id && p.user_id === callerId) return null;
+
+  let touchesAdmin = p.action === 'create' && p.profile_role === 'admin';
+  if (p.user_id) {
+    const { data: target, error } = await admin
+      .from('profiles').select('role, is_super').eq('id', p.user_id).maybeSingle();
+    if (error) return fail('Не удалось проверить права', 500);
+    if (target?.is_super) return fail('Запись супер-администратора изменить нельзя', 403);
+    touchesAdmin = touchesAdmin || target?.role === 'admin';
+  }
+  if (!touchesAdmin) return null;
+
+  const { data: isSuper, error } = await caller.rpc('is_super_admin');
+  if (error) return fail('Не удалось проверить права', 500);
+  return isSuper === true ? null : fail('Администраторами управляет супер-администратор', 403);
+}
 
 /**
  * Создание учётной записи с готовым паролем.

@@ -263,6 +263,11 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 
 Учётная запись (`profiles.role`): admin, director, manager, rop, designer, production
 
+Супер-администратор — признак `profiles.is_super` поверх роли admin (миграция `20261223120000`), а не отдельная роль.
+Только он назначает, снимает и приглашает администраторов; его запись из приложения не меняет никто. Сервер —
+`is_super_admin()`, стражи `profiles_super_guard` и `invites_admin_guard`, проверка `adminTargetDenied` в функции
+`admin-users`; экран — `erp/utils/profileAccess.ts`. Признак ставится только служебным доступом, проба — `probes/super_admin.sql`.
+
 Должность в ERP (`erp_employees.role`) — ДРУГОЙ перечень и другой вопрос
 («что человек делает на фабрике»): worker, foreman, dispatcher, purchaser,
 storekeeper, hr, manager, director, production_head, technologist, dtf,

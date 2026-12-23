@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useErpStore } from '../../store/useErpStore';
+import { useAuthStore } from '../../../store/useAuthStore';
 import { confirm } from '../../../store/useConfirmStore';
 import { toast } from '../../../store/useToastStore';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { EMPLOYEE_ROLE_LABELS } from '../../types';
-import { ROLE_LABELS, ALL_ROLES } from '../../../data/roles';
+import { ROLE_LABELS } from '../../../data/roles';
+import { assignableRoles } from '../../utils/profileAccess';
 import { inviteUrl } from '../../utils/invite';
 import { Modal } from '../../components/Modal';
 import styles from '../../styles';
@@ -44,6 +46,7 @@ const EMPTY = {
 };
 
 export function InviteModal({ onClose }) {
+  const me = useAuthStore((s) => s.user);
   const {
     departments, profilesList, invites, invitesLoaded, loadInvites, createInvite, revokeInvite,
   } = useErpStore(useShallow((s) => ({
@@ -161,7 +164,7 @@ export function InviteModal({ onClose }) {
             as="select" label="Роль в системе" value={form.profile_role}
             onChange={(e) => set({ profile_role: e.target.value })}
           >
-            {ALL_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+            {assignableRoles(me).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
           </Field>
 
           <Field

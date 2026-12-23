@@ -20,7 +20,7 @@ import { DeptSelect, EmployeeRoleSelect, RoleSelect } from './EmployeeFields';
  * реализация этого ветвления разошлась бы с таблицей.
  */
 function EmployeeCardBase({
-  p, emp, me, status, roles, roleLabels, departments,
+  p, emp, me, status, roleLabels, departments,
   onChangeRole, onUpsertDept, actions,
 }) {
   return (
@@ -40,7 +40,7 @@ function EmployeeCardBase({
       <div className={styles.dataCardFields}>
         <span className={styles.dataCardField}>
           <span className={styles.dataCardFieldLabel}>Роль</span>
-          <RoleSelect p={p} me={me} roles={roles} roleLabels={roleLabels} onChange={onChangeRole} />
+          <RoleSelect p={p} me={me} roleLabels={roleLabels} onChange={onChangeRole} />
         </span>
         <span className={styles.dataCardField}>
           <span className={styles.dataCardFieldLabel}>Цех</span>

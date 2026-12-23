@@ -201,3 +201,17 @@ describe('ответы функции', () => {
     expect(CODE).toMatch(/json\(\{ error: message \}, status\)/);
   });
 });
+
+describe('администраторами управляет супер-администратор', () => {
+  // Служебный ключ обходит стража базы: проверка обязана стоять до любого действия
+  it('проверка цели стоит до выбора действия', () => {
+    const gate = CODE.indexOf('await adminTargetDenied(caller, admin, callerId, payload)');
+    expect(gate).toBeGreaterThan(0);
+    expect(CODE.indexOf('switch (payload.action)')).toBeGreaterThan(gate);
+  });
+
+  it('право спрашивается у is_super_admin() от лица вызывающего', () => {
+    expect(CODE).toMatch(/caller\.rpc\('is_super_admin'\)/);
+    expect(CODE).toMatch(/isSuper === true \? null : fail\(/);
+  });
+});

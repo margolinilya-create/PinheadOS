@@ -195,7 +195,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       const approved = data.approved === true;
       const status: ProfileStatus = !active ? 'disabled' : approved ? 'active' : 'pending_approval';
       set({
-        user: { id, email, name: data.name || email, role: (data.role as UserRole) || 'manager', approved, active, is_sales: data.is_sales === true, is_ms: data.is_ms === true },
+        user: { id, email, name: data.name || email, role: (data.role as UserRole) || 'manager', approved, active, is_sales: data.is_sales === true, is_ms: data.is_ms === true, is_super: data.is_super === true },
         profileStatus: status,
         loading: false,
         error: null,

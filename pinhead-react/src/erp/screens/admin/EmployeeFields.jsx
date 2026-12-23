@@ -1,5 +1,6 @@
 import { deptShortName } from '../../data/departments';
 import { EMPLOYEE_ROLE_LABELS } from '../../types';
+import { assignableRoles, profileLockReason } from '../../utils/profileAccess';
 import styles from '../../styles';
 
 /**
@@ -23,18 +24,19 @@ import styles from '../../styles';
  */
 
 /** Роль учётной записи. Свою менять нельзя — иначе админ отключит сам себя */
-export function RoleSelect({ p, me, roles, roleLabels, onChange }) {
+export function RoleSelect({ p, me, roleLabels, onChange }) {
+  const locked = p.id === me?.id ? 'Свою роль менять нельзя' : profileLockReason(me, p);
   return (
     <select
       className={`${styles.select} ${styles.inputXs}`}
       value={p.role}
       aria-label={`Роль ${p.name || p.email}`}
-      disabled={p.id === me?.id}
-      title={p.id === me?.id ? 'Свою роль менять нельзя' : undefined}
+      disabled={Boolean(locked)}
+      title={locked || undefined}
       onChange={(e) => onChange(p, e.target.value)}
     >
-      {roles.map((r) => (
-        <option key={r} value={r}>{roleLabels[r] || r}</option>
+      {assignableRoles(me, p.role).map((r) => (
+        <option key={r} value={r}>{p.is_super && r === 'admin' ? 'Супер-админ' : roleLabels[r] || r}</option>
       ))}
     </select>
   );
