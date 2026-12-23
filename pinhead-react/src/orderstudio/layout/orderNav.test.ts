@@ -59,14 +59,14 @@ describe('canUseSales — зеркало sales_is_seller() or sales_is_lead() or
   });
 });
 
-describe('navFor — меню сейчас: два раздела', () => {
+describe('navFor — меню сейчас: заказы, доска задач, сотрудники', () => {
   const items = (p: P | null) => navFor(p).flatMap((g) => g.items.map((i) => [i.label, i.to]));
   const ORDER = ['Оформление заказа', '/sales'];
 
-  it.each(['admin', 'director'])('%s: «Оформление заказа», «Задачи разработки»', (role) => {
-    expect(items(prof(role))).toEqual([ORDER, ['Задачи разработки', '/dev-board']]);
+  it.each(['admin', 'director'])('%s: «Оформление заказа», «Задачи разработки», «Сотрудники и доступ»', (role) => {
+    expect(items(prof(role))).toEqual([ORDER, ['Задачи разработки', '/dev-board'], ['Сотрудники и доступ', '/admin']]);
   });
-  it('rop, продавец, МС — без доски задач', () => {
+  it('rop, продавец, МС — без доски задач и без «Сотрудники и доступ»', () => {
     for (const p of [prof('rop'), prof('manager', true), ms()]) expect(items(p)).toEqual([ORDER]);
   });
   it('сотрудник без продаж и неодобренный — ничего', () => {
@@ -92,7 +92,7 @@ describe('navFor — полное меню, скрытое сейчас', () => 
   it.each(['admin', 'director'])('%s: десять пунктов, с «К запуску» и «Задачами разработки»', (role) => {
     expect(labels(prof(role))).toEqual([
       'Обзор', 'Новый заказ', 'Все заказы', 'К запуску', 'Экспресс-расчёт', 'Задачи разработки', 'Каталог моделей', 'Справочники заказа',
-      'Сотрудники продаж', 'Админка',
+      'Сотрудники продаж', 'Сотрудники и доступ',
     ]);
   });
 

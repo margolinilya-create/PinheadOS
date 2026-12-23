@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { canAnnotate } from './annotationsAccess';
 
 /**
  * Agentation (https://www.agentation.com) — визуальная обратная связь агенту.
@@ -7,9 +8,10 @@ import { useAuthStore } from '../../store/useAuthStore';
  * Человек кликает по элементу прямо в работающем интерфейсе, пишет замечание,
  * и оно уезжает в ЛОКАЛЬНЫЙ MCP-сервер (`.mcp.json` → `agentation-mcp server`,
  * порт 4747), откуда его читает Claude — без копирования в чат руками.
- * Смонтирован ОДИН раз, в `GlobalHosts` (`App.jsx`): замечание одинаково нужно
- * и в «Производстве», и в Order Studio, и на экранах входа, а вторая точка
- * монтирования означала бы два условия показа, которые однажды разъедутся.
+ * В «Производстве», на доске задач и экранах входа его ставит `App.jsx`.
+ * В «Оформлении заказа» — `OrderLayout`, и только после переключателя
+ * «Замечания» в меню: круглая кнопка закрывала там «Готово» и «Выйти».
+ * Кому виджет положен, решает одно место — `annotationsAccess.ts`.
  *
  * РАБОТАЕТ И В ПРОДЕ — решение владельца от 03.09. Прежняя редакция стояла
  * за `import.meta.env.DEV` и в прод-сборку не попадала вовсе; заказчику нужен
@@ -18,24 +20,7 @@ import { useAuthStore } from '../../store/useAuthStore';
  * не будет.
  */
 
-/** Общий выключатель: `VITE_AGENTATION=0` гасит виджет совсем (им пользуется e2e) */
-const ENABLED = import.meta.env.VITE_AGENTATION !== '0';
-
 const IS_DEV = import.meta.env.DEV;
-
-/**
- * КОМУ ВИДНО В ПРОДЕ. Инструмент нужен тому, кто ведёт разработку продукта,
- * а не всей фабрике: рабочий цеха аннотаций не пишет, но за чанк платил бы
- * трафиком — на планшете по цеховому Wi-Fi, ради которого четырежды снижался
- * бюджет критического пути. Ровно этот же список стоял у прежнего монтирования
- * в `OrderStudioApp` (`isRealAdmin`), то есть поведение продукта здесь
- * не расширяется, а восстанавливается — просто теперь на обоих разделах.
- * В dev показываем всем: там за экраном разработчик, а роль может быть любой
- * (в том числе подменённой ради проверки цехового вида).
- *
- * Роль берётся НАСТОЯЩАЯ (`user.role`): превью роли убрано (веха 1).
- */
-const PROD_ROLES = ['admin', 'director'];
 
 /**
  * АДРЕС MCP-СЕРВЕРА ПЕРЕДАЁТСЯ ТОЛЬКО ТУДА, ГДЕ ОН ДОСТИЖИМ.
@@ -62,20 +47,17 @@ const ENDPOINT = import.meta.env.VITE_AGENTATION_ENDPOINT
  * после выкатки) не имеет права уронить приложение через ErrorBoundary.
  * Инструмент не ломает то, что помогает чинить.
  */
-const Widget = ENABLED
-  ? lazy(() => import('agentation')
-    .then((m) => ({ default: m.Agentation }))
-    .catch((err) => {
-      console.warn('[agentation] виджет не загрузился, работаем без него', err);
-      return { default: () => null };
-    }))
-  : null;
+const Widget = lazy(() => import('agentation')
+  .then((m) => ({ default: m.Agentation }))
+  .catch((err) => {
+    console.warn('[agentation] виджет не загрузился, работаем без него', err);
+    return { default: () => null };
+  }));
 
 export default function DevAnnotations() {
   const role = useAuthStore((s) => s.user?.role);
 
-  if (!Widget) return null;
-  if (!IS_DEV && !PROD_ROLES.includes(role)) return null;
+  if (!canAnnotate(role)) return null;
 
   return (
     <Suspense fallback={null}>

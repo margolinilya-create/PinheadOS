@@ -29,7 +29,7 @@ test('оболочка раздела ТЗ: сайдбар и список за�
 
   await openOrderMenu(page);
   const nav = page.getByRole('navigation', { name: 'Разделы' });
-  await expect(nav.getByRole('link')).toHaveText([/^Оформление заказа/, 'Задачи разработки']);
+  await expect(nav.getByRole('link')).toHaveText([/^Оформление заказа/, 'Задачи разработки', 'Сотрудники и доступ']);
   await expect(nav.getByRole('link', { name: 'Оформление заказа' })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -64,6 +64,24 @@ test('скрытый «Обзор» открывается по адресу и 
   await page.goto('/overview');
   // Шапка таблицы на телефоне скрыта, поэтому считаются строки заказов
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+});
+
+test('«Сотрудники и доступ» открывает админку в этой же оболочке; F5 и прямая ссылка работают', async ({ page }) => {
+  await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
+  await page.goto('/sales');
+  await openOrderMenu(page);
+  await page.getByRole('link', { name: 'Сотрудники и доступ' }).click();
+  const users = page.getByRole('tab', { name: 'Пользователи' });
+  await expect(users).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/\/admin$/);
+
+  await page.reload();
+  await expect(users).toBeVisible();
+  await expect(page.locator('#order-menu')).toBeAttached();
+
+  await page.goto('/admin?tab=roles');
+  await expect(page.getByRole('tab', { name: 'Права' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#order-menu').getByRole('link', { name: 'Сотрудники и доступ', includeHidden: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('счётчик в меню не закрывает название раздела', async ({ page }) => {

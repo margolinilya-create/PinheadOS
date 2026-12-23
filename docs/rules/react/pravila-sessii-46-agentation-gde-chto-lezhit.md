@@ -5,8 +5,11 @@
   `components/shared/DevAnnotations.jsx`, смонтирован ОДИН раз
   в `GlobalHosts` (`App.jsx`): работает и в ERP, и в Order Studio,
   и на экранах входа. Пакет в `dependencies` — он едет в прод-сборку
-- Кому видно: в dev — всем, в проде — `admin`/`director` (`PROD_ROLES`,
-  роль настоящая, не `previewRole`). Общий выключатель — `VITE_AGENTATION=0`
+- **С 23.12.2026** в «Оформлении заказа» виджет ставит не `App.jsx`, а `OrderLayout`,
+  и только после переключателя «Замечания» в меню: кнопка в углу закрывала «Готово»
+  и «Выйти». На остальных экранах — как раньше, из `App.jsx`
+- Кому видно: в dev — всем, в проде — `admin`/`director` (`canAnnotate`
+  в `annotationsAccess.ts`, роль настоящая, не `previewRole`). Общий выключатель — `VITE_AGENTATION=0`
 - `lazy()` обязателен: чанк 92,6 кБ gzip приезжает после первой отрисовки
   и только тому, кому виджет показан. Статический импорт добавил бы 91 кБ
   gzip в критический путь КАЖДОМУ — сторожит `scripts/bundle-budget.mjs`

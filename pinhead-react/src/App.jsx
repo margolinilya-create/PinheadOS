@@ -98,7 +98,9 @@ function ShellGate({ user }) {
       <Suspense fallback={<LoadingScreen />}>
         <Shell user={user} />
       </Suspense>
-      {shell === 'erp' ? <GlobalHosts /> : <DevAnnotations />}
+      {shell === 'erp' && <GlobalHosts />}
+      {/* В «Оформлении заказа» замечания включают в меню — `OrderLayout` */}
+      {shell === 'board' && <DevAnnotations />}
     </>
   );
 }

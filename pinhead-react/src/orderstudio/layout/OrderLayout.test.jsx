@@ -13,6 +13,9 @@ vi.mock('../../store/useConfirmStore', () => ({ confirm: (...a) => confirm(...a)
 const sections = vi.hoisted(() => ({ open: false }));
 vi.mock('../../config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
 
+// Сам виджет — чужой пакет и отдельный чанк; здесь важно, когда он появляется
+vi.mock('../../components/shared/DevAnnotations', () => ({ default: () => <div data-testid="notes-widget" /> }));
+
 import OrderLayout from './OrderLayout';
 import { useAuthStore } from '../../store/useAuthStore';
 
@@ -39,7 +42,7 @@ describe('OrderLayout', () => {
     renderLayout(ADMIN);
     const nav = within(screen.getByRole('navigation', { name: 'Разделы' }));
     expect(nav.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Оформление заказа', '/sales'], ['Задачи разработки', '/dev-board'],
+      ['Оформление заказа', '/sales'], ['Задачи разработки', '/dev-board'], ['Сотрудники и доступ', '/admin'],
     ]);
   });
 
@@ -47,6 +50,7 @@ describe('OrderLayout', () => {
     ['/sales', 'Оформление заказа'],
     ['/sales?status=ready_to_launch&sort=due', 'Оформление заказа'],
     ['/sales/o-1/launch', 'Оформление заказа'],
+    ['/admin?tab=users', 'Сотрудники и доступ'],
   ])('активен ровно один пункт: %s → «%s»', (path, active) => {
     renderLayout(ADMIN, path);
     const current = screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page');
@@ -66,10 +70,11 @@ describe('OrderLayout', () => {
     expect(screen.queryByText(user.role)).toBeNull();
   });
 
-  it('продавец не видит доску задач', () => {
+  it('продавец не видит доску задач и сотрудников', () => {
     renderLayout(SELLER);
     expect(screen.getByRole('link', { name: 'Оформление заказа' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Задачи разработки' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Сотрудники и доступ' })).toBeNull();
   });
 
   it('навигация раздела подписана', () => {
@@ -123,6 +128,28 @@ describe('OrderLayout', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(screen.getByRole('link', { name: 'Оформление заказа' }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('кнопка замечаний скрыта, пока её не включат в меню; повторное нажатие убирает', () => {
+    renderLayout(ADMIN);
+    expect(screen.queryByTestId('notes-widget')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Меню' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Замечания' }));
+    expect(screen.getByTestId('notes-widget')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Замечания' })).toHaveAttribute('aria-checked', 'true');
+    // На телефоне меню уходит: иначе кнопка замечаний легла бы на «Выйти»
+    expect(screen.getByRole('button', { name: 'Меню' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('switch', { name: 'Замечания' }));
+    expect(screen.queryByTestId('notes-widget')).toBeNull();
+  });
+
+  it.each([
+    ['admin', true], ['director', true], ['rop', false], ['manager', false],
+  ])('на сайте «Замечания» в меню: %s — %s', (role, shown) => {
+    vi.stubEnv('DEV', false);
+    renderLayout({ ...ADMIN, role, is_sales: true });
+    expect(screen.queryAllByRole('switch', { name: 'Замечания' })).toHaveLength(shown ? 1 : 0);
+    vi.unstubAllEnvs();
   });
 
   it('индикатора черновика визарда больше нет — ни на /express, ни на /sales', () => {
