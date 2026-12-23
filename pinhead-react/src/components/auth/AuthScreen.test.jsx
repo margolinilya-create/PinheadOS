@@ -25,7 +25,7 @@ beforeEach(() => {
 describe('AuthScreen', () => {
   it('renders logo', () => {
     render(<AuthScreen />);
-    expect(screen.getByText(/PINHEAD/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Pinhead OS' })).toBeInTheDocument();
   });
 
   it('подпись по-русски, без «Order Studio» (обход, M-1)', () => {
@@ -48,7 +48,7 @@ describe('AuthScreen', () => {
     render(<AuthScreen />);
     fireEvent.click(screen.getByText('Регистрация'));
     expect(screen.getByText('Зарегистрироваться')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ваше имя')).toBeInTheDocument();
+    expect(screen.getByLabelText('Имя и фамилия')).toBeInTheDocument();
   });
 
   it('displays error message', () => {
@@ -91,15 +91,29 @@ describe('AuthScreen', () => {
     expect(clearError).toHaveBeenCalled();
   });
 
+  it('пустая форма называет ошибку у каждого поля и ставит фокус в первое', () => {
+    const register = vi.fn();
+    useAuthStore.setState({ register });
+    render(<AuthScreen />);
+    fireEvent.click(screen.getByText('Регистрация'));
+    fireEvent.click(screen.getByText('Зарегистрироваться'));
+
+    expect(register).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Имя и фамилия')).toHaveFocus();
+    expect(screen.getByLabelText('Имя и фамилия')).toHaveAccessibleDescription('Введите имя и фамилию');
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Введите email');
+    expect(screen.getByLabelText('Пароль')).toHaveAccessibleDescription('Пароль обязателен');
+  });
+
   it('shows pending screen after successful registration', async () => {
     const register = vi.fn().mockResolvedValue('signed_in');
     useAuthStore.setState({ register });
     render(<AuthScreen />);
     fireEvent.click(screen.getByText('Регистрация'));
 
-    fireEvent.change(screen.getByPlaceholderText('Ваше имя'), { target: { value: 'Test User' } });
+    fireEvent.change(screen.getByLabelText('Имя и фамилия'), { target: { value: 'Test User' } });
     fireEvent.change(screen.getByPlaceholderText('email@example.com'), { target: { value: 'test@test.com' } });
-    fireEvent.change(screen.getByPlaceholderText(/мин\. 6/), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'password123' } });
     fireEvent.submit(screen.getByText('Зарегистрироваться').closest('form'));
 
     // Wait for async register

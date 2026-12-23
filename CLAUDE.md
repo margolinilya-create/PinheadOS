@@ -68,7 +68,7 @@ pinhead-react/src/
 ├── App.jsx                  # Роутинг, guards, layout
 ├── main.jsx                 # Entry point
 ├── components/
-│   ├── auth/                # AuthScreen, AdminPanel (вкладка ERP «Заказы ТЗ»: старые заказы v3 только просмотр, примитивы ERP, веха 8)
+│   ├── auth/                # AuthLayout (каркас и поля экранов входа на `src/ui/`), AuthScreen, JoinScreen, NewPasswordScreen, AccessWall, AdminPanel (вкладка ERP «Заказы ТЗ»: старые заказы v3 только просмотр, примитивы ERP, веха 8)
 │   ├── steps/               # Шаги визарда v3 убраны в вехе 3 (17.10); остались панели:
 │   │   └── garment/         # SkuList, FabricGrid, ColorPicker, SizeTable, ExtrasAccordion — разделы экрана заказа (readOnly, reorderable); свои *.module.css, палитра модели — `allowedFor`
 │   ├── editors/             # SkuEditor («Каталог моделей и цен», 8 вкладок; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт») — на деталях `src/ui/` (23.12), свои *.module.css
@@ -114,7 +114,7 @@ pinhead-react/src/
 │   ├── quoteRules.ts        # Округление цены за штуку до 5 ₽ и порог шелкографии — одни для экспресса и рабочего места (веха 8)
 │   └── i18n.ts              # Pluralize, translateSupabaseError
 ├── config/                  # features.ts (флаги; FEATURE_STORAGE_KEYS, env-тройка), shellChoice.ts (выбор оболочки, веха 8)
-├── styles/                  # CSS: auth, kanban (остаток: .kanban-page), wizard, forms, layout, extras-zones, responsive, utils (editors/express/garment.css удалены в вехе 8 — CSS-модули)
+├── styles/                  # CSS: kanban (остаток: .kanban-page), wizard, forms, layout, extras-zones, responsive, utils (editors/express/garment.css удалены в вехе 8 — CSS-модули)
 └── orderstudio/             # Order v4: layout/ (оболочка раздела на `src/ui/`: OrderLayout, OrderSidebar, orderNav), model/ (заказ, имена полей как DraftItem, ряды размеров),
                              # pricing/priceOrder, bridge/ (tzToErpDraft + erpNames; launch — прототип запуска через стор ERP,
                              # динамический импорт трёх модулей ERP), api/salesOrders, api/salesTransitions (переходы,

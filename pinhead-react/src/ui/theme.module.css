@@ -59,7 +59,7 @@
   --r-xl: 32px; --r-lg: 20px; --r-md: 12px; --r-sm: 8px; --r-xs: 4px; --pill: 999px;
   --o-soft: .7; --o-muted: .55; --o-disabled: .4;
   --ctl-row: 52px; --ctl-3xl: 56px; --mark-sm: 20px; --dot-sm: 6px; --bar-2xs: 2px; --icon-tile: 18px; --hic: 40px; --hic-sm: 32px; --tile-kpi: 132px;
-  --w-aside: 320px; --w-drawer: 560px; --w-drawer-wide: 1120px; --w-dialog: 520px; --w-tile: 140px; --thumb-md: 64px; --thumb-lg: 84px; --fs-display: 28px; --fs-lg: 18px;
+  --w-aside: 320px; --w-drawer: 560px; --w-drawer-wide: 1120px; --w-dialog: 520px; --w-tile: 140px; --thumb-md: 64px; --thumb-lg: 84px; --fs-display: 28px; --fs-lg: 18px; --fs-poster: 56px; --w-auth: 400px;
   --stage: var(--soft); --on-err: #FFFFFF; --err-hover: color-mix(in srgb, var(--err) 85%, var(--ink));
   /* Всплывающее сообщение тёмное в обеих темах, поэтому знаки на нём — цвета тёмной темы */
   --toast-bg: var(--ink); --on-toast: var(--on-dark); --toast-ok: #4ADE9A; --toast-warn: #F4B448; --toast-err: #EF6A78;

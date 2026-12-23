@@ -258,9 +258,7 @@
   html [role="button"],
   html [role="checkbox"],
   html .btn,
-  html .btn-primary,
-  html .btn-accent,
-  html .btn-secondary {
+  html .btn-primary {
     min-height: 44px;
     min-width: 44px;
   }

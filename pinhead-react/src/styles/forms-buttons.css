@@ -327,8 +327,6 @@
 /* ── Disabled (generic) ── */
 .btn:disabled,
 .btn.disabled      { opacity: .35; cursor: not-allowed; pointer-events: none; transform: none; }
-/* ── .btn-secondary объявлен глобально (styles/forms-base.css): им пользуются
-   экраны входа, а они статичны и в этот чанк не заглядывают ── */
 /* ── Ghost Button — transparent with border ── */
 .btn-ghost {
   background: transparent; color: var(--text);
@@ -347,8 +345,6 @@
   border: none; border-right: 1px solid var(--border-light);
   transition: background 150ms ease-out, transform 100ms ease-out;
 }
-/* .btn-accent — в `styles/forms-base.css` вместе со своей базой: его
-   используют экраны входа, а они живут вне этого чанка */
 .btn-next             { background: var(--accent); color: var(--white); }
 .btn-next:hover:not(:disabled)  { background: var(--accent-hover); color: var(--white); }
 .btn-next:active:not(:disabled) { transform: scale(0.97); }
