@@ -3,98 +3,98 @@
   "strict": {
     "entryJs": {
       "raw": 530038,
-      "gzip": 164176,
+      "gzip": 164856,
       "sha256": "b5ea7bfdd0b46a6559b61734b128ee95b1df9decd4818f27d676aced2c466f4c",
       "files": {
         "assets/index-HASH.js": {
           "raw": 71052,
-          "gzip": 26469
+          "gzip": 26936
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287348,
-          "gzip": 92132
+          "gzip": 92274
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
-          "gzip": 45575
+          "gzip": 45646
         }
       }
     },
     "shellJs": {
       "raw": 644252,
-      "gzip": 203752,
+      "gzip": 206020,
       "sha256": "151ba3490bba22c5983a2f3a74d98bbbc7a89f1d5204f6daf134e1f24ac47b00",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
-          "gzip": 839
+          "gzip": 837
         },
         "assets/ErpApp-HASH.js": {
           "raw": 21104,
-          "gzip": 6900
+          "gzip": 7990
         },
         "assets/ErpStates-HASH.js": {
           "raw": 25620,
-          "gzip": 8548
+          "gzip": 8641
         },
         "assets/index-HASH.js": {
           "raw": 71052,
-          "gzip": 26469
+          "gzip": 26936
         },
         "assets/lazyScreen-HASH.js": {
           "raw": 1071,
-          "gzip": 474
+          "gzip": 649
         },
         "assets/notifications-HASH.js": {
           "raw": 2497,
-          "gzip": 1143
+          "gzip": 1164
         },
         "assets/stageUi-HASH.js": {
           "raw": 1838,
-          "gzip": 846
+          "gzip": 874
         },
         "assets/statusUi-HASH.js": {
           "raw": 48308,
-          "gzip": 16285
+          "gzip": 16438
         },
         "assets/types-HASH.js": {
           "raw": 10837,
-          "gzip": 3897
+          "gzip": 3912
         },
         "assets/useMediaQuery-HASH.js": {
           "raw": 347,
-          "gzip": 225
+          "gzip": 230
         },
         "assets/useTheme-HASH.js": {
           "raw": 793,
-          "gzip": 419
+          "gzip": 429
         },
         "assets/vendor-react-HASH.js": {
           "raw": 287348,
-          "gzip": 92132
+          "gzip": 92274
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
-          "gzip": 45575
+          "gzip": 45646
         }
       }
     },
     "shellCss": {
       "raw": 106204,
-      "gzip": 21678,
+      "gzip": 21766,
       "sha256": "8d07b072f979f395043a5318edc0ebac84f5dd811a922b2d4c018beb2aa9b515",
       "files": {
         "assets/ErpApp-HASH.css": {
           "raw": 379,
-          "gzip": 250
+          "gzip": 251
         },
         "assets/ErpStates-HASH.css": {
           "raw": 53096,
-          "gzip": 10237
+          "gzip": 10251
         },
         "assets/index-HASH.css": {
           "raw": 52729,
-          "gzip": 11191
+          "gzip": 11264
         }
       }
     }
