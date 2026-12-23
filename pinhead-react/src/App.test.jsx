@@ -147,12 +147,12 @@ describe('App', () => {
     renderApp();
 
     expect(screen.queryByText('Загрузка...')).toBeNull();
-    expect(screen.getByText(/PINHEAD/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Pinhead OS' })).toBeInTheDocument();
   });
 
   it('shows auth screen when no user', async () => {
     renderApp();
-    await waitFor(() => expect(screen.getByText(/PINHEAD/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Pinhead OS' })).toBeInTheDocument());
     expect(screen.getByText('Войти')).toBeInTheDocument();
   });
 

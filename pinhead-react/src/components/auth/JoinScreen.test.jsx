@@ -61,9 +61,9 @@ describe('JoinScreen — действующее приглашение', () => {
     renderAt('code-1');
     await screen.findByText('Сотрудник цеха');
 
-    fireEvent.change(screen.getByPlaceholderText('Ваше имя'), { target: { value: 'Нина' } });
+    fireEvent.change(screen.getByLabelText('Имя и фамилия'), { target: { value: 'Нина' } });
     fireEvent.change(screen.getByPlaceholderText('email@example.com'), { target: { value: 'nina@pinhead.ru' } });
-    fireEvent.change(screen.getByPlaceholderText(/мин\. 6/), { target: { value: 'secret123' } });
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'secret123' } });
     fireEvent.submit(screen.getByText('Начать работу').closest('form'));
 
     await waitFor(() => {
@@ -94,12 +94,12 @@ describe('JoinScreen — действующее приглашение', () => {
     renderAt('code-1');
     await screen.findByText('Сотрудник цеха');
 
-    fireEvent.change(screen.getByPlaceholderText('Ваше имя'), { target: { value: 'Нина' } });
+    fireEvent.change(screen.getByLabelText('Имя и фамилия'), { target: { value: 'Нина' } });
     fireEvent.change(screen.getByPlaceholderText('email@example.com'), { target: { value: 'nina@pinhead.ru' } });
-    fireEvent.change(screen.getByPlaceholderText(/мин\. 6/), { target: { value: '123' } });
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: '123' } });
     fireEvent.submit(screen.getByText('Начать работу').closest('form'));
 
-    await waitFor(() => expect(screen.getByText(/6 символов/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/не менее 6 символов/)).toBeInTheDocument());
     expect(register).not.toHaveBeenCalled();
   });
 });
@@ -153,9 +153,9 @@ describe('JoinScreen — адрес уже заведён', () => {
     renderAt('code-1');
     await screen.findByText('Сотрудник цеха');
 
-    fireEvent.change(screen.getByPlaceholderText('Ваше имя'), { target: { value: 'Нина' } });
+    fireEvent.change(screen.getByLabelText('Имя и фамилия'), { target: { value: 'Нина' } });
     fireEvent.change(screen.getByPlaceholderText('email@example.com'), { target: { value: 'za@pnhd.ru' } });
-    fireEvent.change(screen.getByPlaceholderText(/мин\. 6/), { target: { value: 'secret123' } });
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'secret123' } });
     fireEvent.submit(screen.getByText('Начать работу').closest('form'));
 
     expect(await screen.findByText('Такой сотрудник уже заведён')).toBeInTheDocument();

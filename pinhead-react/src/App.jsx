@@ -3,12 +3,14 @@ import './styles/index.css'
 import styles from './App.module.css'
 import { useShallow } from 'zustand/react/shallow'
 import AuthScreen from './components/auth/AuthScreen'
+import { AccessWall } from './components/auth/AccessWall'
 import { useAuthStore } from './store/useAuthStore'
 import ErrorBoundary from './components/shared/ErrorBoundary'
 import ToastContainer from './components/shared/Toast'
 import ConfirmDialogHost from './components/shared/ConfirmDialogHost'
 import DevAnnotations from './components/shared/DevAnnotations'
 import UpdateBanner from './components/shared/UpdateBanner'
+import { Hosts } from './ui/Hosts'
 import { featureEnv, readStoredFeature } from './config/features'
 import { chooseShell } from './config/shellChoice'
 import { JOIN_PATH } from './erp/utils/invite'
@@ -44,8 +46,9 @@ function LoadingScreen() {
  * В прод-сборке компонент вырождается в `null` вместе со своим чанком.
  * `UpdateBanner` — здесь по той же причине: выкатка касается любого экрана.
  *
- * Набор прежнего вида: «Производство» и экраны входа. У оболочек нового
- * дизайна («Оформление заказа», доска задач) свой, на тех же сторах, — `ui/Hosts`.
+ * Набор прежнего вида — только «Производство». У оболочек нового дизайна
+ * («Оформление заказа», доска задач) и экранов до входа (`AuthHosts`) свой,
+ * на тех же сторах, — `ui/Hosts`.
  */
 function GlobalHosts() {
   return (
@@ -58,28 +61,13 @@ function GlobalHosts() {
   );
 }
 
-/**
- * Стена: доступа нет, работать нельзя, объяснение и выход.
- *
- * Разметка была в двух экземплярах, а стилей у неё не было НИ ОДНОГО — классы
- * `pending-*` не объявлены ни в одном css-файле проекта (остались от прежнего
- * html-прототипа). Человек упирался в нестилизованный текст с нативной серой
- * кнопкой и читал это как поломку сайта, а не как сообщение.
- */
-function AccessWall({ icon, title, children, email, actions }) {
+/** Хосты экранов до входа — в новом дизайне */
+function AuthHosts() {
   return (
-    <div id="pendingScreen" className="show">
-      <div className="pending-box">
-        <div className="pending-icon">{icon}</div>
-        <div className="pending-title">{title}</div>
-        <p className="pending-desc">{children}</p>
-        <p className="pending-email">{email}</p>
-        <div className="pending-actions">
-          {actions}
-          <button className="pending-logout" onClick={() => useAuthStore.getState().logout()}>Выйти</button>
-        </div>
-      </div>
-    </div>
+    <>
+      <Hosts />
+      <DevAnnotations />
+    </>
   );
 }
 
@@ -169,7 +157,7 @@ function App() {
         <Suspense fallback={<LoadingScreen />}>
           <NewPasswordScreen />
         </Suspense>
-        <GlobalHosts />
+        <AuthHosts />
       </>
     );
   }
@@ -187,7 +175,7 @@ function App() {
           <Suspense fallback={<LoadingScreen />}>
             <JoinScreen />
           </Suspense>
-          <GlobalHosts />
+          <AuthHosts />
         </>
       );
     }
@@ -204,7 +192,7 @@ function App() {
           * ровно в тот симптом, из-за которого правило и появилось.
           */}
         <AuthScreen />
-        <GlobalHosts />
+        <AuthHosts />
       </>
     );
   }
@@ -220,10 +208,10 @@ function App() {
   if (profileStatus === 'disabled') {
     return (
       <>
-        <AccessWall icon="🔒" title="Доступ отключён" email={user.email}>
-          Ваш аккаунт отключён администратором. Если это ошибка — обратитесь к руководителю.
+        <AccessWall icon="lock" title="Доступ отключён" email={user.email}>
+          Ваш аккаунт отключён администратором. Если это ошибка, обратитесь к&nbsp;руководителю.
         </AccessWall>
-        <GlobalHosts />
+        <AuthHosts />
       </>
     );
   }
@@ -232,28 +220,16 @@ function App() {
     return (
       <>
         <AccessWall
-          icon="⏳"
+          icon="clock"
           title="Ожидание подтверждения"
           email={user.email}
-          /**
-           * «Проверить снова» вместо F5: админ одобряет доступ в своей вкладке,
-           * а эта об этом не узнаёт — подписки на собственный профиль нет.
-           * Человек сидел на стене уже одобренным и ждал того, что сделано.
-           */
-          actions={(
-            <button
-              className="pending-recheck"
-              onClick={() => useAuthStore.getState().refreshProfile()}
-              disabled={checkingProfile}
-            >
-              {checkingProfile ? 'Проверяем...' : 'Проверить снова'}
-            </button>
-          )}
+          // Доступ открывают в чужой вкладке, и эта о нём не узнаёт: подписки на свой профиль нет
+          onRecheck={() => useAuthStore.getState().refreshProfile()}
+          checking={checkingProfile}
         >
-          Ваш аккаунт ещё не подтверждён администратором. Как только доступ откроют,
-          нажмите «Проверить снова».
+          Администратор ещё не&nbsp;открыл вам доступ. Как только откроет, нажмите «Проверить снова».
         </AccessWall>
-        <GlobalHosts />
+        <AuthHosts />
       </>
     );
   }

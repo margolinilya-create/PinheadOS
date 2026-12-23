@@ -1,0 +1,71 @@
+/* Экраны до входа. Токены и детали — `src/ui/` */
+.page {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-lg);
+  box-sizing: border-box; min-height: 100dvh; padding: var(--sp-lg);
+}
+.side {
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-2xl); align-items: flex-start;
+  padding: var(--sp-2xl); border-radius: var(--r-xl); background: var(--side); color: var(--on-dark);
+}
+/* Верх и низ «OS» совпадают с буквой «d» логотипа: 375 из 424 единиц его высоты */
+.brand { --logo-h: 40px; display: flex; align-items: flex-start; gap: calc(var(--logo-h) * .12); }
+.os { height: calc(var(--logo-h) * 375 / 424); aspect-ratio: 357 / 375; fill: currentColor; }
+.about { display: grid; gap: var(--sp-lg); }
+.about p { margin: 0; color: color-mix(in srgb, var(--on-dark) 70%, var(--side)); font-size: var(--fs-heading); text-wrap: balance; }
+.about .motto {
+  color: var(--on-dark); font: 900 var(--fs-poster)/1 var(--font-hero); text-transform: uppercase; text-wrap: balance;
+}
+.card { display: grid; place-items: center; padding: var(--sp-2xl); }
+.content { display: flex; flex-direction: column; gap: var(--sp-xl); width: 100%; max-width: var(--w-auth); }
+
+.head { display: grid; gap: var(--sp-sm); }
+.head h1 { margin: 0; font: 900 var(--fs-hero)/1.05 var(--font-hero); letter-spacing: 0; text-transform: uppercase; text-wrap: balance; }
+.head p { margin: 0; color: var(--mid); font-size: var(--fs-lead); text-wrap: pretty; }
+
+.tabs > div { display: flex; }
+.tabs button { flex: 1; }
+
+.form { display: flex; flex-direction: column; gap: var(--sp-lg); }
+.form > [type='submit'] { width: 100%; margin-top: var(--sp-xs); }
+.control { position: relative; }
+.control:has(.eye) input { padding-right: calc(var(--ctl-xl) + var(--sp-xs)); }
+.eye {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: var(--ctl-xl); height: var(--ctl-xl); padding: 0;
+  border: 0; border-radius: var(--r-md); background: none; color: var(--dim); cursor: pointer;
+}
+.eye:hover { color: var(--ink); }
+.eye svg { width: var(--icon-tile); height: var(--icon-tile); }
+.linkBtn {
+  align-self: center; min-height: var(--ctl-md); padding: 0 var(--sp-sm);
+  border: 0; border-radius: var(--r-sm); background: none; color: var(--accent); font-size: var(--fs-body); font-weight: 500;
+  text-decoration: underline; text-underline-offset: .2em; cursor: pointer;
+}
+.linkBtn:hover { color: var(--accent-hover); }
+.linkBtn:disabled { color: var(--dim); cursor: not-allowed; }
+
+.badge { display: grid; place-items: center; width: var(--ctl-3xl); height: var(--ctl-3xl); border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.badge svg { width: var(--icon-nav); height: var(--icon-nav); }
+.text { display: grid; gap: var(--sp-sm); color: var(--mid); font-size: var(--fs-lead); }
+.text p { margin: 0; text-wrap: pretty; }
+.text strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.actions { display: grid; gap: var(--sp-sm); }
+
+/* Приглашение: кем и куда зовут */
+.invite { display: grid; gap: var(--sp-2xs); padding: var(--sp-lg); border-radius: var(--r-md); background: var(--accent-soft); }
+.invite b { font-size: var(--fs-lg); font-weight: 600; }
+.invite span { color: var(--mid); }
+
+@media (max-width: 1024px) {
+  .page { grid-template: auto 1fr / minmax(0, 1fr); gap: var(--sp-sm); padding: var(--sp-sm); }
+  .side { padding: var(--sp-lg) var(--sp-lg-xl); }
+  .brand { --logo-h: 32px; }
+  .side { flex-direction: row; align-items: center; }
+  .about .motto { display: none; }
+  .about p { font-size: var(--fs-sm); text-align: right; }
+  .card { padding: var(--sp-2xl) var(--sp-lg-xl); }
+}
+@media (max-width: 760px) {
+  .card { place-items: start center; }
+  .head h1 { font-size: var(--fs-title); }
+}
+@media (pointer: coarse) { .linkBtn { min-height: var(--ctl-xl); } }

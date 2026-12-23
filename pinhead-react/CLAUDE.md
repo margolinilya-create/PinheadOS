@@ -242,8 +242,8 @@ admin/director — Производство. Подробно — корнево
   - editors/ — SkuEditor («Каталог моделей и цен», 8 вкладок; ≤ 760 px — только просмотр), ExpressCalc («Экспресс-расчёт»); CSS-модули (веха 8)
   - editors/express/ — четыре режима `?t=` (ItemMode, PrintMode, WorksMode, FabricMode; кроме первого — ленивые), модели expressModel / printModel / worksModel / fabricModel, OptionGroup, ModelSelect, QtyField, блоки техник, зон, обработок и итога
   - editors/sku/ — SkuItemsTab, SkuFabricsTab, SkuTrimsTab, ExtrasEditor, SkuHardwareTab, PricingTabContent (+ PricingMatrixTabs, PricingRulesTabs), CategoryRulesTab, ZonesCatalogTab (просмотр со ссылкой, веха 5б), AddSkuModal, ZonesModal, SkuDetailModal (+ skuDetail/), RateBar, ScrollTable, skuExcel, useSkuSave
-  - auth/ — AuthScreen, AdminPanel (старые заказы v3 — только просмотр, примитивы ERP)
-  - shared/ — ErrorBoundary, Skeleton; Toast, UpdateBanner, ConfirmDialog — вид «Производства» и входа (у «Оформления заказа» и доски задач — `ui/Hosts.jsx` на тех же сторах)
+  - auth/ — AuthLayout (каркас экранов входа), AuthScreen, JoinScreen, NewPasswordScreen, AccessWall, AdminPanel (старые заказы v3 — только просмотр, примитивы ERP)
+  - shared/ — ErrorBoundary, Skeleton; Toast, UpdateBanner, ConfirmDialog — вид «Производства» (у входа, «Оформления заказа» и доски задач — `ui/Hosts.jsx` на тех же сторах)
   - шапка и меню Order — orderstudio/layout/; общие детали нового дизайна — ui/
 - store/ — Zustand (все .ts)
   - useStore.ts — store визарда (6 слайсов); с вехи 3 — буфер ОДНОЙ позиции рабочего места
