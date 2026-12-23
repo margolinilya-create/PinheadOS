@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import styles from './TaskPanel.module.css';
 
-/** Панель справа, на телефоне — лист снизу. Escape и нажатие мимо спрашивают `onDismiss` */
+/** Панель выезжает от правого края, на телефоне — лист снизу. Escape и нажатие мимо спрашивают `onDismiss` */
 export function Panel({ panel, label, onDismiss, dismissOutside = false, children }) {
   const { ref, closing } = panel;
   const pressedOutside = useRef(false);
@@ -15,7 +15,7 @@ export function Panel({ panel, label, onDismiss, dismissOutside = false, childre
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape и нажатие мимо; для клавиатуры есть кнопка «Закрыть»
     <dialog
-      ref={ref} className={styles.panel} aria-label={label} tabIndex={-1} data-sheet=""
+      ref={ref} className={styles.panel} aria-label={label} tabIndex={-1} data-sheet="" data-side=""
       onKeyDown={(e) => { if (e.key === 'Escape') onEscape(e); }} onCancel={onEscape}
       // Второй Escape подряд браузер исполняет сам, не спрашивая: возвращаем панель
       onClose={() => { if (!closing.current && !ref.current?.open) ref.current?.showModal(); }}

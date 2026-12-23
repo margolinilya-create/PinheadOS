@@ -20,12 +20,16 @@ function springTiming({ stiffness, damping }: Spring): { duration: number; easin
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Панель задачи на телефоне — лист снизу: он выезжает из-за края, а не из кнопки */
+/** Панель и окно на телефоне — лист снизу: он выезжает из-за края, а не из кнопки */
 const isSheet = (box: HTMLElement) => 'sheet' in box.dataset && matchMedia('(max-width: 760px)').matches;
 
-/** Положение окна, сжатого в кнопку; кнопки на экране нет — окно чуть меньше и ниже своего места */
+/** Панель у правого края выезжает из-за него: 48 px прячут и отступ от края, и тень */
+const BEHIND_RIGHT = 'translate(calc(100% + 48px), 0)';
+
+/** Откуда окно появляется: панель — из-за края экрана, окно по центру — из кнопки; кнопки на экране нет — окно чуть меньше и ниже своего места */
 function atOpener(box: HTMLElement, opener: Element | null): string {
   if (isSheet(box)) return 'translate(0, 100%)';
+  if ('side' in box.dataset) return BEHIND_RIGHT;
   const b = opener?.isConnected ? opener.getBoundingClientRect() : null;
   if (!b?.width || b.bottom < 0 || b.top > innerHeight) return 'translate(0, 12px) scale(.97)';
   const d = box.getBoundingClientRect();
@@ -34,7 +38,7 @@ function atOpener(box: HTMLElement, opener: Element | null): string {
   return `translate(${x}px, ${y}px) scale(${Math.max(b.width / d.width, b.height / d.height)})`;
 }
 
-/** Окно вырастает из кнопки, которой его открыли */
+/** Окно вырастает из кнопки, которой его открыли; панель выезжает из-за края */
 export function growIn(box: HTMLElement, opener: Element | null): void {
   if (reducedMotion()) return;
   // Повторный запуск эффекта (StrictMode) застал бы окно сжатым и принял бы это место за своё
@@ -44,7 +48,7 @@ export function growIn(box: HTMLElement, opener: Element | null): void {
   box.animate({ opacity: [0, 1] }, { duration: 200, pseudoElement: '::backdrop' });
 }
 
-/** …и сжимается обратно. Готово, когда окно погасло: хвост пружины не ждём */
+/** …и уходит туда же. Готово, когда окно погасло: хвост пружины не ждём */
 export async function shrinkOut(box: HTMLElement, opener: Element | null): Promise<void> {
   if (reducedMotion()) return;
   // Закрыли, пока окно росло: сжатие начинается с того места, где оно сейчас

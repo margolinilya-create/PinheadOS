@@ -1,5 +1,7 @@
 /* Оболочка нового дизайна: тёмная панель меню и содержимое карточками */
 .shell { display: grid; grid-template-columns: var(--w-side) minmax(0, 1fr); gap: var(--sp-lg); padding: var(--sp-lg); }
+/* `overflow-x: hidden` у `body` делает его отдельной областью прокрутки, и липкое меню уезжало бы со страницей */
+:global(body):has(.shell) { overflow-x: clip; }
 .side {
   position: sticky; top: var(--sp-lg); z-index: var(--z-side);
   display: flex; flex-direction: column; gap: var(--sp-xs);
