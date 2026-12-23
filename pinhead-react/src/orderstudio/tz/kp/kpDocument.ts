@@ -4,11 +4,12 @@
  * нанесения по технике (`METHOD_LEAD_DAYS`). В КП цены есть (в ТЗ — нет).
  * Модель без React, сети и PDF; рисует её `kpPdf`.
  */
-import type { SalesOrder, SalesPrint } from '../../model/types';
+import type { SalesItem, SalesOrder, SalesPrint } from '../../model/types';
 import type { OrderPrice } from '../../pricing/priceOrder';
 import { METHOD_LABELS, leadDaysOf } from '../../model/printMethods';
 import { gridQty } from '../../model/factory';
 import { itemTitle } from '../../model/itemOps';
+import { customsText, extraText } from '../../model/itemSpec';
 
 export interface KpLine {
   n: number;
@@ -27,6 +28,8 @@ export interface KpItem {
   total: number;
   manual: boolean;
   lines: KpLine[];
+  /** Кастом, обработки и варка — строкой под нанесениями; нечего назвать — поля нет */
+  works?: string;
   leadDays: number | null;
 }
 
@@ -53,7 +56,17 @@ const ruDate = (iso: string) => {
 
 const size = (p: SalesPrint) => (p.width_mm && p.height_mm ? `${Math.round(p.width_mm)} × ${Math.round(p.height_mm)} мм` : 'размер уточняется');
 
-export function kpDocument(order: SalesOrder, price: OrderPrice, today: string): KpDoc {
+type ExtraName = { code: string; name: string; kind?: string };
+
+function worksOf(it: SalesItem, extras: readonly ExtraName[]): string {
+  return [
+    it.spec.mode === 'custom' && 'Кастом по превью клиента',
+    ...it.extras.map((code) => extraText(extras.find((e) => e.code === code) ?? { code }, it.spec)),
+    customsText(it.spec) && `${customsText(it.spec)} (цена уточняется)`,
+  ].filter(Boolean).join(', ');
+}
+
+export function kpDocument(order: SalesOrder, price: OrderPrice, today: string, extras: readonly ExtraName[] = []): KpDoc {
   const byKey = new Map(price.items.map((p) => [p.key, p]));
   const items = order.items.map((it): KpItem => {
     const p = byKey.get(it.key);
@@ -72,6 +85,7 @@ export function kpDocument(order: SalesOrder, price: OrderPrice, today: string):
         size: size(pr),
         unit: unitOf.get(pr.key) ?? null,
       })),
+      ...(worksOf(it, extras) ? { works: worksOf(it, extras) } : {}),
       leadDays: leadDaysOf(it.prints.map((pr) => pr.method)),
     };
   });

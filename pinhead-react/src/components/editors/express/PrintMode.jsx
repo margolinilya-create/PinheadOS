@@ -1,6 +1,6 @@
 import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
-import { EMB_MODE_LABELS, EMB_SURCHARGES } from '../../../utils/printRules';
+import { EMB_DOP_LABELS, EMB_MODE_LABELS, EMB_SURCHARGES } from '../../../utils/printRules';
 import { getPrices } from '../../../utils/pricing';
 import OptionGroup from './OptionGroup';
 import ExpressSilk from './ExpressSilk';
@@ -15,6 +15,7 @@ import { printQuote } from './printModel';
 
 const PARAMS = { screen: ExpressSilk, flex: ExpressFlex, dtf: ExpressDtf, dtg: ExpressDtg };
 const EMB_MODES = Object.entries(EMB_MODE_LABELS).map(([value, label]) => ({ value, label }));
+const EMB_DOPS = [{ value: '', label: 'Нет' }, ...Object.entries(EMB_DOP_LABELS).map(([value, label]) => ({ value, label }))];
 const EMB_EXTRAS = [['metallic', 'Металлик'], ['puff', 'Объёмная (пуф)'], ['urgent', 'Срочно']];
 // Подписи без «×1,3»: у DTG цветной текстиль — своя таблица, а не множитель
 const DTG_TEXTILES = [{ value: 'white', label: 'Белый' }, { value: 'color', label: 'Цветной' }];
@@ -52,6 +53,7 @@ export default function PrintMode({ form, onChange }) {
               <QtyField label="Высота, мм" value={height} onChange={(v) => patch({ height: v })} />
             </div>
             <OptionGroup label="Где вышиваем" options={EMB_MODES} value={mode} onChange={(v) => patch({ mode: v })} />
+            <OptionGroup label="Доп" options={EMB_DOPS} value={form.dop ?? ''} onChange={(v) => patch({ dop: v })} />
             <div role="group" aria-label="Надбавки" className={kit.opts}>
               {EMB_EXTRAS.map(([key, name]) => {
                 const on = extras.includes(key);

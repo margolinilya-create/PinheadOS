@@ -7,7 +7,7 @@ import { skuGarmentType } from '../../../utils/garmentType';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import type { SalesListItem, SalesOrderListRow } from '../../api/salesOrders';
 import { paletteHex, type TextileCatalogs } from '../../model/garmentTextile';
-import { itemColor, itemQty } from '../../workplace/itemSummary';
+import { itemColor, itemQty, readySteps } from '../../workplace/itemSummary';
 import { daysLeft, stageOf } from '../salesListFilter';
 
 export interface OrderCatalogs extends TextileCatalogs {
@@ -20,7 +20,7 @@ const NEUTRAL_HEX = '#d9d9d9';
 const DUE_SOON_DAYS = 3;
 
 /** Силуэт изделия в цвете ткани; без модели каталога силуэта нет */
-export function itemPicture(item: SalesListItem, catalogs: OrderCatalogs): string {
+export function itemPicture(item: Pick<SalesListItem, 'sku_code' | 'fabric_code' | 'size_grid'>, catalogs: OrderCatalogs): string {
   const sku = catalogs.skuCatalog.find((s) => s.code === item.sku_code);
   if (!sku) return '';
   const color = itemColor(item);
@@ -29,6 +29,20 @@ export function itemPicture(item: SalesListItem, catalogs: OrderCatalogs): strin
 }
 
 export const orderQty = (row: SalesOrderListRow): number => row.order_items.reduce((sum, it) => sum + itemQty(it), 0);
+
+/** Готовность черновика по строке списка; полный чек-лист — в «Итоге» заказа */
+export function draftSteps(row: SalesOrderListRow): { label: string; done: boolean }[] {
+  const items = row.order_items.map((it) => readySteps({ ...it, product_type: it.product_type ?? '', main_fabric: it.main_fabric ?? '' }));
+  const all = (i: number) => items.length > 0 && items.every((steps) => steps[i].done);
+  return [
+    { label: 'Клиент', done: !!row.customer?.trim() },
+    { label: 'Модель', done: all(0) },
+    { label: 'Ткань и\u00a0цвет', done: all(1) },
+    { label: 'Размеры и\u00a0тираж', done: all(2) },
+    { label: 'Срок сдачи', done: !!row.due_date },
+    { label: 'Оплата', done: !!row.paid_kind || !!row.paid_override_reason },
+  ];
+}
 
 /** «Мария Константинова» → «Мария К.» — в узкой карточке; полное имя — в подсказке */
 export function shortName(name: string): string {

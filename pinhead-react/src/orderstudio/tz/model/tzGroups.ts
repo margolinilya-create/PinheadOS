@@ -72,7 +72,9 @@ export function alignPrints(first: SalesItem, item: SalesItem): (SalesPrint | un
 
 /** Ключ группы ТЗ позиции (без цвета позиции и комментария) */
 export function tzGroupKey(item: SalesItem): string {
-  return JSON.stringify([modelPart(item), fabricPart(item), partColorsPart(item), printsPart(item)]);
+  const spec = Object.entries(item.spec).sort(([a], [b]) => a.localeCompare(b));
+  // Особые условия входят в ключ, только когда есть: ключи прежних ТЗ не меняются
+  return JSON.stringify([modelPart(item), fabricPart(item), partColorsPart(item), printsPart(item), ...(spec.length ? [spec] : [])]);
 }
 
 /** FNV-1a 32 бита — 8 hex */

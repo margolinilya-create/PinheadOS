@@ -1,0 +1,135 @@
+import { useStore } from '../../store/useStore';
+import { toast } from '../../store/useToastStore';
+import { Icon } from '../../ui/Icon';
+import { Seg, Select } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
+import { GROMMET_COLORS, ITEM_CUSTOMS, ZIP_GAP, patchSpec, zipArea } from '../model/itemSpec';
+import { useSalesStore } from '../store/useSalesStore';
+import FileDrop from '../screens/FileDrop';
+import styles from './ItemTab.module.css';
+
+const MODES = [{ value: 'base', label: 'База' }, { value: 'custom', label: 'Кастом' }];
+
+/** Файл особых условий: пишется в свежую версию изделия по ключу */
+function SpecFile({ item, field, title, icon, readOnly }) {
+  const onStored = (path, orderId) => {
+    const { current, edit } = useSalesStore.getState();
+    if (current?.id !== orderId || !current.items.some((it) => it.key === item.key)) {
+      toast.error('Изделие убрали, пока файл загружался, — файл не добавлен');
+      return;
+    }
+    edit((o) => ({ ...o, items: o.items.map((it) => (it.key === item.key ? { ...it, spec: patchSpec(it.spec, { [field]: path }) } : it)) }));
+    if (useSalesStore.getState().current === current) toast.error('Файл не сохранён: заказ отправляется или закрыт для правок');
+  };
+  return <FileDrop title={title} icon={icon} path={item.spec[field] ?? ''} readOnly={readOnly} onStored={onStored} />;
+}
+
+/** «База / Кастом» над списком моделей: у кастома модель — основа для расчёта, а вид задаёт превью клиента */
+export function ModelMode({ item, readOnly, onSpec }) {
+  const custom = item.spec.mode === 'custom';
+  return (
+    <div className={styles.spec}>
+      <Seg label="Как делаем изделие" value={custom ? 'custom' : 'base'} options={MODES} disabled={readOnly} onChange={(v) => onSpec({ mode: v === 'custom' ? v : null })} />
+      {custom && (
+        <>
+          <p className={kit.note}>Кастом: изделие делаем по&nbsp;вашему превью. Ниже&nbsp;— вид изделия и&nbsp;модель как основа: от&nbsp;неё ткань, размерная сетка, места нанесения и&nbsp;цена.</p>
+          <SpecFile item={item} field="custom_pic" title="Превью изделия" icon="shirt" readOnly={readOnly} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Шнур и люверсы: видов в справочнике нет — описание, фото и цвет */
+export function HardwareFields({ item, readOnly, onSpec }) {
+  const extrasCatalog = useStore((s) => s.extrasCatalog);
+  const picked = (kind) => (extrasCatalog ?? []).find((e) => e.kind === kind && item.extras.includes(e.code));
+  const lace = picked('lace');
+  const grommet = picked('grommet');
+  if (!lace && !grommet) return null;
+  const color = item.spec.grommet ?? 'black';
+  return (
+    <fieldset className={`${kit.fieldset} ${styles.spec}`} disabled={readOnly}>
+      {lace && (
+        <>
+          <label className={kit.field}>Описание шнура
+            <textarea className={kit.input} rows={2} value={item.spec.lace_note ?? ''} placeholder="Форма, ширина, длина, цвет, наконечники" onChange={(e) => onSpec({ lace_note: e.target.value })} />
+            <span className={kit.hint}>Видов шнура в&nbsp;справочнике нет: опишите словами и&nbsp;приложите фото с&nbsp;сайта поставщика или&nbsp;с&nbsp;телефона.</span>
+          </label>
+          <SpecFile item={item} field="lace_img" title="Фото шнура" readOnly={readOnly} />
+        </>
+      )}
+      {grommet && (
+        <div className={kit.fields}>
+          <label className={kit.field}>{grommet.name}: только круглые, цвет
+            <Select value={color} onChange={(e) => onSpec({ grommet: e.target.value, grommet_other: null })}>
+              {GROMMET_COLORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </label>
+          {color === 'other' && (
+            <label className={kit.field}>Цвет люверсов
+              <input className={kit.input} value={item.spec.grommet_other ?? ''} placeholder="Например, под цвет изделия" onChange={(e) => onSpec({ grommet_other: e.target.value })} />
+              <span className={kit.hint}>Люверсы заказывают с&nbsp;покраской в&nbsp;нужный цвет.</span>
+            </label>
+          )}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+/** Варка, напыление, дистресс: цен на них нет, в цену изделия не входят */
+export function CustomsFields({ item, readOnly, onSpec }) {
+  const picked = item.spec.customs ?? [];
+  return (
+    <fieldset className={`${kit.fieldset} ${styles.spec}`} disabled={readOnly}>
+      <div className={kit.opts}>
+        {ITEM_CUSTOMS.map((c) => {
+          const on = picked.includes(c.id);
+          return (
+            <button key={c.id} type="button" className={kit.opt} aria-pressed={on} onClick={() => onSpec({ customs: on ? picked.filter((x) => x !== c.id) : [...picked, c.id] })}>
+              <span className={kit.box} aria-hidden="true">{on && <Icon name="check" />}</span>
+              <span><b>{c.name}</b><small>цена не&nbsp;задана</small></span>
+            </button>
+          );
+        })}
+      </div>
+      {picked.length > 0 && (
+        <label className={kit.field}>Как сделать
+          <textarea className={kit.input} rows={2} value={item.spec.looks_note ?? ''} placeholder="Цвет и степень варки, места напыления и дистресса" onChange={(e) => onSpec({ looks_note: e.target.value })} />
+          <span className={kit.hint}>Цены на&nbsp;эти работы пока нет: в&nbsp;цену позиции не&nbsp;входят, уточните у&nbsp;технолога.</span>
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+/** Пакет в масштабе: клапан сверху, пунктир — поле печати */
+function ZipScheme({ width, height, area }) {
+  return (
+    <svg className={styles.zip} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Пакет ${width} × ${height} мм, поле печати ${area.w} × ${area.h} мм`}>
+      <rect className={styles.zipBag} x="0" y="0" width={width} height={height} />
+      <line className={styles.zipFlap} x1="0" x2={width} y1={ZIP_GAP.flap / 2} y2={ZIP_GAP.flap / 2} />
+      <rect className={styles.zipArea} x={ZIP_GAP.side} y={ZIP_GAP.flap} width={area.w} height={area.h} />
+    </svg>
+  );
+}
+
+/** Печать на ЗИП пакете: поле печати по размеру и макет */
+export function PackPrint({ item, readOnly }) {
+  const width = item.packaging_width_mm;
+  const height = item.packaging_height_mm;
+  const area = zipArea(width, height);
+  const fits = area && area.w > 0 && area.h > 0;
+  return (
+    <div className={styles.spec}>
+      {fits && <ZipScheme width={width} height={height} area={area} />}
+      <p className={fits || !area ? kit.hint : `${kit.note} ${kit.noteWarn}`} role="status">
+        {!area && <>Укажите размер пакета: посчитаем, какой макет поместится.</>}
+        {area && !fits && <>Пакет меньше отступов: поле печати пустое. Проверьте размер.</>}
+        {fits && <>Макет&nbsp;— до&nbsp;{area.w}&nbsp;×&nbsp;{area.h}&nbsp;мм. Печать шелкографией, отступы не&nbsp;нарушать: по&nbsp;2&nbsp;см с&nbsp;боков и&nbsp;снизу, 5&nbsp;см от&nbsp;клапана.</>}
+      </p>
+      <SpecFile item={item} field="pack_art" title="Макет на пакет" icon="box" readOnly={readOnly} />
+    </div>
+  );
+}

@@ -3,6 +3,7 @@
  * у каждой позиции, нанесения и бирки свой ключ (тот же довод, что у
  * `newDraftItem`/`emptyPrint` ERP: общий объект дал бы всем один ключ).
  */
+import { EMPTY_CLIENT_INFO } from './clientInfo';
 import type {
   SalesGrid, SalesItem, SalesLabel, SalesNoteCard, SalesOrder, SalesPrint,
 } from './types';
@@ -92,6 +93,7 @@ export function newSalesItem(patch: Partial<SalesItem> = {}): SalesItem {
     tz_comment: '',
     tz_pdf_path: '',
     flat_id: '',
+    spec: {},
     ...patch,
   };
 }
@@ -107,6 +109,7 @@ export function newSalesOrder(patch: Partial<SalesOrder> = {}): SalesOrder {
     title: '',
     customer: '',
     contact: '',
+    client_info: { ...EMPTY_CLIENT_INFO },
     manager: '',
     due_date: '',
     packaging: 'none',

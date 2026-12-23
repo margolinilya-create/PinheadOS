@@ -37,6 +37,12 @@ export function GarmentFabric({ clientFabric, onClientFabric, readOnly }) {
         Ткань клиента (в&nbsp;цену не&nbsp;входит)
       </label>
       {!clientFabric && <FabricGrid readOnly={readOnly} />}
+      {!clientFabric && (
+        <p className={kit.hint}>
+          Плотность «Стандарт»: футболки, лонгсливы и&nbsp;поло&nbsp;— 180–215&nbsp;г/м², худи, свитшоты, штаны&nbsp;— 320–360&nbsp;г/м².
+          Палитра&nbsp;— у&nbsp;поставщика ткани: у&nbsp;тканей Медас&nbsp;— Медастекс, у&nbsp;остальных&nbsp;— Коттонпром.
+        </p>
+      )}
       <ColorPicker readOnly={readOnly} />
     </div>
   );

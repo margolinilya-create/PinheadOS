@@ -10,7 +10,7 @@ const ms: CheckCtx = { ...seller, audience: 'ms' };
 /** Заказ образца, готовый к отправке: клиент есть, у 67108 «прочее» без макета — законно */
 function ready(name: (typeof FIXTURE_NAMES)[number]): SalesOrder {
   const { order } = loadFixture(name);
-  return { ...order, customer: order.customer || 'Клиент' };
+  return { ...order, customer: order.customer || 'Клиент', client_info: { phone: '79990000000', email: 'a@example.ru', inn: '7700000000' } };
 }
 
 /** PDF ТЗ у каждой позиции — как после отправки */
@@ -192,20 +192,19 @@ describe('sendChecklist — силуэт другой модели (B1, веха
 });
 
 describe('sendChecklist — пределы размера по технике (B3, веха 5в)', () => {
-  it('мельче 5 мм — блок (ошибка ввода); меньше чернового минимума и больше рамки — подсказка', () => {
+  it('мельче 5 мм — блок (ошибка ввода); больше рамки — подсказка', () => {
     const o = ready('63886');
     const key = o.items[0].key;
     const p0 = o.items[0].prints[0];
     const tiny = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'dtf', width_mm: 2, height_mm: 1 }] }), cat, seller);
     const min = tiny.find((i) => i.id === `mm-size:1:${key}`);
     expect(min).toMatchObject({ blocking: true, href: `?tab=item&item=${key}&sec=prints` });
-    expect(min?.text).toBe('Нанесение 1 изделия «Футболка Old Money, чёрный»: техника «DTF»: меньшая сторона — от 20 мм, сейчас 2 × 1 мм');
+    expect(min?.text).toBe('Нанесение 1 изделия «Футболка Old Money, чёрный»: техника «DTF»: меньшая сторона — от 5 мм, сейчас 2 × 1 мм');
     const big = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'silkscreen', width_mm: 420, height_mm: 520 }] }), cat, seller);
     expect(big.find((i) => i.id === `mm-size:1:${key}`)).toMatchObject({ blocking: false });
     expect(canSend(big.filter((i) => i.id.startsWith('mm-size')))).toBe(true);
-    // вышивка 12 мм при черновом минимуме 15 — подсказка, отправку не держит
+    // мелкий, но настоящий макет — без замечаний
     const small = sendChecklist(setItem(o, 0, { prints: [{ ...p0, method: 'embroidery', width_mm: 40, height_mm: 12 }] }), cat, seller);
-    expect(small.find((i) => i.id === `mm-size:1:${key}`)).toMatchObject({ ok: false, blocking: false });
-    expect(canSend(small.filter((i) => i.id.startsWith('mm-size')))).toBe(true);
+    expect(small.find((i) => i.id === `mm-size:1:${key}`)).toBeUndefined();
   });
 });

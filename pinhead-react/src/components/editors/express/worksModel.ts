@@ -1,6 +1,6 @@
 /** Режим «Обработки»: на сколько выбранные работы поднимают цену изделия */
 import { getPrices } from '../../../utils/pricing';
-import { chargeableExtras, garmentSellPrice, markupFor, overheadOf, round2 } from '../../../utils/costRules';
+import { chargeableExtras, garmentSellPrice, hardwareSum, markupFor, overheadOf, round2 } from '../../../utils/costRules';
 import type { ExtraItem, SkuItem } from '../../../types/catalog';
 
 export interface WorksInput {
@@ -12,10 +12,12 @@ export interface WorksInput {
 
 export function worksQuote({ sku, qty, selected, extrasCatalog }: WorksInput) {
   const P = getPrices();
-  const sum = chargeableExtras(sku, selected).reduce((s, c) => s + (extrasCatalog.find((e) => e.code === c)?.price || 0), 0);
+  const codes = chargeableExtras(sku, selected);
+  const sewn = extrasCatalog.filter((e) => !e.hardware);
+  const sum = codes.reduce((s, c) => s + (sewn.find((e) => e.code === c)?.price || 0), 0);
   const works = round2(sum * (sku.priceMultiplier ?? 1));
   const markupPct = markupFor(P, qty, sku.category, sku);
-  const unit = garmentSellPrice(P, works, markupPct, 0);
+  const unit = garmentSellPrice(P, works, markupPct, 0) + hardwareSum(codes, extrasCatalog);
   return {
     works,
     markupPct,

@@ -412,11 +412,11 @@ describe('DesignTab — «Стандарты Pinhead» (веха 5в, Э2)', () 
 
 describe('DesignTab — проверки под холстом и статус нанесения (веха 5в, Э2)', () => {
   it('замечание видно под холстом, сводка — живым регионом; строка слоя — «Проверить»; в панели списка нет', async () => {
-    const tiny = { ...placed(), width_mm: 10, height_mm: 7 };
+    const tiny = { ...placed(), width_mm: 4, height_mm: 3 };
     setup(item({ flat_id: FLAT_A.id, prints: [tiny] }));
     await panelReady();
     const checks = await screen.findByRole('region', { name: 'Проверка макета' });
-    expect(within(checks).getByText(/меньшая сторона — от 20 мм/)).toBeInTheDocument();
+    expect(within(checks).getByText(/меньшая сторона — от 5 мм/)).toBeInTheDocument();
     expect(checks.textContent).toMatch(/1 замечание/);
     await waitFor(() => expect(within(checks).getByRole('status')).toHaveTextContent('1 замечание'));
     expect(screen.getAllByRole('region', { name: 'Проверка макета' })).toHaveLength(1);

@@ -94,6 +94,20 @@ export function libraryLabelPrice(
   return Math.max(0, v.price + (m ? m.priceDelta : 0));
 }
 
+function chosenVariant(lib: LabelLibrary | null | undefined, label: { label_type: string; variant_id: string }): LabelVariant | undefined {
+  const kind = findLabelKind(lib, label.label_type);
+  const shown = shownVariantId(kind, parseLabelVariant(label.variant_id).variant);
+  return kind?.variants.find((v) => v.id === shown);
+}
+
+/** Цену бирки вводят в заказе (`spec.brand_price`) */
+export const isManualLabel = (lib: LabelLibrary | null | undefined, label: { label_type: string; variant_id: string }): boolean =>
+  !!chosenVariant(lib, label)?.manual;
+
+/** Цены у варианта ещё нет: в цену изделия бирка не входит */
+export const isUnpricedLabel = (lib: LabelLibrary | null | undefined, label: { label_type: string; variant_id: string }): boolean =>
+  !!chosenVariant(lib, label)?.unpriced;
+
 /** Бирка одной строкой: «Составник, с логотипом»; вида нет в библиотеке — его код */
 export function labelTitle(
   lib: LabelLibrary | null | undefined,

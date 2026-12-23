@@ -5,9 +5,11 @@
 .head h2 { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 500; }
 .status { display: flex; align-items: center; gap: var(--sp-sm); margin: 0 0 0 auto; font-size: var(--fs-sm); font-weight: 500; text-align: right; text-wrap: balance; }
 .status::before { content: ''; flex: none; width: var(--dot-sm); height: var(--dot-sm); border-radius: 50%; background: var(--warn); }
-.status[data-kind='prepaid']::before { background: var(--accent); }
+.status:is([data-kind='p30'], [data-kind='prepaid'], [data-kind='p70'])::before { background: var(--accent); }
 .status[data-kind='full']::before { background: var(--ok); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
 .actions button { flex: 1 1 auto; }
-.panel .actions button:not([type='submit'], :disabled) { background: var(--card); }
+.prepaid { display: flex; flex: 1 0 100%; align-items: center; gap: var(--sp-xs-sm); }
+.prepaid > button { justify-content: center; }
+.panel .actions button:not([aria-pressed='true'], [type='submit'], :disabled) { background: var(--card); }
 .reasonForm { display: flex; flex-direction: column; gap: var(--sp-sm); }

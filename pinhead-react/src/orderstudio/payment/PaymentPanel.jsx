@@ -10,7 +10,8 @@ import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import styles from './payment.module.css';
 
-const KIND_LABEL = { prepaid: 'предоплату', full: 'полную оплату' };
+/** Кнопки предоплаты: подпись короткая, полное название — читалке */
+const PREPAID = { p30: 30, prepaid: 50, p70: 70 };
 
 /**
  * Оплата заказа v4 (веха 6+7, К16) — общая для «Итога» заказа и «К запуску».
@@ -73,7 +74,7 @@ export default function PaymentPanel({ order, user }) {
   async function mark(kind) {
     if (asMs) {
       const ok = await confirm({
-        title: `Отметить ${KIND_LABEL[kind]}?`,
+        title: kind === 'full' ? 'Отметить полную оплату?' : `Отметить предоплату ${PREPAID[kind]}\u00a0%?`,
         message: 'Снять отметку сможет только руководитель',
         confirmLabel: 'Отметить',
       });
@@ -107,10 +108,15 @@ export default function PaymentPanel({ order, user }) {
       {overrideReason && <p className={kit.hint}>{overrideText(overrideReason, note)}</p>}
       {(canMark || lead) && (
         <div className={styles.actions}>
-          {canMark && order.paid_kind !== 'prepaid' && (
-            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('prepaid')}>
-              Отметить предоплату
-            </button>
+          {canMark && (
+            <span className={styles.prepaid} role="group" aria-label="Отметить предоплату">
+              <span className={kit.label}>Предоплата</span>
+              {Object.entries(PREPAID).map(([kind, share]) => (
+                <button key={kind} type="button" className={kit.group} aria-pressed={order.paid_kind === kind} aria-label={`Отметить предоплату ${share}\u00a0%`} disabled={busy} onClick={() => { if (order.paid_kind !== kind) mark(kind); }}>
+                  {share}&nbsp;%
+                </button>
+              ))}
+            </span>
           )}
           {canMark && order.paid_kind !== 'full' && (
             <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('full')}>

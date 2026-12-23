@@ -7,6 +7,7 @@
  * Нанесения, обработки и бирки необязательны — бланк без принта тоже заказ.
  */
 import type { SalesItem, SalesLabel } from '../model/types';
+import type { SalesItemSpec } from '../model/itemSpec';
 import { METHOD_LABELS } from '../model/printMethods';
 
 export type SectionKey = 'fabric' | 'sizes' | 'prints' | 'extras' | 'labels';
@@ -20,7 +21,7 @@ export interface ReadyStep {
 type ItemLike = Pick<
   SalesItem,
   'kind' | 'sku_code' | 'product_type' | 'fabric_code' | 'client_fabric' | 'main_fabric' | 'size_grid' | 'prints' | 'extras' | 'labels'
->;
+> & { spec?: SalesItemSpec };
 
 export function itemQty(item: Pick<SalesItem, 'size_grid'>): number {
   return item.size_grid.rows.reduce(
@@ -33,11 +34,14 @@ export function itemColor(item: Pick<SalesItem, 'size_grid'>): string {
   return item.size_grid.rows.find((r) => r.color.trim())?.color.trim() ?? '';
 }
 
-export function readySteps(item: ItemLike): ReadyStep[] {
+/** Поля, по которым судят о готовности: их хватает и строке списка заказов */
+type ReadyLike = Pick<ItemLike, 'kind' | 'sku_code' | 'product_type' | 'fabric_code' | 'client_fabric' | 'main_fabric' | 'size_grid' | 'spec'>;
+
+export function readySteps(item: ReadyLike): ReadyStep[] {
   const hasModel = item.kind === 'sku' ? !!item.sku_code : !!item.product_type.trim();
   const hasFabric = item.client_fabric || !!item.fabric_code || !!item.main_fabric.trim();
   return [
-    { key: 'model', label: 'Модель', done: hasModel },
+    { key: 'model', label: 'Модель', done: hasModel && (item.spec?.mode !== 'custom' || !!item.spec.custom_pic) },
     { key: 'fabric', label: 'Ткань и цвет', done: hasFabric && !!itemColor(item) },
     { key: 'sizes', label: 'Размеры и тираж', done: itemQty(item) > 0 },
   ];

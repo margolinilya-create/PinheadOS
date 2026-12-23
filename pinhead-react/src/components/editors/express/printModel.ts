@@ -15,6 +15,8 @@ export interface PrintForm {
   height: number;
   mode: EmbMode;
   extras: string[];
+  /** «Доп» вышивки: велкро или клеевая основа; пусто — нет */
+  dop?: string;
 }
 
 export interface PrintQuote {
@@ -26,12 +28,12 @@ export interface PrintQuote {
   belowMin: number | null;
 }
 
-export function printQuote({ qty, entry, futer, width, height, mode, extras }: PrintForm): PrintQuote {
+export function printQuote({ qty, entry, futer, width, height, mode, extras, dop }: PrintForm): PrintQuote {
   const none = { unit: 0, total: 0, belowMin: null };
   const embroidery = entry.tech === 'embroidery';
   if (qty < 1) return { ...none, problem: 'qty' };
   if (embroidery && !(width > 0 && height > 0)) return { ...none, problem: 'size' };
-  const params = embroidery ? { width_mm: width, height_mm: height, mode, extras } : entry;
+  const params = embroidery ? { width_mm: width, height_mm: height, mode, extras, dop: !!dop } : entry;
   // Футер формула узнаёт по коду ткани
   const unit = calcZonePriceDirect(entry.tech, params, qty, futer ? 'futher' : undefined);
   if (!unit) return { ...none, problem: entry.tech === 'dtf' ? 'nofit' : 'noprice' };

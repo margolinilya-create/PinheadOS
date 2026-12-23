@@ -13,6 +13,7 @@ import { packPrice } from '../../utils/pricingCore';
 import { useSalesStore } from '../store/useSalesStore';
 import { labelTitle } from '../catalog/labels';
 import { newSalesPrint } from '../model/factory';
+import { PACK_PRINT_MULT, PACK_PRINT_NAME, customName, customsAllowed, packProblem, patchSpec } from '../model/itemSpec';
 import { sectionId } from '../model/itemHref';
 import { textileOfItem } from '../model/garmentTextile';
 import PrintLine from './PrintLine';
@@ -21,6 +22,7 @@ import { packagingLabel, priceNote, rub, usePackagingOptions } from '../screens/
 import { hasPlacedLayout } from '../design/model/layoutMark';
 import { bindBuffer, canLoadIntoBuffer, loadItemIntoBuffer } from './itemBuffer';
 import { GarmentExtras, GarmentFabric, GarmentModel, GarmentSizes } from './GarmentPanel';
+import { CustomsFields, HardwareFields, ModelMode, PackPrint } from './SpecFields';
 import { itemQty, readySteps, sectionChips } from './itemSummary';
 import QtyScale from './QtyScale';
 import styles from './ItemTab.module.css';
@@ -64,15 +66,22 @@ function useItemBuffer(key, bufferable, readOnly) {
 /** Первый незаполненный обязательный раздел */
 const firstTodo = (item) => readySteps(item).find((s) => !s.done)?.key ?? null;
 
+/** Печать на пакете — свой вариант выбора: в заказе это ЗИП пакет с признаком `spec.pack_print` */
+const PACK_PRINT = 'zip-print';
+
 /** Виды упаковки карточками-переключателями; стрелки двигают выбор, как у радиокнопок */
 function PackOptions({ value, options, onChange }) {
   const prices = useStore((s) => s.prices) ?? getPrices();
   const orderPack = useSalesStore((s) => s.current?.packaging ?? 'none');
   const note = (key) => {
+    if (key === PACK_PRINT) return `${priceNote(packPrice(prices, 'zip') * PACK_PRINT_MULT)}, печать на\u00a0пакете`;
     const price = packPrice(prices, key);
     return key === 'other' && !price ? 'цена не\u00a0задана' : priceNote(price);
   };
-  const all = [{ key: 'inherit', label: 'Как в\u00a0заказе' }, ...options];
+  const all = [
+    { key: 'inherit', label: 'Как в\u00a0заказе' },
+    ...options.flatMap((o) => (o.key === 'zip' ? [o, { key: PACK_PRINT, label: PACK_PRINT_NAME }] : [o])),
+  ];
   if (!all.some((o) => o.key === value)) all.push({ key: value, label: value });
   const onKeyDown = (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -165,6 +174,13 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
     if (!next.delete(key)) next.add(key);
     return next;
   });
+  const setSpec = (patch) => onChange({ spec: patchSpec(item.spec, patch) });
+  const setPack = (key) => onChange({
+    packaging: key === PACK_PRINT ? 'zip' : key,
+    spec: patchSpec(item.spec, { pack_print: key === PACK_PRINT }),
+  });
+  const packPrint = item.packaging === 'zip' && !!item.spec.pack_print;
+  const packIssue = packProblem(item, item.packaging);
   const setPrint = (i, patch) => onChange({ prints: item.prints.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const colors = item.size_grid.rows.length;
 
@@ -215,8 +231,9 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
           <>
             <Section
               {...section('model', 'shirt', 'Модель', 'Не\u00a0выбрана', done.model)}
-              chips={[item.product_type, item.kind === 'sku' && item.sku_code, item.fit && `${item.fit[0].toUpperCase()}${item.fit.slice(1)} fit`].filter(Boolean)}
+              chips={[item.spec.mode === 'custom' && 'Кастом', item.product_type, item.kind === 'sku' && item.sku_code, item.fit && `${item.fit[0].toUpperCase()}${item.fit.slice(1)} fit`].filter(Boolean)}
             >
+              <ModelMode item={item} readOnly={readOnly} onSpec={setSpec} />
               <GarmentModel readOnly={readOnly} />
             </Section>
             <Section {...section('fabric', 'swatch', 'Ткань и\u00a0цвет', 'Не\u00a0выбраны', done.fabric)} chips={sectionChips('fabric', item, names)}>
@@ -281,11 +298,21 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
         {bufferable && (
           <Section {...section('extras', 'sparkles', 'Обработки', 'Без обработок', item.extras.length > 0)} chips={sectionChips('extras', item, names)}>
             <GarmentExtras readOnly={readOnly} />
+            <HardwareFields item={item} readOnly={readOnly} onSpec={setSpec} />
+          </Section>
+        )}
+
+        {bufferable && customsAllowed(sku?.category) && (
+          <Section
+            {...section('customs', 'paintbrush', 'Дополнительная кастомизация', 'Без варки и\u00a0напыления', !!item.spec.customs)}
+            chips={(item.spec.customs ?? []).map(customName)}
+          >
+            <CustomsFields item={item} readOnly={readOnly} onSpec={setSpec} />
           </Section>
         )}
 
         <Section {...section('labels', 'tag', 'Бирки', 'Без бирок', item.labels.length > 0)} chips={sectionChips('labels', item, names)}>
-          <LabelCards labels={item.labels} readOnly={readOnly} onChange={(labels) => onChange({ labels })} />
+          <LabelCards labels={item.labels} readOnly={readOnly} onChange={(labels) => onChange({ labels })} brandPrice={item.spec.brand_price ?? null} onBrandPrice={(v) => setSpec({ brand_price: v })} />
         </Section>
 
         <Section
@@ -321,10 +348,10 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
         <Section
           {...section('pack', 'box', 'Упаковка изделия', 'Как в\u00a0заказе', item.packaging !== 'inherit')}
-          chips={item.packaging !== 'inherit' ? [packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
+          chips={item.packaging !== 'inherit' ? [packPrint ? PACK_PRINT_NAME : packOptions.find((o) => o.key === item.packaging)?.label ?? item.packaging] : []}
         >
           <fieldset className={kit.fieldset} disabled={readOnly}>
-            <PackOptions value={item.packaging} options={packOptions} onChange={(packaging) => onChange({ packaging })} />
+            <PackOptions value={packPrint ? PACK_PRINT : item.packaging} options={packOptions} onChange={setPack} />
             <div className={kit.fields}>
               <label className={kit.field}>Ширина, мм
                 <input className={kit.input} type="number" min="1" value={item.packaging_width_mm ?? ''} onChange={(e) => onChange({ packaging_width_mm: toMm(e.target.value) })} />
@@ -339,6 +366,8 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
                 <input className={kit.input} value={item.packaging_note} onChange={(e) => onChange({ packaging_note: e.target.value })} />
               </label>
             </div>
+            {packPrint && <PackPrint item={item} readOnly={readOnly} />}
+            {packIssue && !packPrint && <p className={`${kit.note} ${kit.noteWarn}`}>{packIssue}</p>}
           </fieldset>
         </Section>
       </div>

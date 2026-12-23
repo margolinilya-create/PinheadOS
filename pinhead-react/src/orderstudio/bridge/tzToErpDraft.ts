@@ -20,6 +20,8 @@ import { emptyOrderForm, newDraftItem, normalizeBrandingOn } from '../../erp/uti
 import type { DraftForm, DraftItem, DraftLabel, DraftPrint } from '../../erp/utils/orderForm';
 import type { BrandingMethod, GarmentSource, ProductionType } from '../../erp/types';
 import { gridQty } from '../model/factory';
+import { PACK_PRINT_NAME, customsText } from '../model/itemSpec';
+import { EMB_DOP_LABELS, embDopOf } from '../../utils/printRules';
 import { offsetNote } from '../model/printOffset';
 import { EFFECT_TO_ERP, EMBROIDERY_EFFECT_NOTE, LABEL_TYPE_TO_ERP } from './erpNames';
 
@@ -49,13 +51,13 @@ export const ITEM_FIELD_SOURCES: Record<keyof DraftItem, FieldSource> = {
   color_supplier: o('как есть'),
   trim_material: o('как есть'),
   cutting_note: o('как есть'),
-  sewing_note: o('как есть'),
+  sewing_note: o('как есть; впереди — кастом и варка, напыление, дистресс из `spec`'),
   labels_note: o('как есть'),
   packaging: o('как есть'),
   packaging_size: o('как есть'),
   sticker_place: o('как есть'),
   marking_place: o('как есть'),
-  packaging_note: o('как есть'),
+  packaging_note: o('как есть; впереди — печать на пакете из `spec`'),
   packaging_width_mm: o('мм; null → пусто'),
   packaging_height_mm: o('мм; null → пусто'),
   production_type: o('ITEM_KIND_ROUTE по типу позиции; образец и разработка — samples'),
@@ -189,6 +191,8 @@ function mapPrint(p: SalesPrint): DraftPrint {
   if (p.method === 'embroidery') {
     for (const fx of (p.special || '').split('+')) if (EMBROIDERY_EFFECT_NOTE[fx]) notes.push(EMBROIDERY_EFFECT_NOTE[fx]);
   }
+  const dop = p.method === 'embroidery' ? embDopOf(p.effects) : '';
+  if (dop) notes.push(`Доп: ${EMB_DOP_LABELS[dop]}`);
   if (p.sizes.length > 0) notes.push(`Размеры: ${p.sizes.join(', ')}`);
   if (p.comment.trim()) notes.push(p.comment.trim());
   return {
@@ -212,6 +216,18 @@ function mapLabel(l: SalesLabel): DraftLabel {
     place: l.place,
     size: l.size,
     comment: l.comment,
+  };
+}
+
+const joinNotes = (...parts: (string | false | undefined)[]): string => parts.filter(Boolean).join('. ');
+
+/** Особые условия изделия: своих полей у ERP нет — едут в заметки; у обычного изделия заметки как были */
+function specNotes(item: SalesItem): Pick<DraftItem, 'sewing_note' | 'packaging_note'> {
+  const customs = customsText(item.spec);
+  const packPrint = item.packaging === 'zip' && item.spec.pack_print;
+  return {
+    sewing_note: joinNotes(item.spec.mode === 'custom' && 'Кастом по превью клиента', customs && `Доп. кастомизация: ${customs}`, item.sewing_note),
+    packaging_note: joinNotes(packPrint && `${PACK_PRINT_NAME}: печать шелкографией по макету`, item.packaging_note),
   };
 }
 
@@ -243,13 +259,12 @@ function mapItem(item: SalesItem, order: SalesOrder, warnings: BridgeWarning[]):
     color_supplier: item.color_supplier,
     trim_material: item.trim_material,
     cutting_note: item.cutting_note,
-    sewing_note: item.sewing_note,
+    ...specNotes(item),
     labels_note: item.labels_note,
     packaging: item.packaging,
     packaging_size: item.packaging_size,
     sticker_place: item.sticker_place,
     marking_place: item.marking_place,
-    packaging_note: item.packaging_note,
     packaging_width_mm: mm(item.packaging_width_mm),
     packaging_height_mm: mm(item.packaging_height_mm),
     production_type: productionType,

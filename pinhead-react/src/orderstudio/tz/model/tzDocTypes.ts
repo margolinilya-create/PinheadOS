@@ -17,7 +17,7 @@ import type { TzColumn } from './tzColumns';
 /** Справочники, по которым собирается ТЗ (подписи, а не цены) */
 export interface TzCatalogs {
   fabricsCatalog: readonly { code: string; name?: string; supplier?: string; density?: number | string | null }[];
-  extrasCatalog: readonly { code: string; name: string }[];
+  extrasCatalog: readonly { code: string; name: string; kind?: string }[];
   labelLibrary: LabelLibrary | null;
   packOptions: readonly PackOption[];
   zonesCatalog: readonly { id: string; name: string; tz_row?: string }[];

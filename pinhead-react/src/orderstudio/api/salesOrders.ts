@@ -23,6 +23,8 @@ import type {
   PaidKind, PrintOffsetDir, PrintOffsetFrom,
   SalesDiscount, SalesGrid, SalesItem, SalesLabel, SalesNoteCard, SalesOrder, SalesOrderStatus, SalesPrint,
 } from '../model/types';
+import { clientInfoFromRow } from '../model/clientInfo';
+import { specFromRow } from '../model/itemSpec';
 import type { OrderPrice } from '../pricing/priceOrder';
 import { orderUrgentDays } from '../pricing/priceOrder';
 import { ZONE_ID_RE } from '../catalog/tzRows';
@@ -74,14 +76,18 @@ export interface SalesOrderListRow {
 export interface SalesListItem {
   id: string;
   sort_order: number;
+  kind: SalesItem['kind'];
   sku_code: string;
+  product_type: string;
   fabric_code: string;
+  client_fabric: boolean;
+  main_fabric: string;
   size_grid: SalesGrid;
 }
 
 /** Литерал целиком: по нему supabase-js выводит тип строки (склейка дала бы `GenericStringError`) */
 export const LIST_COLUMNS = 'id, order_number, title, customer, status, price_total, due_date, updated_at, created_by, manager_name, paid_kind, paid_override_reason, sent_at, erp_order_id';
-const LIST_SELECT = `${LIST_COLUMNS}, order_items!order_items_order_id_fkey(id, sort_order, sku_code, fabric_code, size_grid)` as const;
+const LIST_SELECT = `${LIST_COLUMNS}, order_items!order_items_order_id_fkey(id, sort_order, kind, sku_code, product_type, fabric_code, client_fabric, main_fabric, size_grid)` as const;
 /** Больше строк список не берёт — экран говорит об этом */
 export const LIST_LIMIT = 200;
 /**
@@ -221,6 +227,7 @@ function itemFromRow(r: Row): SalesItem {
     tz_comment: str(r.tz_comment),
     tz_pdf_path: str(r.tz_pdf_path),
     flat_id: str(r.flat_id),
+    spec: specFromRow(r.spec),
   });
 }
 
@@ -238,6 +245,7 @@ export function rowToSalesOrder(r: Row): SalesOrder {
     title: str(r.title),
     customer: str(r.customer),
     contact: str(r.contact),
+    client_info: clientInfoFromRow(r.client_info),
     manager: str(r.manager_name),
     due_date: str(r.due_date),
     packaging: packagingKind(str(r.packaging), 'none'),
@@ -319,6 +327,7 @@ export function salesOrderToPayload(order: SalesOrder, price?: OrderPrice | null
     title: order.title,
     customer: order.customer,
     contact: order.contact,
+    client_info: order.client_info,
     manager: order.manager,
     due_date: order.due_date,
     delivery_method: order.delivery_method,

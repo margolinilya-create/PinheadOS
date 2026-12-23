@@ -19,6 +19,7 @@
  * - 409 у писателя — отказ шага (не успех): повтор запуска — с новыми ключами.
  */
 import type { SalesItem, SalesOrder } from '../model/types';
+import { specFiles } from '../model/itemSpec';
 import type { DraftItem } from '../../erp/utils/orderForm';
 import { artworkPreviewPath, downloadArtwork } from '../api/artworks';
 import { ERP_FILE_MAX_BYTES, uploadErpFile, type ErpFileType, type ErpUploadResult } from '../api/erpFiles';
@@ -129,6 +130,8 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
       const l = item.labels.find((x) => x.key === dl.key);
       for (const path of l?.preview_paths.filter(Boolean) ?? []) addFile('label', path, `превью бирки ${n + 1} «${title}»`, { labelKey: dl.key });
     });
+    // Файлы особых условий: своего вида у ERP нет — вложение изделия без нанесения
+    for (const f of specFiles(item.spec)) addFile('print', f.path, `«${f.title}» изделия «${title}»`, {});
   });
   return { attemptId, tz, att };
 }

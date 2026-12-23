@@ -61,6 +61,7 @@ function cloneWithRow(item: SalesItem, row: SizeGridRow, key: string, cat: Texti
     prints: prints.map(clonePrint),
     labels: item.labels.map(cloneLabel),
     extras: [...item.extras],
+    spec: { ...item.spec },
     part_colors: { ...item.part_colors },
     color_supplier: recolorSupplier(item.color_supplier, row.color),
     // PDF ТЗ описывает исходную позицию целиком — копии он не принадлежит

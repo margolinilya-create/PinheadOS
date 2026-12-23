@@ -9,6 +9,7 @@ import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { diffDays, factoryDate, parseDateLocal } from '../../utils/date';
 import { pluralize } from '../../utils/i18n';
+import { phoneError, phoneMask } from '../model/clientInfo';
 import { transitionOrder } from '../api/salesTransitions';
 import { canFinish, canLaunch, canSendToWork, ordersLabel } from '../layout/orderNav';
 import { STATUS_LABELS } from '../screens/labels';
@@ -39,6 +40,19 @@ const PHONE = /(\+?\d[\d\s()-]{8,}\d)/;
 const contactText = (contact) => typograph(contact.trim()).split(PHONE)
   .map((part, i) => (i % 2 ? <span key={i} className={styles.phone}>{part}</span> : part));
 
+/** Телефон, почта и название заказа под контактом; номер мог остаться и в самом контакте — тогда не напоминаем */
+function clientNote(order) {
+  const { phone, email } = order.client_info;
+  const known = phone && !phoneError(phone);
+  return (
+    <>
+      {known && <span className={styles.phone}>{phoneMask(phone)}</span>}
+      {!known && !PHONE.test(order.contact) && <Miss>телефон не&nbsp;указан</Miss>}
+      {[email, typograph(order.title.trim())].filter(Boolean).map((t) => <span key={t}><br />{t}</span>)}
+    </>
+  );
+}
+
 const Miss = ({ children }) => <span className={styles.miss}>{children}</span>;
 
 /** Клиент, срок, доставка и комментарий плитками — одна кнопка в панель «Заказ и клиент» */
@@ -47,7 +61,7 @@ function OrderFacts({ order, readOnly, showNotes, onOpen }) {
   const method = DELIVERY[order.delivery_method];
   const needsAddress = method && order.delivery_method !== 'pickup' && !order.delivery_address.trim();
   const tiles = [
-    { icon: 'user', label: 'Клиент', value: order.contact.trim() ? contactText(order.contact) : <Miss>Контакт не&nbsp;указан</Miss>, note: typograph(order.title.trim()) },
+    { icon: 'user', label: 'Клиент', value: order.contact.trim() ? contactText(order.contact) : <Miss>Контакт не&nbsp;указан</Miss>, note: clientNote(order) },
     {
       icon: 'calendar', label: 'Срок сдачи', side: true, note: dueNote(order),
       value: due ? due.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0') : <Miss>Не&nbsp;указан</Miss>,

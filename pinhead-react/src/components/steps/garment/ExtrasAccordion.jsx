@@ -1,5 +1,6 @@
 import { EXTRAS_DESCS, EXTRAS_GROUPS } from '../../../data';
 import { calcExtrasCost } from '../../../utils/pricing';
+import { extrasForSku } from '../../../utils/skuRules';
 import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
 import styles from './ExtrasAccordion.module.css';
@@ -29,11 +30,9 @@ function ExtraItem({ extra, selected, readOnly, onToggle }) {
 /** `readOnly` — обработки видны, отметка закрыта (`aria-disabled`) */
 export default function ExtrasAccordion({ sku, extras, extrasCatalog, toggleExtra, readOnly = false }) {
   const toggle = (code) => { if (!readOnly) toggleExtra(code); };
-  let available = extrasCatalog.filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category));
-  // Ограничение обработок у модели
-  if (sku.allowedExtras?.length) available = available.filter((e) => sku.allowedExtras.includes(e.code));
+  const available = extrasForSku(sku, extrasCatalog, extras);
 
-  if (available.length === 0) return <p className={kit.muted}>Для&nbsp;«{sku.name}» нет доступных обработок</p>;
+  if (available.length === 0) return <p className={kit.muted}>У&nbsp;этой модели обработок в&nbsp;калькуляторе нет.</p>;
 
   const list = (items) => (
     <div className={kit.opts}>

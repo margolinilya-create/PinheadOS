@@ -24,7 +24,7 @@ describe('КП в PDF (веха 5в, Э6)', () => {
     expect(text).toMatch(/Итого: 48\s000 руб\./);
     expect(text).toMatch(/Скидка: −1\s000 руб\./);
     expect(text).toContain('до 7 рабочих дней');
-    expect(text).toContain('КП PH-1234 · стр. 1 из 1');
+    expect(text).toContain('КП PH-1234, стр. 1 из 1');
   });
   it('много позиций — новые страницы', async () => {
     const items = Array.from({ length: 12 }, (_, i) => ({ ...doc().items[0], key: `k${i}`, title: `Позиция ${i + 1}` }));

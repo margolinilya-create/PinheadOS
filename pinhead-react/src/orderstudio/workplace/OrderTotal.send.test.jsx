@@ -125,7 +125,7 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
   it('не черновик: кнопки отправки нет, сборки всех ТЗ нет; оплату у МС в ready_to_launch видно', async () => {
     await renderTab(order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }), MS);
     expect(screen.queryByRole('button', { name: SEND })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Отметить предоплату' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' })).toBeInTheDocument();
   });
 
   it('не черновик: в панели ТЗ нет ни предпросмотра, ни сборки всех', () => {
@@ -139,7 +139,7 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
 
   it('не черновик: продавец оплату не отмечает в production', async () => {
     await renderTab(order({ status: 'production', sent_at: '2026-10-18T09:00:00Z' }), SELLER);
-    expect(screen.queryByRole('button', { name: 'Отметить предоплату' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Отметить предоплату 50\u00a0%' })).toBeNull();
     expect(screen.getByText('Не отмечена')).toBeInTheDocument();
   });
 });

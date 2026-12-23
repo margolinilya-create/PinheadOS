@@ -137,6 +137,13 @@
 .qty { flex: none; align-items: flex-end; margin-left: auto; white-space: nowrap; }
 .qty b { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .qty small, .money small { color: var(--mid); font-size: var(--fs-xs); }
+.progress { display: flex; flex-direction: column; gap: var(--sp-xs); margin-top: var(--sp-2xs); font-size: var(--fs-xs); }
+.progressText { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-sm); }
+.progressText b { font-weight: 600; }
+.progressText small { color: var(--mid); font-size: inherit; }
+.bar { display: flex; gap: var(--sp-2xs); }
+.bar i { flex: 1; height: var(--bar-md); border-radius: var(--pill); background: var(--line-strong); }
+.bar i[data-done] { background: var(--ok); }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sm); margin-top: var(--sp-2xs); padding-top: var(--sp-sm); border-top: var(--hair) solid var(--line); }
 .money b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .money small { font-weight: 500; }

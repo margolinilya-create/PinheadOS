@@ -77,7 +77,7 @@ test('@walk продавец: от входа до отправки в рабо�
   const shot = await sellerBuildsOrder(page, calls);
 
   // Без F5: у нового заказа автор известен сразу (находка обхода W1, задача 11)
-  await expect(page.getByRole('button', { name: 'Отметить предоплату' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' })).toBeVisible();
 
   // 7. «Итог»: предоплата (автор отмечает сам), чек-лист пройден, «Отправить в работу»
   await markPrepaid(page);
@@ -113,7 +113,7 @@ test('@walk продавец W1: автор нового заказа отмеч
   test.setTimeout(180_000);
   const calls: MockCall[] = [];
   await sellerBuildsOrder(page, calls);
-  await expect(page.getByRole('button', { name: 'Отметить предоплату' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' })).toBeVisible();
   await markPrepaid(page);
   await sendToWork(page);
   expect(rpcCalls(calls, 'order_v4_transition').map((c) => (c.body as { p_to: string }).p_to)).toEqual(['ready_to_launch']);
