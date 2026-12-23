@@ -13,6 +13,11 @@ import styles from './payment.module.css';
 /** Кнопки предоплаты: подпись короткая, полное название — читалке */
 const PREPAID = { p30: 30, prepaid: 50, p70: 70 };
 
+const confirmTitle = (kind) => {
+  if (kind === 'full') return 'Отметить полную оплату?';
+  return kind === 'post' ? 'Отметить постоплату?' : `Отметить предоплату ${PREPAID[kind]}\u00a0%?`;
+};
+
 /**
  * Оплата заказа v4 (веха 6+7, К16) — общая для «Итога» заказа и «К запуску».
  *
@@ -74,7 +79,7 @@ export default function PaymentPanel({ order, user }) {
   async function mark(kind) {
     if (asMs) {
       const ok = await confirm({
-        title: kind === 'full' ? 'Отметить полную оплату?' : `Отметить предоплату ${PREPAID[kind]}\u00a0%?`,
+        title: confirmTitle(kind),
         message: 'Снять отметку сможет только руководитель',
         confirmLabel: 'Отметить',
       });
@@ -121,6 +126,11 @@ export default function PaymentPanel({ order, user }) {
           {canMark && order.paid_kind !== 'full' && (
             <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('full')}>
               Отметить полную оплату
+            </button>
+          )}
+          {canMark && order.paid_kind !== 'post' && (
+            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('post')}>
+              Отметить постоплату
             </button>
           )}
           {lead && (paid || overrideReason) && (

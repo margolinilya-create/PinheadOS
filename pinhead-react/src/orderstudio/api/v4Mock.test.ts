@@ -89,6 +89,11 @@ describe('оплата', () => {
     expect(r.data?.updated_at).toEqual(expect.any(String));
   });
 
+  it('автор отмечает постоплату в черновике; неизвестный вид — 22023', () => {
+    expect(rpc('order_v4_set_payment', { p_id: ID, p_kind: 'post' }, draft()).data).toMatchObject({ paid_kind: 'post', status: 'draft' });
+    expect(rpc('order_v4_set_payment', { p_id: ID, p_kind: 'later' }, draft()).error?.code).toBe('22023');
+  });
+
   it('МС: снять, причина, свой заказ, без order.manage — отказы J', () => {
     expect(rpc('order_v4_set_payment', { p_id: ID, p_kind: null }, ready(MS)).error?.message).toBe(J_TEXTS.msOnlyMark);
     expect(rpc('order_v4_set_payment', { p_id: ID, p_kind: 'full', p_override_reason: 'x' }, ready(MS)).error?.message).toBe(J_TEXTS.msOnlyMark);

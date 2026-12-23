@@ -51,7 +51,7 @@ export const PRINT_OFFSET_DIR = ['', 'up', 'down', 'left', 'right'] as const;
 export type PrintOffsetDir = (typeof PRINT_OFFSET_DIR)[number];
 
 /** Отметка оплаты (`orders.paid_kind`): ставит RPC оплаты, клиент только читает */
-export const PAID_KINDS = ['p30', 'prepaid', 'p70', 'full'] as const;
+export const PAID_KINDS = ['p30', 'prepaid', 'p70', 'full', 'post'] as const;
 export type PaidKind = (typeof PAID_KINDS)[number];
 
 /** Где наносится — у Order на нанесении, у ERP на позиции (`branding_on`) */

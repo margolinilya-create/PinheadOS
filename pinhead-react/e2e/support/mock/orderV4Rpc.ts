@@ -8,7 +8,7 @@
  *
  * Тексты отказов — `J_TEXTS`, побуквенно как в J (и в B/F, которые J
  * сохраняет). Сторож `e2e/support/mockContract.test.ts` сверяет их с файлом
- * миграции в обе стороны, а наборы `MS_PAYMENT_KINDS`/`SEND_RULES` — с
+ * миграции в обе стороны, а наборы `PAYMENT_KINDS`/`SEND_RULES` — с
  * условиями функций. Ответы — только формой J: `updated_at` во всех трёх
  * RPC, `launched` в каждом ответе проверки запуска.
  *
@@ -123,8 +123,9 @@ export function kSavedRow(order: Record<string, unknown>, row: Row, prev: Row | 
   };
 }
 
-/** Виды оплаты, которые J разрешает МС (`p_kind in ('prepaid', 'full')`) */
-export const MS_PAYMENT_KINDS = ['prepaid', 'full'] as const;
+/** Виды оплаты и текст отказа — по последней миграции `order_v4_set_payment` */
+export const PAYMENT_KINDS = ['p30', 'prepaid', 'p70', 'full', 'post'] as const;
+export const PAYMENT_BAD_KIND = 'Вид оплаты: p30, prepaid, p70, full или post';
 /** Условия отправки J: PDF позиции в `orders/<id>/tz/`, тип, предел; макет у всех, кроме `other` */
 export const SEND_RULES = { tzDir: '/tz/', pdfMime: 'application/pdf', pdfMaxBytes: 8388608, noArtworkMethod: 'other' } as const;
 /** Окно чужой метки запуска и запрета возврата, минут */
@@ -342,7 +343,7 @@ function setPayment(body: Row, extra: Extras, ctx: V4Ctx): unknown {
   const id = String(body.p_id ?? '');
   const kind = (body.p_kind ?? null) as string | null;
   const reason = String(body.p_override_reason ?? '').trim() || null;
-  if (kind !== null && !(MS_PAYMENT_KINDS as readonly string[]).includes(kind)) return fail(J_TEXTS.badKind, '22023');
+  if (kind !== null && !(PAYMENT_KINDS as readonly string[]).includes(kind)) return fail(PAYMENT_BAD_KIND, '22023');
   if (String(body.p_override_reason ?? '').length > 500) return fail(J_TEXTS.reasonLong, '22023');
   const o = orderOf(extra, ctx, id);
   if (!visible(c, o)) return fail(J_TEXTS.hidden, '42501');

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  J_TEXTS, K_CLIENT_REV, K_NOTES_MAX, K_TEXTS, K_ZONE_ID_RE, LAUNCH_WINDOW_MINUTES, MS_PAYMENT_KINDS, SEND_RULES,
+  J_TEXTS, K_CLIENT_REV, K_NOTES_MAX, K_TEXTS, K_ZONE_ID_RE, LAUNCH_WINDOW_MINUTES, PAYMENT_BAD_KIND, PAYMENT_KINDS, SEND_RULES,
 } from '../../e2e/support/mock/orderV4Rpc';
 import { SALES_CLIENT_REV } from './api/salesOrders';
 import { ZONE_ID_RE } from './catalog/tzRows';
@@ -27,6 +27,7 @@ import { ZONE_ID_RE } from './catalog/tzRows';
  */
 const J_FILE = join(process.cwd(), '..', 'supabase', 'migrations', '20261018120000_order_v4_launch.sql');
 const HAS_J = existsSync(J_FILE);
+const POSTPAY_FILE = join(process.cwd(), '..', 'supabase', 'migrations', '20261223150000_order_v4_postpay.sql');
 
 /** Тела функций (`$$ … $$`) без комментариев `--` */
 function bodies(sql: string): string {
@@ -96,9 +97,11 @@ describe.skipIf(!HAS_J)('мок e2e = миграция J', () => {
     expect(contractProblems(sql, J_TEXTS)).toEqual([]);
   });
 
-  it('виды оплаты МС — как в J', () => {
-    const list = MS_PAYMENT_KINDS.map((k) => `'${k}'\\s*`).join(',\\s*');
-    expect(bodies(sql)).toMatch(new RegExp(`p_kind\\s+(?:not\\s+)?in\\s*\\(\\s*${list}\\)`));
+  it('виды оплаты и текст отказа — как в последней миграции оплаты', () => {
+    const pay = bodies(readFileSync(POSTPAY_FILE, 'utf8'));
+    const list = PAYMENT_KINDS.map((k) => `'${k}'\\s*`).join(',\\s*');
+    expect(pay).toContain(PAYMENT_BAD_KIND);
+    expect(pay).toMatch(new RegExp(`p_kind\\s+(?:not\\s+)?in\\s*\\(\\s*${list}\\)`));
   });
 
   it('условия отправки — как в J: PDF в /tz/, тип, предел; макет у всех, кроме «прочее»', () => {
