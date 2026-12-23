@@ -195,6 +195,11 @@ supabase/
 
 ## Роутинг
 
+**С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя
+и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` — «Обзор»
+(`src/overview/`, всем), адреса ERP ведут туда же. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
+в `ORDER_NAV`, их экраны работают по адресу с прежними правами. Правила ниже действуют при `PRODUCTION_OPEN = true`.
+
 `App.jsx` выбирает оболочку чистой функцией `chooseShell` (`src/config/shellChoice.ts`, веха 8, решение К1)
 в обёртке `ShellGate` — **один раз за загрузку страницы** на `user.id` (`key={user.id}`; перерисовка App,
 `refreshProfile`, `TOKEN_REFRESHED` оболочку не меняют). Первое сработавшее правило решает:
@@ -241,7 +246,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 
 | Путь | Компонент | Доступ |
 |---|---|---|
-| `/` | → redirect `/sales` (визард v3 как экран убран в вехе 3) | С продажами |
+| `/` | Overview — «Обзор» (`src/overview/`, 23.12) | Все |
 | `/express` | ExpressCalc — «Экспресс-расчёт» (выбор параметров — `radiogroup`, итог `<output>`; бирок нет — К9 вехи 8) | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |
 | `/sku` | SkuEditor — «Каталог моделей и цен» (8 вкладок `?tab=`; «Зоны нанесения» с вехи 5б — только просмотр со ссылкой на `/order-settings?tab=flats&part=zones`; на ≤ 760 px — только просмотр, веха 8) | admin, director |

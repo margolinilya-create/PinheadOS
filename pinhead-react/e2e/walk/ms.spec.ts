@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openInApp } from '../support/orderMenu';
 import { type MockCall } from '../support/mockSupabase';
 import { NEW_ORDER, flowMock, rpcCalls } from '../support/orderFlowFx';
 import { buildOrder, expectSent, launchButton, sendButton, sendToWork } from '../support/orderFlowUi';
-import { asProfile, callerOf, inOrderSection, walkLog } from './walkFx';
+import { asProfile, callerOf, enterOrders, walkLog } from './walkFx';
 
 /**
  * Смена МС (веха 8, задача 9; сценарий 2 обхода T10). Заказ собирает и отправляет
@@ -17,15 +18,13 @@ test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'Сме�
 
 /** Вход МС «с порога»: оболочка выбирается при загрузке, «Заказы в работе» */
 async function msEnters(page: Page) {
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/sales(\?|$)/);
-  await inOrderSection(page);
+  await enterOrders(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Заказы в работе' })).toBeVisible();
 }
 
-/** «К запуску» в меню → строка заказа → экран запуска */
+/** Список «К запуску» → строка заказа → экран запуска */
 async function openLaunch(page: Page) {
-  await page.getByRole('link', { name: 'К запуску' }).click();
+  await openInApp(page, '/sales?status=ready_to_launch&sort=due');
   await expect(page).toHaveURL(/status=ready_to_launch/);
   await page.getByRole('main').getByRole('link', { name: /PH-9001/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('К запуску: PH-9001');
@@ -43,7 +42,6 @@ test('@walk МС: оплата, возврат, повторная отправ�
   extra.v4 = { caller: callerOf('ms') };
   const shot = walkLog(page, 'ms');
   await msEnters(page);
-  await expect(page.getByRole('link', { name: 'К запуску' })).toBeVisible();
   await shot('vhod');
 
   // 2. Экран запуска: без оплаты запуск недоступен, следующее — отметить оплату
@@ -85,7 +83,7 @@ test('@walk МС: оплата, возврат, повторная отправ�
   await openLaunch(page);
   await launchButton(page).click();
   await expect(page.getByRole('heading', { name: 'Заказ запущен в производство' })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Открыть PH-9001 в производстве' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Открыть PH-9001 в производстве' })).toHaveCount(0);
   await shot('zapushen');
 
   // 7. Заказ в производстве: «Отметить: заказ сдан» — с подтверждением, статус «Сдан»

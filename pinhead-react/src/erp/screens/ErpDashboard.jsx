@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { orderQty } from '../utils/shipment';
 import { Link, useLocation } from 'react-router-dom';
 import { OrderLink } from '../components/OrderLink';
 import { useShallow } from 'zustand/react/shallow';
@@ -11,21 +10,17 @@ import { LoadFailed, EmptyState } from '../components/ErpStates';
 import { Icon } from '../components/Icon';
 import { useErpStore, openWarehouseTaskCount } from '../store/useErpStore';
 import { useErpAccess } from '../store/useErpAccess';
-import { isStageReady, materialsForItem, isStageAwaitingProcurement } from '../utils/routes';
-import { materialsAfterBypass, isBypassed } from '../utils/bypass';
 import { scrollIntoViewSafely } from '../utils/scrollIntoViewSafely';
-import { stageMissingTz } from '../utils/tz';
-import { isOrderReadyToShip, isOrderOverdue, orderOverdueDays } from '../utils/stageUi';
-import { daysLeft, isUrgent, formatDateShort } from '../utils/time';
-import { isProductionDept } from '../data/departments';
+import { formatDateShort } from '../utils/time';
 import { myDeptCode } from '../utils/myDept';
-import { overdueBucket, OVERDUE_BUCKET_SHORT } from '../utils/format';
+import { OVERDUE_BUCKET_SHORT } from '../utils/format';
 import {
-  groupNotices, orderNotices, personalNotices, urgentCount,
+  groupNotices, personalNotices, urgentCount,
 } from '../utils/notifications';
 import { CapacityBar } from '../components/CapacityBar';
 import DeptBindingNotice from '../components/DeptBindingNotice';
-import { monthCapacityReport, monthLabel } from '../utils/capacity';
+import { monthLabel } from '../utils/capacity';
+import { buildOverview } from '../utils/overview';
 import { factoryToday, parseDateLocal } from '../../utils/date';
 import styles from '../styles';
 import { dueLabel } from '../utils/format';
@@ -55,28 +50,6 @@ function quickActions(deptCode) {
     { to: '/experimental', icon: 'flask', label: 'Образцы' },
     { to: '/admin', icon: 'settings', label: 'Настройки' },
   ];
-}
-
-/** Текущий этап заказа (для колонки «Цех/этап») */
-function currentStageName(order, deptById) {
-  for (const it of order.items) {
-    const st =
-      it.stages.find((s) => s.status === 'in_progress') ||
-      it.stages.find((s) => s.status === 'ready' || s.status === 'waiting') ||
-      it.stages.find((s) => s.status !== 'done' && s.status !== 'skipped');
-    if (st) return deptById.get(st.department_id)?.name || '—';
-  }
-  return 'Готово';
-}
-
-/** Статус заказа для бейджа */
-function orderStatus(order) {
-  // Готовность проверяется первой и в `isOrderOverdue` тоже: готовый заказ
-  // ждёт логистики, а не производства, и «Просрочено» на нём вводит в заблуждение.
-  if (isOrderReadyToShip(order)) return { variant: 'ready', label: 'Готово' };
-  if (isOrderOverdue(order, daysLeft(order.due_date))) return { variant: 'blocked', label: 'Просрочено' };
-  if (isUrgent(order.due_date)) return { variant: 'waiting', label: 'Срочно' };
-  return { variant: 'progress', label: 'В работе' };
 }
 
 /**
@@ -176,109 +149,14 @@ export default function ErpDashboard() {
   }, [loaded, location.hash]);
 
   const data = useMemo(() => {
-    const deptById = new Map(departments.map((d) => [d.id, d]));
-    const active = orders.filter((o) => o.status === 'active');
-    let itemsInWork = 0;
-    let overdue = 0;
-    let dueSoon = 0;
-    const deptLoad = new Map(
-      departments.map((d) => [d.id, { dept: d, ready: 0, inProgress: 0, blocked: 0 }]),
-    );
-    const burning = [];
-    /**
-     * Строки виджета. Имя `notices`, а не `notifications`: с 14.09 рядом
-     * лежит СПИСОК ПЕРСОНАЛЬНЫХ уведомлений из стора под именем
-     * `notifications`, и одинаковые имена для «строк виджета» и «строк
-     * таблицы» разошлись бы в первой же правке.
-     */
-    const notices = [];
-    // Ступени просрочки: «47» одним числом не отвечает на вопрос «что делать»
-    const overdueByBucket = { none: 0, week: 0, month: 0, stale: 0 };
-
-    for (const order of active) {
-      const d = daysLeft(order.due_date);
-      const lateDays = orderOverdueDays(order, d);
-      if (lateDays > 0) overdue += 1;
-      else if (isUrgent(order.due_date)) dueSoon += 1;
-      if (d !== null && d <= 3) burning.push({ order, days: d });
-
-      // Что считать поводом вмешаться — одно правило на виджет и на колокол
-      // в шапке (`utils/notifications.orderNotices`)
-      notices.push(...orderNotices(order, lateDays));
-      if (lateDays > 0) overdueByBucket[overdueBucket(lateDays)] += 1;
-
-      for (const item of order.items) {
-        itemsInWork += 1;
-        for (const stage of item.stages) {
-          const slot = deptLoad.get(stage.department_id);
-          if (!slot) continue;
-          if (stage.status === 'in_progress') slot.inProgress += 1;
-          else if (stage.status === 'blocked') slot.blocked += 1;
-          /**
-           * ГОТОВНОСТЬ СЧИТАЕТСЯ ТАК ЖЕ, КАК В ОЧЕРЕДИ И НА ДОСКЕ (правка 03.09).
-           *
-           * Здесь жёстко уходил `blockedByProcurement = false`. Ровно это чинили
-           * 30.08 на доске производства — и комментарий там прямо говорит
-           * «раньше в ОБЕ функции уходил false», — но до виджета «Загрузка
-           * цехов» починка не доехала: этап, ждущий дозакупку после брака,
-           * на обзоре числился готовым, а в очереди того же цеха стоял
-           * в ожидании. Аварийные снятия учитываются по той же причине.
-           */
-          else if (stage.status === 'waiting' && isStageReady(
-            stage, item.stages,
-            materialsAfterBypass(
-              materialsForItem(order.materials, item.id), order.id, bypasses,
-            ),
-            slot.dept,
-            isStageAwaitingProcurement(order.procurement_tasks, stage.id),
-            stageMissingTz(order, item.id, slot.dept)
-              && !isBypassed('tz_gate', order.id, bypasses))) {
-            slot.ready += 1;
-          }
-        }
-      }
-    }
-    burning.sort((a, b) => a.days - b.days);
-
-    const loadRows = [...deptLoad.values()]
-      .map((s) => ({ dept: s.dept, load: s.ready + s.inProgress + s.blocked }))
-      .filter((s) => isProductionDept(s.dept) && s.load > 0)
-      .sort((a, b) => b.load - a.load);
-    const maxLoad = Math.max(1, ...loadRows.map((r) => r.load));
-
-    const inWork = [...active]
-      .sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'))
-      .slice(0, 6)
-      .map((o) => ({
-        order: o,
-        product: o.items[0]?.product_type || '—',
-        stage: currentStageName(o, deptById),
-        qty: orderQty(o),
-        status: orderStatus(o),
-      }));
-
+    const view = buildOverview({ orders, departments, bypasses, capacity, today });
     return {
-      activeOrders: active.length,
-      itemsInWork,
-      readyToShip: active.filter((o) => isOrderReadyToShip(o)).length,
-      overdue,
-      dueSoon,
+      ...view,
+      inWork: view.inWork.slice(0, 6),
+      burning: view.burning.slice(0, 5),
       warehouseOpen: openWarehouseTaskCount(orders),
-      loadRows,
-      maxLoad,
-      burning: burning.slice(0, 5),
-      inWork,
-      overdueByBucket,
-      // Группы, а не срез: срез показывал шесть случайных из сорока семи
-      // и молчал о том, что их сорок семь
-      /**
-       * ДВА ИСТОЧНИКА, ОДИН ВИДЖЕТ (14.09). Вычисляемые поводы («производство
-       * встало») и персональные уведомления («позвали лично вас») приходят
-       * в `groupNotices` одним списком: сама группировка, счётчики и колокол
-       * не менялись вовсе — поменялось только то, из чего собран список.
-       */
-      noticeGroups: groupNotices([...personalNotices(notifications), ...notices]),
-      capacity: monthCapacityReport(orders, today, capacity),
+      // Персональные уведомления и поводы из заказов — одним списком (14.09): счётчик и колокол считают то же
+      noticeGroups: groupNotices([...personalNotices(notifications), ...view.notices]),
     };
   }, [orders, departments, capacity, today, bypasses, notifications]);
 

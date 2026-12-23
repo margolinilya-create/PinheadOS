@@ -12,6 +12,9 @@ import { useToastStore } from '../../store/useToastStore';
  * сам запуск сторожит `bridge/launch.test.ts`.
  */
 const api = vi.hoisted(() => ({ fetchSalesOrder: vi.fn(), fetchSalesOrders: vi.fn() }));
+// Скрыто ли «Производство», решает тест: на сайте сейчас скрыто
+const sections = vi.hoisted(() => ({ open: false }));
+vi.mock('../../config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
 vi.mock('../api/salesOrders', async (orig) => ({ ...(await orig()), ...api }));
 const rpc = vi.hoisted(() => ({ transitionOrder: vi.fn(), setPayment: vi.fn(), launchCheck: vi.fn() }));
 vi.mock('../api/salesTransitions', async (orig) => ({ ...(await orig()), ...rpc }));
@@ -68,6 +71,7 @@ function renderScreen(user, o = order()) {
 const launchBtn = () => screen.getByRole('button', { name: 'Запустить в производство' });
 
 beforeEach(() => {
+  sections.open = false;
   __resetSalesStoreForTests();
   api.fetchSalesOrder.mockReset();
   api.fetchSalesOrders.mockReset().mockResolvedValue([]);
@@ -165,7 +169,14 @@ describe('LaunchScreen', () => {
     expect(document.activeElement).toBe(back);
   });
 
+  it('пока «Производство» скрыто, ссылки туда в итоге нет', async () => {
+    renderScreen(MS, order({ status: 'production', erp_order_id: 'erp-7' }));
+    expect(await screen.findByRole('heading', { name: 'Заказ уже запущен' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Открыть PH-1 в производстве' })).toBeNull();
+  });
+
   it('заказ уже запущен — итог со ссылкой в производство и «Отметить: заказ сдан»', async () => {
+    sections.open = true;
     renderScreen(MS, order({ status: 'production', erp_order_id: 'erp-7' }));
     expect(await screen.findByRole('heading', { name: 'Заказ уже запущен' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Открыть PH-1 в производстве' }));
@@ -191,6 +202,7 @@ describe('LaunchScreen', () => {
   });
 
   it('заказ уже перевёл другой запуск — ссылка в производство с номером', async () => {
+    sections.open = true;
     bridge.launchToErp.mockResolvedValue({
       ok: true, erpOrderId: 'erp-old', alreadyLaunched: true, warnings: [],
       patch: { id: ORDER_ID, status: 'production', erp_order_id: 'erp-old', updated_at: 'v5' },

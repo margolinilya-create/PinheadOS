@@ -22,6 +22,6 @@ for (const [name, path, stored] of [
     if (stored) await page.addInitScript((v) => localStorage.setItem('pinhead_feature_orderStudio', v), stored);
     await page.goto(path);
     await expect(page.getByRole('heading', { name: ERP_HOME })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Разделы заказа' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Разделы' })).toHaveCount(0);
   });
 }

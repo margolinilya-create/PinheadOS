@@ -10,7 +10,7 @@ const DIRECTOR = { id: 'd', role: 'director', ...live };
 const DESIGNER = { id: 'g', role: 'designer', ...live };
 const MANAGER = { id: 'n', role: 'manager', is_sales: false, ...live };
 
-const base: ShellInput = { search: '', path: '/', stored: null, env: undefined, profile: null };
+const base: ShellInput = { search: '', path: '/', stored: null, env: undefined, profile: null, productionOpen: true };
 const pick = (over: Partial<ShellInput>) => chooseShell({ ...base, ...over });
 
 describe('shellEnv — тройка VITE_FEATURE_ORDER_STUDIO', () => {
@@ -29,6 +29,27 @@ describe('isOrderOnlyPath', () => {
     ['/', false], ['/admin', false], ['/orders', false], ['/salesman', false], ['/board', false],
   ])('%s → %s', (path, yes) => {
     expect(isOrderOnlyPath(path)).toBe(yes);
+  });
+});
+
+describe('chooseShell — «Производство» скрыто', () => {
+  const hidden = (over: Partial<ShellInput>) => pick({ productionOpen: false, ...over });
+
+  it.each([
+    ['admin', ADMIN], ['продавец', SELLER], ['дизайнер', DESIGNER], ['менеджер без признака', MANAGER],
+  ])('%s: старые адреса и записанный «0» — новая оболочка', (_n, profile) => {
+    expect(hidden({ profile })).toBe('order');
+    expect(hidden({ profile, path: '/board', stored: '0' })).toBe('order');
+  });
+  it('?studio=0 открывает прежний вид только admin и director', () => {
+    expect(hidden({ search: '?studio=0', profile: ADMIN })).toBe('erp');
+    expect(hidden({ search: '?studio=0', profile: DIRECTOR })).toBe('erp');
+    expect(hidden({ search: '?studio=0', profile: SELLER })).toBe('order');
+    expect(hidden({ search: '?studio=0', profile: DESIGNER })).toBe('order');
+  });
+  it('выключатель раздела и доска работают как прежде', () => {
+    expect(hidden({ env: '0', profile: SELLER })).toBe('erp');
+    expect(hidden({ path: '/dev-board', profile: ADMIN })).toBe('board');
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   canCreateOrders, canManageOrderCatalogs, canManageSalesStaff, canUseSales, isSalesLead, legacyRedirect, navFor, ordersLabel,
-  ORDER_NAV, NEW_ORDER,
+  OPEN_NAV, ORDER_NAV, NEW_ORDER,
 } from './orderNav';
 import { readSource, SRC_DIR } from '../../testutil/sourceFiles';
 import { join } from 'node:path';
@@ -59,8 +59,26 @@ describe('canUseSales — зеркало sales_is_seller() or sales_is_lead() or
   });
 });
 
-describe('navFor — меню по профилю', () => {
-  const labels = (p: P) => navFor(p).flatMap((g) => g.items.map((i) => i.label));
+describe('navFor — меню сейчас: три раздела', () => {
+  const items = (p: P | null) => navFor(p).flatMap((g) => g.items.map((i) => [i.label, i.to]));
+  const OVERVIEW = ['Обзор', '/'];
+  const ORDER = ['Оформление заказа', '/sales'];
+
+  it.each(['admin', 'director'])('%s: «Обзор», «Оформление заказа», «Задачи разработки»', (role) => {
+    expect(items(prof(role))).toEqual([OVERVIEW, ORDER, ['Задачи разработки', '/dev-board']]);
+  });
+  it('rop, продавец, МС — без доски задач', () => {
+    for (const p of [prof('rop'), prof('manager', true), ms()]) expect(items(p)).toEqual([OVERVIEW, ORDER]);
+  });
+  it('сотрудник без продаж — только «Обзор»; неодобренный — ничего', () => {
+    expect(items(prof('designer'))).toEqual([OVERVIEW]);
+    expect(items(prof('admin', false, { approved: false }))).toEqual([]);
+    expect(items(null)).toEqual([]);
+  });
+});
+
+describe('navFor — полное меню, скрытое сейчас', () => {
+  const labels = (p: P) => navFor(p, ORDER_NAV).flatMap((g) => g.items.map((i) => i.label));
 
   it('продавец: «Новый заказ», «Мои заказы», «Экспресс»', () => {
     expect(labels(prof('manager', true))).toEqual(['Новый заказ', 'Мои заказы', 'Экспресс-расчёт']);
@@ -80,7 +98,7 @@ describe('navFor — меню по профилю', () => {
   });
 
   it('«Справочники заказа» ведут на /order-settings; продавцу и МС пункта нет', () => {
-    const item = navFor(prof('rop')).flatMap((g) => g.items).find((i) => i.label === 'Справочники заказа');
+    const item = navFor(prof('rop'), ORDER_NAV).flatMap((g) => g.items).find((i) => i.label === 'Справочники заказа');
     expect(item?.to).toBe('/order-settings');
     expect(labels(prof('manager', true))).not.toContain('Справочники заказа');
     expect(labels(ms())).not.toContain('Справочники заказа');
@@ -95,7 +113,7 @@ describe('navFor — меню по профилю', () => {
   });
 
   it('«К запуску» — пресет списка; продавцу и rop пункта нет (К22)', () => {
-    const item = navFor(ms()).flatMap((g) => g.items).find((i) => i.label === 'К запуску');
+    const item = navFor(ms(), ORDER_NAV).flatMap((g) => g.items).find((i) => i.label === 'К запуску');
     expect(item?.to).toBe('/sales?status=ready_to_launch&sort=due');
     expect(labels(prof('manager', true))).not.toContain('К запуску');
     expect(labels(prof('rop'))).not.toContain('К запуску');
@@ -106,12 +124,12 @@ describe('navFor — меню по профилю', () => {
   });
 
   it('роль без продаж — меню пустое', () => {
-    expect(navFor(prof('manager'))).toEqual([]);
-    expect(navFor(null)).toEqual([]);
+    expect(navFor(prof('manager'), ORDER_NAV)).toEqual([]);
+    expect(navFor(null, ORDER_NAV)).toEqual([]);
   });
 
   it('«Новый заказ» — действие (кнопка), а не ссылка; заказы ведут в /sales', () => {
-    const items = navFor(prof('admin')).flatMap((g) => g.items);
+    const items = navFor(prof('admin'), ORDER_NAV).flatMap((g) => g.items);
     const fresh = items.find((i) => i.label === 'Новый заказ');
     expect(fresh?.action).toBe(NEW_ORDER);
     expect(fresh?.to).toBeUndefined();
@@ -119,12 +137,12 @@ describe('navFor — меню по профилю', () => {
   });
 
   it('пустые группы выкинуты', () => {
-    expect(navFor(prof('manager', true)).every((g) => g.items.length > 0)).toBe(true);
+    expect(navFor(prof('manager', true), ORDER_NAV).every((g) => g.items.length > 0)).toBe(true);
   });
 
   it('иконка каждого пункта есть в наборе нового дизайна', () => {
     const icons = readSource(join(SRC_DIR, 'ui', 'Icon.jsx'));
-    for (const g of ORDER_NAV) for (const i of g.items) expect(icons).toMatch(new RegExp(`\\b${i.icon}:`));
+    for (const g of [...OPEN_NAV, ...ORDER_NAV]) for (const i of g.items) expect(icons).toMatch(new RegExp(`\\b${i.icon}:`));
   });
 });
 

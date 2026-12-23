@@ -142,8 +142,8 @@ export interface NavItem {
   label: string;
   /** Имя иконки из `src/ui/Icon.jsx` (Lucide) */
   icon: string;
-  /** Кому пункт: admin/director, руководство продаж (сотрудники, справочники заказа), кто заводит заказы или МС и руководство производства («К запуску») */
-  access?: 'admin' | 'lead' | 'create' | 'launch';
+  /** Кому пункт (без поля — всем, у кого есть продажи): `everyone` — любому сотруднику, admin/director, руководство продаж (сотрудники, справочники заказа), кто заводит заказы или МС и руководство производства («К запуску») */
+  access?: 'everyone' | 'admin' | 'lead' | 'create' | 'launch';
 }
 
 export interface NavGroup {
@@ -154,7 +154,23 @@ export interface NavGroup {
 /** Очередь «К запуску» — пресет списка заказов (веха 6+7, К22) */
 export const LAUNCH_QUEUE_PATH = '/sales?status=ready_to_launch&sort=due';
 
-/** Полное меню; подпись списка заказов зависит от роли — см. `ordersLabel` */
+/**
+ * Меню на 23.12.2026: три раздела. Остальные пункты (`ORDER_NAV`) скрыты и возвращаются сюда по одному;
+ * экраны их работают по прямому адресу с прежними правами.
+ */
+export const OPEN_NAV: NavGroup[] = [
+  {
+    title: 'Разделы',
+    items: [
+      { to: '/', label: 'Обзор', icon: 'dashboard', access: 'everyone' },
+      { to: '/sales', label: 'Оформление заказа', icon: 'orders' },
+      // Доступ — зеркало `dev_board_can_access()`: admin и director
+      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
+    ],
+  },
+];
+
+/** Полное меню раздела: сейчас скрыто, см. `OPEN_NAV` */
 export const ORDER_NAV: NavGroup[] = [
   {
     title: 'Заказ',
@@ -190,21 +206,22 @@ export function ordersLabel(p: SalesProfile | null | undefined): string {
   return p?.role === 'rop' ? 'Заказы отдела' : 'Все заказы';
 }
 
-/** Меню профиля; без доступа к продажам — пустое (человек уходит в «Производство») */
-export function navFor(p: SalesProfile | null | undefined): NavGroup[] {
-  if (!canUseSales(p)) return [];
+/** Меню профиля; без доступа к продажам — только «Обзор» */
+export function navFor(p: SalesProfile | null | undefined, nav: NavGroup[] = OPEN_NAV): NavGroup[] {
+  const sales = canUseSales(p);
   const allowed: Record<NonNullable<NavItem['access']>, boolean> = {
+    everyone: !!p && isLive(p),
     admin: isSalesLead(p) && ADMIN_ROLES.includes(p?.role ?? ''),
     lead: canManageSalesStaff(p),
     create: canCreateOrders(p),
     launch: canSeeLaunchQueue(p),
   };
-  return ORDER_NAV
+  return nav
     .map((g) => ({
       ...g,
       items: g.items
-        .filter((i) => !i.access || allowed[i.access])
-        .map((i) => (i.to === '/sales' ? { ...i, label: ordersLabel(p) } : i)),
+        .filter((i) => (i.access ? allowed[i.access] : sales))
+        .map((i) => (i.label === 'Все заказы' ? { ...i, label: ordersLabel(p) } : i)),
     }))
     .filter((g) => g.items.length > 0);
 }

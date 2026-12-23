@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 // Переход перезагружает страницу — в jsdom навигации нет; что пишется, проверяет switchToProduction.test
 const switchToProduction = vi.fn();
@@ -9,10 +9,12 @@ vi.mock('../switchToProduction', () => ({ switchToProduction: (...a) => switchTo
 const confirm = vi.fn();
 vi.mock('../../store/useConfirmStore', () => ({ confirm: (...a) => confirm(...a) }));
 
-vi.mock('../api/salesOrders', async (orig) => ({ ...(await orig()), findOwnEmptyDraft: vi.fn() }));
+// Скрыто ли «Производство», решает тест: на сайте сейчас скрыто
+const sections = vi.hoisted(() => ({ open: false }));
+vi.mock('../../config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
+
 import OrderLayout from './OrderLayout';
 import { useAuthStore } from '../../store/useAuthStore';
-import { findOwnEmptyDraft } from '../api/salesOrders';
 
 function renderLayout(user, path = '/') {
   return render(
@@ -30,23 +32,23 @@ describe('OrderLayout', () => {
     switchToProduction.mockClear();
     confirm.mockReset();
     localStorage.clear();
+    sections.open = false;
   });
 
-  it('показывает пункты сайдбара: «Новый заказ» — кнопка, остальные — ссылки', () => {
+  it('показывает разделы ссылками; скрытых пунктов нет', () => {
     renderLayout(ADMIN);
-    expect(screen.getByRole('button', { name: 'Новый заказ' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Все заказы' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Каталог моделей' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Справочники заказа' }).getAttribute('href')).toBe('/order-settings');
+    const nav = within(screen.getByRole('navigation', { name: 'Разделы' }));
+    expect(nav.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Обзор', '/'], ['Оформление заказа', '/sales'], ['Задачи разработки', '/dev-board'],
+    ]);
   });
 
   it.each([
-    ['/sales?status=ready_to_launch&sort=due', 'К запуску'],
-    ['/sales?sort=due&status=ready_to_launch&q=PH', 'К запуску'],
-    ['/sales', 'Все заказы'],
-    ['/sales?status=ready_to_launch', 'Все заказы'],
-    ['/sales/o-1/launch', 'Все заказы'],
-  ])('активен ровно один пункт списка заказов: %s → «%s»', (path, active) => {
+    ['/', 'Обзор'],
+    ['/sales', 'Оформление заказа'],
+    ['/sales?status=ready_to_launch&sort=due', 'Оформление заказа'],
+    ['/sales/o-1/launch', 'Оформление заказа'],
+  ])('активен ровно один пункт: %s → «%s»', (path, active) => {
     renderLayout(ADMIN, path);
     const current = screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page');
     expect(current.map((a) => a.textContent)).toEqual([active]);
@@ -65,36 +67,15 @@ describe('OrderLayout', () => {
     expect(screen.queryByText(user.role)).toBeNull();
   });
 
-  it('продавец видит «Мои заказы» и не видит настроек', () => {
+  it('продавец не видит доску задач', () => {
     renderLayout(SELLER);
-    expect(screen.getByRole('link', { name: 'Мои заказы' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Каталог моделей' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Справочники заказа' })).toBeNull();
-  });
-
-  it('«Новый заказ» в меню открывает свой пустой черновик на вкладке «Изделие»', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: true, id: 'o-empty' });
-    useAuthStore.setState({ user: SELLER });
-    function Where() {
-      const loc = useLocation();
-      return <div data-testid="where">{loc.pathname}{loc.search}</div>;
-    }
-    render(
-      <MemoryRouter initialEntries={['/sales']}>
-        <Routes>
-          <Route path="/sales" element={<OrderLayout user={SELLER}><div>список</div></OrderLayout>} />
-          <Route path="/sales/:id" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Новый заказ' }));
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/sales/o-empty?tab=item'));
-    expect(findOwnEmptyDraft).toHaveBeenCalledWith('u-2');
+    expect(screen.getByRole('link', { name: 'Оформление заказа' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Задачи разработки' })).toBeNull();
   });
 
   it('навигация раздела подписана', () => {
     renderLayout(ADMIN);
-    expect(screen.getByRole('navigation', { name: 'Разделы заказа' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeTruthy();
   });
 
   it.each([
@@ -102,7 +83,8 @@ describe('OrderLayout', () => {
     ['продавец', SELLER],
     ['МС', { id: 'u-3', role: 'manager', active: true, approved: true, is_ms: true }],
     ['rop', { id: 'u-4', role: 'rop', active: true, approved: true }],
-  ])('%s: «Производство» уводит в раздел Производство своим профилем', (_n, user) => {
+  ])('%s: «Производство» уводит в раздел Производство своим профилем, когда он открыт', (_n, user) => {
+    sections.open = true;
     renderLayout(user);
     const btn = screen.getByRole('button', { name: 'Перейти в раздел Производство' });
     expect(btn.getAttribute('title')).toBe('Перейти в раздел Производство');
@@ -111,7 +93,13 @@ describe('OrderLayout', () => {
     expect(switchToProduction).toHaveBeenCalledWith('/', user);
   });
 
+  it('пока «Производство» скрыто, кнопки перехода нет ни у кого', () => {
+    renderLayout(ADMIN);
+    expect(screen.queryByRole('button', { name: 'Перейти в раздел Производство' })).toBeNull();
+  });
+
   it('без доступа к разделу кнопки перехода нет', () => {
+    sections.open = true;
     renderLayout({ id: 'u-5', role: 'designer', active: true, approved: true });
     expect(screen.queryByRole('button', { name: 'Перейти в раздел Производство' })).toBeNull();
   });
@@ -122,10 +110,10 @@ describe('OrderLayout', () => {
     expect(screen.getByRole('button', { name: 'Развернуть меню' })).toHaveAttribute('aria-expanded', 'false');
     unmount();
     renderLayout(ADMIN);
-    expect(screen.getByRole('link', { name: 'Все заказы' })).toHaveAttribute('title', 'Все заказы');
+    expect(screen.getByRole('link', { name: 'Оформление заказа' })).toHaveAttribute('title', 'Оформление заказа');
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }));
-    expect(screen.getByRole('link', { name: 'Все заказы' })).not.toHaveAttribute('title');
+    expect(screen.getByRole('link', { name: 'Оформление заказа' })).not.toHaveAttribute('title');
   });
 
   it('«Меню» открывает сайдбар, переход по ссылке закрывает', () => {
@@ -134,7 +122,7 @@ describe('OrderLayout', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByRole('link', { name: 'Каталог моделей' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Оформление заказа' }));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 

@@ -6,13 +6,14 @@ import { openOrderMenu } from './support/orderMenu';
 test.use({ actionTimeout: 10000 });
 
 test.describe('Core navigation', () => {
-  test('/ ведёт в список заказов, «Новый заказ» в меню — кнопка', async ({ page }) => {
+  test('/ открывает «Обзор», «Оформление заказа» в меню ведёт в список', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible();
+    await openOrderMenu(page);
+    const nav = page.getByRole('navigation', { name: 'Разделы' });
+    await nav.getByRole('link', { name: 'Оформление заказа' }).click();
     await expect(page).toHaveURL(/\/sales$/);
     await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
-    await openOrderMenu(page);
-    const nav = page.getByRole('navigation', { name: 'Разделы заказа' });
-    await expect(nav.getByRole('button', { name: 'Новый заказ' })).toBeVisible();
   });
 
   test('express calculator route loads', async ({ page }) => {

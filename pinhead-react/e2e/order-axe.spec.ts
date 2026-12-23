@@ -8,7 +8,7 @@ import { FLATS_ITEM, FLATS_ORDER, darkTheme, dbCatalogs, designExtras } from './
 /**
  * Доступность раздела «Оформление заказа» после рестайла (веха 8, задача 9):
  * axe serious/critical = 0 на 375, 760, 768 px и десктопе — `/sku`, `/express`,
- * `/sales` (доска и список),
+ * `/` («Обзор»), `/sales` (доска и список),
  * `/sales/:id` (экран и адреса трёх панелей/«Итога»), `/sales-staff` с открытым журналом признаков;
  * `color-contrast` — в светлой И тёмной теме на `/sku`, `/express`, `/sales/:id`
  * (тёмную axe проверяет тем же набором правил, контраст в нём есть).
@@ -39,6 +39,7 @@ const boardExtra = (): MockExtras => {
 };
 
 const SCREENS: Screen[] = [
+  { name: '/', path: '/', extra: () => ({}), ready: (p) => expect(p.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible() },
   { name: '/sales', path: '/sales', extra: boardExtra, ready: (p) => expect(p.getByRole('link', { name: /PH-9203/ })).toBeVisible() },
   { name: '/sales списком', path: '/sales?q=PH-92', extra: boardExtra, ready: async (p) => {
     const list = p.getByRole('button', { name: 'Список' });

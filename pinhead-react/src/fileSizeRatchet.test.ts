@@ -52,7 +52,6 @@ const CEILINGS: Record<string, number> = {
   'erp/utils/routeDraft.ts': 620,
   'erp/utils/routes.ts': 589,
   'store/useAuthStore.ts': 551,
-  'erp/screens/ErpDashboard.jsx': 560,
   'erp/screens/queue/StageActionsPanel.jsx': 531,
 };
 

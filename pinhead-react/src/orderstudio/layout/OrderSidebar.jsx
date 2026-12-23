@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { PRODUCTION_OPEN } from '../../config/sections';
 import { ROLE_LABELS } from '../../data/roles';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useTheme } from '../../hooks/useTheme';
@@ -81,7 +82,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Как NavLink без `end`: путь пункта или вложенный; пресет перекрывает обычный пункт
   const isActive = (n) => (n.to?.includes('?')
     ? n === preset
-    : !preset && (loc.pathname === n.to || loc.pathname.startsWith(`${n.to}/`)));
+    : !preset && (loc.pathname === n.to || (n.to !== '/' && loc.pathname.startsWith(`${n.to}/`))));
   const name = user?.name || user?.email || '';
   const tip = (label) => (folded ? label : undefined);
   const foldLabel = folded ? 'Развернуть меню' : 'Свернуть меню';
@@ -89,7 +90,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   return (
     <aside ref={trapRef} id="order-menu" className={`${shell.side} ${styles.side} ${open ? shell.open : ''}`} aria-label="Меню">
       <div className={`${shell.sideHead} ${styles.head}`}>
-        <Link to="/" onClick={onClose} className={shell.brand} aria-label="На главную раздела заказов">
+        <Link to="/" onClick={onClose} className={shell.brand} aria-label="На главную">
           <span className={`${shell.logo} ${styles.logo}`} />
         </Link>
         <button type="button" className={styles.fold} aria-label={foldLabel} title={foldLabel} aria-expanded={!folded} onClick={onFold}>
@@ -100,7 +101,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
         </button>
       </div>
 
-      <nav aria-label="Разделы заказа">
+      <nav aria-label="Разделы">
         {groups.map((g, i) => (
           <div key={g.title} className={styles.nav}>
             {i > 0 && (
@@ -126,7 +127,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
 
       <div className={shell.sep} />
       {/* Помнит ли выбор, решает `switchToProduction`: admin/director — да, продавец/МС/rop — один заход */}
-      {canUseSales(user) && (
+      {PRODUCTION_OPEN && canUseSales(user) && (
         <button type="button" className={`${shell.item} ${styles.item}`} title="Перейти в раздел Производство" aria-label="Перейти в раздел Производство" onClick={() => switchToProduction('/', user)}>
           <Icon name="factory" /><span className={styles.label}>Производство</span>
         </button>

@@ -51,6 +51,10 @@ vi.mock('agentation', () => ({
   Agentation: () => null,
 }));
 
+// Скрыто ли «Производство», решает тест: на сайте сейчас скрыто
+const sections = vi.hoisted(() => ({ open: false }));
+vi.mock('./config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
+
 // Переход в «Производство» перезагружает страницу — в jsdom навигации нет
 vi.mock('./orderstudio/switchToProduction', () => ({ switchToProduction: vi.fn() }));
 
@@ -89,6 +93,7 @@ function renderApp(path = '/') {
 }
 
 beforeEach(() => {
+  sections.open = true;
   clearFeature('orderStudio');
   useAuthStore.setState({
     user: null,
@@ -220,13 +225,13 @@ describe('App', () => {
     expect(screen.getByText('Производство')).toBeInTheDocument();
   });
 
-  it('при флаге orderStudio admin попадает в список заказов', async () => {
+  it('при флаге orderStudio admin открывает список заказов', async () => {
     setFeature('orderStudio', true);
     useAuthStore.setState({
       user: { id: '1', role: 'admin', email: 'test@test.com', approved: true, active: true, is_sales: false },
       logout: vi.fn(),
     });
-    renderApp();
+    renderApp('/sales');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Все заказы' })).toBeInTheDocument(), { timeout: 10000 });
   });
 
@@ -239,17 +244,17 @@ describe('App', () => {
     });
     renderApp();
     await waitFor(() => expect(switchToProduction).toHaveBeenCalledTimes(1), { timeout: 10000 });
-    expect(screen.queryByRole('navigation', { name: 'Разделы заказа' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Разделы' })).toBeNull();
   });
 
-  it('redirects unknown routes to the order list (orderStudio flag on)', async () => {
+  it('неизвестный адрес при флаге orderStudio — на «Обзор»', async () => {
     setFeature('orderStudio', true);
     useAuthStore.setState({
       user: { id: '1', role: 'admin', email: 'test@test.com', approved: true, active: true, is_sales: false },
       logout: vi.fn(),
     });
     renderApp('/unknown-route');
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Все заказы' })).toBeInTheDocument(), { timeout: 10000 });
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Обзор' })).toHaveAttribute('aria-current', 'page'), WAIT);
   });
 
   it('без флагов admin остаётся в «Производстве» (умолчание профиля)', async () => {
@@ -263,6 +268,14 @@ describe('App', () => {
  * Выбор оболочки по профилю, один раз за загрузку на `user.id` (веха 8, К1).
  */
 describe('App — ShellGate', () => {
+  it.each([['admin', ADMIN], ['дизайнер', DESIGNER]])('«Производство» скрыто: %s на /board — «Обзор» новой оболочки', async (_n, user) => {
+    sections.open = false;
+    useAuthStore.setState({ user });
+    renderApp('/board');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Обзор' })).toHaveAttribute('aria-current', 'page'), WAIT);
+    expect(screen.queryByText(ERP_HOME)).toBeNull();
+  });
+
   it('смена checkingProfile и повторный set user с тем же id оболочку не меняют', async () => {
     useAuthStore.setState({ user: ADMIN });
     renderApp('/sales');
@@ -273,7 +286,7 @@ describe('App — ShellGate', () => {
     act(() => useAuthStore.setState({ checkingProfile: true }));
     act(() => useAuthStore.setState({ checkingProfile: false, user: { ...ADMIN } }));
 
-    expect(screen.getByRole('navigation', { name: 'Разделы заказа' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument();
     expect(screen.queryByText(ERP_HOME)).toBeNull();
   });
 
@@ -281,7 +294,7 @@ describe('App — ShellGate', () => {
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null });
     vi.mocked(switchToProduction).mockClear();
     useAuthStore.setState({ user: SELLER, logout: realLogout });
-    renderApp();
+    renderApp('/sales');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument(), WAIT);
     setFeature('orderStudio', true);
 
@@ -310,18 +323,18 @@ describe('App — ShellGate', () => {
     vi.mocked(switchToProduction).mockClear();
     useAuthStore.setState({ user: SELLER });
     const first = renderApp('/');
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument(), WAIT);
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument(), WAIT);
     fireEvent.click(screen.getByRole('button', { name: 'Перейти в раздел Производство' }));
     expect(switchToProduction).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('pinhead_feature_orderStudio')).toBeNull();
     first.unmount();
 
     const again = renderApp('/');
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument(), WAIT);
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument(), WAIT);
     again.unmount();
 
     renderApp('/sales/x');
-    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Разделы заказа' })).toBeInTheDocument(), WAIT);
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Разделы' })).toBeInTheDocument(), WAIT);
   });
 
   it.each(['0', 'false'])('выключатель «%s»: продавец на /sales/x?studio=1 — «Производство» без петли', async (off) => {
@@ -331,7 +344,7 @@ describe('App — ShellGate', () => {
     useAuthStore.setState({ user: SELLER });
     renderApp('/sales/x?studio=1');
     await waitFor(() => expect(screen.getByText(ERP_HOME)).toBeInTheDocument(), WAIT);
-    expect(screen.queryByRole('navigation', { name: 'Разделы заказа' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Разделы' })).toBeNull();
     expect(switchToProduction).not.toHaveBeenCalled();
   });
 });

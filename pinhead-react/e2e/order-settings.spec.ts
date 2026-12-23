@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openInApp } from './support/orderMenu';
 import { installSupabaseMock, type MockCall, type MockExtras } from './support/mockSupabase';
 import { seedCounts, seedFlatsCatalog } from './support/flatsFixture';
 import { openBreakdown, openSection } from './support/orderFlowUi';
@@ -28,7 +29,7 @@ const ITEM_ID = '6f1c2d3e-0000-4000-8000-0000000004b1';
 
 const isCompact = (page: Page) => (page.viewportSize()?.width ?? 1280) <= 760;
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Разделы заказа' });
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Разделы' });
 
 /** Список заказов открыт под dev-админом — точка, откуда меняется роль */
 async function openSales(page: Page) {
@@ -57,8 +58,7 @@ test.describe('справочники заказа: правка доходит 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказы отдела');
 
     // rop: справочники заказа есть, каталог моделей и админка — нет
-    await expect(nav(page).getByRole('link', { name: 'Каталог моделей' })).toHaveCount(0);
-    await nav(page).getByRole('link', { name: 'Справочники заказа' }).click();
+    await openInApp(page, '/order-settings');
     await expect(page).toHaveURL(/\/order-settings/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Справочники заказа');
     await expect(page.getByRole('link', { name: '«Каталоге моделей и цен»' })).toHaveCount(0);
@@ -188,15 +188,10 @@ test.describe('доступ к настройкам продаж', () => {
     await setProfile(page, { role: 'manager', is_sales: true, is_ms: false });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Мои заказы');
 
-    await expect(nav(page).getByRole('button', { name: 'Новый заказ' })).toBeVisible();
-    await expect(nav(page).getByRole('link', { name: 'Справочники заказа' })).toHaveCount(0);
-    await expect(nav(page).getByRole('link', { name: 'Сотрудники продаж' })).toHaveCount(0);
+    await expect(nav(page).getByRole('link')).toHaveText(['Обзор', /^Оформление заказа/]);
 
     // Прямой адрес (переход внутри приложения — роль сохраняется): назад в список
-    await page.evaluate(() => {
-      window.history.pushState({}, '', '/order-settings?studio=1');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
+    await openInApp(page, '/order-settings?studio=1');
     await expect(page).toHaveURL(/\/sales(\?|$)/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Мои заказы');
   });
@@ -208,9 +203,7 @@ test.describe('доступ к настройкам продаж', () => {
 
     await expect(page).toHaveURL(/\/sales(\?|$)/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказы в работе');
-    await expect(nav(page).getByRole('link', { name: 'Заказы в работе' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Новый заказ' })).toHaveCount(0);
-    await expect(nav(page).getByRole('link', { name: 'Справочники заказа' })).toHaveCount(0);
   });
 
   test('отметка МС на «Сотрудниках продаж» уходит в sales_set_staff и переживает перезагрузку', async ({ page }) => {
@@ -218,7 +211,7 @@ test.describe('доступ к настройкам продаж', () => {
     await installSupabaseMock(page, { calls, salesStaff: staffFx() });
     await openSales(page);
     await setProfile(page, { role: 'rop', is_sales: false, is_ms: false });
-    await nav(page).getByRole('link', { name: 'Сотрудники продаж' }).click();
+    await openInApp(page, '/sales-staff');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Сотрудники продаж');
     await expect(page.getByText('Продавцов: 1, МС: 0')).toBeVisible();
 
@@ -282,7 +275,7 @@ test.describe('флэты и зоны: типовые флэты кнопкой'
     await installSupabaseMock(page, { calls, catalogs });
     await openSales(page);
     await setProfile(page, { role: 'rop', is_sales: false, is_ms: false });
-    await nav(page).getByRole('link', { name: 'Справочники заказа' }).click();
+    await openInApp(page, '/order-settings');
     await page.getByRole('tab', { name: 'Флэты и зоны' }).click();
     await expect(page).toHaveURL(/tab=flats/);
     await expect(page.getByText('Флэтов в справочнике: 2')).toBeVisible();

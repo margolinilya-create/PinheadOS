@@ -23,9 +23,13 @@
  *  6. `env` = `'1'`/`'true'` (dev и e2e) → `order`;
  *  7. `erp`.
  *
+ * Пока «Производство» скрыто (`config/sections.ts`), после правила 1 действуют только два: `?studio=0`
+ * открывает прежний вид admin и director, всем остальным и во всех прочих случаях — `order`.
+ *
  * Оболочка — только интерфейс: права на сервере не зависят от неё (RLS, RPC).
  */
 import { canUseSales, type SalesProfile } from '../orderstudio/layout/salesAccess';
+import { PRODUCTION_OPEN } from './sections';
 
 export type Shell = 'order' | 'erp' | 'board';
 
@@ -47,6 +51,8 @@ export interface ShellInput {
   /** Сырое значение `VITE_FEATURE_ORDER_STUDIO` */
   env: string | null | undefined;
   profile: SalesProfile | null | undefined;
+  /** Открыто ли «Производство»; по умолчанию — `PRODUCTION_OPEN` */
+  productionOpen?: boolean;
 }
 
 /** Пути, которые есть только у раздела заказа */
@@ -82,13 +88,17 @@ function fromUrl(search: string): Shell | null {
   return null;
 }
 
-export function chooseShell({ search, path, stored, env, profile }: ShellInput): Shell {
+export function chooseShell({ search, path, stored, env, profile, productionOpen = PRODUCTION_OPEN }: ShellInput): Shell {
   if (path === '/dev-board' || path === '/dev-board/') return 'board';
 
   const mode = shellEnv(env);
   if (mode === 'off') return 'erp';
 
   const url = fromUrl(search);
+  if (!productionOpen) {
+    const boss = !!profile && PRODUCTION_FIRST_ROLES.includes(profile.role ?? '');
+    return url === 'erp' && boss ? 'erp' : 'order';
+  }
   if (url) return url;
 
   if (isOrderOnlyPath(path) && canUseSales(profile)) return 'order';

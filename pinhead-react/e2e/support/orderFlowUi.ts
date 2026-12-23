@@ -1,4 +1,4 @@
-import { openOrderMenu } from './orderMenu';
+import { openInApp } from './orderMenu';
 import { expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall, type MockExtras } from './mockSupabase';
 import { MS, NOW, loginAs, newOrderGetsUuid, rpcCalls, settled, tzFixture } from './orderFlowFx';
@@ -195,13 +195,11 @@ export async function sentOrder(page: Page, extra: MockExtras, logo = FLOW_LOGO)
   await sendToWork(page);
 }
 
-/** Вход МС (профиль приложения и вызывающий мока) → «К запуску» в меню → строка → экран запуска */
+/** Вход МС (профиль приложения и вызывающий мока) → список «К запуску» → строка → экран запуска */
 export async function openLaunchAsMs(page: Page, extra: MockExtras, v4: MockExtras['v4'] = { caller: MS }) {
   extra.v4 = v4;
   await loginAs(page, { ...MS, ...(v4?.caller ?? {}) });
-  await openOrderMenu(page);
-  // Из меню: у открытого заказа в шапке есть своя ссылка «К запуску»
-  await page.locator('#order-menu').getByRole('link', { name: 'К запуску' }).click();
+  await openInApp(page, '/sales?status=ready_to_launch&sort=due');
   await expect(page).toHaveURL(/status=ready_to_launch/);
   await page.getByRole('main').getByRole('link', { name: /PH-9001/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('К запуску: PH-9001');
