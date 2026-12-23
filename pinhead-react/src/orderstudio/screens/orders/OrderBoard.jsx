@@ -3,7 +3,7 @@ import { Icon } from '../../../ui/Icon';
 import ui from '../../../ui/theme.module.css';
 import { STATUS_LABELS, rub } from '../labels';
 import { PAY_LABELS, STAGES, payState, sortSalesList, stageOf } from '../salesListFilter';
-import { dueText, itemsText, orderQty, shortName } from './orderFacts';
+import { draftSteps, dueText, itemsText, orderQty, shortName } from './orderFacts';
 import { OrderPics } from './OrderPics';
 import styles from './Orders.module.css';
 
@@ -15,7 +15,23 @@ const EMPTY = {
   production: 'В\u00a0производстве пусто',
   done: 'Сданных заказов нет',
 };
-const PAY_TONE = { none: styles.payWarn, prepaid: styles.payInfo, full: styles.payOk, override: '' };
+const PAY_TONE = { none: styles.payWarn, p30: styles.payInfo, prepaid: styles.payInfo, p70: styles.payInfo, full: styles.payOk, override: '' };
+
+/** Сколько обязательного заполнено в черновике: подпись и полоска по шагам */
+function DraftProgress({ row }) {
+  const steps = draftSteps(row);
+  const todo = steps.filter((s) => !s.done);
+  const done = steps.length - todo.length;
+  return (
+    <span className={styles.progress} title={todo.length ? `Осталось: ${todo.map((s) => s.label.toLowerCase()).join(', ')}` : undefined}>
+      <span className={styles.progressText}>
+        <b>{todo.length ? <>Готово {done} из&nbsp;{steps.length}</> : 'Основное заполнено'}</b>
+        {todo.length > 0 && <small>осталось {todo.length}</small>}
+      </span>
+      <span className={styles.bar} aria-hidden="true">{steps.map((s) => <i key={s.label} data-done={s.done || undefined} />)}</span>
+    </span>
+  );
+}
 
 function OrderCard({ row, path, catalogs, showManager }) {
   const due = dueText(row);
@@ -34,6 +50,7 @@ function OrderCard({ row, path, catalogs, showManager }) {
         <OrderPics row={row} catalogs={catalogs} />
         <span className={styles.qty}><b>{orderQty(row).toLocaleString('ru-RU')}&nbsp;шт</b><small>{itemsText(row.order_items.length)}</small></span>
       </span>
+      {row.status === 'draft' && <DraftProgress row={row} />}
       <span className={styles.foot}>
         <span className={styles.money}><b>{row.price_total ? rub(row.price_total) : '—'}</b><small className={PAY_TONE[pay]}>{PAY_LABELS[pay]}</small></span>
         {showManager && row.manager_name && <span className={styles.manager} title={row.manager_name}>{shortName(row.manager_name)}</span>}

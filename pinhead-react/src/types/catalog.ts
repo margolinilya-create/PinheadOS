@@ -137,6 +137,17 @@ export interface ExtraItem {
   name: string;
   price: number;
   forCategories: string[];
+  group?: string;
+  /** Модели сверх категорий: у модели со своим набором обработка только из `forSkus` */
+  forSkus?: string[];
+  /** Модели категории, которым обработка не предлагается */
+  exceptSkus?: string[];
+  /** Фурнитура: в цену по прайсу, без накладных и наценки */
+  hardware?: boolean;
+  /** Что описать в заказе: шнур — словами и фото, люверсы — цвет */
+  kind?: 'lace' | 'grommet';
+  /** `false` — снята: новым изделиям не предлагается, в старых остаётся */
+  active?: boolean;
 }
 
 export interface LabelItem {

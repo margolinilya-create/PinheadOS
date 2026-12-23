@@ -12,6 +12,7 @@
 import { calcZonePriceDirect, getMarkup, getPrices } from '../../../utils/pricing';
 import { skuCost, garmentSellPrice, overheadOf } from '../../../utils/costRules';
 import { ceilToStep, UNIT_PRICE_STEP } from '../../../utils/quoteRules';
+import { extrasForSku } from '../../../utils/skuRules';
 import type { ExtraItem, Fabric, SkuItem, Trim } from '../../../types/catalog';
 import type { PrintForm } from './printModel';
 
@@ -42,6 +43,9 @@ export const TECH_OPTIONS: Option<Tech>[] = [
 ];
 
 export const SCREEN_FORMATS = ['A4', 'A3', 'A3+', 'Max'];
+/** Печать на подряде больше рамки цеха: до двух цветов, появляется вместе со своей ценой в прайсе */
+export const HAND_FORMAT = 'Ручник';
+export const HAND_MAX_COLORS = 2;
 export const SCREEN_MAX_COLORS = 8;
 export const DTF_FORMATS = ['A6', 'A5', 'A4', 'A3', 'A3+'];
 export const DTG_FORMATS = ['A6', 'A5', 'A4', 'A3', 'A3+'];
@@ -83,10 +87,9 @@ export const INITIAL_PRINT: PrintForm = {
   qty: 100, entry: makeDefaultZoneEntry(true), futer: false, width: 80, height: 60, mode: 'cut', extras: [],
 };
 
-/** Обработки, доступные модели по её категории */
+/** Обработки, доступные модели */
 export function extrasFor(sku: SkuItem | null, catalog: ExtraItem[]): ExtraItem[] {
-  if (!sku) return [];
-  return catalog.filter((e) => !e.forCategories?.length || e.forCategories.includes(sku.category));
+  return sku ? extrasForSku(sku, catalog) : [];
 }
 
 /** Ткани, доступные модели по её категории; без модели — все */
@@ -169,14 +172,15 @@ export function quote(input: QuoteInput): Quote {
   const base = Math.round(garmentSellPrice(P, c.base, markupPct, 0));
   const active = Object.values(zones).filter((d) => d.active);
   const techTotal = active.reduce((sum, d) => sum + zoneSurcharge(d, qty, fabric?.code), 0);
-  const unitRaw = base + techTotal;
+  // Фурнитура (шнур, люверсы) — цена сразу отпускная: без накладных и наценки
+  const unitRaw = base + techTotal + (c.hardware ?? 0);
   const unitPrice = ceilToStep(unitRaw, UNIT_PRICE_STEP);
   return {
     baseRaw: Math.round(c.base),
     base,
     markupPct,
     overheadPct: overheadOf(P),
-    extrasCost: c.extras,
+    extrasCost: c.extras + (c.hardware ?? 0),
     techTotal,
     zoneCount: active.length,
     unitRaw,

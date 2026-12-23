@@ -54,26 +54,28 @@ export interface PrintMethodProfile {
   /** Контроль по минимальной детали, мм (вышивка вместо DPI) */
   detail?: { minLineMm: number; minTextMm: number };
   /**
-   * Пределы размера нанесения, мм (веха 5в, B3; черновые цифры — подтверждает
-   * технолог): меньшая сторона — не меньше `minMm`, рамка — не больше
+   * Пределы размера нанесения, мм: `minMm` ловит опечатку (минимума у техник нет,
+   * мелкий макет менеджер согласует с цехом), рамка — не больше
    * `maxW × maxH` с поворотом на 90°.
    */
   size?: { minMm: number; maxW: number; maxH: number };
 }
 
+/** Меньше — ошибка ввода, а не мелкий макет */
+const MIN_MM = 5;
 const DPI_RASTER = { good: 300, min: 150 } as const;
 
 type ProfileBody = Omit<PrintMethodProfile, 'id' | 'label'>;
 
 const BODIES: Record<SalesPrintMethod, ProfileBody> = {
-  silkscreen: { short: 'Шёлк', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: 30, maxW: 400, maxH: 500 } },
+  silkscreen: { short: 'Шёлк', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 400, maxH: 500 } },
   embroidery: {
     short: 'Вышивка', colorMode: 'spot', pantone: true, detail: { minLineMm: 1, minTextMm: 4 },
-    size: { minMm: 15, maxW: 300, maxH: 300 },
+    size: { minMm: MIN_MM, maxW: 300, maxH: 300 },
   },
-  dtf: { short: 'DTF', colorMode: 'cmyk', pantone: false, dpi: { ...DPI_RASTER }, size: { minMm: 20, maxW: 450, maxH: 600 } },
-  heat_transfer: { short: 'Флекс', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: 20, maxW: 400, maxH: 500 } },
-  dtg: { short: 'DTG', colorMode: 'cmyk', pantone: false, dpi: { ...DPI_RASTER }, size: { minMm: 20, maxW: 400, maxH: 450 } },
+  dtf: { short: 'DTF', colorMode: 'cmyk', pantone: false, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 450, maxH: 600 } },
+  heat_transfer: { short: 'Флекс', colorMode: 'spot', pantone: true, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 400, maxH: 500 } },
+  dtg: { short: 'DTG', colorMode: 'cmyk', pantone: false, dpi: { ...DPI_RASTER }, size: { minMm: MIN_MM, maxW: 400, maxH: 450 } },
   sublimation: { short: 'Сублим.', colorMode: 'cmyk', pantone: false },
   patch: { short: 'Шеврон', colorMode: 'spot', pantone: true },
   other: { short: 'Прочее', colorMode: 'cmyk', pantone: false },

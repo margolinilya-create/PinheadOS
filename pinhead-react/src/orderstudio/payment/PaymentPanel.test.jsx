@@ -48,7 +48,7 @@ describe('PaymentPanel', () => {
   it('стрелки и Tab на кнопках не вызывают setPayment (не радиогруппа); вызов — только нажатием', async () => {
     rpc.setPayment.mockResolvedValue(okAnswer());
     render(<PaymentPanel order={order()} user={SELLER} />);
-    const btn = screen.getByRole('button', { name: 'Отметить предоплату' });
+    const btn = screen.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' });
     // Кнопки — нативные <button>: Enter и пробел нажимают их сами браузером
     expect(btn.tagName).toBe('BUTTON');
     expect(screen.queryByRole('radiogroup')).toBeNull();
@@ -68,7 +68,7 @@ describe('PaymentPanel', () => {
     const o = order();
     useSalesStore.setState({ current: o, saveState: 'clean' });
     render(<PaymentPanel order={o} user={SELLER} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Отметить предоплату' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' }));
     await waitFor(() => expect(useSalesStore.getState().current?.paid_kind).toBe('prepaid'));
     expect(useSalesStore.getState().current?.updated_at).toBe('v2');
     expect(screen.getByRole('heading', { name: 'Оплата' })).toHaveFocus();
@@ -139,7 +139,7 @@ describe('PaymentPanel', () => {
     const o = order();
     useSalesStore.setState({ current: o, saveState: 'clean' });
     render(<PaymentPanel order={o} user={SELLER} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Отметить предоплату' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveFocus();
     expect(useSalesStore.getState().current?.paid_kind).toBeNull();

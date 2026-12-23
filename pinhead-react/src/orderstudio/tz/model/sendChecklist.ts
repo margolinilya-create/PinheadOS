@@ -17,6 +17,10 @@
  */
 import type { SalesItem, SalesOrder } from '../../model/types';
 import { gridQty } from '../../model/factory';
+import { clientInfoMissing } from '../../model/clientInfo';
+import { packProblem } from '../../model/itemSpec';
+import { itemPackaging } from '../../model/packaging';
+import { isManualLabel } from '../../catalog/labels';
 import { parseDateLocal } from '../../../utils/date';
 import { itemHref, type ItemSection } from '../../model/itemHref';
 import { glyphItems, itemName } from './sendGlyphs';
@@ -120,6 +124,10 @@ function itemChecks(order: SalesOrder, item: SalesItem, cat: TzCatalogs, ctx: Ch
         `Файл макета нанесения ${n} ${name} больше 30 МБ — производство его не примет`, at('prints'));
     }
   });
+  if (item.spec.mode === 'custom' && !item.spec.custom_pic) push(id('custom'), `Добавьте превью кастомного изделия ${name}`, `У кастомного изделия ${name} нет превью`, at('model'));
+  const pack = packProblem(item, itemPackaging(item, order.packaging), order.packaging_note);
+  if (pack) push(id('pack'), `${pack} у изделия ${name}`, `${pack} у изделия ${name}`, at('pack'));
+  if (!item.spec.brand_price && item.labels.some((l) => isManualLabel(cat.labelLibrary, l))) push(id('brand-price'), `Укажите цену кастомной бирки изделия ${name}`, `У кастомной бирки ${name} нет цены`, at('labels'));
   item.labels.forEach((l, i) => {
     if (!l.blank && l.preview_paths.filter(Boolean).length === 0) {
       push(id(`label:${i + 1}`), `Добавьте превью бирки ${i + 1} изделия ${name} или отметьте её бланком`, `У бирки ${i + 1} ${name} нет превью`, at('labels'));
@@ -136,6 +144,9 @@ export function sendChecklist(order: SalesOrder, cat: TzCatalogs, ctx: CheckCtx)
     id, ok: false, blocking, text: ms ? `${fact} — верните менеджеру` : seller, href: ms ? null : href, ...(rule ? { rule } : {}),
   });
   orderChecks(order, push);
+  // Подсказка, а не запрет: у частного клиента ИНН может не быть. МС реквизиты не правит
+  const requisites = ms ? [] : clientInfoMissing(order.client_info);
+  if (requisites.length > 0) push('client-info', `Не заполнены реквизиты клиента: ${requisites.join(', ')}`, '', '?tab=client', undefined, false);
   order.items.forEach((item) => itemChecks(order, item, cat, ctx, push));
   for (const g of tzGroups(order)) {
     const doc = tzDocument(order, g, cat, { issuedOn: '', appOrigin: '' });

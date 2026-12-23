@@ -116,8 +116,8 @@ describe('техника в зоне (решение 8)', () => {
 
 describe('methodSizeIssue — пределы размера по технике (веха 5в, B3; цифры — черновик технолога)', () => {
   it('меньше минимума — по меньшей стороне, блокирующее', () => {
-    expect(methodSizeIssue('dtf', 2, 1)).toEqual({ kind: 'min', text: 'техника «DTF»: меньшая сторона — от 20 мм, сейчас 2 × 1 мм' });
-    expect(methodSizeIssue('embroidery', 14, 40)?.kind).toBe('min');
+    expect(methodSizeIssue('dtf', 2, 1)).toEqual({ kind: 'min', text: 'техника «DTF»: меньшая сторона — от 5 мм, сейчас 2 × 1 мм' });
+    expect(methodSizeIssue('embroidery', 14, 40)).toBeNull();
   });
   it('больше максимума — с учётом поворота на 90°', () => {
     expect(methodSizeIssue('dtf', 600, 450)).toBeNull();

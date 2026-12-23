@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════
 // SKU Rules — resolve category rules + per-SKU overrides
 // ═══════════════════════════════════════════
-import type { CategoryRules, CategoryRulesOverrides, SkuItem, ZoneDefinition } from '../types/catalog';
+import type { CategoryRules, CategoryRulesOverrides, ExtraItem, SkuItem, ZoneDefinition } from '../types/catalog';
 import { ZONE_LABELS } from '../data/constants';
 
 /** Fully resolved rules for a given SKU (no undefined = sensible defaults) */
@@ -126,6 +126,22 @@ export function getAvailableZonesForSku(
     .filter(z => z.active !== false)
     .filter(z => !z.forCategories || z.forCategories.includes(skuCategory))
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+}
+
+/**
+ * Обработки, доступные модели: категория или сама модель, минус исключения и снятые.
+ * `selected` — уже выбранные: снятая обработка в старом заказе остаётся видна.
+ */
+export function extrasForSku<T extends ExtraItem>(
+  sku: Pick<SkuItem, 'code' | 'category' | 'allowedExtras'>, catalog: readonly T[], selected: readonly string[] = [],
+): T[] {
+  return catalog.filter((e) => {
+    if (selected.includes(e.code)) return true;
+    if (e.active === false || e.exceptSkus?.includes(sku.code)) return false;
+    if (sku.allowedExtras?.length && !sku.allowedExtras.includes(e.code)) return false;
+    if (e.forSkus?.includes(sku.code)) return true;
+    return e.forCategories?.length ? e.forCategories.includes(sku.category) : !e.forSkus?.length;
+  });
 }
 
 /** Обработка, добавляющая карман, — по коду или названию */

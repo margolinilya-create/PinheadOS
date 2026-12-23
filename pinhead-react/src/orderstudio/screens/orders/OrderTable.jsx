@@ -7,7 +7,7 @@ import { OrderPics } from './OrderPics';
 import styles from './Orders.module.css';
 
 const STAGE_TONE = { draft: '', ready_to_launch: ui.violet, production: ui.info, done: ui.ok };
-const PAY_TONE = { none: ui.warn, prepaid: ui.info, full: ui.ok, override: '' };
+const PAY_TONE = { none: ui.warn, p30: ui.info, prepaid: ui.info, p70: ui.info, full: ui.ok, override: '' };
 
 /** Заказы строками; до 700 px строка — клиент, номер, статус и сумма */
 export function OrderTable({ rows, catalogs, showManager, rowPath }) {

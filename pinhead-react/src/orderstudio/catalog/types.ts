@@ -71,6 +71,10 @@ export interface LabelVariant {
   /** Цена складывается с надбавкой материала вида */
   withMaterial: boolean;
   active: boolean;
+  /** Цена ещё не задана: 0 здесь — не «без доплаты» */
+  unpriced?: boolean;
+  /** Цену вводят в заказе */
+  manual?: boolean;
 }
 
 /** Вид бирки — код `order_item_labels.label_type` (`composition`, `brand`, `hangtag`…) */

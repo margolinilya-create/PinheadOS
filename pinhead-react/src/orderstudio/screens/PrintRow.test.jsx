@@ -120,6 +120,6 @@ describe('PrintRow — пределы техники (веха 5в)', () => {
   it('2 × 1 мм у DTF — подсказка', () => {
     setup({ print: newSalesPrint({ method: 'dtf', zone: 'Грудь', width_mm: 2, height_mm: 1 }) });
     const width = screen.getByLabelText('Ширина, мм');
-    expect(width).toHaveAccessibleDescription('Техника «DTF»: меньшая сторона — от 20 мм, сейчас 2 × 1 мм');
+    expect(width).toHaveAccessibleDescription('Техника «DTF»: меньшая сторона — от 5 мм, сейчас 2 × 1 мм');
   });
 });

@@ -1,5 +1,7 @@
 import { useId } from 'react';
 import { useStore } from '../../store/useStore';
+import { getPrices } from '../../utils/pricing';
+import { EMB_DOP_LABELS, embDopOf } from '../../utils/printRules';
 import { FLEX_MAX_COLORS, SCREEN_MAX_COLORS } from '../../utils/pricingCore';
 import { METHOD_LABELS, METHOD_ORDER, SCREEN_EFFECTS, EMBROIDERY_EFFECTS, rub } from './labels';
 import BufferedInput from './BufferedInput';
@@ -52,6 +54,7 @@ export default function PrintRow({
   const zonesCatalog = useStore((s) => s.zonesCatalog);
   const retired = retiredZoneOf(zonesCatalog, print.zone);
   const m = print.method;
+  const prices = useStore((s) => s.prices) ?? getPrices();
   const needsColors = m === 'silkscreen' || m === 'heat_transfer';
   // Потолок — тот же, что у формулы: больше цветов в ТЗ, чем в цене, не уходит
   const maxColors = m === 'heat_transfer' ? FLEX_MAX_COLORS : SCREEN_MAX_COLORS;
@@ -131,7 +134,8 @@ export default function PrintRow({
             </Select>
           </label>
         )}
-        {m === 'embroidery' && (
+        {/* Заполнение в прайсе одно на всех — в нанесении его не спрашиваем */}
+        {m === 'embroidery' && !prices.embFill && (
           <label className={kit.field}>Заполнение, %
             <BufferedInput className={kit.input} inputMode="numeric" value={Math.round(print.fill * 100)} format={String} parse={parseIntIn(10, 100)} onCommit={(pct) => onChange({ fill: pct / 100 })} />
           </label>
@@ -140,6 +144,18 @@ export default function PrintRow({
           <label className={kit.field} htmlFor={`${id}-special`}>Эффект
             <Select id={`${id}-special`} value={print.special} onChange={(e) => onChange({ special: e.target.value })}>
               {effects.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+            </Select>
+          </label>
+        )}
+        {m === 'embroidery' && (
+          <label className={kit.field} htmlFor={`${id}-dop`}>Доп
+            <Select
+              id={`${id}-dop`}
+              value={embDopOf(print.effects)}
+              onChange={(e) => onChange({ effects: [...print.effects.filter((f) => !(f in EMB_DOP_LABELS)), e.target.value].filter(Boolean) })}
+            >
+              <option value="">Нет</option>
+              {Object.entries(EMB_DOP_LABELS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </Select>
           </label>
         )}

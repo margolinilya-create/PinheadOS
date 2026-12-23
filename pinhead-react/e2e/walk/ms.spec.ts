@@ -49,7 +49,7 @@ test('@walk МС: оплата, возврат, повторная отправ�
   // 2. Экран запуска: без оплаты запуск недоступен, следующее — отметить оплату
   await openLaunch(page);
   await expect(launchButton(page)).toHaveAttribute('aria-disabled', 'true');
-  const prepaid = page.getByRole('button', { name: 'Отметить предоплату' });
+  const prepaid = page.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' });
   await expect(prepaid).toBeVisible();
   await shot('k-zapusku');
 

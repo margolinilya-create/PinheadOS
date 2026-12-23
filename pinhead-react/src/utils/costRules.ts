@@ -31,6 +31,8 @@ export interface CostPrices {
   markupDefault?: number[];
   urgentByDays?: Record<string, number>;
   urgentMult?: number;
+  /** Надбавка расхода ткани на большие размеры, м на штуку: размер → метры */
+  bigSizeM?: Record<string, number>;
 }
 
 export const DEFAULT_OVERHEAD = 0.70;
@@ -123,6 +125,8 @@ export interface SkuCost {
   sewing: number;
   extraMaterials: number;
   extras: number;
+  /** Фурнитура (шнур, люверсы) за штуку: по прайсу, без накладных и наценки, в `base` не входит */
+  hardware?: number;
   /** Сумма расходов до накладных (× priceMultiplier модели) */
   base: number;
   fabricCode: string | null;
@@ -131,13 +135,15 @@ export interface SkuCost {
   fabricMissing: boolean;
 }
 
+export interface PricedExtra { code: string; price: number; hardware?: boolean }
+
 export interface SkuCostInput {
   fabricCode: string | null;
   fabricsCatalog: Fabric[];
   trimCatalog: Trim[];
   usdRate: number;
   extras?: string[] | null;
-  extrasCatalog?: { code: string; price: number }[] | null;
+  extrasCatalog?: PricedExtra[] | null;
   trimCode?: string | null;
 }
 
@@ -163,19 +169,35 @@ export function skuCost(sku: SkuItem, inp: SkuCostInput): SkuCost {
 
   const sewing = sku.sewingPrice || 0;
   const extraMaterials = sku.extraMaterials || 0;
-  const extras = sumExtras(chargeableExtras(sku, inp.extras), inp.extrasCatalog);
+  const charged = chargeableExtras(sku, inp.extras);
+  const extras = sumExtras(charged, inp.extrasCatalog);
+  const hardware = hardwareSum(charged, inp.extrasCatalog);
   const mult = sku.priceMultiplier ?? 1;
   const base = round2((fabricCost + trimCost + sewing + extraMaterials + extras) * mult);
 
   return {
     fabric: fabricCost, trim: trimCost, sewing, extraMaterials, extras, base,
     fabricCode: fabric?.code ?? null, trimCode: trim?.code ?? null, fabricMissing,
+    ...(hardware ? { hardware } : {}),
   };
 }
 
-function sumExtras(codes: string[], catalog: { code: string; price: number }[] | null | undefined): number {
-  if (!catalog) return 0;
-  return codes.reduce((s, c) => s + (catalog.find((e) => e.code === c)?.price || 0), 0);
+function sumExtras(codes: string[], catalog: PricedExtra[] | null | undefined): number {
+  const works = (catalog ?? []).filter((e) => !e.hardware);
+  return codes.reduce((s, c) => s + (works.find((e) => e.code === c)?.price || 0), 0);
+}
+
+/** Фурнитура среди выбранных обработок, ₽ за штуку */
+export function hardwareSum(codes: readonly string[], catalog: PricedExtra[] | null | undefined): number {
+  const hardware = (catalog ?? []).filter((e) => e.hardware);
+  return codes.reduce((s, c) => s + (hardware.find((e) => e.code === c)?.price || 0), 0);
+}
+
+/** Средняя надбавка расхода ткани на штуку за большие размеры, м */
+export function bigSizeUsage(P: CostPrices, sizes: Record<string, number>): number {
+  const qty = Object.values(sizes).reduce((a, n) => a + n, 0);
+  if (!qty || !P.bigSizeM) return 0;
+  return Object.entries(P.bigSizeM).reduce((a, [size, m]) => a + (sizes[size] || 0) * m, 0) / qty;
 }
 
 // ── Накладные, наценка, срочность ───────────────────────────────────────

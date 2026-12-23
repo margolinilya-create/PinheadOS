@@ -62,6 +62,8 @@ export interface ZoneCalcParams {
   extras?: string[];
   /** Способ вышивки: на крое / на готовом / шевроны */
   mode?: prints.EmbMode;
+  /** «Доп» вышивки: велкро или клеевая основа */
+  dop?: boolean;
   /** Условие печати DTG: standard | pocket | zipper */
   placement?: string;
 }
@@ -209,6 +211,7 @@ export function calcZonePriceDirect(P: PricesExt, tech: string, params: ZoneCalc
       fill: params.fill ?? 1,
       mode: params.mode,
       extras,
+      dop: params.dop,
       qty,
     }).unit;
   }
@@ -394,7 +397,7 @@ export function calcTotalBreakdown(P: PricesExt, state: PricingState): PriceBrea
   const category = state.sku?.category || state.type || 'tshirts';
   const markupPct = getMarkup(P, qty, category, state.sku);
 
-  let parts: { fabric: number; trim: number; sewing: number; extraMaterials: number; extras: number; fabricMissing: boolean };
+  let parts: { fabric: number; trim: number; sewing: number; extraMaterials: number; extras: number; hardware?: number; fabricMissing: boolean };
   let costPrice: number;
   let overheadPct: number;
   if (state.sku) {
@@ -426,7 +429,7 @@ export function calcTotalBreakdown(P: PricesExt, state: PricingState): PriceBrea
   const hasOpt = (P.packOptions || []).some((o: { key: string }) => o.key === packType);
   const pack = hasOpt ? packPrice(P, packType) : (state.packOption ? (P.pack || 0) : 0);
 
-  const unitPrice = garmentFinal + print + pack;
+  const unitPrice = garmentFinal + (parts.hardware ?? 0) + print + pack;
   return {
     cost: costPrice, base: costPrice,
     markup: markupAmount, discount: markupAmount, markupPct,

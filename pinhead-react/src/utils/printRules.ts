@@ -50,7 +50,15 @@ export interface EmbPrices {
   embSurcharges?: Record<string, number>;
   /** Минимум за нанесение по способу, ₽; 0/нет — без минимума (владелец впишет) */
   embMinByMode?: Partial<Record<EmbMode, number>>;
+  /** Заполнение стежками для всех вышивок, 0–1; нет — заполнение нанесения */
+  embFill?: number;
+  /** «Доп» — велкро или клеевая основа, ₽ к вышивке до минимума */
+  embDopPrice?: number;
 }
+
+/** «Доп» вышивки: коды в `effects` нанесения */
+export const EMB_DOP_LABELS: Record<string, string> = { velcro: 'Велкро', glue: 'Клеевая основа' };
+export const embDopOf = (effects: readonly string[] | null | undefined): string => (effects || []).find((e) => e in EMB_DOP_LABELS) ?? '';
 
 export interface EmbInput {
   width_mm: number;
@@ -58,6 +66,8 @@ export interface EmbInput {
   fill?: number;
   mode?: EmbMode;
   extras?: string[];
+  /** Велкро или клеевая основа */
+  dop?: boolean;
   qty: number;
 }
 
@@ -73,7 +83,7 @@ export interface EmbResult {
 export function embroideryPrice(P: EmbPrices, inp: EmbInput): EmbResult {
   const perCm2 = P.embStitchesPerCm2 || 300;
   const area = (inp.width_mm / 10) * (inp.height_mm / 10);
-  const stitches = Math.round(area * perCm2 * (inp.fill ?? 1));
+  const stitches = Math.round(area * perCm2 * (P.embFill ?? inp.fill ?? 1));
   const mode: EmbMode = inp.mode || 'cut';
   const tiers = P.embTiers || EMB_TIERS;
   const rates = { ...EMB_RATES, ...(P.embRates || {}) }[mode];
@@ -84,7 +94,7 @@ export function embroideryPrice(P: EmbPrices, inp: EmbInput): EmbResult {
   const rate = rates[idx] ?? rates[0];
   const table = { ...EMB_SURCHARGES, ...(P.embSurcharges || {}) };
   const surcharge = [...new Set(inp.extras || [])].reduce((s, k) => s + (table[k] || 0), 0);
-  const raw = (stitches / 1000) * rate * (1 + surcharge);
+  const raw = (stitches / 1000) * rate * (1 + surcharge) + (inp.dop ? P.embDopPrice ?? 0 : 0);
   const min = P.embMinByMode?.[mode] || 0;
   return {
     stitches, rate, surcharge,

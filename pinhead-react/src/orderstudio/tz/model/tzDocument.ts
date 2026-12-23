@@ -18,12 +18,14 @@ import type { SalesItem, SalesOrder, SalesPrint } from '../../model/types';
 import { METHOD_LABELS } from '../../model/printMethods';
 import { offsetNote } from '../../model/printOffset';
 import { itemPackaging } from '../../model/packaging';
+import { PACK_PRINT_NAME, customsText, extraText, specFiles } from '../../model/itemSpec';
 import { TZ_MATRIX_ROWS, TZ_ROW_LABELS, tzRowOfArea, tzRowOfZone, zoneOfPrint, type TzRow } from '../../catalog/tzRows';
 import { UNKNOWN_MARK, findLabelKind, parseLabelVariant, shownVariantId } from '../../catalog/labels';
 import { parseLayout } from '../../design/model/layoutMark';
 import { flatAtVersion } from '../../design/catalog/flatVersion';
 import { fabricDisplayName, packName } from '../../../utils/displayNames';
 import { parseDateLocal } from '../../../utils/date';
+import { EMB_DOP_LABELS } from '../../../utils/printRules';
 import { TZ_COLUMNS, tzColumnOf, type TzColumn } from './tzColumns';
 import { isSafeHttpUrl } from './safeUrl';
 import { tzGrid } from './tzGrid';
@@ -120,7 +122,11 @@ function mockupOf(print: SalesPrint, all: SalesPrint[]): TzMockupRef | null {
 
 function effectsOf(p: SalesPrint): string {
   const special = p.special ? (SPECIAL_LABELS[p.method]?.[p.special] ?? p.special) : '';
-  return [special, ...p.effects.map(trim)].filter(Boolean).join(', ');
+  // «Доп» есть только у вышивки: у другой техники это след прежнего выбора
+  const effects = p.effects.map(trim)
+    .filter((e) => p.method === 'embroidery' || !(e in EMB_DOP_LABELS))
+    .map((e) => EMB_DOP_LABELS[e] ?? e);
+  return [special, ...effects].filter(Boolean).join(', ');
 }
 
 function printPage(n: number, items: SalesItem[], aligned: (SalesPrint | undefined)[][], cat: TzCatalogs, rows: TzRow[]): TzPrintPage {
@@ -177,13 +183,17 @@ function labelOf(l: SalesItem['labels'][number], cat: TzCatalogs): TzLabel {
   };
 }
 
-function notesOf(order: SalesOrder, keys: Set<string>): TzNoteCard[] {
-  return order.notes_cards
+function notesOf(order: SalesOrder, items: SalesItem[], cat: TzCatalogs): TzNoteCard[] {
+  const keys = new Set(items.map((i) => i.key));
+  const hasLace = cat.extrasCatalog.some((e) => e.kind === 'lace' && items[0].extras.includes(e.code));
+  const own = specFiles(items[0].spec).filter((f) => f.key !== 'lace_img' || hasLace).map((f): TzNoteCard => ({ group: f.title, caption: '', link: '', linkSafe: false, image: f.path }));
+  const cards = order.notes_cards
     .filter((c) => c.item_key === null || keys.has(c.item_key))
     .map((c) => ({
       group: trim(c.group_title), caption: trim(c.caption), link: trim(c.link),
       linkSafe: isSafeHttpUrl(trim(c.link)), image: c.image_path || null,
     }));
+  return [...own, ...cards];
 }
 
 function typicalOf(first: SalesItem, cat: TzCatalogs): boolean {
@@ -211,9 +221,9 @@ export function tzDocument(order: SalesOrder, group: TzGroup, cat: TzCatalogs, o
       manager: trim(order.manager),
       issuedOn: fmtDate(opts.issuedOn),
       dueDate: fmtDate(order.due_date),
-      productTitle: trim(first.client_pattern) || trim(first.product_type),
+      productTitle: `${trim(first.client_pattern) || trim(first.product_type)}${first.spec.mode === 'custom' ? ', кастом' : ''}`,
       qty: grid.total,
-      packaging: packName(pack, cat.packOptions),
+      packaging: pack === 'zip' && first.spec.pack_print ? PACK_PRINT_NAME : packName(pack, cat.packOptions),
       packagingNote: trim(ownPack ? first.packaging_note : order.packaging_note),
       packagingSize: [trim(first.packaging_size), packW && packH ? `${packW} × ${packH} мм` : ''].filter(Boolean).join(', '),
       stickers: STICKER_LABELS[order.stickers] ?? trim(order.stickers),
@@ -234,7 +244,8 @@ export function tzDocument(order: SalesOrder, group: TzGroup, cat: TzCatalogs, o
       grid,
       modelDescription: trim(first.model_description),
       extraProcessing: [
-        ...first.extras.map((code) => cat.extrasCatalog.find((e) => e.code === code)?.name ?? code),
+        ...first.extras.map((code) => extraText(cat.extrasCatalog.find((e) => e.code === code) ?? { code }, first.spec)),
+        customsText(first.spec) && `Доп. кастомизация: ${customsText(first.spec)}`,
         trim(first.extra_processing_note),
       ].filter(Boolean),
     },
@@ -245,7 +256,7 @@ export function tzDocument(order: SalesOrder, group: TzGroup, cat: TzCatalogs, o
       compositionBlank: labels.some((l) => l.type === 'composition' && l.blank),
     },
     prints: first.prints.map((_, i) => printPage(i + 1, items, aligned, cat, rows)),
-    notes: notesOf(order, new Set(items.map((i) => i.key))),
+    notes: notesOf(order, items, cat),
     footer: {
       text: trim(cat.tzSettings?.footerText),
       group: `${number} · ТЗ ${group.index} из ${group.total}`,

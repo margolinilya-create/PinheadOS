@@ -31,7 +31,8 @@ import type { SkuItem, Fabric, Trim } from '../../types/catalog';
 import { gridQty } from '../model/factory';
 import type { SalesItem, SalesLabel, SalesOrder, SalesPrint, SalesPrintMethod } from '../model/types';
 import type { LabelLibrary } from '../catalog/types';
-import { libraryLabelPrice } from '../catalog/labels';
+import { isManualLabel, libraryLabelPrice } from '../catalog/labels';
+import { PACK_PRINT_MULT } from '../model/itemSpec';
 import { itemPackaging } from '../model/packaging';
 import { tzRowOfZone, zoneOfPrint } from '../catalog/tzRows';
 import type { PrintTech } from './printTech';
@@ -40,7 +41,7 @@ export interface PriceCatalogs {
   skuCatalog: SkuItem[];
   fabricsCatalog: Fabric[];
   trimCatalog: Trim[];
-  extrasCatalog: { code: string; price: number }[];
+  extrasCatalog: cost.PricedExtra[];
   usdRate: number;
   /**
    * Справочники заказа (веха 4). Бирки — по библиотеке `labelLibrary`
@@ -97,6 +98,8 @@ export interface ItemPrice {
   /** Наценка по тиражу позиции, доля */
   markup_pct: number;
   prints: PrintPrice[];
+  /** Фурнитура за штуку (шнур, люверсы) — без накладных и наценки; нет — поля нет */
+  hardware_unit?: number;
   /** Бирки за штуку — по библиотеке бирок (`salesLabelPrice`) */
   labels_unit: number;
   /** Упаковка за штуку — по виду позиции или заказа (`packPrice`) */
@@ -208,11 +211,12 @@ function printUnitPrice(
     }
     case 'embroidery': {
       const extras = embroideryExtras(print.special);
+      const dop = !!printRules.embDopOf(print.effects);
       return {
-        unit: core.calcZonePriceDirect(P, 'embroidery', { width_mm: w, height_mm: h, fill: print.fill, extras, mode: embMode }, qty),
+        unit: core.calcZonePriceDirect(P, 'embroidery', { width_mm: w, height_mm: h, fill: print.fill, extras, dop, mode: embMode }, qty),
         issue: !w || !h ? 'print_no_size' : qty < (P.embTiers?.[0] ?? printRules.EMB_TIERS[0]) ? 'emb_low_qty' : undefined,
         // Стежки — той же функцией, что цена (`calcZonePriceDirect` → `embroideryPrice`)
-        ...(w && h ? { tech: { kind: 'emb', stitches: printRules.embroideryPrice(P, { width_mm: w, height_mm: h, fill: print.fill ?? 1, extras, mode: embMode, qty }).stitches } } : {}),
+        ...(w && h ? { tech: { kind: 'emb', stitches: printRules.embroideryPrice(P, { width_mm: w, height_mm: h, fill: print.fill ?? 1, extras, dop, mode: embMode, qty }).stitches } } : {}),
       };
     }
     case 'dtf': {
@@ -227,34 +231,45 @@ function printUnitPrice(
   }
 }
 
+/** Штуки по размерам, все цвета вместе */
+function sizeQty(item: SalesItem): Record<string, number> {
+  return Object.fromEntries(item.size_grid.sizes.map((s) => [s, item.size_grid.rows.reduce((n, r) => n + (Number(r.sizes?.[s]) || 0), 0)]));
+}
+
+function worksCost(item: SalesItem, cat: PriceCatalogs): { extras: number; hardware: number } {
+  const hardware = cost.hardwareSum(item.extras, cat.extrasCatalog);
+  return { extras: core.calcExtrasCost(item.extras, cat.extrasCatalog) - hardware, hardware };
+}
+
 /** Себестоимость изделия (без обработок) и категория наценки по типу позиции */
 function garmentCost(
-  item: SalesItem, cat: PriceCatalogs,
-): { cost: number; extras: number; category: string; sku: SkuItem | null; issue?: PriceIssue } {
+  P: PricesExt, item: SalesItem, cat: PriceCatalogs,
+): { cost: number; extras: number; hardware: number; category: string; sku: SkuItem | null; issue?: PriceIssue } {
   switch (item.kind) {
     case 'sku': {
       const sku = cat.skuCatalog.find((s) => s.code === item.sku_code);
-      if (!sku) return { cost: 0, extras: 0, category: 'tshirts', sku: null, issue: 'sku_not_found' };
+      if (!sku) return { cost: 0, extras: 0, hardware: 0, category: 'tshirts', sku: null, issue: 'sku_not_found' };
       // Ткань клиента — полотно бесплатно: пустой каталог гасит и выбранную ткань, и запасную
       const fabrics = item.client_fabric ? [] : cat.fabricsCatalog;
-      const c = cost.skuCost(sku, {
+      const bigM = cost.bigSizeUsage(P, sizeQty(item));
+      const c = cost.skuCost(bigM ? { ...sku, mainFabricUsage: (sku.mainFabricUsage || 0) + bigM } : sku, {
         fabricCode: item.fabric_code || null, fabricsCatalog: fabrics, trimCatalog: cat.trimCatalog,
         usdRate: cat.usdRate, extras: item.extras, extrasCatalog: cat.extrasCatalog,
       });
       const mult = sku.priceMultiplier ?? 1;
       const extras = cost.round2(c.extras * mult);
       return {
-        cost: cost.round2(c.base - extras), extras, category: sku.category, sku,
+        cost: cost.round2(c.base - extras), extras, hardware: c.hardware ?? 0, category: sku.category, sku,
         issue: c.fabricMissing ? 'fabric_not_found' : undefined,
       };
     }
     case 'blank':
-      return { cost: item.blank_price ?? 0, extras: core.calcExtrasCost(item.extras, cat.extrasCatalog), category: 'blank', sku: null };
+      return { cost: item.blank_price ?? 0, ...worksCost(item, cat), category: 'blank', sku: null };
     case 'customer':
       // Давальческое: изделие клиента, считаются только нанесения и обработки
-      return { cost: 0, extras: core.calcExtrasCost(item.extras, cat.extrasCatalog), category: 'customer', sku: null };
+      return { cost: 0, ...worksCost(item, cat), category: 'customer', sku: null };
     default:
-      return { cost: 0, extras: 0, category: 'dev', sku: null, issue: 'kind_unpriced' };
+      return { cost: 0, extras: 0, hardware: 0, category: 'dev', sku: null, issue: 'kind_unpriced' };
   }
 }
 
@@ -304,7 +319,7 @@ export function priceItem(
   const qty = gridQty(item.size_grid);
   if (qty === 0) issues.push('no_qty');
 
-  const g = garmentCost(item, cat);
+  const g = garmentCost(P, item, cat);
   if (g.issue) issues.push(g.issue);
   const days = typeof urgentDays === 'boolean' ? (urgentDays ? 5 : 0) : urgentDays;
   const sewn = item.kind === 'sku';
@@ -337,14 +352,15 @@ export function priceItem(
   if (qty > 0) printsPerUnit = printsTotal / qty;
 
   // Бирки и упаковка — как в визарде: сверху, без накладных, наценки и срочности
-  const labelsUnit = item.labels.reduce((sum, l) => sum + salesLabelPrice(l, cat.labelLibrary), 0);
-  const packUnit = core.packPrice(P, itemPackaging(item, orderPackaging));
-  const rawUnit = garment + printsPerUnit + labelsUnit + packUnit;
+  const labelsUnit = item.labels.reduce((sum, l) => sum + (isManualLabel(cat.labelLibrary, l) ? item.spec.brand_price ?? 0 : salesLabelPrice(l, cat.labelLibrary)), 0);
+  const pack = itemPackaging(item, orderPackaging);
+  const packUnit = cost.round2(core.packPrice(P, pack) * (pack === 'zip' && item.spec.pack_print ? PACK_PRINT_MULT : 1));
+  const rawUnit = garment + g.hardware + printsPerUnit + labelsUnit + packUnit;
   const calcUnit = qty > 0 ? ceilToStep(rawUnit, rules.roundTo) : 0;
 
   const manual = item.manual_unit_price != null;
   const unit = manual ? item.manual_unit_price! : calcUnit;
-  const costTotal = Math.round((g.cost + g.extras + labelsUnit + packUnit) * qty + printsTotal);
+  const costTotal = Math.round((g.cost + g.extras + g.hardware + labelsUnit + packUnit) * qty + printsTotal);
 
   return {
     key: item.key,
@@ -352,6 +368,7 @@ export function priceItem(
     cost_unit: g.cost,
     markup_pct: markup,
     prints,
+    ...(g.hardware ? { hardware_unit: g.hardware } : {}),
     labels_unit: labelsUnit,
     pack_unit: packUnit,
     calc_unit: calcUnit,

@@ -4,6 +4,12 @@ import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { Icon } from '../../ui/Icon';
 import { HeadIcon } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
+import { typograph } from '../../utils/typograph';
+import { useStore } from '../../store/useStore';
+import { packPrice } from '../../utils/pricingCore';
+import { getPrices } from '../../utils/pricing';
+import { isManualLabel, isUnpricedLabel, labelTitle } from '../catalog/labels';
+import { PACK_PRINT_NAME, customName } from '../model/itemSpec';
 import { itemHref } from '../model/itemHref';
 import { itemTitle } from '../model/itemOps';
 import { itemPackaging } from '../pricing/priceOrder';
@@ -18,8 +24,20 @@ import styles from './Order.module.css';
 /** Готовность, оплата и отправка — ленивый чанк (бюджет рабочего места) */
 const TzSummary = lazy(() => import('../tz/ui/TzSummary'));
 
+/** Что в изделии выбрано, а в цену не входит: цены в прайсе нет */
+function useUnpriced(item, orderPack) {
+  const labelLibrary = useStore((s) => s.labelLibrary);
+  const prices = useStore((s) => s.prices) ?? getPrices();
+  const labels = item.labels
+    .filter((l) => isUnpricedLabel(labelLibrary, l) || (isManualLabel(labelLibrary, l) && !item.spec.brand_price))
+    .map((l) => labelTitle(labelLibrary, l));
+  const customPack = itemPackaging(item, orderPack) === 'other' && !packPrice(prices, 'other');
+  return [...(item.spec.customs ?? []).map(customName), ...labels, ...(customPack ? ['Кастомная упаковка'] : [])];
+}
+
 /** Цена выбранного изделия: продажная. Маржу и себестоимость изделия здесь не показываем */
-function ItemPrice({ item, price, readOnly, onChange }) {
+function ItemPrice({ item, price, orderPack, readOnly, onChange }) {
+  const unpriced = useUnpriced(item, orderPack);
   const qty = itemQty(item);
   return (
     <div className={styles.itemPrice}>
@@ -29,6 +47,9 @@ function ItemPrice({ item, price, readOnly, onChange }) {
         : <small>Появится, когда будут модель, ткань, цвет и&nbsp;тираж</small>}
       {/* Пока модель не выбрана, замечания цены — шум: готовность и так ведёт к модели */}
       {readySteps(item)[0].done && (price?.issues ?? []).map((i) => <small key={i} className={styles.miss}>{ISSUE_LABELS[i]}</small>)}
+      {unpriced.length > 0 && item.manual_unit_price == null && (
+        <small className={styles.miss}>Без цены: {typograph(unpriced.map((t, i) => (i ? t.toLowerCase() : t)).join(', '))}</small>
+      )}
       {(!readOnly || item.manual_unit_price != null) && <details className={styles.more}>
         <summary>{item.manual_unit_price == null ? 'Поставить свою цену' : 'Цена поставлена вручную'}<Icon name="chevronDown" className={kit.chevron} /></summary>
         <fieldset className={kit.fieldset} disabled={readOnly}>
@@ -64,14 +85,14 @@ function Breakdown({ order, price, readOnly, onDiscount }) {
           const item = order.items.find((it) => it.key === p.key);
           if (!item) return null;
           const pack = itemPackaging(item, order.packaging);
-          const parts = p.manual ? [] : [p.labels_unit > 0 && `бирки ${rub(p.labels_unit)}`, p.pack_unit > 0 && `упаковка ${rub(p.pack_unit)}`].filter(Boolean);
+          const parts = p.manual ? [] : [p.hardware_unit > 0 && `фурнитура ${rub(p.hardware_unit)}`, p.labels_unit > 0 && `бирки ${rub(p.labels_unit)}`, p.pack_unit > 0 && `упаковка ${rub(p.pack_unit)}`].filter(Boolean);
           return (
             <div key={p.key} className={styles.line}>
               <dt>
                 <Link to={itemHref(p.key)}>{itemTitle(item)}</Link>
                 <small>{p.qty.toLocaleString('ru-RU')}&nbsp;шт&nbsp;по&nbsp;{rub(p.unit)}{p.manual ? ', цена ручная' : ''}</small>
                 {parts.length > 0 && <small>в&nbsp;том числе за&nbsp;штуку: {parts.join(', ')}</small>}
-                {pack !== 'none' && <small>Упаковка: {packagingLabel(packs, pack)}</small>}
+                {pack !== 'none' && <small>Упаковка: {pack === 'zip' && item.spec.pack_print ? PACK_PRINT_NAME : packagingLabel(packs, pack)}</small>}
                 {p.issues.map((i) => <Link key={i} className={styles.issue} to={itemHref(p.key, ISSUE_SECTION[i] ?? 'prints')}>{ISSUE_LABELS[i]}</Link>)}
               </dt>
               <dd>{rub(p.total)}</dd>
@@ -96,7 +117,7 @@ function Breakdown({ order, price, readOnly, onDiscount }) {
  */
 export default function OrderTotal({ order, item, price, readOnly, onDiscount, onItemChange, ...send }) {
   const itemPrice = item && (
-    <ItemPrice key={item.key} item={item} price={price?.items.find((p) => p.key === item.key)} readOnly={readOnly} onChange={(patch) => onItemChange(item.key, patch)} />
+    <ItemPrice key={item.key} item={item} price={price?.items.find((p) => p.key === item.key)} orderPack={order.packaging} readOnly={readOnly} onChange={(patch) => onItemChange(item.key, patch)} />
   );
   const qty = order.items.reduce((n, it) => n + itemQty(it), 0);
   const sum = (

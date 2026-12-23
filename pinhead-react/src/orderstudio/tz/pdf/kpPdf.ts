@@ -34,7 +34,7 @@ const rub = (v: number | null) => (v === null ? '—' : `${Math.round(v).toLocal
 const days = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'рабочего дня' : 'рабочих дней'}`;
 
 function texts(doc: KpDoc): string[] {
-  return [doc.client, doc.title, doc.number, ...doc.items.flatMap((it) => [it.title, ...it.lines.flatMap((l) => [l.zone, l.method, l.size])])];
+  return [doc.client, doc.title, doc.number, ...doc.items.flatMap((it) => [it.title, it.works ?? '', ...it.lines.flatMap((l) => [l.zone, l.method, l.size])])];
 }
 
 class Writer {
@@ -64,7 +64,9 @@ async function drawItem(w: Writer, it: KpItem, n: number, deps: KpPdfDeps): Prom
   const mock = await deps.mockup(it.key);
   const mockH = mock ? Math.min(78, MOCKUP_W * mock.aspect) : 0;
   const tableH = 8 + it.lines.length * 5.2;
-  w.ensure(12 + Math.max(mockH, tableH) + 14);
+  w.font(9);
+  const works = it.works ? (w.pdf.splitTextToSize(`Обработки и отделка: ${it.works}`, W) as string[]) : [];
+  w.ensure(12 + Math.max(mockH, tableH) + works.length * 3.8 + 14);
   w.line(`${n}. ${it.title}`, 12, true);
   const top = w.y;
   const tx = mock ? M + MOCKUP_W + 6 : M;
@@ -86,8 +88,9 @@ async function drawItem(w: Writer, it: KpItem, n: number, deps: KpPdfDeps): Prom
   }
   if (it.lines.length === 0) { w.pdf.text('Без нанесений', tx, y, { baseline: 'top' }); y += 5.2; }
   w.y = Math.max(top + mockH, y) + 3;
-  const lead = it.leadDays === null ? '' : ` · нанесение: до ${days(it.leadDays)}`;
-  w.line(`Тираж ${it.qty} шт · ${rub(it.unit)} за шт${it.manual ? ' (цена согласована)' : ''} · Сумма ${rub(it.total)}${lead}`, 10, true);
+  if (works.length) w.line(works.join('\n'), 9);
+  const lead = it.leadDays === null ? '' : `, нанесение: до ${days(it.leadDays)}`;
+  w.line(`Тираж ${it.qty} шт, ${rub(it.unit)} за шт${it.manual ? ' (цена согласована)' : ''}, сумма ${rub(it.total)}${lead}`, 10, true);
   w.y += 3;
 }
 
@@ -116,7 +119,7 @@ export async function buildKpPdf(doc: KpDoc, deps: Partial<KpPdfDeps> = {}): Pro
     pdf.setPage(p);
     pdf.setFont(PDF_FONT_FAMILY, 'normal');
     pdf.setFontSize(8);
-    pdf.text(`КП ${doc.number} · стр. ${p} из ${pages}`, M, PAGE_H - 10, { baseline: 'top' });
+    pdf.text(`КП ${doc.number}, стр. ${p} из ${pages}`, M, PAGE_H - 10, { baseline: 'top' });
   }
   pdf.setProperties({ creator: 'Pinhead', title: `КП ${doc.number}` });
   return pdfBlob(pdf);

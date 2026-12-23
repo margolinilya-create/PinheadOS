@@ -34,7 +34,7 @@ const PLACES_OF_WORK = [{ value: false, label: 'У нас' }, { value: true, lab
 /** Предел размера техники под её названием; предела нет — ничего */
 function sizeNote(method) {
   const size = printMethodProfile(method).size;
-  return size && `от\u00a0${size.minMm}\u00a0мм, до\u00a0${size.maxW}\u00a0×\u00a0${size.maxH}\u00a0мм`;
+  return size && `до\u00a0${size.maxW}\u00a0×\u00a0${size.maxH}\u00a0мм`;
 }
 
 /**

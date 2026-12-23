@@ -10,7 +10,9 @@
  * `erp_orders.tz_order_id` (миграция 20260818203459). Код ERP модель НЕ меняет —
  * только читает его типы.
  */
+import type { ClientInfo } from './clientInfo';
 import type { SizeGridRow } from '../../erp/types';
+import type { SalesItemSpec } from './itemSpec';
 
 /** Тип заказа (v4 §4.1) */
 export type SalesOrderKind = 'run' | 'sample' | 'dev' | 'rework';
@@ -49,7 +51,7 @@ export const PRINT_OFFSET_DIR = ['', 'up', 'down', 'left', 'right'] as const;
 export type PrintOffsetDir = (typeof PRINT_OFFSET_DIR)[number];
 
 /** Отметка оплаты (`orders.paid_kind`): ставит RPC оплаты, клиент только читает */
-export const PAID_KINDS = ['prepaid', 'full'] as const;
+export const PAID_KINDS = ['p30', 'prepaid', 'p70', 'full'] as const;
 export type PaidKind = (typeof PAID_KINDS)[number];
 
 /** Где наносится — у Order на нанесении, у ERP на позиции (`branding_on`) */
@@ -197,6 +199,8 @@ export interface SalesItem {
   tz_pdf_path: string;
   /** Технический рисунок (флэт) из библиотеки */
   flat_id: string;
+  /** Кастом, варка, шнур, люверсы, печать на пакете — `model/itemSpec` */
+  spec: SalesItemSpec;
 }
 
 export interface SalesPayment {
@@ -224,6 +228,8 @@ export interface SalesOrder {
   title: string;
   customer: string;
   contact: string;
+  /** Телефон, почта и ИНН клиента */
+  client_info: ClientInfo;
   manager: string;
   due_date: string;
   packaging: string;

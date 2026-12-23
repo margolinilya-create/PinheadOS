@@ -4,7 +4,7 @@
  * «К запуску» (веха 6+7, К22) — ссылка `/sales?status=ready_to_launch&sort=due`.
  */
 import type { SalesOrderListRow } from '../api/salesOrders';
-import type { SalesOrderStatus } from '../model/types';
+import type { PaidKind, SalesOrderStatus } from '../model/types';
 import { diffDays, factoryToday } from '../../utils/date';
 
 /**
@@ -23,17 +23,19 @@ export type StageKey = (typeof STAGES)[number]['key'];
 export const stageOf = (status: SalesOrderStatus): StageKey =>
   STAGES.find((s) => (s.statuses as readonly string[]).includes(status))?.key ?? 'draft';
 
-export type PayState = 'none' | 'prepaid' | 'full' | 'override';
+export type PayState = 'none' | PaidKind | 'override';
 
 export const PAY_LABELS: Record<PayState, string> = {
   none: 'Оплата не\u00a0отмечена',
+  p30: 'Предоплата 30\u00a0%',
   prepaid: 'Предоплата',
+  p70: 'Предоплата 70\u00a0%',
   full: 'Оплачен',
   override: 'Без\u00a0оплаты (разрешено)',
 };
 
 export function payState(row: SalesOrderListRow): PayState {
-  if (row.paid_kind === 'full' || row.paid_kind === 'prepaid') return row.paid_kind;
+  if (row.paid_kind) return row.paid_kind;
   return row.paid_override_reason ? 'override' : 'none';
 }
 

@@ -3,7 +3,7 @@
  * бейджа оплаты и колонки «Оплата» списка.
  */
 import { FACTORY_TIMEZONE } from '../../utils/date';
-import type { SalesOrder } from '../model/types';
+import type { PaidKind, SalesOrder } from '../model/types';
 
 /** Предел причины «без оплаты» — как у RPC (`length(p_override_reason) > 500` — отказ) */
 export const OVERRIDE_MAX = 500;
@@ -22,11 +22,20 @@ const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'lon
 /** Дата события «18 октября» по фабричному поясу */
 export const dayMonth = (iso: string): string => DAY_MONTH.format(new Date(iso)).replace(' ', '\u00a0');
 
-/** Статус оплаты текстом: «Не отмечена» / «Предоплата получена 18.10» / «Оплачен полностью 18.10» */
+/** Виды оплаты для выбора: `prepaid` — половина, как и до появления процентов */
+export const PAID_KIND_LABELS: Record<PaidKind, string> = {
+  p30: 'Предоплата 30\u00a0%',
+  prepaid: 'Предоплата 50\u00a0%',
+  p70: 'Предоплата 70\u00a0%',
+  full: 'Полная оплата',
+};
+
+/** Статус оплаты текстом: «Не отмечена» / «Предоплата 30 % получена 18.10» / «Оплачен полностью 18.10» */
 export function paymentStatusText(order: Pick<SalesOrder, 'paid_kind' | 'paid_at'>): string {
-  if (order.paid_kind === 'prepaid') return `Предоплата получена ${ddmm(order.paid_at)}`.trim();
   if (order.paid_kind === 'full') return `Оплачен полностью ${ddmm(order.paid_at)}`.trim();
-  return 'Не отмечена';
+  // Отметки до 23.12 ставили без процента — у `prepaid` в статусе его не называем
+  if (order.paid_kind === 'prepaid') return `Предоплата получена ${ddmm(order.paid_at)}`.trim();
+  return order.paid_kind ? `${PAID_KIND_LABELS[order.paid_kind]} получена ${ddmm(order.paid_at)}`.trim() : 'Не отмечена';
 }
 
 /** Строка «без оплаты» в режиме чтения: кто, когда и почему; без журнала — только причина */

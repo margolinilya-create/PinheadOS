@@ -62,3 +62,11 @@
   .lineForm { padding: var(--sp-sm) var(--sp-md) var(--sp-md); }
 }
 @media (prefers-reduced-motion: reduce) { .lineHead > svg { transition: none; } }
+
+/* Особые условия изделия: кастом, фурнитура, варка, печать на пакете */
+.spec { display: flex; flex-direction: column; gap: var(--sp-md); }
+.zip { align-self: flex-start; width: auto; max-width: 100%; height: calc(4 * var(--ctl-xl)); }
+.zip > * { vector-effect: non-scaling-stroke; }
+.zipBag { fill: var(--card); stroke: var(--line-strong); }
+.zipFlap { stroke: var(--line-strong); }
+.zipArea { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }

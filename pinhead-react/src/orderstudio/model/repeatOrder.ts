@@ -15,6 +15,7 @@
  *   повтор — остаётся черновик с позициями без файлов, а не пустышка.
  */
 import { newSalesItem, newSalesLabel, newSalesNoteCard, newSalesPrint } from './factory';
+import { SPEC_FILES, patchSpec, specFiles, type SpecFileKey } from './itemSpec';
 import type { SalesOrder } from './types';
 
 export { repointPath } from './orderPaths';
@@ -27,6 +28,7 @@ export function repeatHeader(src: SalesOrder): Partial<SalesOrder> {
     title: src.title,
     customer: src.customer,
     contact: src.contact,
+    client_info: { ...src.client_info },
     packaging: src.packaging,
     packaging_note: src.packaging_note,
     packaging_width_mm: src.packaging_width_mm,
@@ -49,6 +51,7 @@ export function orderFilePaths(src: SalesOrder): string[] {
   const add = (p: string | null | undefined) => { if (p) out.add(p); };
   add(src.sticker_preview_path);
   for (const it of src.items) {
+    for (const f of specFiles(it.spec)) add(f.path);
     for (const p of it.prints) add(p.artwork_path);
     for (const l of it.labels) {
       l.preview_paths.forEach(add);
@@ -64,6 +67,7 @@ export type FileLink =
   | { kind: 'print'; item: string; key: string; from: string; layout: unknown }
   | { kind: 'label-previews'; item: string; key: string; from: string[] }
   | { kind: 'label-attach'; item: string; key: string; from: string }
+  | { kind: 'spec'; key: string; field: SpecFileKey; from: string }
   | { kind: 'note'; key: string; from: string }
   | { kind: 'sticker'; from: string };
 
@@ -80,10 +84,12 @@ export function repeatDraft(src: SalesOrder): RepeatDraft {
   const items = src.items.map((it) => {
     const item = newSalesItem().key;
     itemKeys.set(it.key, item);
+    for (const f of specFiles(it.spec)) links.push({ kind: 'spec', key: item, field: f.key, from: f.path });
     return {
       ...it,
       key: item,
       tz_pdf_path: '',
+      spec: patchSpec(it.spec, Object.fromEntries(SPEC_FILES.map((f) => [f.key, null]))),
       part_colors: { ...it.part_colors },
       size_grid: { sizes: [...it.size_grid.sizes], rows: it.size_grid.rows.map((r) => ({ ...r, sizes: { ...r.sizes } })) },
       prints: it.prints.map((p) => {
@@ -131,6 +137,7 @@ export function attachFiles(order: SalesOrder, links: readonly FileLink[], map: 
   }
   const items = order.items.map((it) => ({
     ...it,
+    spec: patchSpec(it.spec, Object.fromEntries((byKey.get(it.key) ?? []).flatMap((l) => (l.kind === 'spec' ? [[l.field, to(l.from)]] : [])))),
     prints: it.prints.map((p) => {
       const l = byKey.get(p.key)?.find((x) => x.kind === 'print');
       if (!l || l.kind !== 'print') return p;
@@ -161,6 +168,7 @@ export function previewSources(src: SalesOrder): Set<string> {
       const asset = (p.layout as { asset?: { has_preview?: unknown } } | null)?.asset;
       if (p.artwork_path && asset?.has_preview === true) out.add(p.artwork_path);
     }
+    for (const f of specFiles(it.spec)) if (/\.pdf$/i.test(f.path)) out.add(f.path);
     for (const l of it.labels) for (const path of l.preview_paths) if (/\.pdf$/i.test(path)) out.add(path);
   }
   return out;

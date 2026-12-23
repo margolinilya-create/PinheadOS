@@ -1,8 +1,10 @@
+import { useId, useState } from 'react';
 import { Drawer } from '../../ui/Drawer';
 import { Seg, Select } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { URGENT_BY_DAYS, URGENT_DAY_OPTIONS } from '../../utils/costRules';
+import { emailError, innError, phoneDigits, phoneError, phoneMask } from '../model/clientInfo';
 import { orderUrgentDays } from '../pricing/priceOrder';
 import { usePackagingOptions } from '../screens/labels';
 import { useSalesStore } from '../store/useSalesStore';
@@ -16,6 +18,39 @@ const METHODS = [
   { value: 'carrier', label: 'ТК', full: 'Транспортная компания' },
 ];
 
+/** Поле реквизита: формат проверяется, когда из поля вышли */
+function InfoField({ label, hint, value, error, onChange, ...input }) {
+  const id = useId();
+  const [left, setLeft] = useState(false);
+  const wrong = left ? error(value) : '';
+  return (
+    <div className={kit.field}>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className={kit.input}
+        value={value}
+        aria-invalid={wrong ? true : undefined}
+        aria-describedby={wrong || hint ? `${id}-note` : undefined}
+        onBlur={() => setLeft(true)}
+        onChange={(e) => onChange(e.target.value)}
+        {...input}
+      />
+      {(wrong || hint) && <span id={`${id}-note`} className={wrong ? kit.fieldError : kit.hint}>{wrong || hint}</span>}
+    </div>
+  );
+}
+
+/** «+7 (999) 123-45-67»: хранятся только цифры; стёрли знак маски — уходит цифра перед ним */
+function PhoneField({ value, onChange }) {
+  const change = (text) => {
+    const digits = phoneDigits(text);
+    const erasedMask = digits === value && text.length < phoneMask(value).length;
+    onChange(erasedMask ? digits.slice(0, -1) : digits === '7' ? '' : digits);
+  };
+  return <InfoField label="Телефон" type="tel" autoComplete="off" placeholder="+7 (___) ___-__-__" value={phoneMask(value)} error={phoneError} onChange={change} />;
+}
+
 /**
  * Панель «Заказ и клиент». Менеджер — только чтение: это автор заказа.
  * «Комментарий для цехов» — только когда сервер знает поле (`serverHasNotes`):
@@ -25,6 +60,7 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
   const packs = usePackagingOptions();
   const serverHasNotes = useSalesStore((s) => s.serverHasNotes);
   const text = (key) => ({ className: kit.input, value: order[key] ?? '', onChange: (e) => onChange({ [key]: e.target.value }) });
+  const info = (patch) => onChange({ client_info: { ...order.client_info, ...patch } });
   return (
     <Drawer
       title="Заказ и клиент"
@@ -39,7 +75,10 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
             <h3 id="wp-client-head">Клиент</h3>
             <div className={kit.fields}>
               <label className={`${kit.field} ${kit.wide}`}>Компания или имя<input {...text('customer')} autoFocus={!readOnly && matchMedia('(pointer: fine)').matches} /></label>
-              <label className={`${kit.field} ${kit.wide}`}>Контакт<input {...text('contact')} placeholder="Имя, телефон" /></label>
+              <label className={`${kit.field} ${kit.wide}`}>Контакт<input {...text('contact')} placeholder="Имя" /></label>
+              <PhoneField value={order.client_info.phone} onChange={(phone) => info({ phone })} />
+              <InfoField label="Почта" type="email" autoComplete="off" value={order.client_info.email} error={emailError} onChange={(v) => info({ email: v.trim() })} />
+              <InfoField label="ИНН" hint={<>Нужен для&nbsp;счёта и&nbsp;КП</>} inputMode="numeric" autoComplete="off" value={order.client_info.inn} error={innError} onChange={(v) => info({ inn: v.replace(/\D/g, '').slice(0, 12) })} />
               <label className={`${kit.field} ${kit.wide}`}>Название заказа<input {...text('title')} placeholder="Клиент, изделие" /></label>
               <label className={kit.field}>Сделка Bitrix<input {...text('bitrix_id')} placeholder="[12345]" /></label>
               <label className={kit.field}>Менеджер<input className={kit.input} value={order.manager || ''} readOnly placeholder="не указан" /></label>
