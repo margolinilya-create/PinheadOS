@@ -111,8 +111,10 @@ export default function OrderHead({ order, user, price, catalogs, today, saveSta
           <div className={styles.state}>
             <span className={styles.status} data-stage={stageOf(order.status)}>{STATUS_LABELS[order.status]}</span>
             <SaveIndicator order={order} saveState={saveState} />
-            {order.items.length > 0 && <span className={styles.stateFact}>{itemsText(order.items.length)}, {qty.toLocaleString('ru-RU')}&nbsp;шт</span>}
-            {order.manager && <span className={styles.stateFact}>{order.manager}</span>}
+            <span className={styles.stateFacts}>
+              {order.items.length > 0 && <span>{itemsText(order.items.length)}, {qty.toLocaleString('ru-RU')}&nbsp;шт</span>}
+              {order.manager && <span>{order.manager}</span>}
+            </span>
           </div>
         </div>
         <KpButton order={order} price={price} catalogs={catalogs} today={today} />

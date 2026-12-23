@@ -20,8 +20,10 @@
 .flag { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); min-height: var(--ctl-xs); padding: var(--sp-2xs) var(--sp-md) var(--sp-2xs) var(--sp-sm-md); border-radius: var(--pill); background: var(--soft); color: var(--mid); font-size: var(--fs-sm); font-weight: 500; text-wrap: pretty; }
 .saved { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); color: var(--dim); font-size: var(--fs-sm); }
 .saved::before { content: ''; width: var(--dot-sm); height: var(--dot-sm); border-radius: 50%; background: var(--ok); }
-.stateFact { color: var(--mid); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
-.stateFact + .stateFact { padding-left: var(--sp-md); border-left: var(--hair) solid var(--line-strong); }
+/* Количество и менеджер переносятся вместе: черта между ними не начинает строку */
+.stateFacts { display: flex; min-width: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
+.stateFacts:empty { display: none; }
+.stateFacts > span + span { min-width: 0; margin-left: var(--sp-md); padding-left: var(--sp-md); border-left: var(--hair) solid var(--line-strong); overflow: hidden; text-overflow: ellipsis; }
 .sendCount { display: grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md); padding: 0 var(--sp-xs-sm); border-radius: var(--pill); background: var(--on-accent); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; }
 
 /* Клиент, срок, доставка, комментарий */
