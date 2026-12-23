@@ -65,6 +65,21 @@ describe('бюджет 5б: вход и оболочка против базы',
     expect(errors[0]).toContain('assets/index-HASH.js');
   });
 
+  it('тот же размер без сжатия: gzip другой машины в пределах 1,5 % — как в базе, больше — красный', () => {
+    const text = Array.from({ length: 4000 }, (_, i) => (i * i * 7919).toString(36)).join(';');
+    const a = fixture({ 'assets/index-Aa11Bb22.js': text });
+    run(a.root, a.dist, ['assets/index-Aa11Bb22.js'], true);
+    const path = join(a.root, 'scripts/bundle-baseline.json');
+    const saved = JSON.parse(readFileSync(path, 'utf8'));
+    const withGzip = (share: number) => {
+      const entryJs = { ...saved.strict.entryJs, gzip: Math.round(saved.strict.entryJs.gzip * share) };
+      writeFileSync(path, JSON.stringify({ ...saved, strict: { entryJs } }));
+      return run(a.root, a.dist, ['assets/index-Aa11Bb22.js']);
+    };
+    expect(withGzip(1.012)).toEqual([]);
+    expect(withGzip(1.03)).toHaveLength(1);
+  });
+
   it('новый файл в графе — красный', () => {
     const a = fixture({ 'assets/index-Aa11Bb22.js': ENTRY, 'assets/extra-Cc55Dd66.js': 'x' });
     run(a.root, a.dist, ['assets/index-Aa11Bb22.js'], true);
