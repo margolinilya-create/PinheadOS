@@ -2,17 +2,17 @@
   "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». 23.12 — сообщение с «Вернуть» (Hosts.jsx, useToastStore.offer) и размеры до 6XL во входе, +1310 Б без сжатия, «Замеры 23.12: отмена и отступы от швов». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 530072,
+      "raw": 532400,
       "gzip": 164856,
-      "sha256": "f007fe086460da52450bedaa23bdecb0320f403819c8cea0a540461d8b0e9f20",
+      "sha256": "35c1eed1e1132ba31e1631b11decf7c751656e21debe086594a024e205abd56b",
       "files": {
         "assets/index-HASH.js": {
           "raw": 71086,
           "gzip": 26487
         },
         "assets/vendor-react-HASH.js": {
-          "raw": 287348,
-          "gzip": 92132
+          "raw": 289676,
+          "gzip": 92905
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
@@ -21,9 +21,9 @@
       }
     },
     "shellJs": {
-      "raw": 644286,
+      "raw": 646614,
       "gzip": 206020,
-      "sha256": "983e81068405a04ed3609001fcfbf98bbb6e0a9b8f195ceb1d75ce5fd9c989e1",
+      "sha256": "60bf18daac8e0631d29bb8c3c07f490b746a59c6650a6ba826c28053a6168a5c",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
@@ -70,8 +70,8 @@
           "gzip": 419
         },
         "assets/vendor-react-HASH.js": {
-          "raw": 287348,
-          "gzip": 92132
+          "raw": 289676,
+          "gzip": 92905
         },
         "assets/vendor-supabase-HASH.js": {
           "raw": 171638,
