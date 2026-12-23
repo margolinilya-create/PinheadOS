@@ -114,10 +114,10 @@ function preJDefinition(fn: string): FnDef {
 }
 
 describe('миграция J: тела — B/F плюс помеченные правки', () => {
-  it('J — последняя миграция, определяющая функции и хелпер; оплату 23.12 переопределили проценты', () => {
+  it('J — последняя миграция, определяющая функции и хелпер; оплату 23.12 переопределила постоплата', () => {
     for (const fn of [...J_FUNCTIONS, 'order_v4_erp_authentic']) {
       const last = files.filter((f) => functionsOf(read(f)).some((d) => d.name === fn)).at(-1);
-      expect(last, fn).toBe(fn === 'order_v4_set_payment' ? '20261223100000_order_v4_item_spec.sql' : J_NAME);
+      expect(last, fn).toBe(fn === 'order_v4_set_payment' ? '20261223150000_order_v4_postpay.sql' : J_NAME);
     }
   });
 

@@ -61,7 +61,7 @@ describe('сторож различает расхождение (самопро
   });
   it('регистр SQL не важен: ADD CONSTRAINT … CHECK (… IN (…)) читается', () => {
     const vals = checkValues('orders_v4_paid_kind_check', 'paid_kind',
-      fake("ALTER TABLE public.orders ADD CONSTRAINT orders_v4_paid_kind_check\n  CHECK (paid_kind IS NULL OR paid_kind IN ('p30', 'prepaid', 'p70', 'full'));"));
+      fake("ALTER TABLE public.orders ADD CONSTRAINT orders_v4_paid_kind_check\n  CHECK (paid_kind IS NULL OR paid_kind IN ('p30', 'prepaid', 'p70', 'full', 'post'));"));
     expect(vals).toEqual(sorted(PAID_KINDS));
   });
   it('имя — целым словом: ограничение с более длинным именем не подменяет нужное', () => {

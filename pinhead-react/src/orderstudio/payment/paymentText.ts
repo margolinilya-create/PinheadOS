@@ -28,11 +28,13 @@ export const PAID_KIND_LABELS: Record<PaidKind, string> = {
   prepaid: 'Предоплата 50\u00a0%',
   p70: 'Предоплата 70\u00a0%',
   full: 'Полная оплата',
+  post: 'Постоплата',
 };
 
-/** Статус оплаты текстом: «Не отмечена» / «Предоплата 30 % получена 18.10» / «Оплачен полностью 18.10» */
+/** Статус оплаты текстом: «Не отмечена» / «Предоплата 30 % получена 18.10» / «Оплачен полностью 18.10» / «Постоплата, 18.10» */
 export function paymentStatusText(order: Pick<SalesOrder, 'paid_kind' | 'paid_at'>): string {
   if (order.paid_kind === 'full') return `Оплачен полностью ${ddmm(order.paid_at)}`.trim();
+  if (order.paid_kind === 'post') return `Постоплата, ${ddmm(order.paid_at)}`.trim();
   // Отметки до 23.12 ставили без процента — у `prepaid` в статусе его не называем
   if (order.paid_kind === 'prepaid') return `Предоплата получена ${ddmm(order.paid_at)}`.trim();
   return order.paid_kind ? `${PAID_KIND_LABELS[order.paid_kind]} получена ${ddmm(order.paid_at)}`.trim() : 'Не отмечена';

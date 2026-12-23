@@ -31,6 +31,7 @@ export const PAY_LABELS: Record<PayState, string> = {
   prepaid: 'Предоплата',
   p70: 'Предоплата 70\u00a0%',
   full: 'Оплачен',
+  post: 'Постоплата',
   override: 'Без\u00a0оплаты (разрешено)',
 };
 

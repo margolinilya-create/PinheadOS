@@ -15,7 +15,7 @@ const EMPTY = {
   production: 'В\u00a0производстве пусто',
   done: 'Сданных заказов нет',
 };
-const PAY_TONE = { none: styles.payWarn, p30: styles.payInfo, prepaid: styles.payInfo, p70: styles.payInfo, full: styles.payOk, override: '' };
+const PAY_TONE = { none: styles.payWarn, p30: styles.payInfo, prepaid: styles.payInfo, p70: styles.payInfo, full: styles.payOk, post: styles.payInfo, override: '' };
 
 /** Сколько обязательного заполнено в черновике: подпись и полоска по шагам */
 function DraftProgress({ row }) {

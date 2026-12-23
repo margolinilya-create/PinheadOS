@@ -43,6 +43,7 @@ describe('PaymentPanel', () => {
     expect(paymentStatusText(order())).toBe('Не отмечена');
     expect(paymentStatusText(order({ paid_kind: 'prepaid', paid_at: '2026-10-17T22:30:00Z' }))).toBe('Предоплата получена 18.10');
     expect(paymentStatusText(order({ paid_kind: 'full', paid_at: '2026-10-18T07:00:00Z' }))).toBe('Оплачен полностью 18.10');
+    expect(paymentStatusText(order({ paid_kind: 'post', paid_at: '2026-10-18T07:00:00Z' }))).toBe('Постоплата, 18.10');
   });
 
   it('стрелки и Tab на кнопках не вызывают setPayment (не радиогруппа); вызов — только нажатием', async () => {
@@ -95,6 +96,23 @@ describe('PaymentPanel', () => {
     expect(rpc.setPayment).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Отметить полную оплату' }));
     await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', 'full', undefined));
+  });
+
+  it('постоплата — отдельной кнопкой: автору сразу, МС после подтверждения; отмеченную второй раз не предлагаем', async () => {
+    rpc.setPayment.mockResolvedValue(okAnswer({ paid_kind: 'post' }));
+    const { unmount } = render(<PaymentPanel order={order()} user={SELLER} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить постоплату' }));
+    await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', 'post', undefined));
+    expect(dlg.confirm).not.toHaveBeenCalled();
+    unmount();
+    dlg.confirm.mockResolvedValue(false);
+    const ms = render(<PaymentPanel order={order({ status: 'ready_to_launch' })} user={MS} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить постоплату' }));
+    expect(dlg.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Отметить постоплату?' }));
+    ms.unmount();
+    render(<PaymentPanel order={order({ paid_kind: 'post', paid_at: 't' })} user={SELLER} />);
+    expect(screen.queryByRole('button', { name: 'Отметить постоплату' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Отметить полную оплату' })).toBeInTheDocument();
   });
 
   it('МС в черновике и на своём заказе — только статус, без кнопок', () => {
