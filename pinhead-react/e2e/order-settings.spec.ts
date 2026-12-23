@@ -188,7 +188,7 @@ test.describe('доступ к настройкам продаж', () => {
     await setProfile(page, { role: 'manager', is_sales: true, is_ms: false });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Мои заказы');
 
-    await expect(nav(page).getByRole('link')).toHaveText(['Обзор', /^Оформление заказа/]);
+    await expect(nav(page).getByRole('link')).toHaveText([/^Оформление заказа/]);
 
     // Прямой адрес (переход внутри приложения — роль сохраняется): назад в список
     await openInApp(page, '/order-settings?studio=1');

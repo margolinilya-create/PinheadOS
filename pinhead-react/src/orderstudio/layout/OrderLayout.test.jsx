@@ -39,12 +39,11 @@ describe('OrderLayout', () => {
     renderLayout(ADMIN);
     const nav = within(screen.getByRole('navigation', { name: 'Разделы' }));
     expect(nav.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Обзор', '/'], ['Оформление заказа', '/sales'], ['Задачи разработки', '/dev-board'],
+      ['Оформление заказа', '/sales'], ['Задачи разработки', '/dev-board'],
     ]);
   });
 
   it.each([
-    ['/', 'Обзор'],
     ['/sales', 'Оформление заказа'],
     ['/sales?status=ready_to_launch&sort=due', 'Оформление заказа'],
     ['/sales/o-1/launch', 'Оформление заказа'],

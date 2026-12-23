@@ -82,7 +82,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Как NavLink без `end`: путь пункта или вложенный; пресет перекрывает обычный пункт
   const isActive = (n) => (n.to?.includes('?')
     ? n === preset
-    : !preset && (loc.pathname === n.to || (n.to !== '/' && loc.pathname.startsWith(`${n.to}/`))));
+    : !preset && (loc.pathname === n.to || loc.pathname.startsWith(`${n.to}/`)));
   const name = user?.name || user?.email || '';
   const tip = (label) => (folded ? label : undefined);
   const foldLabel = folded ? 'Развернуть меню' : 'Свернуть меню';

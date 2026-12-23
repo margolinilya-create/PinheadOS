@@ -46,16 +46,9 @@ export async function inOrderSection(page: Page) {
   await expect(page.getByRole('navigation', { name: ORDER_NAV })).toBeVisible();
 }
 
-/** Вход «с порога»: `/` открывает «Обзор», дальше — «Оформление заказа» в меню */
+/** Вход «с порога»: `/` открывает список заказов */
 export async function enterOrders(page: Page) {
   await page.goto('/');
-  await inOverview(page);
-  await page.getByRole('navigation', { name: ORDER_NAV }).getByRole('link', { name: 'Оформление заказа' }).click();
   await expect(page).toHaveURL(/\/sales$/);
-}
-
-/** «Обзор» — главный экран новой оболочки */
-export async function inOverview(page: Page) {
-  await expect(page.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible({ timeout: 15_000 });
-  expect(new URL(page.url()).pathname).toBe('/');
+  await inOrderSection(page);
 }

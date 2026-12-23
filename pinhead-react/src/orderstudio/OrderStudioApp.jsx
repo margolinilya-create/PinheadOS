@@ -33,7 +33,7 @@ import { switchToProduction } from './switchToProduction'
 import OrderLayout from './layout/OrderLayout'
 import { Hosts } from '../ui/Hosts'
 import { Question } from '../ui/Question'
-import { PageSkeleton } from '../ui/kit'
+import { PageHead, PageSkeleton } from '../ui/kit'
 
 // PriceEditor is now embedded inside SkuEditor as the "Ценообразование" tab.
 // /prices redirects to /sku?tab=pricing
@@ -87,10 +87,15 @@ function LeaveToProduction() {
   return null;
 }
 
-/** Экраны заказа: только тем, у кого есть продажи, и когда пришли справочники. Остальным — «Обзор» */
+/** Экраны заказа: только тем, у кого есть продажи, и когда пришли справочники. Остальным — `NoSections` */
 function SalesOnly({ allowed, ready }) {
   if (!allowed) return <Navigate to="/" replace />;
   return ready ? <Outlet /> : Fallback;
+}
+
+/** Одобренный сотрудник без доступа к заказам: открытых разделов для него пока нет */
+function NoSections() {
+  return <PageHead title="Разделы закрыты" text="Чтобы работать с&nbsp;заказами, попросите администратора открыть вам доступ." />;
 }
 
 /**
@@ -114,11 +119,11 @@ function LaunchGuard({ allowed, children }) {
 const Fallback = <PageSkeleton />;
 
 /**
- * Основная оболочка: «Обзор» всем, экраны заказа — тем, у кого есть продажи.
+ * Основная оболочка: `/` ведёт в заказы. «Обзор» скрыт из меню и открывается по адресу `/overview`.
  * Какие пункты видны в меню — `layout/orderNav.ts`, `OPEN_NAV`.
  */
 export default function OrderStudioApp({ user }) {
-  // Пока «Производство» скрыто, профилю без продаж уходить некуда: он видит «Обзор»
+  // Пока «Производство» скрыто, профилю без продаж уходить некуда: он видит `NoSections`
   if (PRODUCTION_OPEN && !canUseSales(user)) return <LeaveToProduction />;
   return <OrderStudioShell user={user} />;
 }
@@ -157,7 +162,8 @@ function OrderStudioShell({ user }) {
     <>
       <OrderLayout user={user}>
       <Routes>
-        <Route path="/" element={<Suspense fallback={Fallback}><Overview /></Suspense>} />
+        <Route path="/" element={canUseSales(user) ? <Navigate to="/sales" replace /> : <NoSections />} />
+        <Route path="/overview" element={<Suspense fallback={Fallback}><Overview /></Suspense>} />
         {/* Меню видно сразу, экран — когда пришли каталоги */}
         <Route element={<SalesOnly allowed={canUseSales(user)} ready={catalogsReady} />}>
         {/* Убраны канбан v3, аналитика продаж и печать v3 — закладки ведут в список заказов */}
@@ -176,7 +182,7 @@ function OrderStudioShell({ user }) {
         {/* Старый мастер позиции `/sales/:id/item/:key` — в список */}
         <Route path="/sales/*" element={<Navigate to="/sales" replace />} />
         </Route>
-        {/* Скрытые разделы «Производства» и неизвестный адрес — на «Обзор» */}
+        {/* Скрытые разделы «Производства» и неизвестный адрес — на главную */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </OrderLayout>

@@ -4,7 +4,7 @@ import { NOW, flowMock, newOrderGetsUuid, rpcCalls, settled } from '../support/o
 import {
   CUSTOMER, addTee, doneClient, fillClient, markPrepaid, panel, placeLogo, sendToWork, viewTiles,
 } from '../support/orderFlowUi';
-import { asProfile, callerOf, enterOrders, inOrderSection, inOverview, ORDER_NAV, walkLog } from './walkFx';
+import { asProfile, callerOf, enterOrders, inOrderSection, ORDER_NAV, walkLog } from './walkFx';
 
 /**
  * Смена ПРОДАВЦА (веха 8, задача 9; сценарий 1 обхода T10). Входит — попадает
@@ -92,11 +92,12 @@ test('@walk продавец: от входа до отправки в рабо�
   await expect(page.getByRole('heading', { level: 2, name: 'Готов к запуску', exact: true })).toBeVisible();
   await shot('f5');
 
-  // 9. Меню — два раздела; «Производство» скрыто, его адрес ведёт на «Обзор»
-  await expect(page.getByRole('navigation', { name: ORDER_NAV }).getByRole('link')).toHaveText(['Обзор', /^Оформление заказа/]);
+  // 9. В меню один раздел; «Производство» скрыто, его адрес ведёт в заказы
+  await expect(page.getByRole('navigation', { name: ORDER_NAV }).getByRole('link')).toHaveText([/^Оформление заказа/]);
   await page.goto('/board?studio=0');
-  await inOverview(page);
-  await shot('obzor');
+  await expect(page).toHaveURL(/\/sales$/);
+  await inOrderSection(page);
+  await shot('board');
 
   // 10. Выход — с подтверждением, дальше форма входа
   await page.getByRole('button', { name: 'Выйти' }).click();

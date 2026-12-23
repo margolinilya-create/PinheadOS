@@ -59,19 +59,18 @@ describe('canUseSales — зеркало sales_is_seller() or sales_is_lead() or
   });
 });
 
-describe('navFor — меню сейчас: три раздела', () => {
+describe('navFor — меню сейчас: два раздела', () => {
   const items = (p: P | null) => navFor(p).flatMap((g) => g.items.map((i) => [i.label, i.to]));
-  const OVERVIEW = ['Обзор', '/'];
   const ORDER = ['Оформление заказа', '/sales'];
 
-  it.each(['admin', 'director'])('%s: «Обзор», «Оформление заказа», «Задачи разработки»', (role) => {
-    expect(items(prof(role))).toEqual([OVERVIEW, ORDER, ['Задачи разработки', '/dev-board']]);
+  it.each(['admin', 'director'])('%s: «Оформление заказа», «Задачи разработки»', (role) => {
+    expect(items(prof(role))).toEqual([ORDER, ['Задачи разработки', '/dev-board']]);
   });
   it('rop, продавец, МС — без доски задач', () => {
-    for (const p of [prof('rop'), prof('manager', true), ms()]) expect(items(p)).toEqual([OVERVIEW, ORDER]);
+    for (const p of [prof('rop'), prof('manager', true), ms()]) expect(items(p)).toEqual([ORDER]);
   });
-  it('сотрудник без продаж — только «Обзор»; неодобренный — ничего', () => {
-    expect(items(prof('designer'))).toEqual([OVERVIEW]);
+  it('сотрудник без продаж и неодобренный — ничего', () => {
+    expect(items(prof('designer'))).toEqual([]);
     expect(items(prof('admin', false, { approved: false }))).toEqual([]);
     expect(items(null)).toEqual([]);
   });
@@ -81,18 +80,18 @@ describe('navFor — полное меню, скрытое сейчас', () => 
   const labels = (p: P) => navFor(p, ORDER_NAV).flatMap((g) => g.items.map((i) => i.label));
 
   it('продавец: «Новый заказ», «Мои заказы», «Экспресс»', () => {
-    expect(labels(prof('manager', true))).toEqual(['Новый заказ', 'Мои заказы', 'Экспресс-расчёт']);
+    expect(labels(prof('manager', true))).toEqual(['Обзор', 'Новый заказ', 'Мои заказы', 'Экспресс-расчёт']);
   });
 
   it('rop: «Новый заказ», «Заказы отдела», «Экспресс», «Справочники заказа», «Сотрудники продаж»', () => {
     expect(labels(prof('rop'))).toEqual([
-      'Новый заказ', 'Заказы отдела', 'Экспресс-расчёт', 'Справочники заказа', 'Сотрудники продаж',
+      'Обзор', 'Новый заказ', 'Заказы отдела', 'Экспресс-расчёт', 'Справочники заказа', 'Сотрудники продаж',
     ]);
   });
 
-  it.each(['admin', 'director'])('%s: девять пунктов, с «К запуску» и «Задачами разработки»', (role) => {
+  it.each(['admin', 'director'])('%s: десять пунктов, с «К запуску» и «Задачами разработки»', (role) => {
     expect(labels(prof(role))).toEqual([
-      'Новый заказ', 'Все заказы', 'К запуску', 'Экспресс-расчёт', 'Задачи разработки', 'Каталог моделей', 'Справочники заказа',
+      'Обзор', 'Новый заказ', 'Все заказы', 'К запуску', 'Экспресс-расчёт', 'Задачи разработки', 'Каталог моделей', 'Справочники заказа',
       'Сотрудники продаж', 'Админка',
     ]);
   });
@@ -105,11 +104,11 @@ describe('navFor — полное меню, скрытое сейчас', () => 
   });
 
   it('МС без признака продавца: «Заказы в работе», «К запуску» и «Экспресс», без «Нового заказа»', () => {
-    expect(labels(ms())).toEqual(['Заказы в работе', 'К запуску', 'Экспресс-расчёт']);
+    expect(labels(ms())).toEqual(['Обзор', 'Заказы в работе', 'К запуску', 'Экспресс-расчёт']);
   });
 
   it('МС с признаком продавца — меню продавца и «К запуску»', () => {
-    expect(labels(prof('manager', true, { is_ms: true }))).toEqual(['Новый заказ', 'Мои заказы', 'К запуску', 'Экспресс-расчёт']);
+    expect(labels(prof('manager', true, { is_ms: true }))).toEqual(['Обзор', 'Новый заказ', 'Мои заказы', 'К запуску', 'Экспресс-расчёт']);
   });
 
   it('«К запуску» — пресет списка; продавцу и rop пункта нет (К22)', () => {
@@ -123,8 +122,8 @@ describe('navFor — полное меню, скрытое сейчас', () => 
     expect(labels(prof('rop', true))).toContain('Заказы отдела');
   });
 
-  it('роль без продаж — меню пустое', () => {
-    expect(navFor(prof('manager'), ORDER_NAV)).toEqual([]);
+  it('роль без продаж — только «Обзор»', () => {
+    expect(labels(prof('manager'))).toEqual(['Обзор']);
     expect(navFor(null, ORDER_NAV)).toEqual([]);
   });
 

@@ -155,14 +155,13 @@ export interface NavGroup {
 export const LAUNCH_QUEUE_PATH = '/sales?status=ready_to_launch&sort=due';
 
 /**
- * Меню на 23.12.2026: три раздела. Остальные пункты (`ORDER_NAV`) скрыты и возвращаются сюда по одному;
+ * Меню на 23.12.2026: два раздела. Остальные пункты (`ORDER_NAV`) скрыты и возвращаются сюда по одному;
  * экраны их работают по прямому адресу с прежними правами.
  */
 export const OPEN_NAV: NavGroup[] = [
   {
     title: 'Разделы',
     items: [
-      { to: '/', label: 'Обзор', icon: 'dashboard', access: 'everyone' },
       { to: '/sales', label: 'Оформление заказа', icon: 'orders' },
       // Доступ — зеркало `dev_board_can_access()`: admin и director
       { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
@@ -172,6 +171,10 @@ export const OPEN_NAV: NavGroup[] = [
 
 /** Полное меню раздела: сейчас скрыто, см. `OPEN_NAV` */
 export const ORDER_NAV: NavGroup[] = [
+  {
+    title: 'Обзор',
+    items: [{ to: '/overview', label: 'Обзор', icon: 'dashboard', access: 'everyone' }],
+  },
   {
     title: 'Заказ',
     items: [
@@ -206,7 +209,7 @@ export function ordersLabel(p: SalesProfile | null | undefined): string {
   return p?.role === 'rop' ? 'Заказы отдела' : 'Все заказы';
 }
 
-/** Меню профиля; без доступа к продажам — только «Обзор» */
+/** Меню профиля; без доступа к продажам в `OPEN_NAV` пунктов нет */
 export function navFor(p: SalesProfile | null | undefined, nav: NavGroup[] = OPEN_NAV): NavGroup[] {
   const sales = canUseSales(p);
   const allowed: Record<NonNullable<NavItem['access']>, boolean> = {

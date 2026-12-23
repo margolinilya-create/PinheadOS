@@ -29,7 +29,7 @@ test('оболочка раздела ТЗ: сайдбар и список за�
 
   await openOrderMenu(page);
   const nav = page.getByRole('navigation', { name: 'Разделы' });
-  await expect(nav.getByRole('link')).toHaveText(['Обзор', /^Оформление заказа/, 'Задачи разработки']);
+  await expect(nav.getByRole('link')).toHaveText([/^Оформление заказа/, 'Задачи разработки']);
   await expect(nav.getByRole('link', { name: 'Оформление заказа' })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -45,17 +45,23 @@ test('меню сворачивается до значков и остаётс�
   await page.reload();
   await expect(page.getByRole('button', { name: 'Развернуть меню' })).toBeVisible();
   // Значок без видимой подписи всё равно назван и ведёт в раздел
-  await page.getByRole('link', { name: 'Обзор' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible();
+  await page.goto('/express');
+  await page.getByRole('link', { name: 'Оформление заказа' }).click();
+  await expect(page).toHaveURL(/\/sales$/);
 });
 
-test('/ и адреса скрытого «Производства» открывают «Обзор» с показателями', async ({ page }) => {
-  await installSupabaseMock(page);
+test('/ и адреса скрытого «Производства» открывают список заказов', async ({ page }) => {
+  await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
   for (const path of ['/', '/board', '/queue/cutting', '/warehouse']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Все заказы' })).toBeVisible();
+    await expect(page).toHaveURL(/\/sales$/);
   }
+});
+
+test('скрытый «Обзор» открывается по адресу и считает заказы', async ({ page }) => {
+  await installSupabaseMock(page);
+  await page.goto('/overview');
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(5);
 });
 
@@ -213,11 +219,11 @@ test.describe('выбор оболочки по профилю', () => {
     }
   });
 
-  test('дизайнер на /sales видит «Обзор»', async ({ page }) => {
+  test('дизайнер на /sales видит «Разделы закрыты»', async ({ page }) => {
     await installSupabaseMock(page);
     await page.goto('/sales');
     await signInAs(page, DESIGNER);
-    await expect(page.getByRole('heading', { level: 1, name: 'Обзор' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Разделы закрыты' })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/');
     expect(await storedChoice(page)).toBeNull();
   });

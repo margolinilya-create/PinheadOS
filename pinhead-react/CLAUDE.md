@@ -14,8 +14,8 @@ URL: https://os.pnhd.ru
 ## Два раздела (выбор оболочки по профилю — `config/shellChoice.ts`, веха 8)
 
 **С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя
-и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` — «Обзор»
-(`src/overview/`, всем), адреса ERP ведут туда же. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
+и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
+ведут в `/sales`, без доступа к продажам — «Разделы закрыты». «Обзор» (`src/overview/`) скрыт, адрес `/overview`. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
 в `ORDER_NAV`, их экраны работают по адресу с прежними правами. Правила ниже действуют при `PRODUCTION_OPEN = true`.
 
 Оболочку выбирает `chooseShell` в `ShellGate` (`App.jsx`) один раз за загрузку на `user.id`:

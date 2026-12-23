@@ -196,8 +196,8 @@ supabase/
 ## Роутинг
 
 **С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя
-и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` — «Обзор»
-(`src/overview/`, всем), адреса ERP ведут туда же. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
+и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
+ведут в `/sales`, без доступа к продажам — «Разделы закрыты». «Обзор» (`src/overview/`) скрыт, адрес `/overview`. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
 в `ORDER_NAV`, их экраны работают по адресу с прежними правами. Правила ниже действуют при `PRODUCTION_OPEN = true`.
 
 `App.jsx` выбирает оболочку чистой функцией `chooseShell` (`src/config/shellChoice.ts`, веха 8, решение К1)
@@ -246,7 +246,8 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 
 | Путь | Компонент | Доступ |
 |---|---|---|
-| `/` | Overview — «Обзор» (`src/overview/`, 23.12) | Все |
+| `/` | → redirect `/sales`; без доступа к продажам — «Разделы закрыты» | Все |
+| `/overview` | Overview — «Обзор» (`src/overview/`, 23.12), из меню скрыт | Все |
 | `/express` | ExpressCalc — «Экспресс-расчёт» (выбор параметров — `radiogroup`, итог `<output>`; бирок нет — К9 вехи 8) | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |
 | `/sku` | SkuEditor — «Каталог моделей и цен» (8 вкладок `?tab=`; «Зоны нанесения» с вехи 5б — только просмотр со ссылкой на `/order-settings?tab=flats&part=zones`; на ≤ 760 px — только просмотр, веха 8) | admin, director |

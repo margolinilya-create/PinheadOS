@@ -247,14 +247,14 @@ describe('App', () => {
     expect(screen.queryByRole('navigation', { name: 'Разделы' })).toBeNull();
   });
 
-  it('неизвестный адрес при флаге orderStudio — на «Обзор»', async () => {
+  it('неизвестный адрес при флаге orderStudio — в список заказов', async () => {
     setFeature('orderStudio', true);
     useAuthStore.setState({
       user: { id: '1', role: 'admin', email: 'test@test.com', approved: true, active: true, is_sales: false },
       logout: vi.fn(),
     });
     renderApp('/unknown-route');
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Обзор' })).toHaveAttribute('aria-current', 'page'), WAIT);
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Все заказы' })).toBeInTheDocument(), WAIT);
   });
 
   it('без флагов admin остаётся в «Производстве» (умолчание профиля)', async () => {
@@ -268,11 +268,11 @@ describe('App', () => {
  * Выбор оболочки по профилю, один раз за загрузку на `user.id` (веха 8, К1).
  */
 describe('App — ShellGate', () => {
-  it.each([['admin', ADMIN], ['дизайнер', DESIGNER]])('«Производство» скрыто: %s на /board — «Обзор» новой оболочки', async (_n, user) => {
+  it.each([['admin', ADMIN, 'Все заказы'], ['дизайнер', DESIGNER, 'Разделы закрыты']])('«Производство» скрыто: %s на /board — новой оболочки', async (_n, user, title) => {
     sections.open = false;
     useAuthStore.setState({ user });
     renderApp('/board');
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Обзор' })).toHaveAttribute('aria-current', 'page'), WAIT);
+    await waitFor(() => expect(screen.getByRole('heading', { name: title })).toBeInTheDocument(), WAIT);
     expect(screen.queryByText(ERP_HOME)).toBeNull();
   });
 

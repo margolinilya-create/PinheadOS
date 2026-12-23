@@ -52,21 +52,20 @@ describe('OrderStudioApp — старт раздела', () => {
 });
 
 describe('OrderStudioApp — доступ по ролям', () => {
-  it('/ — «Обзор»', async () => {
-    const router = renderApp(prof('admin'));
-    expect(await screen.findByRole('heading', { name: 'Обзор' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
-  });
-
-  it.each(['/board', '/queue/cutting', '/warehouse', '/orders/o-1', '/biz-tasks'])('скрытый раздел %s — на «Обзор»', async (path) => {
+  it.each(['/', '/board', '/queue/cutting', '/warehouse', '/orders/o-1', '/biz-tasks'])('%s — в список заказов', async (path) => {
     const router = renderApp(prof('admin'), path);
-    expect(await screen.findByRole('heading', { name: 'Обзор' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { name: 'Все заказы' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/sales');
   });
 
-  it.each(['/sales', '/sales/o-1', '/express', '/sku', '/admin'])('сотрудник без продаж на %s — «Обзор», а не экран заказа', async (path) => {
+  it('скрытый «Обзор» открывается по адресу /overview', async () => {
+    renderApp(prof('admin'), '/overview');
+    expect(await screen.findByRole('heading', { name: 'Обзор' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it.each(['/', '/sales', '/sales/o-1', '/express', '/sku', '/admin'])('сотрудник без продаж на %s — «Разделы закрыты»', async (path) => {
     const router = renderApp(prof('designer'), path);
-    expect(await screen.findByRole('heading', { name: 'Обзор' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Разделы закрыты' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
     expect(switchToProduction).not.toHaveBeenCalled();
   });
