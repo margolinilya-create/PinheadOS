@@ -100,7 +100,8 @@ test('@walk продавец: от входа до отправки в рабо�
   await shot('board');
 
   // 10. Выход — с подтверждением, дальше форма входа
-  await page.getByRole('button', { name: 'Выйти' }).click();
+  await page.getByRole('button', { name: /^Профиль/ }).click();
+  await page.getByRole('menuitem', { name: 'Выйти' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Выйти' }).click();
   await expect(page.getByRole('button', { name: /Войти/ })).toBeVisible();
   await shot('vyhod');

@@ -112,9 +112,9 @@ export async function setProfile(page: Page, patch: Record<string, unknown>): Pr
 }
 
 /** Нарушения axe уровня serious/critical внутри `main` — отчётом, пустой = чисто */
-export async function axeSerious(page: Page): Promise<string[]> {
+export async function axeSerious(page: Page, within = 'main'): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page })
-    .include('main')
+    .include(within)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   return violations

@@ -115,7 +115,7 @@ describe('OrderLayout', () => {
     unmount();
     renderLayout(ADMIN);
     expect(screen.getByRole('link', { name: 'Оформление заказа' })).toHaveAttribute('title', 'Оформление заказа');
-    expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Профиль: Илья' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }));
     expect(screen.getByRole('link', { name: 'Оформление заказа' })).not.toHaveAttribute('title');
   });
@@ -132,7 +132,7 @@ describe('OrderLayout', () => {
 
   it('замечаний в разделе нет: ни переключателя в меню, ни кнопки поверх экрана', () => {
     renderLayout(ADMIN);
-    expect(screen.getAllByRole('switch').map((el) => el.textContent)).toEqual(['Тёмная тема']);
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByTestId('notes-widget')).toBeNull();
   });
 
@@ -150,7 +150,8 @@ describe('OrderLayout', () => {
     useAuthStore.setState({ logout });
     confirm.mockResolvedValue(true);
     renderLayout(ADMIN);
-    fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Профиль/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Выйти' }));
     await waitFor(() => expect(logout).toHaveBeenCalled());
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Выйти из системы?' }));
     useAuthStore.setState({ logout: prev });
@@ -162,7 +163,8 @@ describe('OrderLayout', () => {
     useAuthStore.setState({ logout });
     confirm.mockResolvedValue(false);
     renderLayout(ADMIN);
-    fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Профиль/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Выйти' }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     await Promise.resolve();
     expect(logout).not.toHaveBeenCalled();

@@ -44,7 +44,9 @@ const ExpressCalc = React.lazy(() => import('../components/editors/ExpressCalc')
  * давал `/admin` в этом разделе экран со стором без половины действий:
  * «loadEmployees is not a function» вместо списка сотрудников.
  */
-const AdminScreen = lazyScreen(() => import('../erp/screens/AdminScreen'));
+const AdminScreen = lazyScreen(() => import('../admin/Admin'));
+// Участки — пока прежний экран ERP: свой чанк, приезжает по вкладке «Производство»
+const Departments = lazyScreen(() => import('../erp/screens/DepartmentsScreen'));
 // «Обзор» считает производство по данным ERP: действия стора приезжают вместе с экраном
 const Overview = lazyScreen(() => import('../overview/Overview'));
 const SkuEditor = React.lazy(() => import('../components/editors/SkuEditor'));
@@ -176,7 +178,7 @@ function OrderStudioShell({ user }) {
         <Route path="/fabrics" element={<Suspense fallback={Fallback}><FabricsRefs /></Suspense>} />
         <Route path="/prices" element={<Navigate to="/sku?tab=pricing" replace />} />
         <Route path="/sku" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><SkuEditor /></Suspense></RoleGuard>} />
-        <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><div className="container"><AdminScreen /></div></Suspense></RoleGuard>} />
+        <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><AdminScreen departmentsScreen={<Departments embedded />} /></Suspense></RoleGuard>} />
         <Route path="/sales" element={<Suspense fallback={Fallback}><SalesList /></Suspense>} />
         <Route path="/sales/:id" element={<Suspense fallback={Fallback}><OrderWorkplace /></Suspense>} />
         <Route path="/sales/:id/launch" element={<LaunchGuard allowed={canSeeLaunchQueue(user)}><Suspense fallback={Fallback}><LaunchScreen /></Suspense></LaunchGuard>} />

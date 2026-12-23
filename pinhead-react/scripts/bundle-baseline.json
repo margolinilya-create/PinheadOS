@@ -1,14 +1,14 @@
 {
-  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». 23.12 — сообщение с «Вернуть» (Hosts.jsx, useToastStore.offer) и размеры до 6XL во входе, +1310 Б без сжатия, «Замеры 23.12: отмена и отступы от швов». 23.12 — `canAnnotate` и общий `DevAnnotations` во входе, +65 Б, «Замеры 23.12: замечания по переключателю». 24.12 — виджета замечаний нет в «Оформлении заказа», −18 Б, «Замеры 24.12». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
+  "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». 23.12 — сообщение с «Вернуть» (Hosts.jsx, useToastStore.offer) и размеры до 6XL во входе, +1310 Б без сжатия, «Замеры 23.12: отмена и отступы от швов». 23.12 — `canAnnotate` и общий `DevAnnotations` во входе, +65 Б, «Замеры 23.12: замечания по переключателю». 24.12 — виджета замечаний нет в «Оформлении заказа», −18 Б, «Замеры 24.12». 24.12 — меню профиля и «Сотрудники и доступ», +782 Б во входе, «Замеры 24.12: Сотрудники и доступ». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 532447,
-      "gzip": 164856,
-      "sha256": "054f304b62caac5da6a286ae505537c63b031407c7f87c66dc896415e7081ed0",
+      "raw": 533229,
+      "gzip": 165220,
+      "sha256": "2e212a34740c777a8b085cd0ffb3ea685d7c4268d8661e733be5eea638d66492",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 71133,
-          "gzip": 26487
+          "raw": 71915,
+          "gzip": 26740
         },
         "assets/vendor-react-HASH.js": {
           "raw": 289676,
@@ -21,53 +21,61 @@
       }
     },
     "shellJs": {
-      "raw": 646661,
-      "gzip": 206020,
-      "sha256": "35a33e65b890d91f7b241fa1ce3e13669592a265f8df8e653f103be2130e03d8",
+      "raw": 648004,
+      "gzip": 205206,
+      "sha256": "ea68efb14f0cd15d48bb40bb5f3789242fa452e355c342a6603a408ebcc23a19",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
           "gzip": 839
         },
         "assets/ErpApp-HASH.js": {
-          "raw": 21104,
-          "gzip": 6900
+          "raw": 21460,
+          "gzip": 7017
         },
         "assets/ErpStates-HASH.js": {
-          "raw": 25620,
-          "gzip": 8548
+          "raw": 22572,
+          "gzip": 7607
         },
         "assets/index-HASH.js": {
-          "raw": 71133,
-          "gzip": 26487
+          "raw": 71915,
+          "gzip": 26740
         },
         "assets/lazyScreen-HASH.js": {
-          "raw": 1071,
-          "gzip": 474
+          "raw": 1103,
+          "gzip": 485
         },
         "assets/notifications-HASH.js": {
-          "raw": 2497,
-          "gzip": 1143
+          "raw": 2500,
+          "gzip": 1144
         },
         "assets/stageUi-HASH.js": {
-          "raw": 1838,
-          "gzip": 846
+          "raw": 1873,
+          "gzip": 857
         },
         "assets/statusUi-HASH.js": {
-          "raw": 48308,
-          "gzip": 16285
+          "raw": 2668,
+          "gzip": 914
         },
         "assets/types-HASH.js": {
           "raw": 10837,
           "gzip": 3897
+        },
+        "assets/useErpAccess-HASH.js": {
+          "raw": 3121,
+          "gzip": 1029
+        },
+        "assets/useErpStore-HASH.js": {
+          "raw": 45602,
+          "gzip": 15511
         },
         "assets/useMediaQuery-HASH.js": {
           "raw": 347,
           "gzip": 225
         },
         "assets/useTheme-HASH.js": {
-          "raw": 793,
-          "gzip": 419
+          "raw": 893,
+          "gzip": 461
         },
         "assets/vendor-react-HASH.js": {
           "raw": 289676,
@@ -80,9 +88,9 @@
       }
     },
     "shellCss": {
-      "raw": 106624,
-      "gzip": 21766,
-      "sha256": "b9003b8ba29820ee19861adb2e255ead2713f303b9c4d0b72064344e511e5c88",
+      "raw": 106133,
+      "gzip": 21665,
+      "sha256": "f86b521fbac4166e35958d83722348e5f806b13ec290e6a5dcc4c3fbdf7ac92a",
       "files": {
         "assets/ErpApp-HASH.css": {
           "raw": 379,
@@ -93,24 +101,24 @@
           "gzip": 10237
         },
         "assets/index-HASH.css": {
-          "raw": 53149,
-          "gzip": 11268
+          "raw": 52658,
+          "gzip": 11178
         }
       }
     }
   },
   "reference": {
-    "orderShell": 300213,
-    "designCanvas": 100440,
-    "vendorKonva": 76085,
-    "designImages": 7399,
-    "designPanel": 15192,
-    "designPdf": 158539,
+    "orderShell": 304811,
+    "designCanvas": 100502,
+    "vendorKonva": 76084,
+    "designImages": 7438,
+    "designPanel": 15240,
+    "designPdf": 158559,
     "designPdfjs": 99956,
-    "flatsTab": 18122,
-    "flatEditor": 52117,
-    "workplace": 95444,
-    "tzPdf": 28329,
-    "launchScreen": 43931
+    "flatsTab": 19941,
+    "flatEditor": 53915,
+    "workplace": 95614,
+    "tzPdf": 28375,
+    "launchScreen": 44239
   }
 }

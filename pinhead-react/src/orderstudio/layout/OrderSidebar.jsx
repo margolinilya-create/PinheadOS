@@ -1,10 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { PRODUCTION_OPEN } from '../../config/sections';
-import { ROLE_LABELS } from '../../data/roles';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { useTheme } from '../../hooks/useTheme';
-import { useAuthStore } from '../../store/useAuthStore';
-import { confirm } from '../../store/useConfirmStore';
+import { ProfileMenu } from '../../profile/ProfileMenu';
 import { Icon } from '../../ui/Icon';
 import shell from '../../ui/Shell.module.css';
 import { useNewOrder } from '../screens/useNewOrder';
@@ -12,33 +9,6 @@ import { useSalesStore } from '../store/useSalesStore';
 import { switchToProduction } from '../switchToProduction';
 import { LAUNCH_QUEUE_PATH, NEW_ORDER, canUseSales, navFor } from './orderNav';
 import styles from './OrderLayout.module.css';
-
-/** Роли руководства: их подпись главнее отметок продаж (`is_sales`/`is_ms`) */
-const LEAD_ROLES = ['admin', 'director', 'rop'];
-
-/**
- * Подпись роли: в разделе важна роль продаж; код роли человек не читает (обход, M-2).
- * Руководство с отметкой «Ведёт заказы» остаётся «РОП»/«Админ»/«Директор» — отметка
- * добавляет ему работу, а не меняет должность (раунд 1).
- */
-function roleCaption(user) {
-  if (!user) return '';
-  if (user.is_super) return 'Супер-админ';
-  if (LEAD_ROLES.includes(user.role)) return ROLE_LABELS[user.role];
-  if (user.is_ms) return 'Менеджер сопровождения';
-  if (user.is_sales) return 'Менеджер продаж';
-  return ROLE_LABELS[user.role] ?? user.role ?? '';
-}
-
-/** Выход переспрашивает: промах пальцем стоил бы сессии и набранного в формах */
-async function askLogout() {
-  const ok = await confirm({
-    title: 'Выйти из системы?',
-    message: 'Несохранённые правки в открытых формах будут потеряны.',
-    confirmLabel: 'Выйти',
-  });
-  if (ok) useAuthStore.getState().logout();
-}
 
 /**
  * Пункт-пресет (адрес с `?…`, «К запуску») активен, когда путь и все его
@@ -66,14 +36,13 @@ async function leaveShell(e, to) {
 }
 
 /**
- * Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает
+ * Меню раздела: разделы, «Производство» и карточка человека со своим меню. Любой переход закрывает
  * его на телефоне; на компьютере сворачивается до значков — подписи тогда в подсказках.
  */
 export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Ловушка фокуса только пока меню открыто поверх страницы
   const trapRef = useFocusTrap(open, onClose);
   const { start: startNewOrder, busy } = useNewOrder();
-  const { theme, toggleTheme } = useTheme();
   const loc = useLocation();
   const total = useSalesStore((s) => s.list.length);
   const waiting = useSalesStore((s) => s.list.filter((o) => o.status === 'ready_to_launch').length);
@@ -84,7 +53,6 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   const isActive = (n) => (n.to?.includes('?')
     ? n === preset
     : !preset && (loc.pathname === n.to || loc.pathname.startsWith(`${n.to}/`)));
-  const name = user?.name || user?.email || '';
   const tip = (label) => (folded ? label : undefined);
   const foldLabel = folded ? 'Развернуть меню' : 'Свернуть меню';
 
@@ -126,24 +94,13 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
         ))}
       </nav>
 
-      <div className={shell.sep} />
       {/* Помнит ли выбор, решает `switchToProduction`: admin/director — да, продавец/МС/rop — один заход */}
       {PRODUCTION_OPEN && canUseSales(user) && (
         <button type="button" className={`${shell.item} ${styles.item}`} title="Перейти в раздел Производство" aria-label="Перейти в раздел Производство" onClick={() => switchToProduction('/', user)}>
           <Icon name="factory" /><span className={styles.label}>Производство</span>
         </button>
       )}
-      <button type="button" role="switch" aria-checked={theme === 'dark'} className={`${shell.item} ${styles.item}`} title={tip('Тёмная тема')} onClick={toggleTheme}>
-        <Icon name="moon" /><span className={styles.label}>Тёмная тема</span><span className={`${shell.track} ${styles.track}`} />
-      </button>
-
-      <div className={`${shell.user} ${styles.user}`}>
-        <b aria-hidden="true" title={tip(name)}>{name.charAt(0).toUpperCase()}</b>
-        <span className={styles.label}>{name}<small>{roleCaption(user)}</small></span>
-        <button type="button" className={`${shell.iconBtn} ${styles.exit}`} aria-label="Выйти" title="Выйти" onClick={askLogout}>
-          <Icon name="power" />
-        </button>
-      </div>
+      <ProfileMenu user={user} folded={folded} className={styles.user} labelClass={styles.label} />
     </aside>
   );
 }

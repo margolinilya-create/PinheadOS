@@ -416,6 +416,15 @@ test('visual: studio-staff', async ({ page }) => {
   await shoot(page, 'studio-staff', page.locator('#main-content'));
 });
 
+/** «Сотрудники и доступ» (`/admin`) вместе с меню: внизу него карточка профиля */
+test('visual: studio-admin', async ({ page }) => {
+  skipUntilBaseline('studio-admin');
+  await installSupabaseMock(page, { salesStaff: staffFx() });
+  await page.goto('/admin');
+  await expect(page.getByRole('button', { name: /Мария Кузнецова/ })).toBeVisible();
+  await shoot(page, 'studio-admin');
+});
+
 /**
  * НОВЫЙ ЭТАЛОН ЕЩЁ НЕ СНЯТ — тест пропускается, а не краснеет (веха 5а). Эталоны
  * снимает владелец (`update_snapshots` визуальной джобы CI): без этого обычный

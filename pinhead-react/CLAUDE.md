@@ -236,7 +236,8 @@ admin/director — Производство. Подробно — корнево
   Веха 5в, Э2б: лекало детали `FlatView.pattern` (GEOMETRY вида), разбор DXF/SVG — `design/edit/pattern/`
   (в редакторе флэта — `import()`), вкладка «Лекала» `admin/flats/PatternSection.jsx` + `patternAlign.ts`,
   лист «Выкройка» — `export/buildPatternSvg.ts` + ленивый `ui/stage/PatternSheet.jsx`.
-- Единая админка: erp/screens/AdminScreen смонтирован в оба раздела.
+- Админка: в новой оболочке — `src/admin/` («Сотрудники и доступ», 24.12), в «Производстве» — прежний erp/screens/AdminScreen.
+  Меню профиля — `src/profile/` (тема, пароль, сообщение о проблеме, выход).
 - Правила ERP: см. SESSION-STATE.md и docs/DESIGN.md в корне репо.
 
 ## Структура src/
@@ -283,7 +284,7 @@ admin/director — Производство. Подробно — корнево
 - Пользователи: soft-delete (active=false), не hard delete
 - RLS: manager видит только свои заказы
 - Supabase ключи только через .env (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
-- Dark mode: html[data-theme="dark"], переключатель в шапке оболочки (ERP и Order), persist в localStorage
+- Dark mode: html[data-theme="dark"], переключатель — в меню профиля (Order, доска задач) и в шапке ERP, persist в localStorage
 
 ## Где искать «как это устроено»
 

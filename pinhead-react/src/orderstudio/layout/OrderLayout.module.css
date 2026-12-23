@@ -71,9 +71,6 @@
   .fold:hover { background: color-mix(in srgb, var(--on-dark) 8%, transparent); color: var(--on-dark); }
   .fold svg { width: var(--icon-nav); height: var(--icon-nav); }
   .count { position: absolute; top: calc(50% - var(--mark-md) / 2); right: var(--sp-sm); transform-origin: right top; }
-  /* Низ сворачивается, как шапка: аватар стоит в ряду значков, «Выйти» съезжает под него */
-  .side .user { position: relative; min-height: calc(var(--ctl-xl) + var(--sp-lg)); padding-right: calc(var(--ctl-xl) + var(--sp-lg)); }
-  .exit { position: absolute; right: var(--sp-sm); bottom: var(--sp-sm); }
 
   :global(html) .folded { grid-template-columns: calc(var(--w-rail) + var(--sp-lg)) minmax(0, 1fr); }
   .folded .label { opacity: 0; }
@@ -82,9 +79,9 @@
   .folded .fold { top: calc(var(--ctl-xl) - var(--sp-2xs)); }
   .folded .count { top: var(--sp-xs); right: var(--sp-xs); transform: scale(.82); box-shadow: 0 0 0 var(--bar-2xs) var(--side); }
   .folded [aria-current] > .count { box-shadow: 0 0 0 var(--bar-2xs) var(--accent); }
-  .folded .track { display: none; }
-  .folded .user { padding: var(--sp-xs) 0 calc(var(--ctl-xl) + var(--sp-xs)) var(--sp-xs); background: none; }
-  .folded .exit { right: 0; bottom: 0; }
+  /* Аватар стоит в ряду значков */
+  .side .user { overflow: hidden; }
+  .folded .side .user { padding: var(--sp-xs); background: none; }
 }
 /* Невысокое окно ноутбука: все пункты и карточка человека помещаются без прокрутки меню. На планшете — цель 44 px */
 @media (min-width: 1025px) and (max-height: 860px) and (pointer: fine) {
@@ -97,7 +94,6 @@
   .fold { transition: top var(--fold-t), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
   .count { transition: top var(--fold-t), right var(--fold-t), transform var(--fold-t); }
   .user { transition: padding var(--fold-t), background var(--fold-t); }
-  .exit { transition: right var(--fold-t), bottom var(--fold-t); }
   /* Подпись появляется, когда колонка уже раскрылась, а гаснет сразу */
   .label { transition: opacity var(--t-base) var(--ease) .1s; }
   .folded .label { transition-delay: 0s; transition-duration: .1s; }
