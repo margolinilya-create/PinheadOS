@@ -22,6 +22,10 @@ function beforeAtPointer(column, y) {
   return next?.dataset.task ?? null;
 }
 
+/** «Рабочий стол»: сверху карточками то, чем заняты, ниже строками очередь и готовое */
+const DESK = ['in_progress', 'review', 'backlog', 'done'].map((id) => COLUMNS.find((c) => c.id === id));
+const isNow = (id) => id === 'in_progress' || id === 'review';
+
 function Columns({ tasks, names, openedId, onOpen, move }) {
   const [drag, setDrag] = useState(null);
   const [drop, setDrop] = useState(null);
@@ -57,13 +61,13 @@ function Columns({ tasks, names, openedId, onOpen, move }) {
     <>
       <div className={styles.wrap}>
       <div className={`${styles.board} ${drag ? styles.dragging : ''}`}>
-        {COLUMNS.map((column) => {
+        {DESK.map((column) => {
           const rows = tasks.filter((t) => t.status === column.id);
           const over = drop?.status === column.id;
           return (
             <section
               key={column.id}
-              className={`${styles.column} ${over ? styles.over : ''}`}
+              className={`${styles.column} ${isNow(column.id) ? styles.now : styles.rows} ${over ? styles.over : ''}`}
               aria-label={column.label}
               onDragOver={(e) => {
                 if (!drag) return;
@@ -141,8 +145,8 @@ function Skeleton() {
     <div className={styles.wrap} role="status">
       <span className={styles.srOnly}>Загружаем задачи</span>
       <div className={styles.board} aria-hidden="true">
-        {COLUMNS.map((column) => (
-          <div key={column.id} className={styles.column}>
+        {DESK.map((column) => (
+          <div key={column.id} className={`${styles.column} ${isNow(column.id) ? styles.now : styles.rows}`}>
             <div className={styles.columnHead}><span className={`${styles.dot} ${styles[column.id] ?? ''}`} /><b>{column.label}</b></div>
             {[1, 2].map((n) => (
               <div key={n} className={styles.card}>
@@ -261,9 +265,6 @@ export default function DevBoardApp({ user }) {
         </div>
         {members.length > 0 && (
           <>
-            <button type="button" className={ui.btn} onClick={() => setParam('archive', archive ? '' : '1')}>
-              <Icon name={archive ? 'arrowLeft' : 'archive'} />{archive ? 'К\u00A0доске' : 'Архив'}
-            </button>
             {!archive && addButton}
             <div className={styles.filters}>
               <Filter label="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}>

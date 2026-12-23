@@ -10,6 +10,13 @@ const titles = (page: Page, name: string) => column(page, name).locator('[data-o
 /** Тянем за верх карточки: в центре — список колонок, за него карточка не тянется */
 const GRAB = { x: 30, y: 20 };
 
+/** Раздел меню; до 1024 px меню сначала открывают */
+async function goTo(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true }).click();
+}
+
 async function addTask(page: Page, title: string, fields: { due?: string; assignee?: string; project?: string } = {}) {
   await page.getByRole('button', { name: 'Добавить задачу' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Новая задача' });
@@ -32,15 +39,15 @@ test('задача создаётся, перетаскивается и ост�
   await addTask(page, 'Первая');
   await addTask(page, 'Вторая');
 
-  await column(page, 'Бэклог').locator('li', { hasText: 'Первая' }).dragTo(column(page, 'В работе'), { sourcePosition: GRAB });
+  await column(page, 'Очередь').locator('li', { hasText: 'Первая' }).dragTo(column(page, 'В работе'), { sourcePosition: GRAB });
   await expect(titles(page, 'В работе')).toHaveText(['Первая']);
-  await column(page, 'Бэклог').locator('li', { hasText: 'Вторая' })
+  await column(page, 'Очередь').locator('li', { hasText: 'Вторая' })
     .dragTo(column(page, 'В работе').locator('li', { hasText: 'Первая' }), { sourcePosition: GRAB, targetPosition: { x: 40, y: 4 } });
   await expect(titles(page, 'В работе')).toHaveText(['Вторая', 'Первая']);
 
   await page.reload();
   await expect(titles(page, 'В работе')).toHaveText(['Вторая', 'Первая']);
-  await expect(titles(page, 'Бэклог')).toHaveCount(0);
+  await expect(titles(page, 'Очередь')).toHaveCount(0);
 });
 
 test('карточка перемещается с клавиатуры, фокус остаётся на ней', async ({ page }) => {
@@ -51,10 +58,10 @@ test('карточка перемещается с клавиатуры, фок�
 
   await page.getByRole('button', { name: 'Выше: «Вторая»' }).focus();
   await page.keyboard.press('Enter');
-  await expect(titles(page, 'Бэклог')).toHaveText(['Вторая', 'Первая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Вторая', 'Первая']);
   await expect(page.getByRole('button', { name: 'Выше: «Вторая»' })).toBeFocused();
 
-  await page.getByLabel('Колонка задачи «Вторая»').selectOption('review');
+  await page.getByLabel('Этап задачи «Вторая»').selectOption('review');
   await expect(titles(page, 'На проверке')).toHaveText(['Вторая']);
   await expect(page.getByRole('button', { name: 'Вторая', exact: true })).toBeFocused();
   await page.reload();
@@ -70,22 +77,22 @@ test('фильтры живут в адресе, просроченное вид
 
   await page.getByLabel('Ответственный').selectOption({ label: 'Анна' });
   await page.reload();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Старая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Старая']);
   await page.getByRole('button', { name: 'Сбросить' }).click();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Старая', 'Другая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
   await page.getByLabel('Проект').selectOption('OS');
-  await expect(titles(page, 'Бэклог')).toHaveText(['Другая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Другая']);
   await page.getByRole('button', { name: 'Сбросить' }).click();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Старая', 'Другая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
 
   await page.getByRole('button', { name: 'Старая', exact: true }).click();
   await page.getByRole('button', { name: 'В архив' }).click();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Другая']);
-  await page.getByRole('button', { name: 'Архив', exact: true }).click();
+  await expect(titles(page, 'Очередь')).toHaveText(['Другая']);
+  await goTo(page, 'Архив');
   await page.getByRole('button', { name: 'Вернуть' }).click();
   await expect(page.getByText('Архив пуст', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'К доске' }).click();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Старая', 'Другая']);
+  await goTo(page, 'Задачи');
+  await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
 });
 
 test('сбой не теряет ввод и не двигает карточку, загрузку можно повторить', async ({ page }) => {
@@ -106,19 +113,19 @@ test('сбой не теряет ввод и не двигает карточк�
   await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Закрыть без них' })).toBeVisible();
   await expect(dialog.getByLabel('Название')).toHaveValue('Новое имя');
-  await dialog.getByLabel('Колонка').selectOption('done');
-  await expect(dialog.getByText('Не удалось сменить колонку')).toBeVisible();
+  await dialog.getByLabel('Этап').selectOption('done');
+  await expect(dialog.getByText('Не удалось сменить этап')).toBeVisible();
   state.offline = false;
   await dialog.getByRole('button', { name: 'Повторить' }).click();
   await expect(dialog.getByText('Сохранено')).toBeVisible();
   await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Новое имя']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Новое имя']);
 
   await page.route('**/rest/v1/rpc/dev_board_move', (route) => route.fulfill({ status: 500, json: {} }));
-  await page.getByLabel('Колонка задачи «Новое имя»').selectOption('done');
+  await page.getByLabel('Этап задачи «Новое имя»').selectOption('done');
   await expect(page.getByText('Не удалось переместить задачу')).toBeVisible();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Новое имя']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Новое имя']);
 });
 
 test('закрытое окно и меню возвращают фокус туда, откуда их открыли', async ({ page }, testInfo) => {
@@ -186,7 +193,7 @@ test('комментарий со скриншотом и ссылкой ост�
   await expect(mine.getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
   await expect(talk.getByRole('listitem').filter({ hasText: 'Макет' }).getByRole('button', { name: 'Удалить' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
-  await expect(column(page, 'Бэклог').getByText('Комментариев: 2')).toBeAttached();
+  await expect(column(page, 'Очередь').getByText('Комментариев: 2')).toBeAttached();
 
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
   await mine.getByRole('button', { name: 'Удалить' }).click();
@@ -284,7 +291,7 @@ test('правки сохраняются сами, даже если панел
   await addTask(page, 'Первая');
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Задача' });
-  await dialog.getByLabel('Колонка').selectOption('review');
+  await dialog.getByLabel('Этап').selectOption('review');
   await expect.poll(() => state.tasks[0].status).toBe('review');
   await dialog.getByLabel('Ответственный').selectOption({ label: 'Анна' });
   await dialog.getByLabel('Приоритет').selectOption('high');
@@ -347,7 +354,7 @@ test('ссылка открывает задачу, в том числе из а
   state.tasks[0].archived_at = '2026-12-22T10:00:00Z';
   await page.goto('/dev-board?task=task-1');
   await dialog.getByRole('button', { name: 'Вернуть на доску' }).click();
-  await expect(titles(page, 'Бэклог')).toHaveText(['Первая']);
+  await expect(titles(page, 'Очередь')).toHaveText(['Первая']);
 
   await page.goto('/dev-board?task=net-takoy');
   await expect(page.getByText('Задача по этой ссылке не найдена.')).toBeVisible();
@@ -439,7 +446,7 @@ test('карточка открывается нажатием на любое �
   await installDevBoardMock(page);
   await page.goto('/dev-board');
   await addTask(page, 'Первая', { assignee: 'Анна', project: 'Studio' });
-  const card = column(page, 'Бэклог').locator('li', { hasText: 'Первая' });
+  const card = column(page, 'Очередь').locator('li', { hasText: 'Первая' });
   const panel = page.getByRole('dialog', { name: 'Задача' });
 
   for (const place of ['Studio', 'Анна']) {
@@ -450,7 +457,7 @@ test('карточка открывается нажатием на любое �
     await expect(panel).toBeHidden();
   }
 
-  await page.getByLabel('Колонка задачи «Первая»').selectOption('in_progress');
+  await page.getByLabel('Этап задачи «Первая»').selectOption('in_progress');
   await expect(titles(page, 'В работе')).toHaveText(['Первая']);
   await expect(panel).toBeHidden();
 
