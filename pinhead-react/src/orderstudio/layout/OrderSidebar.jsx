@@ -23,6 +23,7 @@ const LEAD_ROLES = ['admin', 'director', 'rop'];
  */
 function roleCaption(user) {
   if (!user) return '';
+  if (user.is_super) return 'Супер-админ';
   if (LEAD_ROLES.includes(user.role)) return ROLE_LABELS[user.role];
   if (user.is_ms) return 'Менеджер сопровождения';
   if (user.is_sales) return 'Менеджер продаж';

@@ -71,7 +71,7 @@ export const employeesSlice: StateCreator<ErpStore, [], [], EmployeesSlice> = (s
       erpQuery(() => supabase.from('erp_employees').select(EMPLOYEE_COLUMNS).order('full_name')),
       erpQuery(() => supabase
         .from('profiles')
-        .select('id, name, email, role, approved, active')
+        .select('id, name, email, role, approved, active, is_super')
         .order('name')),
     ]);
     const error = emps.error || profs.error;

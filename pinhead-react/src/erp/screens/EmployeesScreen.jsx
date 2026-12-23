@@ -9,7 +9,7 @@ import { TableSkeleton } from '../components/ErpSkeletons';
 import { useAuthStore } from '../../store/useAuthStore';
 import { confirm } from '../../store/useConfirmStore';
 import { toast } from '../../store/useToastStore';
-import { ROLE_LABELS, ALL_ROLES } from '../../data/roles';
+import { ROLE_LABELS } from '../../data/roles';
 import styles from '../styles';
 import { ScrollHintBox } from '../components/ScrollHintBox';
 import { EmployeeCard } from './admin/EmployeeCard';
@@ -18,6 +18,7 @@ import { DeptSelect, EmployeeRoleSelect, RoleSelect } from './admin/EmployeeFiel
 import { useCompactLayout } from '../layout/useCompactLayout';
 import { Button } from '../components/Button';
 import { useErpAccess } from '../store/useErpAccess';
+import { canManageProfile } from '../utils/profileAccess';
 import { InviteModal } from './admin/InviteModal';
 import { UserModal } from './admin/UserModal';
 
@@ -98,7 +99,7 @@ export default function EmployeesScreen({ embedded = false }) {
       const ok = await confirm({
         title: `Понизить администратора ${p.name || p.email}?`,
         message: 'Человек потеряет доступ к админке, закупке, складу, подряду '
-          + 'и эксперим. цеху. Вернуть роль сможет только другой администратор.',
+          + 'и эксперим. цеху. Вернуть роль сможет только супер-администратор.',
         confirmLabel: 'Понизить',
         variant: 'danger',
       });
@@ -143,7 +144,7 @@ export default function EmployeesScreen({ embedded = false }) {
    * «Подтвердить» осталось бы только в таблице, и руководитель с планшета
    * не смог бы завести человека вовсе.
    */
-  const rowActions = (p) => (
+  const rowActions = (p) => canManageProfile(me, p) && (
     <>
       {/* Имя, адрес входа и пароль лежат в `auth.users` — в таблице
           их не поправить, для них и открывается карточка */}
@@ -281,7 +282,6 @@ export default function EmployeesScreen({ embedded = false }) {
               emp={empByProfile.get(p.id)}
               me={me}
               status={statusChip(p)}
-              roles={ALL_ROLES}
               roleLabels={ROLE_LABELS}
               departments={departments}
               onChangeRole={onChangeRole}
@@ -314,7 +314,7 @@ export default function EmployeesScreen({ embedded = false }) {
                     <td className={styles.subText}>{p.email}</td>
                     <td>
                       <RoleSelect
-                        p={p} me={me} roles={ALL_ROLES}
+                        p={p} me={me}
                         roleLabels={ROLE_LABELS} onChange={onChangeRole}
                       />
                     </td>

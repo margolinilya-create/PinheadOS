@@ -81,6 +81,7 @@ export interface StaffProfile {
   role: string;
   approved: boolean;
   active: boolean | null;
+  is_super?: boolean;
 }
 
 /**

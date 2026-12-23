@@ -8,7 +8,8 @@ import { toast } from '../../../store/useToastStore';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { EMPLOYEE_ROLE_LABELS } from '../../types';
-import { ROLE_LABELS, ALL_ROLES } from '../../../data/roles';
+import { ROLE_LABELS } from '../../../data/roles';
+import { assignableRoles } from '../../utils/profileAccess';
 import { validatePassword } from '../../../utils/validate';
 import styles from '../../styles';
 
@@ -203,7 +204,7 @@ export function UserModal({ profile, onClose }) {
                 as="select" label="Роль в системе" value={form.profile_role}
                 onChange={(e) => set({ profile_role: e.target.value })}
               >
-                {ALL_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                {assignableRoles(me).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
               </Field>
               <Field
                 as="select" label="Цеховая роль" value={form.employee_role}

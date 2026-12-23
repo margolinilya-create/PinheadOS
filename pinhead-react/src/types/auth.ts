@@ -15,6 +15,8 @@ export interface User {
   is_sales: boolean;
   /** МС: видит заказы в работе и запускает их в производство (миграция F) */
   is_ms: boolean;
+  /** Супер-администратор: только он назначает и снимает администраторов */
+  is_super?: boolean;
 }
 
 export interface Profile {
@@ -26,4 +28,6 @@ export interface Profile {
   active: boolean;
   is_sales: boolean;
   is_ms: boolean;
+  /** Супер-администратор: только он назначает и снимает администраторов */
+  is_super?: boolean;
 }
