@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
 import { SHOT, installDevBoardMock } from './support/mock/devBoard';
+import { draftOrder, hoodieItem, orderCatalogs } from './support/orderCatalogFx';
+import { openSection } from './support/orderFlowUi';
 
 const column = (page: Page, name: string) => page.getByRole('region', { name });
 const titles = (page: Page, name: string) => column(page, name).locator('[data-open]');
@@ -390,3 +392,26 @@ for (const [section, start] of [['Производство', '/?studio=0'], ['О
     await expect(page.getByRole('heading', { name: 'Задачи разработки' })).toBeVisible();
   });
 }
+
+test('правка заказа сохраняется до перехода на доску', async ({ page }, testInfo) => {
+  const id = '6f1c2d3e-0000-4000-8000-0000000000ee';
+  await installSupabaseMock(page, {
+    catalogs: orderCatalogs(),
+    salesOrders: [{ ...draftOrder(id, [hoodieItem('6f1c2d3e-0000-4000-8000-0000000000e1', 'Чёрный (40-01)')]), order_number: 'PH-9100', customer: 'ООО Тест' }],
+  });
+  await installDevBoardMock(page);
+  const asked: string[] = [];
+  page.on('dialog', (d) => { asked.push(d.type()); void d.accept(); });
+  const saved: string[] = [];
+  page.on('requestfinished', (r) => { if (r.url().includes('/rpc/order_v4_save_full')) saved.push(r.postData() ?? ''); });
+
+  await page.goto(`/sales/${id}?studio=1`);
+  await openSection(page, 'Размеры и тираж');
+  await page.getByRole('spinbutton', { name: 'Размер M', exact: true }).fill('77');
+  if (testInfo.project.name === 'mobile') await page.getByRole('button', { name: 'Меню', exact: true }).click();
+  await page.getByRole('link', { name: 'Задачи разработки' }).click();
+
+  await expect(page).toHaveURL(/\/dev-board$/);
+  expect(asked).toEqual([]);
+  expect(saved.some((body) => body.includes('"M":77'))).toBe(true);
+});

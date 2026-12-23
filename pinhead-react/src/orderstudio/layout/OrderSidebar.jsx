@@ -52,6 +52,18 @@ function presetMatches(to, loc) {
 }
 
 /**
+ * Переход в другую оболочку грузит страницу заново, и правка последней секунды не успевает уйти:
+ * сначала сохраняем. Не сохранилось — об уходе спросит браузер. Клик с клавишей (новая вкладка) не трогаем.
+ */
+async function leaveShell(e, to) {
+  const { saveState, flush } = useSalesStore.getState();
+  if (!['dirty', 'saving'].includes(saveState) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  await flush();
+  window.location.assign(to);
+}
+
+/**
  * Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает
  * его на телефоне; на компьютере сворачивается до значков — подписи тогда в подсказках.
  */
@@ -103,7 +115,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
                 <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
               </button>
             ) : (
-              <Link key={n.to} to={n.to} reloadDocument={n.reload} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={`${shell.item} ${styles.item}`} title={tip(n.label)}>
+              <Link key={n.to} to={n.to} reloadDocument={n.reload} onClick={(e) => { onClose(); if (n.reload) void leaveShell(e, n.to); }} aria-current={isActive(n) ? 'page' : undefined} className={`${shell.item} ${styles.item}`} title={tip(n.label)}>
                 <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
                 {counts[n.to] > 0 && <span className={styles.count} aria-hidden="true">{counts[n.to]}</span>}
               </Link>

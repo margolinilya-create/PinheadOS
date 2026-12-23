@@ -332,8 +332,15 @@ async function shootWorkplace(page: Page, name: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ООО Тест PH-9100');
   await openSection(page, 'Размеры и тираж');
   await expect(page.getByRole('spinbutton', { name: 'Размер M', exact: true })).toHaveValue('10');
+  await expect(page.getByText('Не заполнены реквизиты')).toBeVisible();
+  // «Итог» стоит на дробной координате: без перерисовки текст округляется то вверх, то вниз, и снимок двоится.
   // Раскрытие раздела прокручивает экран: снимок — с шапки заказа
-  await page.locator('#main-content').evaluate((el) => el.scrollTo(0, 0));
+  await page.locator('#main-content').evaluate((el) => {
+    el.style.display = 'none';
+    void el.offsetHeight;
+    el.style.display = '';
+    el.scrollTo(0, 0);
+  });
   await shoot(page, name, page.locator('#main-content'));
 }
 
