@@ -5,8 +5,8 @@ import { growIn, shrinkOut } from './growFrom';
 import kit from './kit.module.css';
 
 /**
- * Панель поверх экрана: справа, на телефоне — лист снизу. Вырастает из кнопки,
- * которой её открыли, и сжимается обратно; закрывают крестик, Escape и щелчок мимо.
+ * Панель поверх экрана: выезжает от правого края, на телефоне — лист снизу.
+ * Закрывают крестик, Escape и щелчок мимо.
  * Рисуется на месте вызова (не порталом): `fieldset disabled` экрана действует и внутри.
  *
  * `auto` — высота по содержимому, а не во весь экран; `bar` — строка между шапкой и телом.
@@ -49,6 +49,7 @@ export function Drawer({
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         data-sheet=""
+        data-side={center ? undefined : ''}
         className={`${kit.drawer} ${auto ? kit.drawerAuto : ''} ${narrow ? kit.drawerNarrow : ''} ${center ? kit.drawerCenter : ''}`}
       >
         <div className={kit.drawerHead}>
@@ -63,7 +64,7 @@ export function Drawer({
   );
 }
 
-/** Окно по центру: один вопрос или карточка (`wide`). На телефоне — тот же лист снизу */
+/** Окно по центру: один вопрос или карточка (`wide`). Вырастает из кнопки, которой его открыли. На телефоне — тот же лист снизу */
 export function Dialog({ wide = false, ...props }) {
   return <Drawer {...props} auto center narrow={!wide} />;
 }

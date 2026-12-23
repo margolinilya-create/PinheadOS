@@ -7,7 +7,7 @@ import { openSection } from './support/orderFlowUi';
 const column = (page: Page, name: string) => page.getByRole('region', { name });
 const titles = (page: Page, name: string) => column(page, name).locator('[data-open]');
 
-/** Тянем за название: в центре карточки — список колонок, за него карточка не тянется */
+/** Тянем за верх карточки: в центре — список колонок, за него карточка не тянется */
 const GRAB = { x: 30, y: 20 };
 
 async function addTask(page: Page, title: string, fields: { due?: string; assignee?: string; project?: string } = {}) {
@@ -414,4 +414,69 @@ test('правка заказа сохраняется до перехода н�
   await expect(page).toHaveURL(/\/dev-board$/);
   expect(asked).toEqual([]);
   expect(saved.some((body) => body.includes('"M":77'))).toBe(true);
+});
+
+test('при прокрутке доски меню остаётся на экране', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'на телефоне меню выезжает поверх страницы');
+  await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  for (const title of ['Первая', 'Вторая', 'Третья']) await addTask(page, title);
+  // Низкое окно: доска длиннее экрана
+  await page.setViewportSize({ width: 1280, height: 320 });
+  const menu = page.getByRole('complementary', { name: 'Меню' });
+  const before = await menu.boundingBox();
+
+  await page.mouse.move(700, 200);
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, 300);
+    return page.evaluate(() => scrollY);
+  }).toBeGreaterThan(100);
+
+  expect((await menu.boundingBox())?.y).toBe(before?.y);
+});
+
+test('карточка открывается нажатием на любое место, а перетаскивание её не открывает', async ({ page }, testInfo) => {
+  await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая', { assignee: 'Анна', project: 'Studio' });
+  const card = column(page, 'Бэклог').locator('li', { hasText: 'Первая' });
+  const panel = page.getByRole('dialog', { name: 'Задача' });
+
+  for (const place of ['Studio', 'Анна']) {
+    const spot = await card.locator('div').getByText(place).boundingBox();
+    await page.mouse.click((spot?.x ?? 0) + 5, (spot?.y ?? 0) + 5);
+    await expect(panel).toBeVisible();
+    await panel.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(panel).toBeHidden();
+  }
+
+  await page.getByLabel('Колонка задачи «Первая»').selectOption('in_progress');
+  await expect(titles(page, 'В работе')).toHaveText(['Первая']);
+  await expect(panel).toBeHidden();
+
+  if (testInfo.project.name === 'mobile') return;
+  await column(page, 'В работе').locator('li', { hasText: 'Первая' }).dragTo(column(page, 'На проверке'), { sourcePosition: { x: 30, y: 50 } });
+  await expect(titles(page, 'На проверке')).toHaveText(['Первая']);
+  await expect(panel).toBeHidden();
+});
+
+test('панель задачи выезжает от правого края и туда же уходит', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'на телефоне панель — лист снизу');
+  await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  await page.getByRole('button', { name: 'Первая', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Задача' });
+  // Первый кадр движения: панель целиком за правым краем и на своей высоте
+  const start = await panel.evaluate((el) => {
+    const motion = el.getAnimations().find((a) => (a.effect as KeyframeEffect).getKeyframes().some((k) => 'transform' in k));
+    motion?.pause();
+    if (motion) motion.currentTime = 0;
+    const { left, top } = el.getBoundingClientRect();
+    motion?.finish();
+    return { moved: Boolean(motion), offscreen: left >= innerWidth, top, restTop: el.getBoundingClientRect().top };
+  });
+  expect(start.moved).toBe(true);
+  expect(start.offscreen).toBe(true);
+  expect(start.top).toBe(start.restTop);
 });
