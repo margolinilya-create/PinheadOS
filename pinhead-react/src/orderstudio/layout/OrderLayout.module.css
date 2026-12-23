@@ -12,7 +12,7 @@
 }
 .count {
   display: inline-grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md);
-  margin-left: auto; padding: 0 var(--sp-xs-sm); border-radius: var(--pill);
+  margin-left: auto; padding: 0 var(--sp-xs); border-radius: var(--pill);
   background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 [aria-current] > .count { background: var(--on-accent); color: var(--accent); }
@@ -56,6 +56,8 @@
  */
 .fold { display: none; }
 @media (min-width: 1025px) {
+  /* Видимая ширина меню — `--w-side`, как у доски задач: поле слева прибавляется к колонке */
+  :global(html) .frame { grid-template-columns: calc(var(--w-side) + var(--sp-lg)) minmax(0, 1fr); }
   .side { overflow-x: hidden; }
   .item { position: relative; overflow: hidden; }
   .label { white-space: nowrap; }
@@ -68,7 +70,7 @@
   }
   .fold:hover { background: color-mix(in srgb, var(--on-dark) 8%, transparent); color: var(--on-dark); }
   .fold svg { width: var(--icon-nav); height: var(--icon-nav); }
-  .count { position: absolute; top: calc(50% - var(--mark-md) / 2); right: var(--sp-md); transform-origin: right top; }
+  .count { position: absolute; top: calc(50% - var(--mark-md) / 2); right: var(--sp-sm); transform-origin: right top; }
   /* Низ сворачивается, как шапка: аватар стоит в ряду значков, «Выйти» съезжает под него */
   .side .user { position: relative; min-height: calc(var(--ctl-xl) + var(--sp-lg)); padding-right: calc(var(--ctl-xl) + var(--sp-lg)); }
   .exit { position: absolute; right: var(--sp-sm); bottom: var(--sp-sm); }
