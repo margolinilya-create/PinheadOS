@@ -1,9 +1,9 @@
 name: CI
 
+# На PR проверки не запускаются (решение владельца, 24.12.2026): прогон идёт после слияния, на `main`.
+# Рискованную ветку можно проверить вручную: gh workflow run ci.yml --ref <ветка>
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
