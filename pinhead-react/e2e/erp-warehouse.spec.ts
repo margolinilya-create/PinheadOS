@@ -288,6 +288,8 @@ test.describe('Склад: контекст в адресе (правка 05.10,
   test('поиск и вкладка переживают открытие и закрытие формы', async ({ page }) => {
     await page.goto('/warehouse?studio=0&tab=materials');
     await page.getByLabel('Поиск задач склада').fill('Свитшоты');
+    // Поиск должен попасть в адрес до следующей правки адреса
+    await expect.poll(() => [...new URL(page.url()).searchParams.values()]).toContain('Свитшоты');
     await page.getByRole('row').filter({ hasText: 'Свитшоты склад-тест' })
       .getByRole('button', { name: 'Принять материал' }).click();
     await expect(page).toHaveURL(/task=wh-a-t1/);

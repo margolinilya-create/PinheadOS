@@ -106,7 +106,7 @@
     "erp/layout/NoticePopups.test.jsx": "88f8f0943acdf6af9500f72d2e6cf9ce8550372c118445daeb173b36bf98f93c",
     "erp/layout/NotificationCenter.jsx": "a82bf86180edb186d9f5250e3f30dd8d38ddaa735da5004ba0fd433d57d447e0",
     "erp/layout/NotificationCenter.test.jsx": "a1ed268cfda72de1cdfbd03aa9fb1598fe59598ea6b2c6c5e90f6b6da2d624a9",
-    "erp/layout/Sidebar.jsx": "373856d6058ad6a31e9f74d6ca8028a6336c2e4657b4538930378aa4a8db0bd0",
+    "erp/layout/Sidebar.jsx": "1fd7c57dc8b9df76eb7a5cb1aa24ee8bd0cb87843bd45fbbd29a069fdd5e52d8",
     "erp/layout/Sidebar.test.jsx": "b284590f9b7fe534b1e24e78f6368aeeae8b754bea0c420a7bd3b1bf107ac540",
     "erp/layout/bell.module.css": "873476811bf867f74962354ef99de5b281d9056249271f655a78e87e949cbcde",
     "erp/layout/noticeCenter.module.css": "dee6f0358a2a001b91cd0ed15b8434880d30e15574ea7c5ab983cc041bbd3ff3",
@@ -1016,6 +1016,7 @@
     "20261019110000_erp_cut_result_once.sql": "626fb7a3c5278cd2d490e4480fb585a06c7a6dedc5b092b3dab974926873faaa",
     "20261020090000_erp_biz_tasks_schema.sql": "4bc7776b1f942f36ff48d920a5b2b4c56e56faa75a21b769992bf63c5bc38647",
     "20261020100000_erp_biz_tasks_rpc.sql": "1b6b7e1228dc62f770fd8301c016ac74bba94f6ed165ac852522007c9084ade6",
-    "20261020130000_erp_create_order_restore_patches.sql": "783039213cc1951c604ba69708efaac4b61f9ed65792a76329dc5ce921826983"
+    "20261020130000_erp_create_order_restore_patches.sql": "783039213cc1951c604ba69708efaac4b61f9ed65792a76329dc5ce921826983",
+    "20261223100000_order_v4_item_spec.sql": "189d5466a9d2ba2cbe8228dec54afc3cc9757f0388c4d88cd772f8f6ec59f9b0"
   }
 }
