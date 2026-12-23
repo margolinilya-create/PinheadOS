@@ -130,7 +130,8 @@
 .pics { display: flex; gap: var(--sp-xs); min-width: 0; }
 .pics > span { flex: none; display: grid; place-items: center; width: var(--ctl-lg); height: var(--ctl-lg); overflow: hidden; border-radius: var(--r-sm); background: var(--soft); }
 :global(html[data-theme='dark']) .pics > span { background: var(--line-strong); }
-.pics img { width: 86%; height: 86%; object-fit: contain; }
+/* Контур: белая вещь видна на светлой плитке, чёрная — на тёмной */
+.pics img { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 0 var(--hair) var(--line-ctl)); }
 .pics .more { color: var(--mid); font-size: var(--fs-xs); font-weight: 600; }
 .qty, .money { display: flex; flex-direction: column; line-height: 1.3; }
 .money { min-width: 0; }

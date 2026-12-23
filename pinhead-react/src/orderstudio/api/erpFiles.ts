@@ -29,7 +29,7 @@ export const ERP_FILE_MAX_BYTES = 30 * 1024 * 1024;
 
 /** Типы, которые Order кладёт в публичный бакет; только по сигнатуре байт */
 export const ERP_FILE_TYPES = [
-  'application/pdf', 'image/png', 'image/jpeg', 'image/svg+xml', 'application/postscript',
+  'application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'application/postscript',
 ] as const;
 export type ErpFileType = (typeof ERP_FILE_TYPES)[number];
 

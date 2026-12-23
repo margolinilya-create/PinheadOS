@@ -40,7 +40,7 @@ export function DevBoardShell({ user, children }) {
         </button>
       </header>
       {/* С клавиатуры меню закрывают Escape и крестик */}
-      {open && <div className={styles.scrim} aria-hidden="true" onPointerDown={close} />}
+      <div className={`${styles.scrim} ${open ? styles.scrimOn : ''}`} aria-hidden="true" onPointerDown={close} />
       <aside ref={sideRef} id="dev-board-menu" className={`${styles.side} ${open ? styles.open : ''}`} aria-label="Меню">
         <div className={styles.sideHead}>
           {/* Обычная ссылка: оболочка выбирается один раз за загрузку страницы */}

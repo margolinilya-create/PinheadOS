@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { SKU_CATEGORIES } from '../../../data';
 import { GARMENT_LAYERS, SHELF_NAMES, shelfOf } from '../../../utils/garmentLayers';
 import { ZONE_LABELS } from '../../../data/constants';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { overlayClick } from '../../../utils/overlayClick';
 import { Icon } from '../../../ui/Icon';
 import { Drawer } from '../../../ui/Drawer';
@@ -37,13 +38,20 @@ function PhotoLightbox({ photos, startIdx, onClose }) {
   const [idx, setIdx] = useState(startIdx);
   const next = () => setIdx(i => (i + 1) % photos.length);
   const prev = () => setIdx(i => (i - 1 + photos.length) % photos.length);
+  const box = useFocusTrap(true, onClose);
+  // Просмотр стоит внутри панели, а она слушает клавиши напрямую: без этого Escape закрыл бы и её
+  useEffect(() => {
+    const node = box.current;
+    const stop = (e) => { if (e.key === 'Escape' || e.key === 'Tab') e.stopPropagation(); };
+    node.addEventListener('keydown', stop);
+    return () => node.removeEventListener('keydown', stop);
+  }, [box]);
   const handleKey = (e) => {
-    if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
     if (e.key === 'ArrowRight') next();
     if (e.key === 'ArrowLeft') prev();
   };
   return (
-    <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label="Фото изделия" onClick={overlayClick(onClose)} onKeyDown={handleKey} tabIndex={-1} ref={el => el?.focus()}>
+    <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label="Фото изделия" onClick={overlayClick(onClose)} onKeyDown={handleKey} ref={box}>
       <div className={styles.lightboxContent}>
         <img src={photos[idx]} alt={`Фото ${idx + 1}`} />
         {photos.length > 1 && (

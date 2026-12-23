@@ -21,6 +21,7 @@ const enc = new TextEncoder();
 const PDF = enc.encode('%PDF-1.7\n%…');
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
+const WEBP = enc.encode('RIFF\0\0\0\0WEBPVP8 ');
 const SVG_SCRIPT = enc.encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><rect width="10" height="10"/></svg>');
 const SVG_DOCTYPE = enc.encode('<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg"/>');
 const HTML = enc.encode('<html><script>alert(1)</script></html>');
@@ -62,8 +63,8 @@ describe('sniffBytes / declaredOf', () => {
     expect(sniffBytes(SVG_SCRIPT)).toBe('svg');
     expect(sniffBytes(HTML)).toBeNull();
     expect(sniffBytes(SVG_DOCTYPE)).toBe('svg');
-    // WEBP холст принимает, производство — нет; XML без корня <svg> — не SVG
-    expect(sniffBytes(enc.encode('RIFF\0\0\0\0WEBPVP8 '))).toBeNull();
+    expect(sniffBytes(WEBP)).toBe('webp');
+    // XML без корня <svg> — не SVG
     expect(sniffBytes(enc.encode('<?xml version="1.0"?><html/>'))).toBeNull();
     expect(declaredOf('a/b.AI')).toBe('pdf');
     expect(declaredOf('a/b.jpeg')).toBe('raster');
@@ -154,6 +155,17 @@ describe('copyLaunchFiles', () => {
     const { d } = deps({ [TZ]: PDF }, upload as never);
     const r = await copyLaunchFiles(o, planLaunchFiles(o, valid(o), ids()), 'u', d);
     expect(r).toEqual({ ok: false, reason: ERP_DUPLICATE_REASON });
+  });
+
+  it('WEBP: холст его принимает — и производство получает с типом image/webp и расширением .webp', async () => {
+    const o = order([item({ prints: [newSalesPrint({ method: 'dtf', artwork_path: ART('logo.webp') })] })]);
+    const { d, upload } = deps({ [TZ]: PDF, [ART('logo.webp')]: WEBP });
+    const r = await copyLaunchFiles(o, planLaunchFiles(o, valid(o), ids()), 'user', d);
+    expect(r.ok).toBe(true);
+    const [path, , type] = upload.mock.calls[1];
+    expect(path).toMatch(/^att\/v4-.+\/print\/.+\.webp$/);
+    expect(type).toBe('image/webp');
+    expect(r.ok && r.attachments[0].file_name).toMatch(/\.webp$/);
   });
 
   it('SVG под именем .png (Blob.type image/png) — отказ по байтам, тип не из Blob.type', async () => {
