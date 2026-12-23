@@ -155,7 +155,7 @@ export interface NavGroup {
 export const LAUNCH_QUEUE_PATH = '/sales?status=ready_to_launch&sort=due';
 
 /**
- * Меню на 23.12.2026: два раздела. Остальные пункты (`ORDER_NAV`) скрыты и возвращаются сюда по одному;
+ * Меню на 23.12.2026. Остальные пункты (`ORDER_NAV`) скрыты и возвращаются сюда по одному;
  * экраны их работают по прямому адресу с прежними правами.
  */
 export const OPEN_NAV: NavGroup[] = [
@@ -165,6 +165,8 @@ export const OPEN_NAV: NavGroup[] = [
       { to: '/sales', label: 'Оформление заказа', icon: 'orders' },
       // Доступ — зеркало `dev_board_can_access()`: admin и director
       { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
+      // Одобрение новых сотрудников и права; доступ — как у маршрута `/admin`
+      { to: '/admin', label: 'Сотрудники и доступ', icon: 'users', access: 'admin' },
     ],
   },
 ];
@@ -198,7 +200,7 @@ export const ORDER_NAV: NavGroup[] = [
       { to: '/sku', label: 'Каталог моделей', icon: 'shirt', access: 'admin' },
       { to: '/order-settings', label: 'Справочники заказа', icon: 'box', access: 'lead' },
       { to: '/sales-staff', label: 'Сотрудники продаж', icon: 'users', access: 'lead' },
-      { to: '/admin', label: 'Админка', icon: 'sliders', access: 'admin' },
+      { to: '/admin', label: 'Сотрудники и доступ', icon: 'sliders', access: 'admin' },
     ],
   },
 ];
