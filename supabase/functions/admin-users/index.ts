@@ -105,15 +105,17 @@ type Admin = ReturnType<typeof createClient>;
  * без проверки администратор вошёл бы под супер-администратором.
  */
 async function adminTargetDenied(caller: Admin, admin: Admin, callerId: string, p: Payload) {
-  if (p.user_id && p.user_id === callerId) return null;
+  const creating = p.action === 'create';
+  // Себе — только пароль и почта: у `create` поле `user_id` ничего не значит и запрет не снимает
+  if (!creating && p.user_id === callerId) return null;
 
-  let touchesAdmin = p.action === 'create' && p.profile_role === 'admin';
-  if (p.user_id) {
+  let touchesAdmin = creating && p.profile_role === 'admin';
+  if (!creating && p.user_id) {
     const { data: target, error } = await admin
       .from('profiles').select('role, is_super').eq('id', p.user_id).maybeSingle();
     if (error) return fail('Не удалось проверить права', 500);
     if (target?.is_super) return fail('Запись супер-администратора изменить нельзя', 403);
-    touchesAdmin = touchesAdmin || target?.role === 'admin';
+    touchesAdmin = target?.role === 'admin';
   }
   if (!touchesAdmin) return null;
 
