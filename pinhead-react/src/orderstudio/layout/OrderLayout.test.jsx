@@ -13,7 +13,7 @@ vi.mock('../../store/useConfirmStore', () => ({ confirm: (...a) => confirm(...a)
 const sections = vi.hoisted(() => ({ open: false }));
 vi.mock('../../config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
 
-// Сам виджет — чужой пакет и отдельный чанк; здесь важно, когда он появляется
+// Виджет замечаний в разделе не ставится; подмена нужна, чтобы заметить его возвращение
 vi.mock('../../components/shared/DevAnnotations', () => ({ default: () => <div data-testid="notes-widget" /> }));
 
 import OrderLayout from './OrderLayout';
@@ -130,26 +130,10 @@ describe('OrderLayout', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('кнопка замечаний скрыта, пока её не включат в меню; повторное нажатие убирает', () => {
+  it('замечаний в разделе нет: ни переключателя в меню, ни кнопки поверх экрана', () => {
     renderLayout(ADMIN);
+    expect(screen.getAllByRole('switch').map((el) => el.textContent)).toEqual(['Тёмная тема']);
     expect(screen.queryByTestId('notes-widget')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Меню' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Замечания' }));
-    expect(screen.getByTestId('notes-widget')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Замечания' })).toHaveAttribute('aria-checked', 'true');
-    // На телефоне меню уходит: иначе кнопка замечаний легла бы на «Выйти»
-    expect(screen.getByRole('button', { name: 'Меню' })).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('switch', { name: 'Замечания' }));
-    expect(screen.queryByTestId('notes-widget')).toBeNull();
-  });
-
-  it.each([
-    ['admin', true], ['director', true], ['rop', false], ['manager', false],
-  ])('на сайте «Замечания» в меню: %s — %s', (role, shown) => {
-    vi.stubEnv('DEV', false);
-    renderLayout({ ...ADMIN, role, is_sales: true });
-    expect(screen.queryAllByRole('switch', { name: 'Замечания' })).toHaveLength(shown ? 1 : 0);
-    vi.unstubAllEnvs();
   });
 
   it('индикатора черновика визарда больше нет — ни на /express, ни на /sales', () => {

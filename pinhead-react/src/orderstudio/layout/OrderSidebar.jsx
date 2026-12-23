@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom';
-import { canAnnotate } from '../../components/shared/annotationsAccess';
 import { PRODUCTION_OPEN } from '../../config/sections';
 import { ROLE_LABELS } from '../../data/roles';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -67,10 +66,10 @@ async function leaveShell(e, to) {
 }
 
 /**
- * Меню раздела: разделы, «Производство», тема, замечания, профиль и выход. Любой переход закрывает
+ * Меню раздела: разделы, «Производство», тема, профиль и выход. Любой переход закрывает
  * его на телефоне; на компьютере сворачивается до значков — подписи тогда в подсказках.
  */
-export function OrderSidebar({ user, open, onClose, folded, onFold, notes, onNotes }) {
+export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Ловушка фокуса только пока меню открыто поверх страницы
   const trapRef = useFocusTrap(open, onClose);
   const { start: startNewOrder, busy } = useNewOrder();
@@ -137,11 +136,6 @@ export function OrderSidebar({ user, open, onClose, folded, onFold, notes, onNot
       <button type="button" role="switch" aria-checked={theme === 'dark'} className={`${shell.item} ${styles.item}`} title={tip('Тёмная тема')} onClick={toggleTheme}>
         <Icon name="moon" /><span className={styles.label}>Тёмная тема</span><span className={`${shell.track} ${styles.track}`} />
       </button>
-      {canAnnotate(user?.role) && (
-        <button type="button" role="switch" aria-checked={notes} className={`${shell.item} ${styles.item}`} title={tip('Замечания')} onClick={onNotes}>
-          <Icon name="comment" /><span className={styles.label}>Замечания</span><span className={`${shell.track} ${styles.track}`} />
-        </button>
-      )}
 
       <div className={`${shell.user} ${styles.user}`}>
         <b aria-hidden="true" title={tip(name)}>{name.charAt(0).toUpperCase()}</b>
