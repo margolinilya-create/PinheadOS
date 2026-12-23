@@ -320,8 +320,11 @@ for (const width of [375, 1024, 1440]) {
     await expect(page.getByRole('complementary', { name: 'Итог заказа' })).toBeVisible();
 
     await page.getByRole('main').hover();
-    await page.mouse.wheel(0, 20000);
-    await expect.poll(() => page.getByRole('main').evaluate((m) => m.scrollHeight - m.clientHeight - m.scrollTop)).toBeLessThanOrEqual(1);
+    // «Готовность» догружается отдельно и удлиняет экран: листаем, пока не дойдём до настоящего конца
+    await expect.poll(async () => {
+      await page.mouse.wheel(0, 20000);
+      return page.getByRole('main').evaluate((m) => m.scrollHeight - m.clientHeight - m.scrollTop);
+    }).toBeLessThanOrEqual(1);
     await page.mouse.wheel(0, 20000);
     expect(await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
   });
