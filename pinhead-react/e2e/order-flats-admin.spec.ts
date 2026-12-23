@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openInApp } from './support/orderMenu';
 import type { MockCall } from './support/mockSupabase';
 import { installSupabaseMock } from './support/mockSupabase';
 import { axeSerious, setProfile } from './support/orderCatalogFx';
@@ -285,7 +286,7 @@ test.describe('права и телефон', () => {
     await page.goto('/sales?studio=1');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await setProfile(page, { role: 'rop', is_sales: false, is_ms: false });
-    await page.getByRole('navigation', { name: 'Разделы заказа' }).getByRole('link', { name: 'Справочники заказа' }).click();
+    await openInApp(page, '/order-settings');
     await page.getByRole('tab', { name: 'Флэты и зоны' }).click();
     await expect(page.getByText('Флэтов в справочнике: 1')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Новый флэт' })).toHaveCount(0);

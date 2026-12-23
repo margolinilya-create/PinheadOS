@@ -17,9 +17,8 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('Dark mode', () => {
   test('theme toggle switches to dark mode', async ({ page }) => {
-    // `/` раздела «ТЗ» — список заказов (веха 3: визард v3 убран)
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Все заказы' })).toBeVisible();
 
     // Переключатель темы живёт в меню раздела, на телефоне меню открывают кнопкой
     await openOrderMenu(page);

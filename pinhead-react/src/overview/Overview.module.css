@@ -1,0 +1,92 @@
+/* «Обзор» — главный экран. Токены — `src/ui/theme.module.css`, карточка и таблица — `src/ui/kit` */
+
+.badge { --tone: var(--mid); --tone-soft: var(--soft); }
+.dot { --tone: var(--dim); }
+.bar { --tone: var(--accent); }
+:is(.kpi, .badge, .dot, .bar)[data-tone='ok'] { --tone: var(--ok); --tone-soft: var(--ok-soft); }
+:is(.kpi, .badge, .dot, .bar)[data-tone='warn'] { --tone: var(--warn); --tone-soft: var(--warn-soft); }
+:is(.kpi, .badge, .dot, .bar)[data-tone='err'] { --tone: var(--err); --tone-soft: var(--err-soft); }
+
+/* ── Показатели ── */
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-lg); margin: 0; }
+.kpi { display: flex; flex-direction: column; gap: var(--sp-xs); padding: var(--sp-lg-xl); }
+.kpi > span { margin-bottom: var(--sp-sm); }
+.kpi[data-tone] > span { background: var(--tone-soft); color: var(--tone); }
+.kpi dt { color: var(--mid); font-size: var(--fs-sm); font-weight: 500; text-wrap: balance; }
+.kpi dd { margin: 0; font-size: var(--fs-hero); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .kpiMore { display: flex; flex-wrap: wrap; gap: var(--sp-2xs) var(--sp-sm); color: var(--dim); font-size: var(--fs-xs); font-weight: 400; line-height: 1.4; }
+.kpiMore span { white-space: nowrap; }
+
+/* ── Две колонки ── */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--w-filters); align-items: start; gap: var(--sp-lg); }
+.column { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-sm); }
+.head h2 { margin: 0; font-size: var(--fs-section); font-weight: 600; text-wrap: balance; }
+.badge {
+  flex: none; padding: var(--sp-2xs) var(--sp-sm-md); border-radius: var(--pill); background: var(--tone-soft); color: var(--tone);
+  font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* ── Группа поводов ── */
+.group { border-top: var(--hair) solid var(--line); }
+.group > summary { display: flex; align-items: center; gap: var(--sp-md); min-height: var(--ctl-xl); padding: var(--sp-md) 0; list-style: none; cursor: pointer; }
+.group > summary::-webkit-details-marker { display: none; }
+.group[open] { padding-bottom: var(--sp-md); }
+.group .rows { padding-left: calc(var(--dot-md) + var(--sp-md)); }
+.group .more { margin: var(--sp-sm) 0 0 calc(var(--dot-md) + var(--sp-md)); }
+.dot { flex: none; width: var(--dot-md); height: var(--dot-md); border-radius: 50%; background: var(--tone); }
+.rowText { display: grid; flex: 1; gap: var(--sp-2xs); min-width: 0; }
+.rowText b { font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
+.group > summary b { font-weight: 600; }
+.rowText small { color: var(--dim); font-size: var(--fs-xs); overflow-wrap: anywhere; text-wrap: pretty; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-sm) 0; }
+.rows li + li { border-top: var(--hair) solid var(--line); }
+.late { flex: none; color: var(--mid); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.more { align-self: flex-start; }
+
+/* ── Мощность и цеха ── */
+.capacity { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.capacity b { margin-right: var(--sp-xs); color: var(--ink); font-size: var(--fs-title); }
+.bar { display: block; height: var(--bar-md); border-radius: var(--pill); background: var(--soft); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+.depts { display: grid; gap: var(--sp-md); margin: 0; padding: 0; list-style: none; }
+.depts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-xs-sm) var(--sp-md); font-size: var(--fs-sm); }
+.depts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.depts .bar { grid-column: 1 / -1; }
+
+/* ── Заказы в работе ── */
+.orders tbody th small { display: block; color: var(--dim); font-size: var(--fs-xs); font-weight: 400; }
+.orders :is(th, td):last-child { padding-right: 0; }
+.orders :is(th, td):nth-child(4) { padding-right: var(--sp-xl); }
+.orders tbody tr:last-child > * { border-bottom: 0; }
+
+@media (max-width: 1280px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .columns { grid-template-columns: minmax(0, 1fr) var(--w-aside); }
+}
+/* Три плитки в ряд: значок слева, чтобы показатели не занимали пол-экрана */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: var(--sp-md); }
+  .kpi > span { grid-row: 1 / span 3; align-self: start; margin: 0; }
+  .kpi > :is(dt, dd) { grid-column: 2; }
+}
+@media (max-width: 1024px) {
+  .kpis, .columns, .column { gap: var(--sp-sm); }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi { padding: var(--sp-lg); }
+  .kpi dd { font-size: var(--fs-title); }
+  .more { height: var(--ctl-xl); }
+  /* Строка таблицы — карточкой: заказ сверху, под ним цех, тираж и срок */
+  .orders thead { display: none; }
+  .orders, .orders tbody { display: block; }
+  .orders tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-md); padding: var(--sp-md) 0; border-bottom: var(--hair) solid var(--line); }
+  .orders tr:last-child { border-bottom: 0; }
+  .orders tr > * { padding: 0; border: 0; color: var(--mid); }
+  .orders tbody th { flex: 1 1 60%; order: -2; color: var(--ink); font-size: var(--fs-body); overflow-wrap: anywhere; }
+  .orders td:last-child { order: -1; align-self: start; }
+  .orders tr > :nth-child(4) { padding: 0; }
+}

@@ -20,7 +20,7 @@ import {
  * Продавец (dev-админ): новый заказ → изделие → логотип на грудь → клиент
  * и срок → «Отметить предоплату» → предпросмотр ТЗ → «Отправить в работу».
  * PDF ТЗ берётся из мока Storage: текст с кириллицей, число страниц = раскладка,
- * ≤ 8 МБ, цен нет. МС: «К запуску» в меню → строка → «Запустить в производство»
+ * ≤ 8 МБ, цен нет. МС: список «К запуску» → строка → «Запустить в производство»
  * → `erp_create_order` со связью, `tz.documents` по позиции и макетом нанесения.
  * Часы — 20.10.2026 10:00 по Москве (`timezoneId` — в конфиге Playwright).
  */
@@ -77,7 +77,7 @@ test('поток заказа: продавец собирает и отправ
   expect(text).not.toMatch(/₽|руб/i);
   for (const price of ['48 600', '48600', '1 620', '1620']) expect(text).not.toContain(price);
 
-  // МС: «К запуску» в меню → строка → экран запуска
+  // МС: список «К запуску» → строка → экран запуска
   await openLaunchAsMs(page, extra);
   await expect(page).toHaveURL(new RegExp(`/sales/${NEW_ORDER}/launch`));
   const launch = launchButton(page);
@@ -85,7 +85,8 @@ test('поток заказа: продавец собирает и отправ
   calls.splice(0);
   await launch.click();
   await expect(page.getByRole('heading', { name: 'Заказ запущен в производство' })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Открыть PH-9001 в производстве' })).toBeVisible();
+  // «Производство» скрыто: перехода туда в итоге нет
+  await expect(page.getByRole('button', { name: 'Открыть PH-9001 в производстве' })).toHaveCount(0);
   expect(v4State(extra).orders.get(NEW_ORDER)?.status).toBe('production');
 
   type ErpBody = { order: Record<string, unknown>; items: unknown[]; tz: { documents: Record<string, unknown>[] }; attachments: Record<string, unknown>[] };

@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openInApp } from '../support/orderMenu';
 import { installSupabaseMock, type MockCall, type MockExtras } from '../support/mockSupabase';
 import { draftOrder, hoodieItem, orderCatalogs, staffFx } from '../support/orderCatalogFx';
-import { asProfile, inOrderSection, walkLog } from './walkFx';
+import { asProfile, enterOrders, walkLog } from './walkFx';
 
 /**
  * Смена РУКОВОДИТЕЛЯ ПРОДАЖ (rop; веха 8, задача 9; сценарий 3 обхода T10):
@@ -35,7 +36,6 @@ function ropMock(calls: MockCall[]): MockExtras {
   };
 }
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Разделы заказа' });
 const rows = (page: Page) => page.getByRole('main').getByRole('link', { name: /PH-91\d\d$/ });
 
 test('@walk rop: заказы отдела, сотрудники продаж с журналом, бирка и конфликт вкладок', async ({ page, context }) => {
@@ -47,9 +47,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   const shot = walkLog(page, 'rop');
 
   // 1. Вход: «Заказы отдела» — заказы всех продавцов; поиск сужает список
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/sales(\?|$)/);
-  await inOrderSection(page);
+  await enterOrders(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Заказы отдела' })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
   await page.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' })
@@ -59,7 +57,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   await shot('zakazy-otdela');
 
   // 2. «Сотрудники продаж»: отметить продавца; журнал «Кто и когда менял» показывает смену
-  await nav(page).getByRole('link', { name: 'Сотрудники продаж' }).click();
+  await openInApp(page, '/sales-staff');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Сотрудники продаж');
   const seller = page.getByRole('checkbox', { name: 'Ведёт заказы: Олег Петров' });
   await expect(seller).not.toBeChecked();
@@ -74,7 +72,7 @@ test('@walk rop: заказы отдела, сотрудники продаж с
   await shot('sotrudniki-zhurnal');
 
   // 3. «Справочники заказа» → «Бирки»: правка варианта и сохранение
-  await nav(page).getByRole('link', { name: 'Справочники заказа' }).click();
+  await openInApp(page, '/order-settings');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Справочники заказа');
   await page.goto('/order-settings?tab=labels');
   const name = page.getByLabel('Название: Основная бирка, вариант 1');

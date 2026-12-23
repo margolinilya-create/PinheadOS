@@ -5,6 +5,10 @@ import { switchToProduction } from './switchToProduction';
 import { useAuthStore } from '../store/useAuthStore';
 import { setCatalogUnsaved } from './leaveGuard';
 
+// Скрыто ли «Производство», решает тест: на сайте сейчас скрыто
+const sections = vi.hoisted(() => ({ open: false }));
+vi.mock('../config/sections', () => ({ get PRODUCTION_OPEN() { return sections.open; } }));
+vi.mock('../overview/Overview', () => ({ default: () => <h1>Обзор</h1> }));
 vi.mock('./switchToProduction', () => ({ switchToProduction: vi.fn() }));
 vi.mock('../lib/catalogs', () => ({
   loadAllCatalogs: vi.fn().mockResolvedValue({}),
@@ -36,7 +40,10 @@ function renderApp(user, path = '/') {
   return router;
 }
 
-beforeEach(() => vi.mocked(switchToProduction).mockClear());
+beforeEach(() => {
+  sections.open = false;
+  vi.mocked(switchToProduction).mockClear();
+});
 
 describe('OrderStudioApp — старт раздела', () => {
   it('черновик визарда v3 (pinhead_draft) удалён при загрузке раздела', () => {
@@ -45,16 +52,26 @@ describe('OrderStudioApp — старт раздела', () => {
 });
 
 describe('OrderStudioApp — доступ по ролям', () => {
-  it('/ ведёт в список заказов', async () => {
-    const router = renderApp(prof('admin'));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/sales'));
-    expect(await screen.findByRole('heading', { name: 'Все заказы' })).toBeInTheDocument();
+  it.each(['/', '/board', '/queue/cutting', '/warehouse', '/orders/o-1', '/biz-tasks'])('%s — в список заказов', async (path) => {
+    const router = renderApp(prof('admin'), path);
+    expect(await screen.findByRole('heading', { name: 'Все заказы' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/sales');
+  });
+
+  it('скрытый «Обзор» открывается по адресу /overview', async () => {
+    renderApp(prof('admin'), '/overview');
+    expect(await screen.findByRole('heading', { name: 'Обзор' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it.each(['/', '/sales', '/sales/o-1', '/express', '/sku', '/admin'])('сотрудник без продаж на %s — «Разделы закрыты»', async (path) => {
+    const router = renderApp(prof('designer'), path);
+    expect(await screen.findByRole('heading', { name: 'Разделы закрыты' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
     expect(switchToProduction).not.toHaveBeenCalled();
   });
 
-  it('продавец попадает в «Мои заказы»', async () => {
-    const router = renderApp(prof('manager', true));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/sales'));
+  it('продавец на /sales — «Мои заказы»', async () => {
+    renderApp(prof('manager', true), '/sales');
     expect(await screen.findByRole('heading', { name: 'Мои заказы' })).toBeInTheDocument();
   });
 
@@ -62,12 +79,13 @@ describe('OrderStudioApp — доступ по ролям', () => {
     ['production', '/'],
     ['designer', '/sales'],
     ['manager', '/sku'],
-  ])('%s без признака продавца на %s — переключение в «Производство», без петли', async (role, path) => {
+  ])('%s без признака продавца на %s — переключение в открытое «Производство», без петли', async (role, path) => {
+    sections.open = true;
     const router = renderApp(prof(role), path);
     await waitFor(() => expect(switchToProduction).toHaveBeenCalledTimes(1));
     // Маршруты раздела не смонтированы: редиректов нет, адрес не прыгает
     expect(router.state.location.pathname).toBe(path);
-    expect(screen.queryByRole('navigation', { name: 'Разделы заказа' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Разделы' })).toBeNull();
   });
 
   it('продавец на /sku (только admin/director) — в список, а не в «Производство»', async () => {
@@ -77,7 +95,7 @@ describe('OrderStudioApp — доступ по ролям', () => {
   });
 
   it('МС без признака продавца входит в раздел: «Заказы в работе», без «Нового заказа»', async () => {
-    const router = renderApp({ ...prof('manager'), is_ms: true });
+    const router = renderApp({ ...prof('manager'), is_ms: true }, '/sales');
     await waitFor(() => expect(router.state.location.pathname).toBe('/sales'));
     expect(await screen.findByRole('heading', { name: 'Заказы в работе' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Новый заказ' })).toBeNull();

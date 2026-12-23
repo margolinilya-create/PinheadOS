@@ -14,8 +14,7 @@ import type { V4Caller } from '../support/mock/orderV4Rpc';
  * зелена на сломанном коде.
  */
 
-export const ORDER_NAV = 'Разделы заказа';
-export const ERP_HOME = 'Обзор производства';
+export const ORDER_NAV = 'Разделы';
 
 /** Профиль загрузки: ставится до первого скрипта страницы на каждый переход и F5 */
 export async function asProfile(page: Page, name: DevProfileName): Promise<void> {
@@ -47,8 +46,9 @@ export async function inOrderSection(page: Page) {
   await expect(page.getByRole('navigation', { name: ORDER_NAV })).toBeVisible();
 }
 
-/** Раздел «Производство»: меню раздела заказа нет, обзор производства на месте */
-export async function inProduction(page: Page) {
-  await expect(page.getByRole('heading', { name: ERP_HOME })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('navigation', { name: ORDER_NAV })).toHaveCount(0);
+/** Вход «с порога»: `/` открывает список заказов */
+export async function enterOrders(page: Page) {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/sales$/);
+  await inOrderSection(page);
 }

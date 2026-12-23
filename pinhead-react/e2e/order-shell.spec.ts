@@ -28,10 +28,9 @@ test('оболочка раздела ТЗ: сайдбар и список за�
   await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
 
   await openOrderMenu(page);
-  const nav = page.getByRole('navigation', { name: 'Разделы заказа' });
-  // «Новый заказ» — кнопка-действие, а не ссылка на визард
-  await expect(nav.getByRole('button', { name: 'Новый заказ' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Все заказы' })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Разделы' });
+  await expect(nav.getByRole('link')).toHaveText([/^Оформление заказа/, 'Задачи разработки']);
+  await expect(nav.getByRole('link', { name: 'Оформление заказа' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('меню сворачивается до значков и остаётся таким после перезагрузки', async ({ page }) => {
@@ -46,15 +45,24 @@ test('меню сворачивается до значков и остаётс�
   await page.reload();
   await expect(page.getByRole('button', { name: 'Развернуть меню' })).toBeVisible();
   // Значок без видимой подписи всё равно назван и ведёт в раздел
-  await page.getByRole('link', { name: 'Экспресс-расчёт' }).click();
-  await expect(page).toHaveURL(/\/express/);
+  await page.goto('/express');
+  await page.getByRole('link', { name: 'Оформление заказа' }).click();
+  await expect(page).toHaveURL(/\/sales$/);
 });
 
-test('/ раздела ТЗ ведёт в список заказов', async ({ page }) => {
+test('/ и адреса скрытого «Производства» открывают список заказов', async ({ page }) => {
   await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
-  await page.goto('/?studio=1');
-  await expect(page).toHaveURL(/\/sales(\?|$)/);
-  await expect(page.getByRole('link', { name: /PH-9001/ })).toBeVisible();
+  for (const path of ['/', '/board', '/queue/cutting', '/warehouse']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: 'Все заказы' })).toBeVisible();
+    await expect(page).toHaveURL(/\/sales$/);
+  }
+});
+
+test('скрытый «Обзор» открывается по адресу и считает заказы', async ({ page }) => {
+  await installSupabaseMock(page);
+  await page.goto('/overview');
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(5);
 });
 
 test('«Новый заказ» создаёт черновик и открывает его', async ({ page }) => {
@@ -211,44 +219,20 @@ test.describe('выбор оболочки по профилю', () => {
     }
   });
 
-  test('дизайнер на /sales уходит в «Производство» один раз, без петли', async ({ page }) => {
+  test('дизайнер на /sales видит «Разделы закрыты»', async ({ page }) => {
     await installSupabaseMock(page);
     await page.goto('/sales');
     await signInAs(page, DESIGNER);
-    // LeaveToProduction: страница ушла на /, «0» записан
-    await expect(page.getByRole('heading', { name: ERP_HOME })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Разделы закрыты' })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/');
-    expect(await storedChoice(page)).toBe('0');
-    // Тот же человек снова — оболочка «Производство», уходов больше нет
-    await signInAs(page, DESIGNER);
-    await page.waitForTimeout(300);
-    expect(new URL(page.url()).pathname).toBe('/');
-    await expect(page.locator(ORDER_MENU)).toHaveCount(0);
+    expect(await storedChoice(page)).toBeNull();
   });
 
-  test('?studio=0 — «Производство» на этот заход', async ({ page }) => {
+  test('admin: ?studio=0 — прежнее «Производство» на этот заход', async ({ page }) => {
     await installSupabaseMock(page);
     await page.goto('/?studio=0');
     await expect(page.getByRole('heading', { name: ERP_HOME })).toBeVisible();
     await expect(page.locator(ORDER_MENU)).toHaveCount(0);
-  });
-
-  test('продавец: «Производство» — один заход без записи; следующий / — снова раздел', async ({ page }) => {
-    await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
-    await page.goto('/sales');
-    await signInAs(page, SELLER);
-    // Адрес ухода ловится навигацией: ERP после загрузки может переписать адрес сам
-    const went = page.waitForEvent('framenavigated', (f) => f === page.mainFrame() && new URL(f.url()).pathname === '/');
-    await openOrderMenu(page);
-    await page.getByRole('button', { name: 'Перейти в раздел Производство' }).click();
-    expect(new URL((await went).url()).search).toBe('?studio=0');
-    await expect(page.getByRole('heading', { name: ERP_HOME })).toBeVisible();
-    expect(await storedChoice(page)).toBeNull();
-
-    await page.goto('/');
-    await signInAs(page, SELLER);
-    await expect(page).toHaveURL(/\/sales(\?|$)/);
-    await expect(page.locator(ORDER_MENU)).toBeAttached();
   });
 
   test('refreshProfile того же человека на /sku оболочку не меняет', async ({ page }) => {
@@ -300,9 +284,6 @@ test.describe('оболочка на 375 px', () => {
     expect(header[0]).toBeLessThanOrEqual(header[1]);
     const doc = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
     expect(doc[0]).toBeLessThanOrEqual(doc[1]);
-    // «Производство» — в выезжающем меню
-    await openOrderMenu(page);
-    await expect(page.getByRole('button', { name: 'Перейти в раздел Производство' })).toBeVisible();
   });
 });
 
@@ -352,9 +333,8 @@ for (const width of [481, 760, 1024]) {
     await installSupabaseMock(page, { salesOrders: [SALES_ROW] });
     await page.goto('/sales');
     await openOrderMenu(page);
-    const btn = page.getByRole('button', { name: 'Перейти в раздел Производство' });
+    const btn = page.getByRole('link', { name: 'Оформление заказа' });
     await expect(btn).toBeVisible();
-    await expect(btn.getByText('Производство', { exact: true })).toBeVisible();
     const header = await page.locator('header').first().evaluate((h) => [h.scrollWidth, h.clientWidth]);
     expect(header[0]).toBeLessThanOrEqual(header[1]);
     const box = await btn.boundingBox();

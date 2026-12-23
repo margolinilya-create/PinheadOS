@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react'
-import { Routes, Route, Navigate, useBlocker, useParams } from 'react-router-dom'
+import { Outlet, Routes, Route, Navigate, useBlocker, useParams } from 'react-router-dom'
 /**
  * Стили раздела. Лежат ЗДЕСЬ, а не в глобальном `styles/index.css`: раздел
  * стоит за флагом `orderStudio` и по умолчанию выключен, а его CSS —
@@ -19,6 +19,7 @@ import '../styles/extras-zones.css'
 import '../styles/kanban.css'
 /* ПОСЛЕДНИМ: переопределяет базовые правила той же специфичности */
 import '../styles/responsive.css'
+import { PRODUCTION_OPEN } from '../config/sections'
 import { useStore } from '../store/useStore'
 import { storageRemove } from '../lib/storage'
 import { lazyScreen } from '../erp/lazyScreen';
@@ -32,7 +33,7 @@ import { switchToProduction } from './switchToProduction'
 import OrderLayout from './layout/OrderLayout'
 import { Hosts } from '../ui/Hosts'
 import { Question } from '../ui/Question'
-import { PageSkeleton } from '../ui/kit'
+import { PageHead, PageSkeleton } from '../ui/kit'
 
 // PriceEditor is now embedded inside SkuEditor as the "Ценообразование" tab.
 // /prices redirects to /sku?tab=pricing
@@ -44,6 +45,8 @@ const ExpressCalc = React.lazy(() => import('../components/editors/ExpressCalc')
  * «loadEmployees is not a function» вместо списка сотрудников.
  */
 const AdminScreen = lazyScreen(() => import('../erp/screens/AdminScreen'));
+// «Обзор» считает производство по данным ERP: действия стора приезжают вместе с экраном
+const Overview = lazyScreen(() => import('../overview/Overview'));
 const SkuEditor = React.lazy(() => import('../components/editors/SkuEditor'));
 // Заказы v4: продавцы (`is_sales`), МС (`is_ms`) и руководство продаж — `canUseSales`
 const SalesList = React.lazy(() => import('./screens/SalesList'));
@@ -84,6 +87,17 @@ function LeaveToProduction() {
   return null;
 }
 
+/** Экраны заказа: только тем, у кого есть продажи, и когда пришли справочники. Остальным — `NoSections` */
+function SalesOnly({ allowed, ready }) {
+  if (!allowed) return <Navigate to="/" replace />;
+  return ready ? <Outlet /> : Fallback;
+}
+
+/** Одобренный сотрудник без доступа к заказам: открытых разделов для него пока нет */
+function NoSections() {
+  return <PageHead title="Разделы закрыты" text="Чтобы работать с&nbsp;заказами, попросите администратора открыть вам доступ." />;
+}
+
 /**
  * Экран не для этой роли — в список заказов. До маршрутов доходят только те,
  * у кого `canUseSales` (остальных `OrderStudioApp` отправил в «Производство»),
@@ -105,12 +119,12 @@ function LaunchGuard({ allowed, children }) {
 const Fallback = <PageSkeleton />;
 
 /**
- * Раздел «ТЗ»: заказы v4, экспресс-расчёт, каталог и админка.
- * Показывается только при FEATURES.orderStudio === true.
+ * Основная оболочка: `/` ведёт в заказы. «Обзор» скрыт из меню и открывается по адресу `/overview`.
+ * Какие пункты видны в меню — `layout/orderNav.ts`, `OPEN_NAV`.
  */
 export default function OrderStudioApp({ user }) {
-  // Профиль без продаж в раздел не входит: ни маршрутов, ни загрузки — сразу «Производство»
-  if (!canUseSales(user)) return <LeaveToProduction />;
+  // Пока «Производство» скрыто, профилю без продаж уходить некуда: он видит `NoSections`
+  if (PRODUCTION_OPEN && !canUseSales(user)) return <LeaveToProduction />;
   return <OrderStudioShell user={user} />;
 }
 
@@ -147,9 +161,11 @@ function OrderStudioShell({ user }) {
   return (
     <>
       <OrderLayout user={user}>
-      {/* Меню видно сразу, экран — когда пришли каталоги */}
-      {!catalogsReady ? Fallback : <Routes>
-        <Route path="/" element={<Navigate to="/sales" replace />} />
+      <Routes>
+        <Route path="/" element={canUseSales(user) ? <Navigate to="/sales" replace /> : <NoSections />} />
+        <Route path="/overview" element={<Suspense fallback={Fallback}><Overview /></Suspense>} />
+        {/* Меню видно сразу, экран — когда пришли каталоги */}
+        <Route element={<SalesOnly allowed={canUseSales(user)} ready={catalogsReady} />}>
         {/* Убраны канбан v3, аналитика продаж и печать v3 — закладки ведут в список заказов */}
         <Route path="/orders" element={<Navigate to={legacyRedirect('/orders')} replace />} />
         <Route path="/print" element={<Navigate to={legacyRedirect('/print')} replace />} />
@@ -163,9 +179,12 @@ function OrderStudioShell({ user }) {
         <Route path="/sales/:id/launch" element={<LaunchGuard allowed={canSeeLaunchQueue(user)}><Suspense fallback={Fallback}><LaunchScreen /></Suspense></LaunchGuard>} />
         <Route path="/sales-staff" element={<RoleGuard allowed={canManageSalesStaff(user)}><Suspense fallback={Fallback}><SalesStaff /></Suspense></RoleGuard>} />
         <Route path="/order-settings" element={<RoleGuard allowed={canManageOrderCatalogs(user)}><Suspense fallback={Fallback}><OrderSettings /></Suspense></RoleGuard>} />
-        {/* Неизвестный адрес и старый мастер позиции `/sales/:id/item/:key` — в список */}
-        <Route path="*" element={<Navigate to="/sales" replace />} />
-      </Routes>}
+        {/* Старый мастер позиции `/sales/:id/item/:key` — в список */}
+        <Route path="/sales/*" element={<Navigate to="/sales" replace />} />
+        </Route>
+        {/* Скрытые разделы «Производства» и неизвестный адрес — на главную */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
       </OrderLayout>
 
       <Hosts>

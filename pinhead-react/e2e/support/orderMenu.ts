@@ -13,3 +13,11 @@ export async function openOrderMenu(page: Page) {
     return box ? Math.round(box.x + box.width) : Infinity;
   }).toBeLessThanOrEqual(width);
 }
+
+/** Перейти по адресу внутри приложения, без перезагрузки: у скрытого раздела пункта меню нет, а профиль теста не переживает F5 */
+export async function openInApp(page: Page, path: string) {
+  await page.evaluate((to) => {
+    window.history.pushState({}, '', to);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}
