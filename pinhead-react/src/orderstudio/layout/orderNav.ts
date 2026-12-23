@@ -135,6 +135,8 @@ export const NEW_ORDER = 'new-order';
 export interface NavItem {
   /** Адрес; у пункта-действия его нет */
   to?: string;
+  /** Адрес другой оболочки: открывается загрузкой страницы, а не переходом внутри раздела */
+  reload?: boolean;
   /** Кнопка вместо ссылки (`NEW_ORDER`) */
   action?: typeof NEW_ORDER;
   label: string;
@@ -167,6 +169,8 @@ export const ORDER_NAV: NavGroup[] = [
     title: 'Инструменты',
     items: [
       { to: '/express', label: 'Экспресс-расчёт', icon: 'calculator' },
+      // Доступ — зеркало `dev_board_can_access()`: admin и director
+      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
     ],
   },
   {

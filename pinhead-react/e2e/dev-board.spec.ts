@@ -379,3 +379,14 @@ test('сбой не теряет комментарий, неотправлен�
   await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).toBeHidden();
 });
+
+for (const [section, start] of [['Производство', '/?studio=0'], ['Оформление заказа', '/sales?studio=1']]) {
+  test(`доска открывается из меню: ${section}`, async ({ page }, testInfo) => {
+    await installDevBoardMock(page);
+    await page.goto(start);
+    if (testInfo.project.name === 'mobile') await page.getByRole('button', { name: 'Меню', exact: true }).click();
+    await page.getByRole('link', { name: 'Задачи разработки' }).click();
+    await expect(page).toHaveURL(/\/dev-board$/);
+    await expect(page.getByRole('heading', { name: 'Задачи разработки' })).toBeVisible();
+  });
+}

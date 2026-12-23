@@ -84,6 +84,10 @@
   .folded .user { padding: var(--sp-xs) 0 calc(var(--ctl-xl) + var(--sp-xs)) var(--sp-xs); background: none; }
   .folded .exit { right: 0; bottom: 0; }
 }
+/* Невысокое окно ноутбука: все пункты и карточка человека помещаются без прокрутки меню */
+@media (min-width: 1025px) and (max-height: 860px) {
+  .side .item { min-height: var(--ctl-md); }
+}
 @media (min-width: 1025px) and (prefers-reduced-motion: no-preference) {
   .frame { transition: grid-template-columns var(--fold-t); }
   .head { transition: padding-bottom var(--fold-t); }

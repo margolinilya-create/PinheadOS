@@ -35,6 +35,8 @@ const GROUPS = [
        * человек, стоящий на вкладке «План», видел бы меню без подсветки.
        */
       { to: '/board', label: 'Производство', icon: 'board', match: ['/plan', '/load', '/gantt'] },
+      // Другая оболочка (`shellChoice`): нужна загрузка страницы. Доступ — как `dev_board_can_access()`
+      { to: '/dev-board', label: 'Задачи разработки', icon: 'queue', admin: true, reload: true },
       /*
         ПУНКТА «МОЙ ЦЕХ» ЗДЕСЬ БОЛЬШЕ НЕТ (правки 07.09, п. 18).
 
@@ -135,6 +137,7 @@ function NavItem({ item, count, collapsed, countLabel = 'Активных зад
     <NavLink
       to={item.to}
       end={item.end}
+      reloadDocument={item.reload}
       ref={keepVisible}
       // В свёрнутом виде подпись видна только в подсказке — счётчик тоже туда
       title={collapsed ? `${item.label}${count > 0 ? ` — ${count}` : ''}` : undefined}

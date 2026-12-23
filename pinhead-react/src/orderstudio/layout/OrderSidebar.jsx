@@ -103,7 +103,7 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
                 <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
               </button>
             ) : (
-              <Link key={n.to} to={n.to} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={`${shell.item} ${styles.item}`} title={tip(n.label)}>
+              <Link key={n.to} to={n.to} reloadDocument={n.reload} onClick={onClose} aria-current={isActive(n) ? 'page' : undefined} className={`${shell.item} ${styles.item}`} title={tip(n.label)}>
                 <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
                 {counts[n.to] > 0 && <span className={styles.count} aria-hidden="true">{counts[n.to]}</span>}
               </Link>

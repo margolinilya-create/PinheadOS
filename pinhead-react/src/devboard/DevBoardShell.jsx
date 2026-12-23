@@ -36,7 +36,7 @@ export function DevBoardShell({ user, children }) {
           </button>
         </div>
         <nav aria-label="Разделы">
-          <a href="/dev-board" className={styles.item} aria-current="page"><Icon name="board" />Разработка</a>
+          <a href="/dev-board" className={styles.item} aria-current="page"><Icon name="board" />Задачи разработки</a>
           <a href="/" className={styles.item}><Icon name="arrowLeft" />В&nbsp;Pinhead OS</a>
         </nav>
         <div className={styles.sep} />
