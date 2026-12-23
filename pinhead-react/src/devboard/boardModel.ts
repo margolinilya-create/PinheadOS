@@ -38,7 +38,7 @@ export interface TaskComment {
 }
 
 export const COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: 'backlog', label: 'Бэклог' },
+  { id: 'backlog', label: 'Очередь' },
   { id: 'in_progress', label: 'В\u00A0работе' },
   { id: 'review', label: 'На\u00A0проверке' },
   { id: 'done', label: 'Готово' },

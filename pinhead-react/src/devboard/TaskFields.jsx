@@ -33,14 +33,14 @@ function Choice({ id, face, value, onChange, children }) {
 
 const TONES = { overdue: styles.toneErr, soon: styles.toneWarn };
 
-/** Свойства задачи. `onStatus` нет — задача в архиве, колонку не меняют */
+/** Свойства задачи. `onStatus` нет — задача в архиве, этап не меняют */
 export function TaskFields({ values, members, projects, onChange, onStatus, onBlur }) {
   const assignee = members.find((m) => m.user_id === values.assignee_id)?.name;
   const set = (key) => (value) => onChange({ [key]: value });
   return (
     <div className={styles.rows}>
       {onStatus && (
-        <Row id="dev-task-status" label="Колонка">
+        <Row id="dev-task-status" label="Этап">
           <Choice
             id="dev-task-status" value={values.status} onChange={onStatus}
             face={<><i className={`${board.dot} ${board[values.status] ?? ''}`} />{COLUMNS.find((c) => c.id === values.status).label}</>}
