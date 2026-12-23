@@ -16,7 +16,7 @@ describe('useSendChecklist — модель чек-листа ленивым ч�
   it('черновик: после загрузки модуля — пункты чек-листа', async () => {
     const { result } = renderHook(() => useSendChecklist(newSalesOrder({ id: 'o-1' }), catalogs, margin));
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current?.map((i) => i.id)).toEqual(['client', 'due', 'items']);
+    expect(result.current?.map((i) => i.id)).toEqual(['client', 'due', 'items', 'client-info']);
   });
 
   it('не черновик или нет справочников — null, модуль не грузится', () => {

@@ -85,6 +85,9 @@ export async function fillClient(page: Page) {
   await page.getByLabel('Компания или имя').fill(CUSTOMER);
   await page.getByLabel('Название заказа').fill(TITLE);
   await page.getByLabel('Срок сдачи').fill('2026-11-20');
+  await page.getByLabel('Телефон').fill('9990000000');
+  await page.getByLabel('Почта').fill('client@example.com');
+  await page.getByLabel('ИНН').fill('7700000000');
   await settled(page);
 }
 
@@ -134,9 +137,9 @@ export async function buildOrder(page: Page, extra: MockExtras, logo = FLOW_LOGO
   await doneClient(page);
 }
 
-/** «Отметить предоплату» (dev-админ — руководство продаж, подтверждения нет) */
+/** «Предоплата 50 %» (dev-админ — руководство продаж, подтверждения нет) */
 export async function markPrepaid(page: Page) {
-  await page.getByRole('button', { name: 'Отметить предоплату' }).click();
+  await page.getByRole('button', { name: 'Отметить предоплату 50\u00a0%' }).click();
   await expect(page.getByText(/^Предоплата получена/).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Оплата', level: 2 })).toBeFocused();
 }

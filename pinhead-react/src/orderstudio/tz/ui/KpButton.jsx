@@ -6,6 +6,7 @@ import ui from '../../../ui/theme.module.css';
 import { saveBlob } from '../../../utils/saveBlob';
 
 export const MSG_KP_EMPTY = 'Добавьте изделие: КП собирается по\u00a0изделиям заказа';
+export const MSG_KP_CATALOGS = 'Справочники ещё не\u00a0загрузились. Повторите через пару секунд или обновите страницу';
 export const MSG_KP_FAILED = 'КП не\u00a0собралось. Обновите страницу и\u00a0повторите';
 
 /**
@@ -19,6 +20,11 @@ export default function KpButton({ order, price, catalogs, today }) {
   const run = async () => {
     if (empty) {
       toast.warning(MSG_KP_EMPTY);
+      return;
+    }
+    // Без справочников обработки ушли бы клиенту кодами вместо названий
+    if (!catalogs) {
+      toast.warning(MSG_KP_CATALOGS);
       return;
     }
     setBusy(true);

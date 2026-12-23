@@ -425,7 +425,7 @@ describe('DesignTab — проверки под холстом и статус �
   });
 
   it('«Показать» выбирает нанесение; без замечаний — «Замечаний нет», статус «Готово»', async () => {
-    const tiny = { ...placed(), width_mm: 10, height_mm: 7 };
+    const tiny = { ...placed(), width_mm: 4, height_mm: 3 };
     setup(item({ flat_id: FLAT_A.id, prints: [tiny] }));
     await panelReady();
     const checks = await screen.findByRole('region', { name: 'Проверка макета' });
