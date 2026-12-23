@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { newSalesItem, newSalesOrder } from '../../model/factory';
-import KpButton, { MSG_KP_EMPTY } from './KpButton';
+import KpButton, { MSG_KP_CATALOGS, MSG_KP_EMPTY } from './KpButton';
 
 const h = vi.hoisted(() => ({ build: vi.fn(), save: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock('../../../store/useToastStore', () => ({ toast: { error: h.error, warning: h.warning, success: vi.fn() } }));
@@ -23,10 +23,16 @@ describe('КП для клиента (веха 5в, Э6)', () => {
     expect(h.warning).toHaveBeenCalledWith(MSG_KP_EMPTY);
     expect(h.build).not.toHaveBeenCalled();
   });
+  it('справочники не загрузились — предупреждение, КП с кодами обработок не собирается', () => {
+    render(<KpButton order={newSalesOrder({ number: 'PH-1', items: [newSalesItem()] })} price={PRICE} catalogs={null} today="2026-10-26" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Скачать КП' }));
+    expect(h.warning).toHaveBeenCalledWith(MSG_KP_CATALOGS);
+    expect(h.build).not.toHaveBeenCalled();
+  });
   it('собирает и скачивает PH-…-KP.pdf; отказ с причиной — её текстом', async () => {
     h.build.mockResolvedValueOnce(new Blob(['%PDF']));
     const order = newSalesOrder({ number: 'PH-1234', items: [newSalesItem()] });
-    render(<KpButton order={order} price={PRICE} catalogs={null} today="2026-10-26" />);
+    render(<KpButton order={order} price={PRICE} catalogs={{ extrasCatalog: [] }} today="2026-10-26" />);
     fireEvent.click(screen.getByRole('button', { name: 'Скачать КП' }));
     await waitFor(() => expect(h.save).toHaveBeenCalledWith(expect.any(Blob), 'PH-1234-KP.pdf'));
     h.build.mockRejectedValueOnce(Object.assign(new Error('в тексте есть знаки, которых нет в шрифте PDF: ☕'), { kp: true }));

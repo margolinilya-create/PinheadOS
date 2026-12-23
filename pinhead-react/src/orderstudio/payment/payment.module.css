@@ -9,7 +9,9 @@
 .status[data-kind='full']::before { background: var(--ok); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
 .actions button { flex: 1 1 auto; }
-.prepaid { display: flex; flex: 1 0 100%; align-items: center; gap: var(--sp-xs-sm); }
+/* Подпись своей строкой: рядом с ней три кнопки не помещаются в узкий «Итог» */
+.prepaid { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: var(--sp-xs-sm); }
+.prepaid > span { flex: 1 0 100%; }
 .prepaid > button { justify-content: center; }
 .panel .actions button:not([aria-pressed='true'], [type='submit'], :disabled) { background: var(--card); }
 .reasonForm { display: flex; flex-direction: column; gap: var(--sp-sm); }
