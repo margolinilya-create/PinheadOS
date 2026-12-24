@@ -37,7 +37,7 @@ test('загрузка считается по введённому, сохра�
   await save(page).click();
   await expect(page.getByText('Мощность производства сохранена')).toBeVisible();
   await expect(save(page)).toHaveAttribute('aria-disabled', 'true');
-  expect(writes.map((w) => [w.table, w.body.value])).toEqual([['erp_settings', { monthly_units: 3000, work_days_per_week: 6 }]]);
+  await expect.poll(() => writes.map((w) => [w.table, w.body.value])).toEqual([['erp_settings', { monthly_units: 3000, work_days_per_week: 6 }]]);
 });
 
 test('пустое поле снимает мощность, ноль — ошибка у поля без запроса', async ({ page }) => {

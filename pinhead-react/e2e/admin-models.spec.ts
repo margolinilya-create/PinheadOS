@@ -50,7 +50,7 @@ test('карточка: прежняя ссылка, ошибка цены, пи
   await card.getByRole('button', { name: 'Сохранить' }).click();
   await expect(card).toHaveCount(0);
   await expect(page).not.toHaveURL(/card=/);
-  expect(writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ price_min: 900, price_max: 1200 }]);
+  await expect.poll(() => writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ price_min: 900, price_max: 1200 }]);
 });
 
 test('карточку поправил другой человек: форма берёт свежее, сохранение его правку не затирает', async ({ page }) => {
@@ -74,7 +74,7 @@ test('карточку поправил другой человек: форма 
   await expect(card.getByLabel('Описание').last()).toHaveValue('Плотный футер');
   await card.getByRole('button', { name: 'Сохранить' }).click();
   await expect(card).toHaveCount(0);
-  expect(writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ description: 'Плотный футер' }]);
+  await expect.poll(() => writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ description: 'Плотный футер' }]);
 });
 
 test('выпустить, убрать в архив, история и заказы со сбоем', async ({ page }) => {
@@ -87,7 +87,7 @@ test('выпустить, убрать в архив, история и зака
   await page.getByRole('menuitem', { name: 'В архив' }).click();
   await panel(page, 'Убрать в архив?').getByRole('button', { name: 'В архив' }).click();
   await expect(panel(page, 'Футболка 190').getByText('В архиве')).toBeVisible();
-  expect(writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ status: 'active' }, { status: 'archived' }]);
+  await expect.poll(() => writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ status: 'active' }, { status: 'archived' }]);
   await panel(page, 'Футболка 190').getByRole('button', { name: 'Закрыть' }).first().click();
 
   let ok = false;
@@ -117,7 +117,7 @@ test('новая модель: повтор артикула, черновик, 
   await form.getByLabel('Артикул').fill('LONG-01');
   await form.getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(panel(page, 'Лонгслив')).toBeVisible();
-  expect(writes.at(-1)?.body).toMatchObject({ code: 'LONG-01', name: 'Лонгслив' });
+  await expect.poll(() => writes.at(-1)?.body).toMatchObject({ code: 'LONG-01', name: 'Лонгслив' });
 });
 
 test('не загрузились: отказ с повтором; чужая ссылка — модель не нашлась', async ({ page }) => {
