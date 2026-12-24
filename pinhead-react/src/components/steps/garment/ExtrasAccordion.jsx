@@ -5,6 +5,9 @@ import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
 import styles from './ExtrasAccordion.module.css';
 
+/** Целые рубли с разрядами: сумма дробных цен иначе показывает хвост вида 915.8899999999999 */
+const rub = (v) => `${Math.round(v).toLocaleString('ru-RU')}\u00a0₽`;
+
 /** Обработка: флажок (`role="checkbox"`) с ценой за штуку */
 function ExtraItem({ extra, selected, readOnly, onToggle }) {
   return (
@@ -21,7 +24,7 @@ function ExtraItem({ extra, selected, readOnly, onToggle }) {
       <span className={kit.box} aria-hidden="true">{selected && <Icon name="check" />}</span>
       <span className={styles.name}>
         <b>{extra.name}</b>
-        <small>{extra.price === 0 ? 'бесплатно' : `+${extra.price}\u00a0₽`}</small>
+        <small>{extra.price === 0 ? 'бесплатно' : `+${rub(extra.price)}`}</small>
       </span>
     </button>
   );
@@ -57,7 +60,7 @@ export default function ExtrasAccordion({ sku, extras, extrasCatalog, toggleExtr
       {rest.length > 0 && list(rest)}
       {extras.length > 0 && (
         <p className={styles.total}>
-          Обработки: <b>+{calcExtrasCost(extras, extrasCatalog)}&nbsp;₽</b> за&nbsp;штуку, выбрано {extras.length}
+          Обработки: <b>+{rub(calcExtrasCost(extras, extrasCatalog))}</b> за&nbsp;штуку, выбрано {extras.length}
         </p>
       )}
     </div>
