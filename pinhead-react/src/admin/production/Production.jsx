@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useErpAccess } from '../../erp/store/useErpAccess';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import admin from '../Admin.module.css';
+import { useVisiblePart } from '../useVisiblePart';
 import { Analytics } from './Analytics';
 import { Capacity } from './Capacity';
 import { Checks } from './Checks';
@@ -28,14 +29,9 @@ const ADD = { depts: ['Добавить участок', 'catalog.edit'], sku: [
 export default function Production({ part, nav }) {
   const access = useErpAccess();
   const [adding, setAdding] = useState(false);
-  const barRef = useRef(null);
+  const barRef = useVisiblePart(part);
   const Part = PARTS[part];
   const [addLabel, addNeeds] = ADD[part] ?? [];
-
-  // На телефоне вкладки прокручиваются вбок: выбранная должна быть видна
-  useEffect(() => {
-    barRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [part]);
 
   return (
     <>

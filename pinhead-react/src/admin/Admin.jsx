@@ -19,7 +19,7 @@ import { usePeople } from './usePeople';
 import styles from './Admin.module.css';
 
 const Production = lazy(() => import('./production/Production'));
-const Journal = lazy(() => import('./Journal'));
+const Journal = lazy(() => import('./journal/Journal'));
 
 /** «Сотрудники и доступ» (`/admin`): люди, права должностей, настройки производства и журнал. Вкладка — в адресе */
 export default function Admin() {
@@ -51,7 +51,7 @@ export default function Admin() {
 
   const content = () => {
     if (section.id === 'production') return <Production part={part.id} nav={nav} />;
-    if (part.id === 'errors' || part.id === 'studio') return <Journal part={part.id} />;
+    if (section.id === 'journal') return <Journal part={part.id} nav={nav} people={people} peopleFailed={failed} reloadPeople={reload} onOpen={setPanel} />;
     if (failed) {
       return (
         <div className={kit.card}>
@@ -60,7 +60,6 @@ export default function Admin() {
       );
     }
     if (!people) return <PageSkeleton />;
-    if (part.id === 'access') return <Journal part={part.id} people={people} />;
     if (section.id === 'rights') return <Rights people={people} canEdit={canEdit} onOpen={setPanel} />;
     return <People people={people} departments={departments} canLaunch={canLaunch} canEdit={canEdit} onOpen={setPanel} onDecline={closeAccess} />;
   };
@@ -85,7 +84,6 @@ export default function Admin() {
         </div>
       </PageHead>
       <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${section.id}`} className={styles.panel}>
-        {section.id !== 'production' && nav}
         <Suspense fallback={<PageSkeleton />}>{content()}</Suspense>
       </div>
       {panel === 'new' && people && (
