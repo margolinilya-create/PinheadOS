@@ -85,7 +85,8 @@ function CurrentColor({ entry, note }) {
 }
 
 /**
- * Образец палитры: кнопка с `aria-pressed`, галочка выбранного — одна, в кружке.
+ * Образец палитры: кнопка с `aria-pressed`; выбранный обведён рамкой карточки,
+ * поверх самого цвета ничего не рисуем — оттенок виден целиком.
  * `missing` — цвета нет в плотности ткани: образец бледный, не выбирается, причина в подписи.
  */
 function Swatch({ color, selected, readOnly, missing, onPick }) {
@@ -100,9 +101,7 @@ function Swatch({ color, selected, readOnly, missing, onPick }) {
       aria-disabled={readOnly || Boolean(missing) || undefined}
       onClick={() => { if (!missing) onPick(color.code); }}
     >
-      <span className={styles.circle} style={swatchColor(color.hex)} data-swatch-circle="" aria-hidden="true">
-        {selected && <span className={styles.check}><Icon name="check" /></span>}
-      </span>
+      <span className={styles.circle} style={swatchColor(color.hex)} data-swatch-circle="" aria-hidden="true" />
       <span className={styles.text}>
         <span className={styles.label}>{color.name}</span>
         <span className={styles.code}>{color.code}</span>

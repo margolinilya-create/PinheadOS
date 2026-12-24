@@ -13,7 +13,7 @@ import { join } from 'node:path';
  * - кегль — только ступенью шкалы и не мельче 12 px (подписи образца были 9 px);
  * - тач-цели — токеном `--ctl-xl` на `pointer: coarse` (44 px);
  * - палитра на телефоне без вложенной прокрутки (она «ловит» палец);
- * - образец: одна галочка (SVG в кружке), рамка и галочка — контрастными токенами
+ * - образец: рамка и рамка выбранного — контрастными токенами
  *   в обеих темах, включая палитру оболочки раздела.
  */
 
@@ -124,17 +124,9 @@ describe('палитра цвета', () => {
     expect(swatches).toMatch(/overflow(-y)?:\s*visible/);
   });
 
-  it('галочка одна: без ::after-глифа, кружок токенами', () => {
-    expect(css).not.toMatch(/\\2713|::after/);
-    const check = block(css, '.check');
-    expect(check).toMatch(/background:\s*var\(--ink\)/);
-    expect(check).toMatch(/border:\s*\d+px solid var\(--card\)/);
-    expect(check).toMatch(/color:\s*var\(--card\)/);
-  });
-
   it('рамка образца и выбранного — токенами', () => {
     expect(block(css, '.circle')).toMatch(/border:\s*1px solid var\(--line-ctl\)/);
-    expect(css).toMatch(/\.selected \.circle\s*\{[^}]*var\(--accent\)/);
+    expect(css).toMatch(/\.selected[^{]*\{\s*border-color:\s*var\(--accent\)/);
   });
 
   it('подпись образца — в две строки с line-clamp', () => {
@@ -180,9 +172,6 @@ function palette(theme: 'light' | 'dark') {
   };
 }
 
-/** Белая и тёмная ткань: крайние цвета, на которых образец обязан читаться */
-const FABRICS = ['#FFFFFF', '#000000'];
-
 describe.each(['light', 'dark'] as const)('контраст образца — %s', (theme) => {
   const get = palette(theme);
 
@@ -191,14 +180,8 @@ describe.each(['light', 'dark'] as const)('контраст образца — %
     expect(ratio, `--line-ctl на --card: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
   });
 
-  it('галочка выбранного видна на белой и чёрной ткани', () => {
-    const fill = get('ink');
-    const ring = get('card');
-    // Кружок галочки или его обводка контрастны к ткани любого цвета
-    for (const fabric of FABRICS) {
-      const best = Math.max(contrast(fill, fabric), contrast(ring, fabric));
-      expect(best, `галочка на ткани ${fabric}: ${best.toFixed(2)}`).toBeGreaterThanOrEqual(3);
-    }
-    expect(contrast(ring, fill)).toBeGreaterThanOrEqual(4.5);
+  it('рамка выбранного цвета ≥ 3:1 к фону карточки', () => {
+    const ratio = contrast(get('accent'), get('card'));
+    expect(ratio, `--accent на --card: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(3);
   });
 });

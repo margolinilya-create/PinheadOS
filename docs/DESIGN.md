@@ -682,9 +682,8 @@ CSS-модули `tz/ui/tz.module.css`, `payment/payment.module.css`, `launch/La
   состояние — снимок токенами в `ExpressCalc.module.css`; `express.css` удалён. Цена за штуку — вверх до 5 ₽.
 - **Панели «Изделия»** (`steps/garment/*`) — свои `*.module.css` + `panel.module.css`, `garment.css` удалён,
   `:global`-переопределений в `Workplace.module.css` нет. Высоты — `--control-h-sm`, на `pointer: coarse` —
-  `--control-h-md` (44 px). Образец цвета: рамка `--border-control` (≥ 3:1 к фону в обеих темах), кольцо
-  выбранного `0 0 0 2px var(--card), 0 0 0 4px var(--accent)`, **одна** галочка — `Icon check` в кружке
-  `--black` с обводкой `--white` (видна на белой и чёрной ткани); подписи `--type-label` (12 px), имя в 2 строки;
+  `--control-h-md` (44 px). Образец цвета: рамка `--border-control` (≥ 3:1 к фону в обеих темах), выбранный —
+  рамка всей карточки `--accent`, поверх самого цвета значков нет (24.12: галочка закрывала оттенок); подписи `--type-label` (12 px), имя в 2 строки;
   на ≤ 760 px палитра без вложенной прокрутки. Выбранное с белым текстом — на `--btn-primary-bg`, не `--accent`
   (в тёмной палитре оболочки `--accent` под белым < 3:1). Силуэт — `<img src="data:image/svg+xml…">`.
   Подсказка «Для этой модели доступно N из M цветов «{поставщик}»».

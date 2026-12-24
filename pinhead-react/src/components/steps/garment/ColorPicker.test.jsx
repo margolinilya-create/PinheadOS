@@ -102,12 +102,12 @@ describe('ColorPicker — снятые и чужие цвета', () => {
 });
 
 describe('ColorPicker — выбранный образец', () => {
-  it('галочка одна и только у выбранного, выбор передан не только цветом', () => {
+  it('выбор — в aria-pressed, поверх цвета ничего не нарисовано', () => {
     setup({ color: '01-01' });
     const white = swatch('Белый (01-01)');
     expect(white).toHaveAttribute('aria-pressed', 'true');
-    expect(white.querySelectorAll('svg')).toHaveLength(1);
-    expect(swatch('Молочный (01-02)').querySelectorAll('svg')).toHaveLength(0);
+    expect(swatch('Молочный (01-02)')).toHaveAttribute('aria-pressed', 'false');
+    expect(white.querySelector('[data-swatch-circle]')).toBeEmptyDOMElement();
   });
 
   it('инлайн-стиль образца — только вычисляемый цвет', () => {

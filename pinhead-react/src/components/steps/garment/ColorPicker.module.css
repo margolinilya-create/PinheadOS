@@ -1,6 +1,6 @@
 /* Цвет базы — палитра поставщика ткани. Образец: квадрат с рамкой `--line-ctl`
-   (≥ 3:1 к фону в обеих темах), галочка выбранного — одна, в кружке `--ink`
-   с обводкой `--card`: видна и на белой, и на тёмной ткани (`garmentCss.test.ts`). */
+   (≥ 3:1 к фону в обеих темах), выбранный — рамка всей карточки `--accent`
+   (`garmentCss.test.ts`). Поверх цвета значков нет: они закрывают оттенок. */
 
 .title { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
 .title b { color: var(--ink); font-weight: 600; }
@@ -51,23 +51,6 @@
   border: 1px solid var(--line-ctl);
   border-radius: var(--r-sm);
   background: var(--swatch-color);
-}
-.selected .circle { border-color: var(--accent); }
-
-.check {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--mark-md);
-  height: var(--mark-md);
-  border: 2px solid var(--card);
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--card);
-  transform: translate(-50%, -50%);
 }
 
 .text { display: flex; flex-direction: column; gap: var(--sp-2xs); min-width: 0; line-height: 1.2; }
