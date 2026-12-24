@@ -53,6 +53,30 @@ test('карточка: прежняя ссылка, ошибка цены, пи
   expect(writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ price_min: 900, price_max: 1200 }]);
 });
 
+test('карточку поправил другой человек: форма берёт свежее, сохранение его правку не затирает', async ({ page }) => {
+  const writes = await open(page);
+  await expect(row(page, 'Худи')).toBeVisible();
+  // Список прочитан раньше чужой правки, карточка при открытии — позже; ответ держим, чтобы успеть начать свою
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/\/rest\/v1\/erp_sku_cards\?.*id=eq\.sku-a/, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await held;
+    const fresh = { ...cards()[0], card_version: 4, fit: 'Свободный', price_max: 3500 };
+    return route.fulfill({ json: route.request().headers().accept?.includes('vnd.pgrst.object') ? fresh : [fresh] });
+  });
+  await row(page, 'Худи').click();
+  const card = panel(page, 'Худи оверсайз 320');
+  await card.getByLabel('Описание').last().fill('Плотный футер');
+  answer();
+  await expect(card.getByLabel('Крой')).toHaveValue('Свободный');
+  await expect(card.getByLabel('Цена до, ₽')).toHaveValue('3500');
+  await expect(card.getByLabel('Описание').last()).toHaveValue('Плотный футер');
+  await card.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(card).toHaveCount(0);
+  expect(writes.filter((w) => w.table === 'erp_sku_cards').map((w) => w.body)).toEqual([{ description: 'Плотный футер' }]);
+});
+
 test('выпустить, убрать в архив, история и заказы со сбоем', async ({ page }) => {
   const writes = await open(page);
   await row(page, 'Футболка').click();

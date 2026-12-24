@@ -34,7 +34,8 @@ function Note({ icon, bad, title, text, children }) {
 /** Карточка модели. Открыта по адресу `?tab=sku&card=<id>`, поэтому ссылкой на неё можно поделиться */
 export function ModelPanel({ card, noPrice, can, onClose }) {
   const canEdit = can('sku.edit');
-  const [draft, setDraft] = useState(() => toCardDraft(card));
+  // Только своё: карточка перечитывается после открытия, и чужая свежая правка не должна стать «нашей»
+  const [edits, setEdits] = useState({});
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('about');
@@ -48,9 +49,10 @@ export function ModelPanel({ card, noPrice, can, onClose }) {
   const readStats = useCallback(() => useErpStore.getState().loadSkuCardStats(cardId).then(setStats), [cardId]);
   useEffect(() => { void readDetail(); void readStats(); }, [readDetail, readStats]);
 
+  const draft = { ...toCardDraft(card), ...edits };
   const patch = cardPatch(card, draft);
   const dirty = Object.keys(patch).length > 0;
-  const change = (key, value) => { setDraft({ ...draft, [key]: value }); setErrors({}); };
+  const change = (key, value) => { setEdits({ ...edits, [key]: value }); setErrors({}); };
 
   const write = async (values, done) => {
     setBusy(true);
