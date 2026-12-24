@@ -93,6 +93,7 @@ pinhead-react/src/
 │   ├── supabase.ts          # Supabase client
 │   ├── api.ts               # API-функции (orders, comments, templates)
 │   ├── storage.ts           # localStorage/sessionStorage обёртки + storageClearAll + Supabase Storage (sku-photos)
+│   ├── authFetch.ts, authLock.ts # Обновление токена — не дольше 10 с; вкладка переживает кражу лока сессии (24.12)
 │   ├── appUpdate.ts         # Распознавание пропавшего чанка (устаревшая вкладка) — реакция ПОСЛЕ отказа
 │   ├── appVersion.ts        # Сверка /version.json с маркером сборки — плашка ДО отказа (27.09)
 │   └── catalogs.ts          # Загрузка каталогов из Supabase (catalog_config + app_config)

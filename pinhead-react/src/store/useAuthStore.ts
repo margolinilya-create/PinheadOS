@@ -4,8 +4,9 @@ import { storageClearAll } from '../lib/storage';
 import { toast } from './useToastStore';
 import { runAppResets } from './appReset';
 import { networkFailureMessage, translateSupabaseError } from '../utils/i18n';
-import type { User, UserRole, ProfileStatus, Profile } from '../types/auth';
+import type { User, UserRole, ProfileStatus } from '../types/auth';
 import { appOrigin, isAlreadyRegistered, isEmailNotConfirmed } from './authHelpers';
+import { dropProfileRequest, nextTickInSession, requestProfile } from './profileRequest';
 import { DEV_AUTOLOGIN, DEV_USER, devLoginUser, endDevLogin, isDevLogin } from './devAutologin';
 
 /**
@@ -171,17 +172,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
    * сбой сети при живой сессии превращался в `no_profile`, то есть в форму
    * входа без единого слова о том, что случилось.
    */
-  fetchProfile: async (id, email) => {
-    let data: Partial<Profile> | null = null;
-    let error: { message: string } | null = null;
-    try {
-      ({ data, error } = await supabase.from('profiles')
-      .select('*').eq('id', id).maybeSingle());
-    } catch (e) {
-      // supabase-js БРОСАЕТ, когда ответа не было вовсе (нет сети, CORS)
-      error = { message: networkFailureMessage(e) };
-    }
-
+  fetchProfile: (id, email) => requestProfile(id, ({ data, error }) => {
     if (error) {
       // Пользователя в памяти НЕ трогаем: на стене ожидания это кнопка
       // «Проверить снова», и обрыв связи не должен выкидывать на форму входа.
@@ -203,7 +194,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     } else {
       set({ user: null, profileStatus: 'no_profile', loading: false });
     }
-  },
+  }),
 
   /**
    * Перечитать свой профиль по требованию.
@@ -432,6 +423,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
    * «нарушение политики безопасности» на каждое действие и не понимал, почему.
    */
   sessionLost: () => {
+    // Профиль мог ещё грузиться: человека в памяти нет, но ответ вернул бы его уже без сессии
+    if (dropProfileRequest()) set({ loading: false });
     if (get().signingOut || !get().user) return;
     /**
      * Dev-автологин сессии и не имел, терять ему нечего. Без этой строки
@@ -481,6 +474,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       toast.error(networkFailureMessage(e));
     } finally {
+      dropProfileRequest();
       storageClearAll();
       /**
        * Сторы данных чистятся вместе с localStorage. Раньше чистился только он,
@@ -543,8 +537,14 @@ export function watchAuthState(): () => void {
 
     // Вошли в соседней вкладке или токен обновился, а профиля в памяти нет —
     // подтягиваем, иначе экран останется формой входа при живой сессии.
+    // Следующим тиком: обработчик исполняется под локом сессии, и запрос отсюда ждал бы
+    // конца обновления токена в очереди того же лока.
     if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user && !store.user) {
-      void store.fetchProfile(session.user.id, session.user.email ?? '');
+      const { id, email } = session.user;
+      nextTickInSession(() => {
+        const now = useAuthStore.getState();
+        if (!now.user) void now.fetchProfile(id, email ?? '');
+      });
     }
   });
   return () => data.subscription.unsubscribe();

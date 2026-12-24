@@ -9,7 +9,7 @@ import { installGlobalErrorReporting, reportError } from './lib/errorReport'
 import { handlePossibleUpdate } from './lib/appUpdate'
 import { setupServiceWorker } from './lib/serviceWorker'
 import { startVersionWatch } from './lib/appVersion'
-import { isNetworkFailure } from './utils/i18n'
+import { isNetworkFailure, translateSupabaseError } from './utils/i18n'
 
 // Ошибки вне React (события, таймеры, промисы) до ErrorBoundary не доходят.
 // Тост остаётся пользователю, отчёт уходит наружу — если приёмник настроен.
@@ -40,7 +40,7 @@ window.addEventListener('unhandledrejection', (event) => {
   reportError(event.reason, 'promise');
   toast.error(isNetworkFailure(event.reason)
     ? 'Нет связи с сервером — часть данных не загрузилась'
-    : (event.reason?.message || 'Неизвестная ошибка'));
+    : translateSupabaseError(event.reason?.message));
 });
 
 /**
