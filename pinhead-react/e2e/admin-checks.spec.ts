@@ -55,7 +55,7 @@ test('снятие: ошибки у полей, вопрос, запись, за
   await expect(remove(page, 'Материалы приняты')).toHaveCount(0);
   const back = main(page).getByRole('button', { name: 'Вернуть проверку: Материалы приняты, Все заказы' });
   await expect(back).toBeFocused();
-  expect(writes.map((w) => [w.method, w.body.kind, w.body.order_id, w.body.reason])).toEqual([['POST', 'material_gate', null, 'Склад не может принять']]);
+  await expect.poll(() => writes.map((w) => [w.method, w.body.kind, w.body.order_id, w.body.reason])).toEqual([['POST', 'material_gate', null, 'Склад не может принять']]);
 
   await back.click();
   await expect(page.getByText('Проверка снова работает')).toBeVisible();

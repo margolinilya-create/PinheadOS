@@ -49,7 +49,7 @@ test('добавить: Enter, пустое и повтор, у отключён
   await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
   await expect(names(page)).toContainText(['Старая причина']);
   await expect(page.getByRole('button', { name: 'Ещё: Старая причина' })).toBeFocused();
-  expect(writes.map((w) => [w.method, w.body])).toEqual([
+  await expect.poll(() => writes.map((w) => [w.method, w.body])).toEqual([
     ['POST', { kind: 'block_reason', code: 'brak_tkani', name: 'Брак ткани', sort_order: 50 }],
     ['PATCH', { active: true }],
   ]);
