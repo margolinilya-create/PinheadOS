@@ -25,8 +25,8 @@ describe('shellEnv — тройка VITE_FEATURE_ORDER_STUDIO', () => {
 describe('isOrderOnlyPath', () => {
   it.each([
     ['/sales', true], ['/sales/x', true], ['/sales-staff', true], ['/order-settings', true],
-    ['/express', true], ['/fabrics', true], ['/sku', true], ['/prices', true],
-    ['/', false], ['/admin', false], ['/orders', false], ['/salesman', false], ['/board', false],
+    ['/express', true], ['/fabrics', true], ['/sku', true], ['/prices', true], ['/dev-board', true],
+    ['/', false], ['/admin', false], ['/orders', false], ['/salesman', false], ['/board', false], ['/dev-boards', false],
   ])('%s → %s', (path, yes) => {
     expect(isOrderOnlyPath(path)).toBe(yes);
   });
@@ -47,18 +47,15 @@ describe('chooseShell — «Производство» скрыто', () => {
     expect(hidden({ search: '?studio=0', profile: SELLER })).toBe('order');
     expect(hidden({ search: '?studio=0', profile: DESIGNER })).toBe('order');
   });
-  it('выключатель раздела и доска работают как прежде', () => {
+  it('выключатель раздела работает как прежде', () => {
     expect(hidden({ env: '0', profile: SELLER })).toBe('erp');
-    expect(hidden({ path: '/dev-board', profile: ADMIN })).toBe('board');
+  });
+  it('доска задач — экран общей оболочки', () => {
+    expect(hidden({ path: '/dev-board', profile: ADMIN })).toBe('order');
   });
 });
 
 describe('chooseShell — порядок правил (К1)', () => {
-  it('адрес доски открывает её при любом профиле и выключателе раздела', () => {
-    expect(pick({ env: '0', path: '/dev-board', profile: DESIGNER })).toBe('board');
-    expect(pick({ path: '/dev-boards', profile: DESIGNER })).toBe('erp');
-  });
-
   // 1. Выключатель
   it('выключатель «0» бьёт ?studio=1, путь /sales/x и продавца', () => {
     expect(pick({ env: '0', search: '?studio=1', path: '/sales/x', profile: SELLER, stored: '1' })).toBe('erp');
@@ -87,6 +84,9 @@ describe('chooseShell — порядок правил (К1)', () => {
   });
   it('admin с записанным «0» на /sku — раздел (путь только раздела)', () => {
     expect(pick({ path: '/sku', stored: '0', profile: ADMIN })).toBe('order');
+  });
+  it('admin с записанным «0» на /dev-board — раздел: доска живёт в нём', () => {
+    expect(pick({ path: '/dev-board', stored: '0', profile: ADMIN })).toBe('order');
   });
   it('дизайнер на /sales без флагов — «Производство»: путь без доступа не работает', () => {
     expect(pick({ path: '/sales', profile: DESIGNER })).toBe('erp');

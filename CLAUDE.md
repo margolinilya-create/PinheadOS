@@ -199,8 +199,8 @@ supabase/
 
 ## Роутинг
 
-**С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя
-и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
+**С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя,
+попадают в общую оболочку: заказы, доска задач `/dev-board` и сотрудники — экраны одной страницы, одно меню, переход без перезагрузки (24.12); `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
 ведут в `/sales`, без доступа к продажам — «Разделы закрыты». «Обзор» (`src/overview/`) скрыт, адрес `/overview`. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
 в `ORDER_NAV`, их экраны работают по адресу с прежними правами. Правила ниже действуют при `PRODUCTION_OPEN = true`.
 
@@ -209,7 +209,7 @@ supabase/
 `refreshProfile`, `TOKEN_REFRESHED` оболочку не меняют). Первое сработавшее правило решает:
 1. аварийный выключатель `VITE_FEATURE_ORDER_STUDIO` = `'0'`/`'false'` → ERP всем, `?studio=1` его не обходит;
 2. `?studio=1|0` — на один заход;
-3. путь только раздела (`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/fabrics`, `/sku`, `/prices`) и `canUseSales` → раздел
+3. путь только раздела (`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/fabrics`, `/sku`, `/prices`, `/dev-board`) и `canUseSales` → раздел
    (F5 на `/sales/:id` остаётся в разделе);
 4. выбор устройства `pinhead_feature_orderStudio` (`'1'` — кнопка «в ТЗ» у admin/director, `'0'` — `LeaveToProduction`
    и «в Производство» у admin/director; продавцу, МС и rop записанный `'0'` не мешает);
@@ -252,6 +252,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 |---|---|---|
 | `/` | → redirect `/sales`; без доступа к продажам — «Разделы закрыты» | Все |
 | `/overview` | Overview — «Обзор» (`src/overview/`, 23.12), из меню скрыт | Все |
+| `/dev-board` | DevBoardApp — «Задачи разработки» (`src/devboard/`): колонки по этапам, фильтры в адресе, архив `?archive=1`, задача `?task=<id>`; ленивый чанк | admin, director (решает база) |
 | `/express` | ExpressCalc — «Экспресс-расчёт» (выбор параметров — `radiogroup`, итог `<output>`; бирок нет — К9 вехи 8) | С продажами |
 | `/fabrics` | FabricsRefs — «Ткани и поставщики» (`orderstudio/refs/`): ткани, поставщики и палитры только для просмотра, цен закупки нет | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |

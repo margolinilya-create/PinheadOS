@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Icon } from '../../../ui/Icon';
-import styles from './Orders.module.css';
+import { Icon } from './Icon';
+import styles from './ListMenu.module.css';
 
 /** Кнопка с выпадающим меню на `details`: закрывают Escape, щелчок мимо и уход фокуса */
 export function ListMenu({ label, name, icon, active, count, wide = false, children }) {

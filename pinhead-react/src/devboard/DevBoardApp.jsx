@@ -1,16 +1,18 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import DevAnnotations from '../components/shared/DevAnnotations';
 import { toast } from '../store/useToastStore';
 import { pluralize } from '../utils/i18n';
 import { updateTask } from './boardApi';
 import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
-import { DevBoardShell } from './DevBoardShell';
 import { Icon } from '../ui/Icon';
+import { ListMenu, OptionGroup } from '../ui/ListMenu';
 import { NewTaskPanel } from './NewTaskPanel';
 import { TaskCard } from './TaskCard';
 import { TaskPanel } from './TaskPanel';
 import { useBoard } from './useBoard';
 import styles from './DevBoard.module.css';
+import kit from '../ui/kit.module.css';
 import ui from '../ui/theme.module.css';
 
 /** Карточка, перед которой встанет перетаскиваемая; `null` — конец колонки */
@@ -21,10 +23,6 @@ function beforeAtPointer(column, y) {
   });
   return next?.dataset.task ?? null;
 }
-
-/** «Рабочий стол»: сверху карточками то, чем заняты, ниже строками очередь и готовое */
-const DESK = ['in_progress', 'review', 'backlog', 'done'].map((id) => COLUMNS.find((c) => c.id === id));
-const isNow = (id) => id === 'in_progress' || id === 'review';
 
 function Columns({ tasks, names, openedId, onOpen, move }) {
   const [drag, setDrag] = useState(null);
@@ -61,13 +59,13 @@ function Columns({ tasks, names, openedId, onOpen, move }) {
     <>
       <div className={styles.wrap}>
       <div className={`${styles.board} ${drag ? styles.dragging : ''}`}>
-        {DESK.map((column) => {
+        {COLUMNS.map((column) => {
           const rows = tasks.filter((t) => t.status === column.id);
           const over = drop?.status === column.id;
           return (
             <section
               key={column.id}
-              className={`${styles.column} ${isNow(column.id) ? styles.now : styles.rows} ${over ? styles.over : ''}`}
+              className={`${styles.column} ${over ? styles.over : ''}`}
               aria-label={column.label}
               onDragOver={(e) => {
                 if (!drag) return;
@@ -145,8 +143,8 @@ function Skeleton() {
     <div className={styles.wrap} role="status">
       <span className={styles.srOnly}>Загружаем задачи</span>
       <div className={styles.board} aria-hidden="true">
-        {DESK.map((column) => (
-          <div key={column.id} className={`${styles.column} ${isNow(column.id) ? styles.now : styles.rows}`}>
+        {COLUMNS.map((column) => (
+          <div key={column.id} className={styles.column}>
             <div className={styles.columnHead}><span className={`${styles.dot} ${styles[column.id] ?? ''}`} /><b>{column.label}</b></div>
             {[1, 2].map((n) => (
               <div key={n} className={styles.card}>
@@ -170,17 +168,16 @@ function State({ title, text, role, children }) {
   );
 }
 
-function Filter({ label, value, onChange, children }) {
+/** Фильтр-меню: на кнопке выбранное, повторный выбор снимает фильтр */
+function Filter({ name, value, options, onChange }) {
   return (
-    <label className={`${styles.filter} ${value ? styles.filterOn : ''}`}>
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>{children}</select>
-      <Icon name="chevronDown" />
-    </label>
+    <ListMenu name={name} label={options.find((o) => o.value === value)?.label ?? name} active={!!value}>
+      <OptionGroup title={name} options={options} value={value} onPick={(v) => onChange(v === value ? '' : v)} />
+    </ListMenu>
   );
 }
 
-/** Доска задач по разработке: `/dev-board`, доступ — администратору и директору, проверяет база */
+/** Доска задач разработки: `/dev-board`, доступ — администратору и директору, проверяет база */
 export default function DevBoardApp({ user }) {
   const { board, failed, load, move } = useBoard();
   const [params, setParams] = useSearchParams();
@@ -194,6 +191,14 @@ export default function DevBoardApp({ user }) {
     if (value) next.set(key, value); else next.delete(key);
     return next;
   }, { replace: true });
+
+  // Фильтры остаются при переходе в архив и обратно
+  const tabPath = (toArchive) => {
+    const next = new URLSearchParams(params);
+    next.delete('task');
+    if (toArchive) next.set('archive', '1'); else next.delete('archive');
+    return { search: next.toString() };
+  };
 
   const all = board?.tasks ?? [];
   const members = board?.members ?? [];
@@ -257,31 +262,35 @@ export default function DevBoardApp({ user }) {
   };
 
   return (
-    <DevBoardShell user={user}>
+    <>
       <div className={`${ui.surface} ${styles.head}`}>
-        <div className={styles.title}>
-          <h1>{archive ? 'Архив задач' : 'Задачи разработки'}</h1>
-          <p>{members.length > 0 && (archive || shown.length === 0 ? total : `${total}, ${inWork} в\u00A0работе`)}</p>
+        <div className={styles.headRow}>
+          <div className={styles.title}>
+            <h1>{archive ? 'Архив задач' : 'Задачи разработки'}</h1>
+            <p>{members.length > 0 && (archive || shown.length === 0 ? total : `${total}, ${inWork} в\u00A0работе`)}</p>
+          </div>
+          {members.length > 0 && (
+            <>
+              <div className={styles.tools}>
+                <Filter
+                  name="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}
+                  options={[...members.map((m) => ({ value: m.user_id, label: m.name })), { value: NONE, label: 'Не\u00A0назначен' }]}
+                />
+                <Filter
+                  name="Проект" value={filter.project} onChange={(v) => setParam('project', v)}
+                  options={[...projects.map((p) => ({ value: p, label: p })), { value: NONE, label: 'Без проекта' }]}
+                />
+                {filtered && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={resetFilters}>Сбросить</button>}
+                {overdue > 0 && <span className={`${ui.badge} ${ui.err}`}>Просрочено: {overdue}</span>}
+                <nav className={`${kit.seg} ${styles.tabs}`} aria-label="Задачи и архив">
+                  <Link to={tabPath(false)} aria-current={archive ? undefined : 'page'}>Задачи</Link>
+                  <Link to={tabPath(true)} aria-current={archive ? 'page' : undefined}>Архив</Link>
+                </nav>
+              </div>
+              {!archive && addButton}
+            </>
+          )}
         </div>
-        {members.length > 0 && (
-          <>
-            {!archive && addButton}
-            <div className={styles.filters}>
-              <Filter label="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}>
-                <option value="">Все</option>
-                {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
-                <option value={NONE}>Не&nbsp;назначен</option>
-              </Filter>
-              <Filter label="Проект" value={filter.project} onChange={(v) => setParam('project', v)}>
-                <option value="">Все</option>
-                {projects.map((p) => <option key={p} value={p}>{p}</option>)}
-                <option value={NONE}>Без проекта</option>
-              </Filter>
-              {filtered && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={resetFilters}>Сбросить</button>}
-              {overdue > 0 && <span className={`${ui.badge} ${ui.err}`}>Просрочено: {overdue}</span>}
-            </div>
-          </>
-        )}
       </div>
       {board && failed && (
         <div className={`${ui.surface} ${styles.stale}`} role="status">
@@ -303,6 +312,7 @@ export default function DevBoardApp({ user }) {
           onMove={(status) => move(opened.id, status, null)} onSaved={load} onClose={closePanel}
         />
       )}
-    </DevBoardShell>
+      <DevAnnotations />
+    </>
   );
 }

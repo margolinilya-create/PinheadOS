@@ -14,7 +14,18 @@ const GRAB = { x: 30, y: 20 };
 async function goTo(page: Page, name: string) {
   const menu = page.getByRole('button', { name: 'Меню', exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true }).click();
+  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name }).click();
+}
+
+/** Доска или архив: переключатель в шапке */
+const showTab = (page: Page, name: 'Задачи' | 'Архив') => page
+  .getByRole('navigation', { name: 'Задачи и архив' }).getByRole('link', { name, exact: true }).click();
+
+/** Выбор в меню фильтра; меню после выбора остаётся открытым */
+async function pickFilter(page: Page, menu: 'Ответственный' | 'Проект', option: string) {
+  await page.locator(`summary[aria-label="${menu}"]`).click();
+  await page.getByRole('group', { name: menu }).getByRole('button', { name: option }).click();
+  await page.keyboard.press('Escape');
 }
 
 async function addTask(page: Page, title: string, fields: { due?: string; assignee?: string; project?: string } = {}) {
@@ -50,6 +61,18 @@ test('задача создаётся, перетаскивается и ост�
   await expect(titles(page, 'Очередь')).toHaveCount(0);
 });
 
+test('этапы стоят колонками в ряд, как на доске заказов', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'на телефоне колонки листаются вбок');
+  await installDevBoardMock(page);
+  await page.goto('/dev-board');
+  await addTask(page, 'Первая');
+  const names = ['Очередь', 'В работе', 'На проверке', 'Готово'];
+  const boxes = await Promise.all(names.map((name) => column(page, name).boundingBox()));
+  expect(new Set(boxes.map((b) => Math.round(b?.y ?? -1))).size).toBe(1);
+  const xs = boxes.map((b) => b?.x ?? 0);
+  expect(xs).toEqual([...xs].sort((a, b) => a - b));
+});
+
 test('карточка перемещается с клавиатуры, фокус остаётся на ней', async ({ page }) => {
   await installDevBoardMock(page);
   await page.goto('/dev-board');
@@ -75,12 +98,12 @@ test('фильтры живут в адресе, просроченное вид
   await addTask(page, 'Другая', { assignee: 'Борис', project: 'OS' });
   await expect(page.getByText('Просрочено: 1', { exact: true })).toBeVisible();
 
-  await page.getByLabel('Ответственный').selectOption({ label: 'Анна' });
+  await pickFilter(page, 'Ответственный', 'Анна');
   await page.reload();
   await expect(titles(page, 'Очередь')).toHaveText(['Старая']);
   await page.getByRole('button', { name: 'Сбросить' }).click();
   await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
-  await page.getByLabel('Проект').selectOption('OS');
+  await pickFilter(page, 'Проект', 'OS');
   await expect(titles(page, 'Очередь')).toHaveText(['Другая']);
   await page.getByRole('button', { name: 'Сбросить' }).click();
   await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
@@ -88,10 +111,10 @@ test('фильтры живут в адресе, просроченное вид
   await page.getByRole('button', { name: 'Старая', exact: true }).click();
   await page.getByRole('button', { name: 'В архив' }).click();
   await expect(titles(page, 'Очередь')).toHaveText(['Другая']);
-  await goTo(page, 'Архив');
-  await page.getByRole('button', { name: 'Вернуть' }).click();
+  await showTab(page, 'Архив');
+  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
   await expect(page.getByText('Архив пуст', { exact: true })).toBeVisible();
-  await goTo(page, 'Задачи');
+  await showTab(page, 'Задачи');
   await expect(titles(page, 'Очередь')).toHaveText(['Старая', 'Другая']);
 });
 
@@ -400,6 +423,31 @@ for (const [section, start] of [['Производство', '/?studio=0'], ['О
   });
 }
 
+test('заказы, доска и сотрудники — одна страница с одним меню', async ({ page }) => {
+  await installDevBoardMock(page);
+  await page.goto('/sales');
+  await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
+  // Перезагрузка стёрла бы метку
+  await page.evaluate(() => { document.documentElement.dataset.sameRun = 'yes'; });
+  const marks = () => page.evaluate(() => document.documentElement.dataset.sameRun);
+  const items = () => page.locator('#order-menu nav a').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+  const menu = await items();
+
+  await goTo(page, 'Задачи разработки');
+  await expect(page).toHaveURL(/\/dev-board$/);
+  await expect(page.getByRole('heading', { name: 'Задачи разработки' })).toBeVisible();
+  expect(await items()).toEqual(menu);
+  await expect(page.locator('#order-menu a[aria-current="page"]')).toHaveAttribute('href', '/dev-board');
+
+  await goTo(page, 'Сотрудники и доступ');
+  await expect(page.getByRole('heading', { name: 'Сотрудники и доступ' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Задачи разработки' })).toBeVisible();
+  await goTo(page, 'Оформление заказа');
+  await expect(page.getByRole('heading', { name: 'Все заказы' })).toBeVisible();
+  expect(await marks()).toBe('yes');
+});
+
 test('правка заказа сохраняется до перехода на доску', async ({ page }, testInfo) => {
   const id = '6f1c2d3e-0000-4000-8000-0000000000ee';
   await installSupabaseMock(page, {
@@ -420,7 +468,7 @@ test('правка заказа сохраняется до перехода н�
 
   await expect(page).toHaveURL(/\/dev-board$/);
   expect(asked).toEqual([]);
-  expect(saved.some((body) => body.includes('"M":77'))).toBe(true);
+  await expect.poll(() => saved.some((body) => body.includes('"M":77'))).toBe(true);
 });
 
 test('при прокрутке доски меню остаётся на экране', async ({ page }, testInfo) => {
@@ -436,7 +484,7 @@ test('при прокрутке доски меню остаётся на экр
   await page.mouse.move(700, 200);
   await expect.poll(async () => {
     await page.mouse.wheel(0, 300);
-    return page.evaluate(() => scrollY);
+    return page.locator('#main-content').evaluate((main) => main.scrollTop);
   }).toBeGreaterThan(100);
 
   expect((await menu.boundingBox())?.y).toBe(before?.y);
