@@ -27,7 +27,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: 'journal', label: 'Журнал', parts: [
       { id: 'errors', label: 'Ошибки', needs: 'staff.invite' },
-      { id: 'access', label: 'Кто менял доступ', needs: 'staff.invite' },
+      { id: 'access', label: 'Отметки продаж', needs: 'staff.invite' },
       { id: 'studio', label: 'Старые заказы', needs: 'order.manage' },
     ],
   },
