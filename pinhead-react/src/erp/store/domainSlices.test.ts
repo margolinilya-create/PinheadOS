@@ -187,7 +187,7 @@ describe('ленивый ERP-экран заводится только lazyScre
 
   it('экраны найдены — иначе сторож проверяет пустоту', () => {
     expect(HITS.length).toBeGreaterThan(10);
-    expect(HITS.map((h) => h.file)).toContain('orderstudio/OrderStudioApp.jsx');
+    expect(HITS.map((h) => h.file)).toContain('erp/ErpApp.jsx');
   });
 
   it('каждый такой импорт обёрнут lazyScreen', () => {
