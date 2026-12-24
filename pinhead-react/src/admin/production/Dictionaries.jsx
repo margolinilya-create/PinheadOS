@@ -78,6 +78,8 @@ function Values({ kind }) {
 
   const menuOf = (id) => `[data-row="${id}"] [aria-haspopup]`;
   // Записи идут по очереди: откат сбоя возвращает весь список и стёр бы соседнюю запись
+  // Соседей искать внутри очереди: пока действие ждало, список мог измениться
+  const shown = () => useErpStore.getState().dictionaries.filter((d) => d.kind === kind && d.active);
   const inTurn = (request) => (queue.current = queue.current.then(request, request));
   const offer = (text, run) => useToastStore.getState().offer(text, { label: 'Вернуть', run: () => void inTurn(run) });
   const twin = (name, except) => all.find((d) => d.id !== except && d.name.trim().toLowerCase() === name.toLowerCase());
@@ -112,9 +114,10 @@ function Values({ kind }) {
   };
 
   const turnOff = async ({ id, name }) => {
-    const at = on.findIndex((d) => d.id === id);
-    const near = on.filter((d) => d.id !== id)[Math.min(at, on.length - 2)];
     const ok = await inTurn(async () => {
+      const list = shown();
+      const at = list.findIndex((d) => d.id === id);
+      const near = list.filter((d) => d.id !== id)[Math.min(at, list.length - 2)];
       const done = await update(id, { active: false });
       setGoTo({ to: done ? (near ? menuOf(near.id) : 'button[aria-expanded]:not([aria-haspopup])') : menuOf(id) });
       return done;
@@ -142,11 +145,14 @@ function Values({ kind }) {
     offer('Название изменено', () => update(value.id, { name: value.name }));
   };
 
-  const shift = async (i, by) => {
-    const { id } = on[i];
+  const shift = async (id, by) => {
     await inTurn(async () => {
+      const list = shown();
+      const at = list.findIndex((d) => d.id === id);
+      const near = list[at + by];
+      if (at < 0 || !near) return;
       remember();
-      const done = await move(id, by < 0 ? 'up' : 'down', on[i + by].id);
+      const done = await move(id, by < 0 ? 'up' : 'down', near.id);
       // После отката строка переезжает назад, и фокус с неё слетает
       if (!done) setGoTo({ to: `[data-row="${id}"] [data-move="${by}"]` });
     });
@@ -172,7 +178,7 @@ function Values({ kind }) {
     <div key={value.id} data-row={value.id} className={styles.row}>
       <span className={styles.grow}>{typograph(value.name)}</span>
       <div className={styles.actions}>
-        <MoveButtons name={value.name} first={i === 0} last={i === on.length - 1} onMove={(by) => shift(i, by)} />
+        <MoveButtons name={value.name} first={i === 0} last={i === on.length - 1} onMove={(by) => shift(value.id, by)} />
         <MoreMenu
           name={value.name}
           items={[
