@@ -42,7 +42,7 @@ Pinhead — внутренняя ERP/CRM-система для типограф�
 | **pinhead-react** | `pinhead-react/` | SPA — основной фронтенд |
 | **Supabase** | `supabase/` | БД, auth, edge functions, миграции. С 22.12.2026 — своя установка на сервере, не облако |
 | **Сервер** | `private/pereezd/` (не в git) | Сайт, база и файлы на https://os.pnhd.ru; скрипты выкладки и копий |
-| **Vercel** | `vercel.json` | Переадресация старого адреса; превью PR к новой базе не подключались |
+| **Vercel** | `vercel.json` | Переадресация старого адреса; сборки отключены 24.12 (`git.deploymentEnabled`) |
 
 ## Стек
 

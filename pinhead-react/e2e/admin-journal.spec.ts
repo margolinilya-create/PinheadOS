@@ -130,7 +130,8 @@ test('старые заказы: сортировка заголовком на 
 test('сбой — отказ с повтором, а не пусто; «Обновить» при сбое не стирает список', async ({ page }) => {
   const fail = ['GET erp_client_errors', 'GET sales_staff_events'];
   await open(page, 'errors', { fail });
-  await expect(page.getByText('Не удалось загрузить ошибки', { exact: true })).toBeVisible();
+  // Об отказе говорят и блок на месте списка, и всплывающее сообщение: проверяем блок, повтор — в нём
+  await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText('Не удалось загрузить ошибки');
   await expect(page.getByText('Ошибок нет')).toHaveCount(0);
   await page.getByRole('button', { name: 'Отметки продаж' }).click();
   await expect(page.getByText('Не удалось загрузить отметки')).toBeVisible();
@@ -146,7 +147,7 @@ test('сбой — отказ с повтором, а не пусто; «Обн�
 test('старые заказы: сбой', async ({ page }) => {
   const fail = { on: true };
   await openOrders(page, [order(1, 'Белка', 'done', 30, 500)], fail);
-  await expect(page.getByText('Не удалось загрузить старые заказы').first()).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText('Не удалось загрузить старые заказы');
   fail.on = false;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await expect(orderRows(page)).toHaveCount(1);

@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": false },
   "buildCommand": "cd pinhead-react && npm ci && npm run build",
   "outputDirectory": "pinhead-react/dist",
   "framework": null,

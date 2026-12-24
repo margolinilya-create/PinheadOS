@@ -118,8 +118,8 @@ export default function OrderHead({ order, user, price, catalogs, today, saveSta
 
   return (
     <header className={`${kit.card} ${styles.head}`}>
-      <div className={kit.pageHead}>
-        <div className={kit.pageTitle}>
+      <div className={styles.headRow}>
+        <div className={styles.headTitle}>
           <Link className={kit.back} to="/sales"><Icon name="arrowLeft" />{ordersLabel(user)}</Link>
           <h1>{order.customer.trim() || 'Без клиента'} <span className={styles.number}>{order.number || 'Новый заказ'}</span></h1>
           <div className={styles.state}>
