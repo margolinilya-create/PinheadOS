@@ -1,0 +1,12 @@
+/* «Подряд без маршрута» */
+.list { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-md) 0; }
+.row + .row { border-top: var(--hair) solid var(--line); }
+.what { display: grid; flex: 1; gap: var(--sp-xs); min-width: 0; overflow-wrap: anywhere; }
+.row > :is(span, a) { flex: none; }
+
+@media (max-width: 760px) {
+  .row { flex-wrap: wrap; }
+  .what { flex: 1 0 100%; }
+  .row > a { margin-left: auto; }
+}

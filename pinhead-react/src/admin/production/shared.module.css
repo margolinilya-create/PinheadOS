@@ -1,0 +1,22 @@
+/* Общее для частей вкладки «Производство»; у каждой части ещё свой модуль */
+.moves { display: flex; flex: none; gap: var(--sp-xs); }
+.moves > button { background: none; }
+.moves > button:not([aria-disabled]):hover { background: var(--soft); }
+.moves > [aria-disabled] { opacity: var(--o-disabled); cursor: default; }
+.offBox { padding: var(--sp-xs) var(--sp-lg); border-top: var(--hair) solid var(--line); }
+.offToggle {
+  display: flex; align-items: center; gap: var(--sp-xs); min-height: var(--ctl-xl); padding: 0;
+  border: 0; background: none; color: var(--mid); font-size: var(--fs-sm); cursor: pointer;
+}
+.offToggle:hover { color: var(--ink); }
+.offRow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); min-height: var(--ctl-3xl); padding: var(--sp-sm) 0; }
+.offRow + .offRow { border-top: var(--hair) solid var(--line); }
+.offRow > span { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.offRow > button { flex: none; }
+
+@media (max-width: 760px) {
+  .moves { gap: 0; }
+  .offBox { padding: var(--sp-xs) var(--sp-md); }
+}
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-md); min-width: 0; }
+.bar > div { min-width: 0; max-width: 100%; }

@@ -7,12 +7,11 @@ import { confirm, confirmThreeWay, confirmWithInput } from '../store/useConfirmS
 import { toast } from '../store/useToastStore';
 import { Drawer } from '../ui/Drawer';
 import { Icon } from '../ui/Icon';
-import { useMenu } from '../ui/useMenu';
 import kit from '../ui/kit.module.css';
 import ui from '../ui/theme.module.css';
 import { accessLabel, draftChanges, isWaiting, withRole } from './accessModel';
 import { NewPassword } from './NewPassword';
-import { AccessFields, Field, JobFields, NoAccess, Warn } from './parts';
+import { AccessFields, Field, JobFields, MoreMenu, NoAccess, Warn } from './parts';
 import { closeAccess, savePerson } from './savePerson';
 import styles from './Admin.module.css';
 
@@ -182,23 +181,5 @@ export function PersonPanel({ person, departments, canLaunch, canEdit, mark, onD
       </Drawer>
       {password && <NewPassword person={person} onClose={() => setPassword(false)} />}
     </>
-  );
-}
-
-function MoreMenu({ items, close }) {
-  const { open, setOpen, rootRef } = useMenu();
-  return (
-    <div ref={rootRef} className={styles.more}>
-      <button type="button" className={kit.iconBtn} aria-label="Ещё" title="Ещё" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="more" /></button>
-      {open && (
-        <div className={styles.moreMenu} role="menu" aria-label="Ещё">
-          {items.map((i) => (
-            <button key={i.label} type="button" role="menuitem" className={i.danger ? styles.red : ''} onClick={() => { setOpen(false); rootRef.current.querySelector('[aria-haspopup]').focus(); void i.run(close); }}>
-              <Icon name={i.icon} />{i.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

@@ -114,7 +114,8 @@ pinhead-react/src/
 │   ├── typograph.ts         # Неразрывные пробелы: строка не кончается предлогом (раздел «Оформление заказа», 23.12)
 │   ├── quoteRules.ts        # Округление цены за штуку до 5 ₽ и порог шелкографии — одни для экспресса и рабочего места (веха 8)
 │   └── i18n.ts              # Pluralize, translateSupabaseError
-├── admin/                   # «Сотрудники и доступ» (24.12): Admin (вкладки, adminTabs), People, PersonPanel, AddPanel, Rights, модели accessModel/rightsModel, savePerson (порядок запросов: должность → отметки)
+├── admin/                   # «Сотрудники и доступ» (24.12): Admin (вкладки, adminTabs), People, PersonPanel, AddPanel, Rights, модели accessModel/rightsModel, savePerson (порядок запросов: должность → отметки);
+│                            # production/ — вкладка «Производство»: Departments, Capacity, Dictionaries, Checks, Analytics, Models, LegacySubcontract (стор ERP, вёрстка своя)
 ├── profile/                 # Меню профиля: ProfileMenu, PasswordDialog, IssueDialog (общее для «Оформления заказа» и `/dev-board`)
 ├── config/                  # features.ts (флаги; FEATURE_STORAGE_KEYS, env-тройка), shellChoice.ts (выбор оболочки, веха 8)
 ├── styles/                  # CSS: kanban (остаток: .kanban-page), wizard, forms, layout, extras-zones, responsive, utils (editors/express/garment.css удалены в вехе 8 — CSS-модули)
@@ -255,7 +256,8 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 | `/fabrics` | FabricsRefs — «Ткани и поставщики» (`orderstudio/refs/`): ткани, поставщики и палитры только для просмотра, цен закупки нет | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |
 | `/sku` | SkuEditor — «Каталог моделей и цен» (8 вкладок `?tab=`; «Зоны нанесения» с вехи 5б — только просмотр со ссылкой на `/order-settings?tab=flats&part=zones`; на ≤ 760 px — только просмотр, веха 8) | admin, director |
-| `/admin` | «Сотрудники и доступ» (`src/admin/`, 24.12): «Люди», «Права»; «Производство» и «Журнал» — прежние экраны ERP во вкладках | admin, director |
+| `/admin` | «Сотрудники и доступ» (`src/admin/`, 24.12): «Люди», «Права», «Производство» (семь частей, `src/admin/production/`); в «Журнале» две части — прежние экраны ERP | admin, director |
+| `/sku-card/:id` | → redirect `/admin?tab=sku&card=<id>` | admin, director |
 | `/orders`, `/print`, `/analytics`, `*` | → redirect `/sales` (`legacyRedirect`; старый `/sales/:id/item/:key` — тоже) | С продажами |
 | `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director): доска по этапам или список (`pinhead_sales_view`), фильтры в адресе (`q`, `status`, `mine`, `mgr`, `pay`, `due`); колонки «Оплата», «Отправлен», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
 | `/sales/:id` | OrderWorkplace — один экран без вкладок (23.12): шапка с клиентом и плитками, лента изделий, перед и спина, разделы изделия, справа «Итог» — готовность, оплата, цена и «Отправить в работу» (`#send`, единственная точка отправки). Изделие и панели — в адресе: `?item=<key>`, `tab=client` — «Заказ и клиент», `tab=design` — «Нанесения» с холстом konva (≤ 760 px — превью `<img>`), `tab=summary#send` — фокус на «Итоге». ТЗ по группам с предпросмотром — панель «ТЗ заказа» | С продажами |

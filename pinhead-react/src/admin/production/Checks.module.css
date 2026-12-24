@@ -1,0 +1,38 @@
+/* «Производство», «Проверки» */
+.root { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
+.check { display: grid; gap: var(--sp-md); padding: var(--sp-lg) 0; }
+.check + .check { border-top: var(--hair) solid var(--line); }
+.check:last-child { padding-bottom: 0; }
+.top, .off { display: flex; align-items: center; gap: var(--sp-md); }
+.grow { flex: 1; min-width: 0; }
+.top h2 { margin: 0 0 var(--sp-xs); font-size: var(--fs-body); font-weight: 600; }
+.top > :not(.grow) { flex: none; }
+.off { padding: var(--sp-md) var(--sp-lg); border-radius: var(--r-lg); background: var(--soft); }
+.off > .grow { display: grid; gap: var(--sp-xs); overflow-wrap: anywhere; }
+.off > button { flex: none; }
+/* Тёмная тема красит кнопки в цвет самой плашки: удвоенный класс сильнее неё */
+.root .off.off > button { border-color: var(--line-strong); background: var(--card); }
+.off small, .row small { color: var(--mid); font-size: var(--fs-sm); }
+
+/* Журнал: таблицей, на телефоне карточками */
+.journal { margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: 1.2fr 1.6fr 1fr 1fr; gap: var(--sp-lg); padding: var(--sp-md) 0; overflow-wrap: anywhere; }
+.journal > .row { border-top: var(--hair) solid var(--line); }
+.row small, .row b { display: block; }
+.row i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cols { color: var(--mid); font-size: var(--fs-sm); }
+
+.danger.danger:not([aria-disabled]) { border-color: var(--err); background: var(--err); color: var(--on-err); }
+.danger.danger:not([aria-disabled]):hover { border-color: var(--err-hover); background: var(--err-hover); }
+
+@media (max-width: 760px) {
+  .top { flex-wrap: wrap; }
+  .top > .grow { flex-basis: 100%; }
+  .top > button { margin-left: auto; }
+  .off { flex-direction: column; align-items: flex-start; }
+  .cols { display: none; }
+  .journal > .row:first-child { border-top: 0; }
+  .row { grid-template-columns: 1fr 1fr; gap: var(--sp-sm) var(--sp-md); }
+  .row > span:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .row i { position: static; display: block; width: auto; height: auto; clip-path: none; color: var(--mid); font-size: var(--fs-sm); font-style: normal; }
+}
