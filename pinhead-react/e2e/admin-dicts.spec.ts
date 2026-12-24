@@ -111,6 +111,29 @@ test('отключить без вопроса, вернуть из сообще
   await expect(page.getByText('Пока пусто')).toBeVisible();
 });
 
+const slowWrites = (page: Page) => page.route('**/rest/v1/erp_dictionaries*', async (route) => {
+  if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 1000));
+  return route.fallback();
+});
+
+test('медленная сеть: второе отключение ждёт первого, а не теряется', async ({ page }) => {
+  const writes = await open(page);
+  await slowWrites(page);
+  await more(page, 'Нет материала', 'Отключить');
+  await more(page, 'Ждём макет', 'Отключить');
+  await expect(names(page)).toHaveText(['Сломался станок']);
+  await expect.poll(() => writes.map((w) => w.body)).toEqual([{ active: false }, { active: false }]);
+});
+
+test('медленная сеть: три быстрых нажатия «выше» поднимают на три строки', async ({ page }) => {
+  const writes = await open(page, { values: [value('a', 'Первая', 10), value('b', 'Вторая', 20), value('c', 'Третья', 30), value('d', 'Четвёртая', 40)] });
+  await slowWrites(page);
+  const up = page.getByRole('button', { name: 'Поднять: Четвёртая' });
+  for (let i = 0; i < 3; i++) await up.press('Enter');
+  await expect.poll(() => writes.length).toBe(6);
+  await expect(names(page)).toHaveText(['Четвёртая', 'Первая', 'Вторая', 'Третья']);
+});
+
 test('сбой записи оставляет введённое и возвращает список', async ({ page }) => {
   await open(page, { fail: ['POST erp_dictionaries', 'PATCH erp_dictionaries'] });
   await field(page).fill('Брак ткани');
