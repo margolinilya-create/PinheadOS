@@ -69,23 +69,23 @@ function Values({ kind }) {
   const { listRef, remember } = useSlide(on.map((d) => d.id).join());
   const cardRef = useRef(null);
   const inputRef = useRef(null);
+  const queue = useRef(Promise.resolve());
   // Куда вернуть фокус, когда строка перерисуется
-  const goTo = useRef(null);
+  const [goTo, setGoTo] = useState(null);
   useLayoutEffect(() => {
-    const el = goTo.current && cardRef.current?.querySelector(goTo.current);
-    if (!el) return;
-    goTo.current = null;
-    el.focus();
-  });
+    if (goTo) cardRef.current.querySelector(goTo.to)?.focus();
+  }, [goTo]);
 
   const menuOf = (id) => `[data-row="${id}"] [aria-haspopup]`;
-  const offer = (text, run) => useToastStore.getState().offer(text, { label: 'Вернуть', run: () => void run() });
+  // Записи идут по очереди: откат сбоя возвращает весь список и стёр бы соседнюю запись
+  const inTurn = (request) => (queue.current = queue.current.then(request, request));
+  const offer = (text, run) => useToastStore.getState().offer(text, { label: 'Вернуть', run: () => void inTurn(run) });
   const twin = (name, except) => all.find((d) => d.id !== except && d.name.trim().toLowerCase() === name.toLowerCase());
-  // Одна запись за раз: двойное нажатие не должно слать запрос дважды
+  // Форма остаётся на экране до ответа: двойное нажатие не должно слать запрос дважды
   const write = async (request) => {
     if (busy) return undefined;
     setBusy(true);
-    const result = await request();
+    const result = await inTurn(request);
     setBusy(false);
     return result;
   };
@@ -104,8 +104,8 @@ function Values({ kind }) {
   };
 
   const restore = async ({ id, name }) => {
-    if (!(await write(() => update(id, { active: true })))) return;
-    goTo.current = menuOf(id);
+    if (!(await inTurn(() => update(id, { active: true })))) return;
+    setGoTo({ to: menuOf(id) });
     setDraft('');
     setAddError(null);
     toast.success(`«${name}»: возвращено`);
@@ -114,16 +114,16 @@ function Values({ kind }) {
   const turnOff = async ({ id, name }) => {
     const at = on.findIndex((d) => d.id === id);
     const near = on.filter((d) => d.id !== id)[Math.min(at, on.length - 2)];
-    const ok = await write(async () => {
+    const ok = await inTurn(async () => {
       const done = await update(id, { active: false });
-      goTo.current = done ? (near ? menuOf(near.id) : 'button[aria-expanded]:not([aria-haspopup])') : menuOf(id);
+      setGoTo({ to: done ? (near ? menuOf(near.id) : 'button[aria-expanded]:not([aria-haspopup])') : menuOf(id) });
       return done;
     });
     if (ok) offer(`«${name}»: отключено`, () => update(id, { active: true }));
   };
 
   const closeEdit = () => {
-    goTo.current = menuOf(edit.id);
+    setGoTo({ to: menuOf(edit.id) });
     setEdit(null);
   };
 
@@ -144,11 +144,11 @@ function Values({ kind }) {
 
   const shift = async (i, by) => {
     const { id } = on[i];
-    await write(async () => {
+    await inTurn(async () => {
       remember();
       const done = await move(id, by < 0 ? 'up' : 'down', on[i + by].id);
       // После отката строка переезжает назад, и фокус с неё слетает
-      if (!done) goTo.current = `[data-row="${id}"] [data-move="${by}"]`;
+      if (!done) setGoTo({ to: `[data-row="${id}"] [data-move="${by}"]` });
     });
   };
 

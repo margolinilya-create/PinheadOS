@@ -111,6 +111,18 @@ test('отключить без вопроса, вернуть из сообще
   await expect(page.getByText('Пока пусто')).toBeVisible();
 });
 
+test('медленная сеть: второе отключение ждёт первого, а не теряется', async ({ page }) => {
+  const writes = await open(page);
+  await page.route('**/rest/v1/erp_dictionaries*', async (route) => {
+    if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 1000));
+    return route.fallback();
+  });
+  await more(page, 'Нет материала', 'Отключить');
+  await more(page, 'Ждём макет', 'Отключить');
+  await expect(names(page)).toHaveText(['Сломался станок']);
+  await expect.poll(() => writes.map((w) => w.body)).toEqual([{ active: false }, { active: false }]);
+});
+
 test('сбой записи оставляет введённое и возвращает список', async ({ page }) => {
   await open(page, { fail: ['POST erp_dictionaries', 'PATCH erp_dictionaries'] });
   await field(page).fill('Брак ткани');
