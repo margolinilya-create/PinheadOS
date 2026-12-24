@@ -85,6 +85,8 @@ test('снятие очереди спрашивает, сбой оставля�
   await expect(page.getByText('Не удалось сохранить участок')).toBeVisible({ timeout: 15_000 });
   await expect(dept.getByRole('switch', { name: 'Своя очередь заданий' })).not.toBeChecked();
   fail.length = 0;
+  // Сообщение появляется раньше, чем панель снова принимает клавиши: она готова, когда фокус вернулся на кнопку
+  await expect(dept.getByRole('button', { name: 'Сохранить' })).toBeFocused();
   await page.keyboard.press('Escape');
   await panel(page, 'Сохранить изменения?').getByRole('button', { name: 'Сохранить', exact: true }).click();
   await ask.getByRole('button', { name: 'Убрать' }).click();
