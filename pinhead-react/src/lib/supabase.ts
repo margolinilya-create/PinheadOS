@@ -1,4 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { withRefreshTimeout } from './authFetch';
+import { authLock } from './authLock';
 import { renderConfigError } from './configError';
 
 const SUPA_URL: string = import.meta.env.VITE_SUPABASE_URL;
@@ -36,5 +38,7 @@ export const supabase: SupabaseClient = createClient(SUPA_URL, SUPA_KEY, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    lock: authLock,
   },
+  global: { fetch: withRefreshTimeout() },
 });

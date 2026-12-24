@@ -39,9 +39,21 @@ const ERROR_MAP: Record<string, string> = {
  */
 const GUARD_PREFIX = /^erp_[a-z_]+:\s*/;
 
+/** Лок сессии забрала другая вкладка (`lib/authLock`): запрос до сервера не дошёл, его можно повторить */
+const AUTH_LOCK_SIGNS = /lock broken by another request|navigator lockmanager lock/i;
+
+export const AUTH_LOCK_MESSAGE = 'сессия обновлялась в другой вкладке, попробуйте ещё раз';
+
+/** Причина приходит броском, полем `error` ответа или уже переведённой — узнаём все три вида */
+export function isAuthLockFailure(e: unknown): boolean {
+  const msg = typeof e === 'string' ? e : String((e as { message?: unknown } | null)?.message ?? '');
+  return AUTH_LOCK_SIGNS.test(msg) || msg === AUTH_LOCK_MESSAGE;
+}
+
 export function translateSupabaseError(msg: string | null | undefined): string {
   if (!msg) return 'Неизвестная ошибка';
   if (ERROR_MAP[msg]) return ERROR_MAP[msg];
+  if (isAuthLockFailure(msg)) return AUTH_LOCK_MESSAGE;
   return msg.replace(GUARD_PREFIX, '');
 }
 
@@ -65,6 +77,7 @@ function rawReason(e: unknown): string {
 export function networkFailureMessage(e: unknown): string {
   const raw = rawReason(e);
   if (NETWORK_SIGNS.test(raw)) return 'нет связи с сервером';
+  if (AUTH_LOCK_SIGNS.test(raw)) return AUTH_LOCK_MESSAGE;
   return raw.trim() || 'нет связи с сервером';
 }
 
