@@ -40,6 +40,11 @@ export function Drawer({
     opener?.focus?.({ preventScroll: true });
   }, [boxRef, opener]);
   useEffect(() => { field.current?.focus({ preventScroll: true }); }, []);
+  // На время запроса нажатая кнопка закрыта и теряет фокус, а с ним Escape и Tab: после отказа возвращаем
+  const last = useRef(null);
+  useEffect(() => {
+    if (!locked && document.activeElement === document.body) last.current?.focus({ preventScroll: true });
+  }, [locked]);
 
   return (
     <>
@@ -48,6 +53,7 @@ export function Drawer({
         ref={boxRef}
         role="dialog"
         aria-modal="true"
+        onFocus={(e) => { last.current = e.target; }}
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         data-sheet=""

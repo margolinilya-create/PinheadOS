@@ -45,8 +45,6 @@ const ExpressCalc = React.lazy(() => import('../components/editors/ExpressCalc')
  * «loadEmployees is not a function» вместо списка сотрудников.
  */
 const AdminScreen = lazyScreen(() => import('../admin/Admin'));
-// Участки — пока прежний экран ERP: свой чанк, приезжает по вкладке «Производство»
-const Departments = lazyScreen(() => import('../erp/screens/DepartmentsScreen'));
 // «Обзор» считает производство по данным ERP: действия стора приезжают вместе с экраном
 const Overview = lazyScreen(() => import('../overview/Overview'));
 const SkuEditor = React.lazy(() => import('../components/editors/SkuEditor'));
@@ -126,6 +124,11 @@ const Fallback = <PageSkeleton />;
  * Основная оболочка: `/` ведёт в заказы. «Обзор» скрыт из меню и открывается по адресу `/overview`.
  * Какие пункты видны в меню — `layout/orderNav.ts`, `OPEN_NAV`.
  */
+/** Прежний адрес карточки модели: ссылки на неё остались в переписке */
+function ToModel() {
+  return <Navigate to={`/admin?tab=sku&card=${useParams().cardId}`} replace />;
+}
+
 export default function OrderStudioApp({ user }) {
   // Пока «Производство» скрыто, профилю без продаж уходить некуда: он видит `NoSections`
   if (PRODUCTION_OPEN && !canUseSales(user)) return <LeaveToProduction />;
@@ -178,7 +181,8 @@ function OrderStudioShell({ user }) {
         <Route path="/fabrics" element={<Suspense fallback={Fallback}><FabricsRefs /></Suspense>} />
         <Route path="/prices" element={<Navigate to="/sku?tab=pricing" replace />} />
         <Route path="/sku" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><SkuEditor /></Suspense></RoleGuard>} />
-        <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><AdminScreen departmentsScreen={<Departments embedded />} /></Suspense></RoleGuard>} />
+        <Route path="/sku-card/:cardId" element={<ToModel />} />
+        <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><AdminScreen /></Suspense></RoleGuard>} />
         <Route path="/sales" element={<Suspense fallback={Fallback}><SalesList /></Suspense>} />
         <Route path="/sales/:id" element={<Suspense fallback={Fallback}><OrderWorkplace /></Suspense>} />
         <Route path="/sales/:id/launch" element={<LaunchGuard allowed={canSeeLaunchQueue(user)}><Suspense fallback={Fallback}><LaunchScreen /></Suspense></LaunchGuard>} />

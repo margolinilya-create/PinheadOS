@@ -4,6 +4,7 @@ import { EMPLOYEE_ROLE_LABELS } from '../erp/types';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/kit';
 import kit from '../ui/kit.module.css';
+import { useMenu } from '../ui/useMenu';
 import shared from '../orderstudio/admin/admin.module.css';
 import { cannotLaunch, isBoss, jobSummary, withLaunch, withRole } from './accessModel';
 import { EDITABLE_JOBS, JOB_ORDER } from './rightsModel';
@@ -122,5 +123,24 @@ export function JobFields({ draft, onChange, departments, disabled = false, flat
       </button>
       {open && fields}
     </section>
+  );
+}
+
+/** «Ещё» у крестика панели или у строки: `items` — `[{ icon, label, danger?, run(close) }]`; `name` — чьё меню, если их на экране несколько */
+export function MoreMenu({ items, close, name }) {
+  const { open, setOpen, rootRef } = useMenu();
+  return (
+    <div ref={rootRef} className={styles.more}>
+      <button type="button" className={kit.iconBtn} aria-label={name ? `Ещё: ${name}` : 'Ещё'} title="Ещё" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="more" /></button>
+      {open && (
+        <div className={styles.moreMenu} role="menu" aria-label="Ещё">
+          {items.map((i) => (
+            <button key={i.label} type="button" role="menuitem" className={i.danger ? styles.red : ''} onClick={() => { setOpen(false); rootRef.current.querySelector('[aria-haspopup]').focus(); void i.run(close); }}>
+              <Icon name={i.icon} />{i.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

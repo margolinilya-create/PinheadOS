@@ -18,20 +18,23 @@ import { closeAccess } from './savePerson';
 import { usePeople } from './usePeople';
 import styles from './Admin.module.css';
 
-const Production = lazy(() => import('./Production'));
+const Production = lazy(() => import('./production/Production'));
 const Journal = lazy(() => import('./Journal'));
 
 /** «Сотрудники и доступ» (`/admin`): люди, права должностей, настройки производства и журнал. Вкладка — в адресе */
-export default function Admin({ departmentsScreen }) {
+export default function Admin() {
   const [params, setParams] = useSearchParams();
   const access = useErpAccess();
   const hasLegacy = useErpStore((s) => hasLegacySubcontracts(s.subcontracting));
   const matrix = useErpStore((s) => s.permissionMatrix);
+  const booted = useErpStore((s) => s.bootstrapLoaded);
   const { people, departments, failed, reload, reloadStaff, forget, mark } = usePeople();
   // Открытая панель: id человека, 'new' — добавление
   const [panel, setPanel] = useState(null);
 
   const sections = visibleSections(access.can, hasLegacy);
+  // Вкладка подряда появляется вместе с данными: по прямой ссылке ждём их, а не показываем «Людей»
+  if (params.get('tab') === 'legacy' && !booted) return <PageSkeleton />;
   const current = resolveTab(sections, params.get('tab'));
   if (!current) return <div className={kit.card}><Empty title="Нет доступа" text="Права на эти настройки выдаёт администратор." /></div>;
   const { section, part } = current;
@@ -40,8 +43,14 @@ export default function Admin({ departmentsScreen }) {
   const canLaunch = launchCheck(matrix);
   const canEdit = access.isAdmin;
 
+  const nav = section.parts.length > 1 && (
+    <div className={`${kit.groups} ${styles.filters}`} role="group" aria-label={section.label}>
+      {section.parts.map((p) => <button key={p.id} type="button" className={kit.group} aria-pressed={p.id === part.id} onClick={() => open(p.id)}>{p.label}</button>)}
+    </div>
+  );
+
   const content = () => {
-    if (section.id === 'production') return <Production part={part.id} departments={departmentsScreen} />;
+    if (section.id === 'production') return <Production part={part.id} nav={nav} />;
     if (part.id === 'errors' || part.id === 'studio') return <Journal part={part.id} />;
     if (failed) {
       return (
@@ -76,11 +85,7 @@ export default function Admin({ departmentsScreen }) {
         </div>
       </PageHead>
       <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${section.id}`} className={styles.panel}>
-        {section.parts.length > 1 && (
-          <div className={`${kit.groups} ${styles.filters}`} role="group" aria-label={section.label}>
-            {section.parts.map((p) => <button key={p.id} type="button" className={kit.group} aria-pressed={p.id === part.id} onClick={() => open(p.id)}>{p.label}</button>)}
-          </div>
-        )}
+        {section.id !== 'production' && nav}
         <Suspense fallback={<PageSkeleton />}>{content()}</Suspense>
       </div>
       {panel === 'new' && people && (

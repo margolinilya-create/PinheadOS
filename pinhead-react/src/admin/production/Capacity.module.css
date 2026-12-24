@@ -1,0 +1,12 @@
+/* «Производство», «Мощность» */
+.part { display: grid; gap: var(--sp-md); min-width: 0; }
+.part h2 { margin: 0; font-size: var(--fs-section); font-weight: 600; text-wrap: balance; }
+.form { padding-top: var(--sp-xl); border-top: var(--hair) solid var(--line); }
+.hint { margin-top: var(--sp-xs-sm); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-xs) var(--sp-md); }
+.head b { font-size: var(--fs-title); font-weight: 600; line-height: 1.2; }
+.meter { height: var(--sp-md); overflow: hidden; border-radius: var(--pill); background: var(--soft); }
+.meter span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--t-base) var(--ease); }
+.over span { background: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }

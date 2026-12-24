@@ -1,0 +1,26 @@
+/* «Справочники»: строки значений и памятка статусов. Список слева — `../Admin.module.css` */
+.add { display: flex; align-items: flex-start; gap: var(--sp-md); }
+.add > button { flex: none; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.grow > :is(input, span) { display: block; }
+.addError { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); margin-top: var(--sp-xs); }
+.row { display: flex; align-items: center; gap: var(--sp-md); min-height: var(--ctl-row); }
+.row + .row { border-top: var(--hair) solid var(--line); }
+.editing { align-items: flex-start; padding: var(--sp-sm) 0; }
+.editing > .grow > span { margin-top: var(--sp-xs); }
+.actions { display: flex; flex: none; gap: var(--sp-xs); }
+.actions button[aria-haspopup], .editing .actions button { background: none; }
+.actions button[aria-haspopup]:hover, .editing .actions button:hover { background: var(--soft); }
+/* Общий список отключённых рассчитан на край карточки, а здесь у карточки свои поля */
+.off > div { padding: var(--sp-xs) 0 0; }
+
+.stats section { display: grid; gap: var(--sp-sm); }
+.stats section + section { padding-top: var(--sp-lg); border-top: var(--hair) solid var(--line); }
+.stats h3 { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+.stats .ready { background: none; color: var(--accent); box-shadow: inset 0 0 0 var(--hair) var(--accent-line); }
+.stats .skipped { background: none; color: var(--dim); text-decoration: line-through; }
+
+@media (max-width: 760px) {
+  .actions { gap: 0; }
+  .add { gap: var(--sp-sm); }
+}

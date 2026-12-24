@@ -1,0 +1,41 @@
+.row {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto var(--icon-btn); align-items: center; gap: var(--sp-lg);
+  width: 100%; min-height: var(--thumb-md); padding: var(--sp-sm-md) var(--sp-lg); border: 0; border-radius: var(--r-lg);
+  background: none; color: var(--ink); font-size: var(--fs-sm); text-align: left; cursor: pointer; transition: background var(--t-fast) var(--ease);
+}
+.row:hover { background: var(--soft); }
+.row > svg { color: var(--dim); }
+li + li:has(> .row) { border-top: var(--hair) solid var(--line); }
+.pattern { color: var(--mid); overflow-wrap: anywhere; }
+.state { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-xs); }
+
+/* Карточка модели */
+.note { display: flex; align-items: center; gap: var(--sp-md); margin-bottom: var(--sp-lg); padding: var(--sp-md) var(--sp-lg); border-radius: var(--r-lg); background: var(--soft); }
+.note > svg { flex: none; }
+.note > span { flex: 1; min-width: 0; }
+.note b { display: block; font-weight: 600; }
+.note small { display: block; font-size: var(--fs-sm); text-wrap: pretty; }
+.note > :last-child:not(span) { flex: none; }
+.bad { background: var(--warn-soft); color: var(--warn); }
+.tabs { width: 100%; margin-bottom: var(--sp-lg); }
+.tabs button { flex: 1; }
+.tabs + section { padding-top: 0; border-top: 0; }
+.note:not(.bad) > button { border-color: var(--dim); }
+:global(html[data-theme='dark']) .note:not(.bad) > button { background: var(--line-strong); }
+.stats { display: grid; gap: 0; margin: 0; }
+.stats > div { display: flex; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-md) 0; }
+.stats > div + div { border-top: var(--hair) solid var(--line); }
+.stats dt { color: var(--mid); }
+.stats dd { margin: 0; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-xs) var(--sp-md); padding: var(--sp-md); }
+  .row > svg, .pattern:empty { display: none; }
+  .pattern { grid-row: 2; grid-column: 1 / -1; }
+  .row:has(.state > :nth-child(2)) > .state { grid-column: 1 / -1; justify-content: flex-start; }
+  .note { flex-wrap: wrap; }
+  .note > span { flex: 1 1 calc(100% - var(--ctl-lg)); }
+  .note > :last-child:not(span) { margin-left: calc(var(--icon-btn) + var(--sp-md)); }
+  .tabs button { padding-inline: var(--sp-xs); }
+}
+@media (prefers-reduced-motion: reduce) { .row { transition: none; } }
