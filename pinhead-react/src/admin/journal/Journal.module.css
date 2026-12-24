@@ -33,7 +33,7 @@ li + li:has(> .error) { border-top: var(--hair) solid var(--line); }
 .details dt { color: var(--mid); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
 .details small { display: block; color: var(--mid); font-size: var(--fs-xs); }
-.details pre { margin: var(--sp-xs) 0 0; font-family: ui-monospace, Menlo, monospace; font-size: var(--fs-xs); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.details pre { margin: var(--sp-xs) 0 0; font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Отметки продаж */
 .days { display: flex; flex-direction: column; gap: var(--sp-lg); padding: var(--sp-xl); }
