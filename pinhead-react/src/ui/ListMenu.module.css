@@ -1,11 +1,12 @@
-/* Меню-фильтр в шапке экрана: «Менеджеры», «Фильтры», «Ответственный», «Проект».
-   На телефоне раскрывается во всю ширину шапки: у неё должно быть `position: relative` */
-.menu { position: relative; flex: none; }
+/* Меню-фильтр в шапке раздела: «Менеджеры», «Фильтры», «Ответственный», «Проект». Раскрывается вправо от своей кнопки,
+   широкое — влево: оно стоит последним и ушло бы за правый край. На узком экране — во всю ширину шапки */
+.menu { position: relative; min-width: 0; }
 .menu summary {
   display: flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-md); padding: 0 var(--sp-md);
   border-radius: var(--pill); background: var(--soft); color: var(--mid); font-size: var(--fs-sm); font-weight: 500;
   white-space: nowrap; list-style: none; cursor: pointer; user-select: none; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
+.menu summary > span { overflow: hidden; max-width: var(--w-field); text-overflow: ellipsis; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary:hover { color: var(--ink); }
 .menu summary[data-active] { background: var(--accent-soft); color: var(--accent); }
@@ -16,11 +17,11 @@
   background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 600;
 }
 .menuBody {
-  position: absolute; z-index: 1; top: calc(100% + var(--sp-xs-sm)); right: 0; display: flex; flex-direction: column; gap: var(--sp-md);
+  position: absolute; z-index: 1; top: calc(100% + var(--sp-xs-sm)); left: 0; display: flex; flex-direction: column; gap: var(--sp-md);
   min-width: var(--w-menu); max-width: calc(100vw - var(--sp-2xl)); max-height: 60vh; padding: var(--sp-xs-sm); overflow: auto;
-  border-radius: var(--r-md); background: var(--card); box-shadow: var(--sh-modal); transform-origin: top right; animation: grow var(--t-base) var(--ease);
+  border-radius: var(--r-md); background: var(--card); box-shadow: var(--sh-modal); transform-origin: top left; animation: grow var(--t-base) var(--ease);
 }
-.menuWide { width: var(--w-filters); padding: var(--sp-lg); }
+.menuWide { right: 0; left: auto; width: var(--w-filters); padding: var(--sp-lg); transform-origin: top right; }
 @keyframes grow { from { opacity: 0; transform: scale(.9); } }
 .optGroup { display: flex; flex-direction: column; gap: var(--sp-sm); }
 .optTitle { color: var(--dim); font-size: var(--fs-xs); font-weight: 500; }
@@ -35,10 +36,10 @@
 .optChips button { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-sm); padding: 0 var(--sp-md); border-radius: var(--pill); background: var(--soft); font-size: var(--fs-sm); white-space: nowrap; }
 .optChips button:hover { background: var(--line); }
 
-@media (max-width: 599px) {
+@container (max-width: 640px) {
   .menu { position: static; }
   .menu .chevron { display: none; }
-  .menuBody { inset: auto var(--sp-sm) auto; top: calc(100% + var(--sp-xs)); width: auto; max-width: none; }
+  .menuBody { inset: calc(100% + var(--sp-xs)) var(--sp-sm) auto; width: auto; max-width: none; }
 }
 @media (pointer: coarse) { .menu summary, .optRows button, .optChips button { min-height: var(--ctl-xl); } }
 @media (prefers-reduced-motion: reduce) {

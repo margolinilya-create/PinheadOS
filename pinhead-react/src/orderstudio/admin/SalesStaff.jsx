@@ -94,17 +94,16 @@ export default function SalesStaff() {
     <div className={shared.page}>
       <PageHead
         title="Сотрудники продаж"
-        text={(
-          <>
-            <span className={styles.sub}>«Ведёт заказы»&nbsp;— заводит и&nbsp;ведёт свои заказы.</span>
-            <span className={styles.sub}>
-              «МС»&nbsp;— видит заказы в&nbsp;работе и&nbsp;запускает их&nbsp;в&nbsp;производство. Должность в&nbsp;ERP и&nbsp;роль «Менеджер» доступа не&nbsp;дают.
-            </span>
-          </>
-        )}
+        text={'Кто ведёт заказы и\u00a0кто их\u00a0запускает'}
       >
         {rows && <span className={ui.badge}>Продавцов: {countOf('is_sales')}, МС: {countOf('is_ms')}</span>}
       </PageHead>
+      <p className={kit.note}>
+        <span className={styles.sub}>«Ведёт заказы»&nbsp;— заводит и&nbsp;ведёт свои заказы.</span>
+        <span className={styles.sub}>
+          «МС»&nbsp;— видит заказы в&nbsp;работе и&nbsp;запускает их&nbsp;в&nbsp;производство. Должность в&nbsp;ERP и&nbsp;роль «Менеджер» доступа не&nbsp;дают.
+        </span>
+      </p>
 
       {failed ? (
         <div className={`${kit.card} ${kit.empty}`}>

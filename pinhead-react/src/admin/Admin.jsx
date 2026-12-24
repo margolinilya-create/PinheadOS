@@ -4,11 +4,12 @@ import { useErpAccess } from '../erp/store/useErpAccess';
 import { useErpStore } from '../erp/store/useErpStore';
 import { hasLegacySubcontracts } from '../erp/utils/outsourcing';
 import { onTabKeys } from '../orderstudio/admin/tabKeys';
-import { Icon } from '../ui/Icon';
-import { Empty, PageHead, PageSkeleton } from '../ui/kit';
+import { Empty, HeadAction, HeadSkeleton, PageHead, PageSkeleton } from '../ui/kit';
 import kit from '../ui/kit.module.css';
+import { pluralize } from '../utils/i18n';
 import ui from '../ui/theme.module.css';
 import { AddPanel } from './AddPanel';
+import { filterPeople, isWaiting } from './accessModel';
 import { resolveTab, visibleSections } from './adminTabs';
 import { People } from './People';
 import { PersonPanel } from './PersonPanel';
@@ -20,6 +21,8 @@ import styles from './Admin.module.css';
 
 const Production = lazy(() => import('./production/Production'));
 const Journal = lazy(() => import('./journal/Journal'));
+
+const TITLE = 'Сотрудники и\u00a0доступ';
 
 /** «Сотрудники и доступ» (`/admin`): люди, права должностей, настройки производства и журнал. Вкладка — в адресе */
 export default function Admin() {
@@ -34,7 +37,7 @@ export default function Admin() {
 
   const sections = visibleSections(access.can, hasLegacy);
   // Вкладка подряда появляется вместе с данными: по прямой ссылке ждём их, а не показываем «Людей»
-  if (params.get('tab') === 'legacy' && !booted) return <PageSkeleton />;
+  if (params.get('tab') === 'legacy' && !booted) return <><HeadSkeleton title={TITLE} /><PageSkeleton /></>;
   const current = resolveTab(sections, params.get('tab'));
   if (!current) return <div className={kit.card}><Empty title="Нет доступа" text="Права на эти настройки выдаёт администратор." /></div>;
   const { section, part } = current;
@@ -64,23 +67,27 @@ export default function Admin() {
     return <People people={people} departments={departments} canLaunch={canLaunch} canEdit={canEdit} onOpen={setPanel} onDecline={closeAccess} />;
   };
 
+  const working = people ? filterPeople(people, 'all', '').length : 0;
+  const waiting = people ? people.filter(isWaiting).length : 0;
+  const summary = people
+    ? `${working}\u00a0${pluralize(working, 'сотрудник', 'сотрудника', 'сотрудников')}${waiting > 0 ? `, ${waiting}\u00a0${pluralize(waiting, 'ждёт', 'ждут', 'ждут')} подтверждения` : ''}`
+    : failed ? 'Список не\u00a0загрузился' : 'Загружаем сотрудников';
+
   return (
     <>
-      <PageHead title={<>Сотрудники и&nbsp;доступ</>}>
-        {section.id === 'people' && people && (
-          <button type="button" className={`${ui.btn} ${ui.primary} ${styles.add}`} onClick={() => setPanel('new')}><Icon name="plus" />Добавить сотрудника</button>
-        )}
-        <div className={styles.tabRow}>
-          <div className={`${kit.seg} ${styles.tabs}`} role="tablist" aria-label="Разделы" onKeyDown={onTabKeys}>
-            {sections.map((s) => (
-              <button
-                key={s.id} type="button" role="tab" id={`admin-tab-${s.id}`} aria-controls="admin-panel"
-                aria-selected={s.id === section.id} tabIndex={s.id === section.id ? 0 : -1} onClick={() => open(s.parts[0].id)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+      <PageHead
+        live title={TITLE} text={summary}
+        actions={section.id === 'people' && people && <HeadAction primary icon="plus" label="Добавить сотрудника" onClick={() => setPanel('new')} />}
+      >
+        <div className={kit.seg} role="tablist" aria-label="Разделы" onKeyDown={onTabKeys}>
+          {sections.map((s) => (
+            <button
+              key={s.id} type="button" role="tab" id={`admin-tab-${s.id}`} aria-controls="admin-panel"
+              aria-selected={s.id === section.id} tabIndex={s.id === section.id ? 0 : -1} onClick={() => open(s.parts[0].id)}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       </PageHead>
       <div id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${section.id}`} className={styles.panel}>

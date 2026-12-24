@@ -137,7 +137,7 @@ describe('OrderSettings — шапка и телефон', () => {
   it('rop: каталог моделей не открыт — текст без ссылки', () => {
     renderAt('/order-settings', 'rop');
     expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.getByText(/Ткани и цены моделей — в «Каталоге моделей и цен»/)).toBeInTheDocument();
+    expect(screen.getByText(/Ткани и цены — в «Каталоге моделей и цен»/)).toBeInTheDocument();
   });
 
   it('≤ 760 px: вкладка только для просмотра и пояснение', () => {

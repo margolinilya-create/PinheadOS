@@ -31,9 +31,10 @@ import { useSalesStore } from './store/useSalesStore'
 import { canManageOrderCatalogs, canManageSalesStaff, canSeeLaunchQueue, canUseSales, legacyRedirect } from './layout/orderNav'
 import { switchToProduction } from './switchToProduction'
 import OrderLayout from './layout/OrderLayout'
+import { SectionFallback } from './layout/SectionFallback'
 import { Hosts } from '../ui/Hosts'
 import { Question } from '../ui/Question'
-import { PageHead, PageSkeleton } from '../ui/kit'
+import { PageHead } from '../ui/kit'
 
 // PriceEditor is now embedded inside SkuEditor as the "Ценообразование" tab.
 // /prices redirects to /sku?tab=pricing
@@ -92,9 +93,9 @@ function LeaveToProduction() {
 }
 
 /** Экраны заказа: только тем, у кого есть продажи, и когда пришли справочники. Остальным — `NoSections` */
-function SalesOnly({ allowed, ready }) {
-  if (!allowed) return <Navigate to="/" replace />;
-  return ready ? <Outlet /> : Fallback;
+function SalesOnly({ user, ready }) {
+  if (!canUseSales(user)) return <Navigate to="/" replace />;
+  return ready ? <Outlet /> : <SectionFallback user={user} />;
 }
 
 /** Одобренный сотрудник без доступа к заказам: открытых разделов для него пока нет */
@@ -119,8 +120,6 @@ function LaunchGuard({ allowed, children }) {
   // Ключ — id заказа: «Следующий к запуску» открывает экран заново, без итога и ошибки прежнего
   return <React.Fragment key={id}>{children}</React.Fragment>;
 }
-
-const Fallback = <PageSkeleton />;
 
 /**
  * Основная оболочка: `/` ведёт в заказы. «Обзор» скрыт из меню и открывается по адресу `/overview`.
@@ -166,31 +165,33 @@ function OrderStudioShell({ user }) {
   }, []);
 
   const isAdmin = ['admin', 'director'].includes(user.role);
+  // Свой ключ у каждого раздела: без него роутер держит прежний экран, пока грузится новый, и клик выглядит пустым
+  const screen = (key, element) => <Suspense key={key} fallback={<SectionFallback user={user} />}>{element}</Suspense>;
 
   return (
     <>
       <OrderLayout user={user}>
       <Routes>
         <Route path="/" element={canUseSales(user) ? <Navigate to="/sales" replace /> : <NoSections />} />
-        <Route path="/overview" element={<Suspense fallback={Fallback}><Overview /></Suspense>} />
-        <Route path="/dev-board" element={<Suspense fallback={Fallback}><DevBoardApp user={user} /></Suspense>} />
+        <Route path="/overview" element={screen('Overview', <Overview />)} />
+        <Route path="/dev-board" element={screen('DevBoardApp', <DevBoardApp user={user} />)} />
         {/* Меню видно сразу, экран — когда пришли каталоги */}
-        <Route element={<SalesOnly allowed={canUseSales(user)} ready={catalogsReady} />}>
+        <Route element={<SalesOnly user={user} ready={catalogsReady} />}>
         {/* Убраны канбан v3, аналитика продаж и печать v3 — закладки ведут в список заказов */}
         <Route path="/orders" element={<Navigate to={legacyRedirect('/orders')} replace />} />
         <Route path="/print" element={<Navigate to={legacyRedirect('/print')} replace />} />
         <Route path="/analytics" element={<Navigate to={legacyRedirect('/analytics')} replace />} />
-        <Route path="/express" element={<Suspense fallback={Fallback}><ExpressCalc /></Suspense>} />
-        <Route path="/fabrics" element={<Suspense fallback={Fallback}><FabricsRefs /></Suspense>} />
+        <Route path="/express" element={screen('ExpressCalc', <ExpressCalc />)} />
+        <Route path="/fabrics" element={screen('FabricsRefs', <FabricsRefs />)} />
         <Route path="/prices" element={<Navigate to="/sku?tab=pricing" replace />} />
-        <Route path="/sku" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><SkuEditor /></Suspense></RoleGuard>} />
+        <Route path="/sku" element={<RoleGuard allowed={isAdmin}>{screen('SkuEditor', <SkuEditor />)}</RoleGuard>} />
         <Route path="/sku-card/:cardId" element={<ToModel />} />
-        <Route path="/admin" element={<RoleGuard allowed={isAdmin}><Suspense fallback={Fallback}><AdminScreen /></Suspense></RoleGuard>} />
-        <Route path="/sales" element={<Suspense fallback={Fallback}><SalesList /></Suspense>} />
-        <Route path="/sales/:id" element={<Suspense fallback={Fallback}><OrderWorkplace /></Suspense>} />
-        <Route path="/sales/:id/launch" element={<LaunchGuard allowed={canSeeLaunchQueue(user)}><Suspense fallback={Fallback}><LaunchScreen /></Suspense></LaunchGuard>} />
-        <Route path="/sales-staff" element={<RoleGuard allowed={canManageSalesStaff(user)}><Suspense fallback={Fallback}><SalesStaff /></Suspense></RoleGuard>} />
-        <Route path="/order-settings" element={<RoleGuard allowed={canManageOrderCatalogs(user)}><Suspense fallback={Fallback}><OrderSettings /></Suspense></RoleGuard>} />
+        <Route path="/admin" element={<RoleGuard allowed={isAdmin}>{screen('AdminScreen', <AdminScreen />)}</RoleGuard>} />
+        <Route path="/sales" element={screen('SalesList', <SalesList />)} />
+        <Route path="/sales/:id" element={screen('OrderWorkplace', <OrderWorkplace />)} />
+        <Route path="/sales/:id/launch" element={<LaunchGuard allowed={canSeeLaunchQueue(user)}>{screen('LaunchScreen', <LaunchScreen />)}</LaunchGuard>} />
+        <Route path="/sales-staff" element={<RoleGuard allowed={canManageSalesStaff(user)}>{screen('SalesStaff', <SalesStaff />)}</RoleGuard>} />
+        <Route path="/order-settings" element={<RoleGuard allowed={canManageOrderCatalogs(user)}>{screen('OrderSettings', <OrderSettings />)}</RoleGuard>} />
         {/* Старый мастер позиции `/sales/:id/item/:key` — в список */}
         <Route path="/sales/*" element={<Navigate to="/sales" replace />} />
         </Route>

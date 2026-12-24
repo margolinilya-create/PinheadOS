@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { storageGetRaw, storageSetRaw } from '../../lib/storage';
 import { Icon } from '../../ui/Icon';
 import shell from '../../ui/Shell.module.css';
@@ -15,6 +16,10 @@ const FOLDED_KEY = 'pinhead_order_menu';
 export default function OrderLayout({ user, children }) {
   const [navOpen, setNavOpen] = useState(false);
   const close = () => setNavOpen(false);
+  // Раздел открывается с начала: прокрутка `main` общая и осталась бы от прежнего
+  const main = useRef(null);
+  const { pathname } = useLocation();
+  useLayoutEffect(() => { main.current.scrollTop = 0; }, [pathname]);
   const [folded, setFolded] = useState(() => storageGetRaw(FOLDED_KEY) === '1');
   const toggleFold = () => {
     storageSetRaw(FOLDED_KEY, folded ? '0' : '1');
@@ -40,7 +45,7 @@ export default function OrderLayout({ user, children }) {
       {/* С клавиатуры меню закрывают Escape и крестик */}
       <div className={`${shell.scrim} ${navOpen ? shell.scrimOn : ''}`} aria-hidden="true" onPointerDown={close} />
       <OrderSidebar user={user} open={navOpen} onClose={close} folded={folded} onFold={toggleFold} />
-      <main className={`${styles.main} ${styles.bridge}`} id="main-content" tabIndex={-1}>
+      <main ref={main} className={`${styles.main} ${styles.bridge}`} id="main-content" tabIndex={-1}>
         {children}
       </main>
     </div>

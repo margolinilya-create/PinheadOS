@@ -10,16 +10,44 @@
 .fieldset { display: contents; min-width: 0; margin: 0; padding: 0; border: 0; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Шапка страницы */
-.pageHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md) var(--sp-lg); padding: var(--sp-lg) var(--sp-xl); }
-.pageTitle { display: flex; flex-direction: column; gap: var(--sp-xs); min-width: 0; margin-right: auto; }
-.pageTitle h1 {
-  margin: 0; font: 900 var(--fs-hero)/1.05 var(--font-hero); letter-spacing: 0; text-transform: uppercase; text-wrap: balance;
+/* Шапка раздела: одна высота у всех экранов. Обе строки стоят всегда и не переносятся: заголовок сокращается,
+   действия сворачиваются до значков, фильтры на узком экране листаются вбок */
+.pageHead {
+  --head-tools: var(--ctl-xl);
+  position: relative; z-index: var(--z-menu); flex: none; container-type: inline-size;
+  display: flex; flex-direction: column; gap: var(--sp-md); padding: var(--sp-lg) var(--sp-xl);
 }
-.pageTitle p { margin: 0; color: var(--mid); font-size: var(--fs-lead); text-wrap: pretty; }
+.headRow { display: flex; align-items: center; gap: var(--sp-lg); }
+.pageTitle { display: flex; flex: 1; flex-direction: column; gap: var(--sp-xs); min-width: 0; }
+.pageTitle :is(h1, b, p) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Запас сверху — для «Й» и «Ё»: обрезка строки задела бы их знаки */
+.pageTitle :is(h1, b) { margin-top: calc(-1 * var(--sp-xs)); padding-top: var(--sp-xs); font: 900 var(--fs-hero)/1.1 var(--font-hero); letter-spacing: 0; text-transform: uppercase; }
+.pageTitle p { min-height: 1.45em; color: var(--mid); }
+.headActions { display: flex; flex: none; align-items: center; gap: var(--sp-sm); }
+.headTools { display: flex; align-items: center; gap: var(--sp-md); height: var(--head-tools); min-width: 0; }
+.headTools > :is(.seg, .back) { flex: none; align-self: center; max-width: none; }
+/* Длинный ряд вкладок листается вбок, а не вылезает из шапки */
+.headTools > .seg { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.headTools > .seg > * { flex: none; }
+@container (max-width: 860px) {
+  .headActions .headAction:not([data-primary]) { width: var(--ctl-xl); padding: 0; }
+  .headAction:not([data-primary]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container (max-width: 640px) {
+  .headRow { gap: var(--sp-sm); }
+  /* Самый длинный заголовок помещается рядом с кнопкой и на 375 px */
+  .pageTitle :is(h1, b) { font-size: min(var(--fs-title), 7.2cqi); }
+  .headActions .headAction { width: var(--ctl-xl); padding: 0; }
+  .headAction > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pageTitle p { font-size: var(--fs-sm); }
+  .headTools { gap: var(--sp-sm); margin: 0 calc(-1 * var(--sp-lg)); padding: 0 var(--sp-lg); overflow-x: auto; scrollbar-width: none; }
+  .headTools > * { flex-shrink: 0; }
+  .headTools > .seg { flex-shrink: 0; }
+  .headTools > .seg > :is(button, a) { padding: 0 var(--sp-sm-md); }
+}
 .back {
   display: inline-flex; align-items: center; align-self: flex-start; gap: var(--sp-xs-sm);
-  height: var(--ctl-sm); margin-bottom: var(--sp-xs); padding: 0 var(--sp-md-lg) 0 var(--sp-sm-md);
+  flex: none; height: var(--ctl-sm); padding: 0 var(--sp-md-lg) 0 var(--sp-sm-md);
   border: var(--border-ctl) solid var(--line-strong); border-radius: var(--pill); background: var(--card); color: var(--ink);
   font-size: var(--fs-sm); font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
@@ -171,9 +199,22 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 .empty { display: grid; justify-items: center; gap: var(--sp-sm); padding: var(--sp-2xl); color: var(--mid); text-align: center; text-wrap: pretty; }
 .empty b { color: var(--ink); font-size: var(--fs-section); }
 .empty p { margin: 0; }
-.skeleton { display: grid; gap: var(--sp-lg); }
-.skeleton > [aria-hidden] { height: var(--h-col); border-radius: var(--r-xl); background: var(--card); animation: skeleton var(--t-skel) ease-in-out infinite alternate; }
+
+/* Скелеты: повторяют форму того, что загрузится, и стоят на его месте */
+.skLine, .skTool { display: block; background: var(--skel); animation: skeleton var(--t-skel) ease-in-out infinite alternate; }
+.skLine { height: var(--fs-body); border-radius: var(--r-xs); }
+.skTool { flex: none; width: var(--w-tile); height: var(--ctl-md); border-radius: var(--pill); }
 @keyframes skeleton { to { opacity: var(--o-muted); } }
+.skBoard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: var(--sp-md); }
+.skCol { display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; min-height: var(--h-col); padding: var(--sp-md); border-radius: var(--r-xl); background: var(--kcol); }
+.skCol > .skLine { width: 45%; background: var(--line-strong); margin: var(--sp-sm) var(--sp-xs); }
+.skCard { display: flex; flex-direction: column; gap: var(--sp-md); padding: var(--sp-lg); border-radius: var(--r-lg); background: var(--kcard); box-shadow: var(--sh-card); }
+.skCard > :nth-child(2) { width: 60%; }
+.skCard > :nth-child(3) { width: 35%; }
+.skRows { padding: var(--sp-sm) var(--sp-xl); }
+.skRows > div { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: var(--sp-xl); min-height: var(--thumb-md); }
+.skRows > div + div { border-top: var(--hair) solid var(--line); }
+.skRows > div > .skLine:nth-child(2) { width: 60%; }
 
 /* Цены и таблицы */
 .price { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-xs-sm) var(--sp-md); margin: 0; font-size: var(--fs-body); }
@@ -216,10 +257,14 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
 @media (max-width: 1024px) {
   .split { grid-template-columns: minmax(0, 1fr); gap: var(--sp-sm); }
   .split > :last-child { position: static; }
+  .skBoard { display: flex; margin: 0 calc(-1 * var(--sp-sm)); padding: 0 var(--sp-sm); overflow: hidden; }
+  .skCol { flex: 0 0 min(var(--w-col), 82vw); }
 }
 @media (max-width: 760px) {
-  .pageHead { padding: var(--sp-md) var(--sp-lg); }
-  .pageTitle h1 { font-size: var(--fs-title); }
+  .pageHead { --head-tools: var(--ctl-row); padding: var(--sp-md) var(--sp-lg); }
+  .skRows { padding: var(--sp-xs) var(--sp-lg); }
+  .skRows > div { gap: var(--sp-lg); }
+  .skRows .skTool { width: var(--ctl-3xl); }
   .block { padding: var(--sp-lg); }
   .fields { grid-template-columns: minmax(0, 1fr); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -232,11 +277,12 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
   .drawerFoot { padding: var(--sp-md) var(--sp-lg) calc(var(--sp-md) + env(safe-area-inset-bottom)); }
 }
 @media (pointer: coarse) {
+  .pageHead { --head-tools: var(--ctl-row); }
   .back, .group, .seg > button, .seg > a { height: var(--ctl-xl); }
   .iconBtn { width: var(--ctl-xl); height: var(--ctl-xl); }
   .input.input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .back, .group, .tile, .chevron, .section > summary { transition: none; }
-  .skeleton > [aria-hidden] { animation: none; }
+  .skLine, .skTool { animation: none; }
 }
