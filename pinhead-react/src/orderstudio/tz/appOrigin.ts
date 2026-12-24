@@ -1,9 +1,9 @@
 /**
  * Адрес приложения для подвала ТЗ (К9): `VITE_APP_ORIGIN`, а не `location.origin` —
- * ТЗ, собранное на превью-деплое или на localhost, не напечатает чужой адрес.
+ * ТЗ, собранное на чужом стенде или на localhost, не напечатает чужой адрес.
  * Не задан — боевой адрес. В хэш содержимого ссылка подвала не входит (К1).
  */
-export const PROD_ORIGIN = 'https://pinhead-os.vercel.app';
+export const PROD_ORIGIN = 'https://os.pnhd.ru';
 
 /** Адрес без хвостового «/»; пусто или не https?: — боевой */
 export function appOriginOf(raw: string | undefined | null): string {
