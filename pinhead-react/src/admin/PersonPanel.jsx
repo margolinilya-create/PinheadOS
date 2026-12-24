@@ -101,7 +101,7 @@ export function PersonPanel({ person, departments, canLaunch, canEdit, mark, onD
   const remove = async (close) => {
     const { ok, value } = await confirmWithInput({
       title: `Удалить ${person.name} навсегда?`,
-      message: 'Учётная запись исчезнет, вернуть её нельзя. В истории заказов останется имя. Чтобы просто закрыть вход, выберите «Отключить». Для подтверждения впишите почту сотрудника.',
+      message: 'Учётная запись исчезнет, вернуть её нельзя. Если за сотрудником есть заказы, задачи или сообщения, удалить его не\u00a0получится. Чтобы просто закрыть вход, выберите «Отключить». Для подтверждения впишите почту сотрудника.',
       confirmLabel: 'Удалить навсегда',
       variant: 'danger',
       prompt: { label: person.email, required: true },
@@ -111,7 +111,12 @@ export function PersonPanel({ person, departments, canLaunch, canEdit, mark, onD
       toast.error('Почта не\u00a0совпала, никого не\u00a0удалили');
       return;
     }
-    if (!(await run(() => useErpStore.getState().deleteUserAccount(person.id)))) return;
+    const { deleteUserAccount, loadEmployees } = useErpStore.getState();
+    if (!(await run(() => deleteUserAccount(person.id)))) {
+      // Отказ мог прийти на полпути, когда вход уже закрыт: перечитываем, чтобы панель это показала
+      void loadEmployees();
+      return;
+    }
     await close(true);
     onDeleted(person.id);
   };

@@ -313,3 +313,32 @@ test.describe('доступность', () => {
     });
   }
 });
+
+test('удаление не прошло: причина на экране, человек остаётся; остановка на полпути видна в панели', async ({ page }) => {
+  await open(page);
+  const reason = 'За человеком числятся: сообщения в чате. Отключите доступ: история сохранится, войти он не сможет.';
+  let reply = { status: 409, json: { error: reason } };
+  await page.route('**/functions/v1/admin-users', (route) => route.fulfill(reply));
+  const remove = async () => {
+    await panel(page, 'Ирина Запуск').getByRole('button', { name: 'Ещё' }).click();
+    await page.getByRole('menuitem', { name: 'Удалить навсегда' }).click();
+    const ask = panel(page, 'Удалить Ирина Запуск навсегда?');
+    await ask.getByRole('textbox').fill('irina@pinhead.ru');
+    await ask.getByRole('button', { name: 'Удалить навсегда' }).click();
+  };
+
+  await row(page, 'Ирина Запуск').click();
+  await remove();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(panel(page, 'Ирина Запуск').getByRole('button', { name: 'Сохранить' })).toBeVisible();
+  await expect(row(page, 'Ирина Запуск')).toHaveCount(1);
+
+  // Сервер закрыл вход, но дальше не прошёл
+  reply = { status: 500, json: { error: 'Не удалось удалить профиль. Удаление не закончено, но вход уже закрыт.' } };
+  await page.route('**/rest/v1/profiles?*', (route) => route.fulfill({
+    json: [{ id: 'p-ms', name: 'Ирина Запуск', email: 'irina@pinhead.ru', role: 'manager', approved: false, active: false, is_super: false }],
+  }));
+  await remove();
+  await expect(page.getByText(/вход уже закрыт/)).toBeVisible();
+  await expect(panel(page, 'Ирина Запуск').getByText('Сотрудник отключён')).toBeVisible();
+});
