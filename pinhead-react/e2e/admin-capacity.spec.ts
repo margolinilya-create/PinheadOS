@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAdmin } from './support/adminFx';
+import { openAdmin, settled } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -70,6 +70,7 @@ for (const table of ['erp_settings', 'erp_orders']) {
     await open(page, fail);
     await expect(main(page).getByRole('alert')).toContainText('Мощность не загрузилась');
     await expect(units(page)).toHaveCount(0);
+    await settled(page);
     fail.length = 0;
     await main(page).getByRole('button', { name: 'Повторить' }).click();
     await expect(units(page)).toHaveValue('10000');

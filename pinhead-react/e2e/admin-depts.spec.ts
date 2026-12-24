@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEPARTMENTS } from '../src/erp/data/departments';
-import { openAdmin, panel, row } from './support/adminFx';
+import { openAdmin, panel, row, settled } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -126,6 +126,7 @@ test('участки не загрузились: отказ с повтором
   const fail = ['GET erp_orders'];
   await open(page, { fail, tables: { erp_orders: [] } });
   await expect(page.getByText('Не удалось загрузить участки')).toBeVisible();
+  await settled(page);
   fail.length = 0;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await expect(row(page, 'Закройный')).toBeVisible();

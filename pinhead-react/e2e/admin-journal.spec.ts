@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAdmin, panel } from './support/adminFx';
+import { openAdmin, panel, settled } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -135,6 +135,7 @@ test('сбой — отказ с повтором, а не пусто; «Обн�
   await expect(page.getByText('Ошибок нет')).toHaveCount(0);
   await page.getByRole('button', { name: 'Отметки продаж' }).click();
   await expect(page.getByText('Не удалось загрузить отметки')).toBeVisible();
+  await settled(page);
   fail.length = 0;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await expect(page.getByRole('region', { name: 'Вчера' })).toBeVisible();
@@ -148,6 +149,7 @@ test('старые заказы: сбой', async ({ page }) => {
   const fail = { on: true };
   await openOrders(page, [order(1, 'Белка', 'done', 30, 500)], fail);
   await expect(page.getByRole('tabpanel').getByRole('alert')).toContainText('Не удалось загрузить старые заказы');
+  await settled(page);
   fail.on = false;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await expect(orderRows(page)).toHaveCount(1);

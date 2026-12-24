@@ -3,6 +3,12 @@ import { DEV_PROFILES } from '../../src/store/devProfiles';
 import { installSupabaseMock } from './mockSupabase';
 
 export type Row = Record<string, unknown>;
+const lastRead = new WeakMap<Page, number>();
+/**
+ * Экран закончил загрузку: секунду нет запросов к базе. В dev-режиме StrictMode грузит дважды, и второй запрос
+ * бывает позже отказа на первый. Убрать сбой между ними — экран восстановится сам, и «Повторить» исчезнет до нажатия
+ */
+export const settled = (page: Page) => expect.poll(() => Date.now() - (lastRead.get(page) ?? 0)).toBeGreaterThan(1000);
 const LIVE = { approved: true, active: true, is_super: false };
 const db = () => ({
   profiles: [
@@ -30,6 +36,7 @@ export async function openAdmin(page: Page, { isSuper = true, role = 'admin', pa
   const data: Record<string, Row[]> = { ...db(), ...tables };
   const writes: { table: string; method: string; body: Row }[] = [];
   const marks = data.profiles.map((p) => ({ ...p, is_sales: p.id === 'p-man', is_ms: p.id === 'p-ms' }));
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/')) lastRead.set(page, Date.now()); });
   await installSupabaseMock(page, { salesStaff: marks, ...mock });
   // `tables` — ещё таблицы с памятью; `fail` — `'GET erp_x'`, список живой: убрали строку — запрос снова проходит
   await page.route(new RegExp(`/rest/v1/(${Object.keys(data).join('|')})(\\?|$)`), async (route) => {
