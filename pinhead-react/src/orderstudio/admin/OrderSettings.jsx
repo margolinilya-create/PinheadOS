@@ -83,29 +83,27 @@ export default function OrderSettings() {
       <PageHead
         title="Справочники заказа"
         text={SKU_ROLES.includes(role) ? (
-          <>Ткани и&nbsp;цены моделей&nbsp;— в&nbsp;<Link to="/sku">«Каталоге моделей и&nbsp;цен»</Link></>
+          <>Ткани и&nbsp;цены&nbsp;— в&nbsp;<Link to="/sku">«Каталоге моделей и&nbsp;цен»</Link></>
         ) : (
-          <>Ткани и&nbsp;цены моделей&nbsp;— в&nbsp;«Каталоге моделей и&nbsp;цен» (его правят администратор и&nbsp;директор)</>
+          <>Ткани и&nbsp;цены&nbsp;— в&nbsp;«Каталоге моделей и&nbsp;цен» (его правят администратор и&nbsp;директор)</>
         )}
+        actions={<div ref={setHeadSlot} className={styles.headSlot} />}
       >
-        <div ref={setHeadSlot} className={styles.headSlot} />
-        <div className={styles.headTabs}>
-          <div className={kit.seg} role="tablist" aria-label="Справочники заказа" onKeyDown={onTabKeys} tabIndex={-1}>
-            {ORDER_SETTINGS_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`order-settings-tab-${t.id}`}
-                aria-controls="order-settings-tabpanel"
-                aria-selected={active === t.id}
-                tabIndex={active === t.id ? 0 : -1}
-                onClick={() => select(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div className={kit.seg} role="tablist" aria-label="Справочники заказа" onKeyDown={onTabKeys} tabIndex={-1}>
+          {ORDER_SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`order-settings-tab-${t.id}`}
+              aria-controls="order-settings-tabpanel"
+              aria-selected={active === t.id}
+              tabIndex={active === t.id ? 0 : -1}
+              onClick={() => select(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
       </PageHead>
 

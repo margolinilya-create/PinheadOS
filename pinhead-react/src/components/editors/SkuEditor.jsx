@@ -17,7 +17,7 @@ import RateBar from './sku/RateBar';
 import { exportCatalogExcel, importCatalogExcel } from './sku/skuExcel';
 import { searchFabrics } from '../../utils/materialSearch';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { PageHead } from '../../ui/kit';
+import { HeadAction, PageHead } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
@@ -258,26 +258,26 @@ export default function SkuEditor() {
 
   return (
     <div className={styles.page}>
-      <PageHead title={'Каталог моделей и\u00a0цен'} text={'Модели, ткани, обработки и\u00a0цены для заказа'}>
-        <div className={styles.actions}>
-          <span role="status">
-            {anyDirty && <span className={`${ui.badge} ${ui.warn}`}>Есть несохранённые правки</span>}
-          </span>
-          <button type="button" className={ui.btn} onClick={exportExcel}>
-            <Icon name="download" />Выгрузить в Excel
-          </button>
-          {!readOnly && (
-            <>
-              <button type="button" className={ui.btn} onClick={importExcel}>
-                <Icon name="upload" />Загрузить из Excel
-              </button>
-              <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={saveAll}
-                aria-busy={saving || undefined} disabled={saving || blocked}>
-                {saving ? 'Сохраняю…' : 'Сохранить каталог'}
-              </button>
-            </>
-          )}
-        </div>
+      <PageHead
+        title={'Каталог моделей и\u00a0цен'} text={'Модели, ткани, обработки и\u00a0цены'}
+        actions={(
+          <>
+            <HeadAction icon="download" label="Выгрузить" aria-label="Выгрузить в Excel" title="Выгрузить в Excel" onClick={exportExcel} />
+            {!readOnly && (
+              <>
+                <HeadAction icon="upload" label="Загрузить" aria-label="Загрузить из Excel" title="Загрузить из Excel" onClick={importExcel} />
+                <HeadAction
+                  primary icon="check" label={saving ? 'Сохраняю…' : 'Сохранить каталог'} onClick={saveAll}
+                  aria-busy={saving || undefined} disabled={saving || blocked}
+                />
+              </>
+            )}
+          </>
+        )}
+      >
+        <span role="status">
+          {anyDirty && <span className={`${ui.badge} ${ui.warn}`}>Есть несохранённые правки</span>}
+        </span>
       </PageHead>
 
       {readOnly && (

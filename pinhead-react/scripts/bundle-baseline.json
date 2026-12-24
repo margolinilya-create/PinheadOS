@@ -2,13 +2,13 @@
   "comment": "База bundle-budget (веха 5б, задача 0; strict перезаписан в вехе 8 — рост входа от выбора оболочки К1, «Замеры 8» — и 19.10 — рост оболочки ERP от правок плана A, решение Р6, «Замеры 19.10», и раздел «Бизнес-задачи» части B (раздел, карточка, диалог задачи и уведомления), «Замеры 19.10, часть B», и опора `.deptTab` для скрытой подписи вкладки (+17 Б CSS, распор карточки заказа на телефоне); 26.10, веха 5в, Э2 — флаг designStudio во входе, +39 Б gzip; 12.12 — иконки вместо символов, icons.js во входе, потолки 155 500 / 196 500, «Замеры 12.12»; причины — design/README.md); 22.12 — доска задач /dev-board: правило адреса во входе и вынос Icon из чанка useTheme, «Замеры 22.12»; 23.12 — слияние os-next и main, «Замеры 23.12»; 23.12 — ключ вида заказов `pinhead_sales_view` во входе (+66 Б); 23.12 — раздел заказов целиком на новом дизайне: он больше не берёт детали ERP, Rollup слил `ErpSkeletons` и `useErpAccess` в `ErpStates`/`ErpApp` (−115 Б), «Замеры 23.12: раздел целиком». 23.12 — сообщение с «Вернуть» (Hosts.jsx, useToastStore.offer) и размеры до 6XL во входе, +1310 Б без сжатия, «Замеры 23.12: отмена и отступы от швов». 23.12 — `canAnnotate` и общий `DevAnnotations` во входе, +65 Б, «Замеры 23.12: замечания по переключателю». 24.12 — виджета замечаний нет в «Оформлении заказа», −18 Б, «Замеры 24.12». 24.12 — меню профиля и «Сотрудники и доступ», +782 Б во входе, «Замеры 24.12: Сотрудники и доступ». 24.12 — вкладка «Производство», +163 Б во входе, «Замеры 24.12: вкладка «Производство»». 24.12 — вкладка «Журнал»: прежних вкладок ERP в новой оболочке нет, Rollup слил `ErpStates` в `ErpApp`, −136 Б, «Замеры 24.12: вкладка «Журнал»». Перезапись — только решением вслух: npm run bundle:budget -- --write-baseline, причина — в design/README.md",
   "strict": {
     "entryJs": {
-      "raw": 532909,
-      "gzip": 165126,
-      "sha256": "f3a7e95eeb1eefe49664eb3856757ea3ca0c3798d8013b59f335a47e2d61809a",
+      "raw": 534810,
+      "gzip": 165602,
+      "sha256": "83a0c9bd40bc6e3a34d926e8498244dabeaedd31dbaeec8406e34e5af3bc0268",
       "files": {
         "assets/index-HASH.js": {
-          "raw": 71595,
-          "gzip": 26646
+          "raw": 73496,
+          "gzip": 27122
         },
         "assets/vendor-react-HASH.js": {
           "raw": 289676,
@@ -21,9 +21,9 @@
       }
     },
     "shellJs": {
-      "raw": 647412,
-      "gzip": 204560,
-      "sha256": "c806ca3c2324cc78a034b9a9ba38da78291e9ed7241fbcb0f48a44d2155a6c1f",
+      "raw": 649313,
+      "gzip": 205037,
+      "sha256": "3f3706f23960eb270f4c0acce55bc2542a5e1ca284746bc4fc7c9f45a0a0ebb7",
       "files": {
         "assets/date-HASH.js": {
           "raw": 1799,
@@ -34,8 +34,8 @@
           "gzip": 14170
         },
         "assets/index-HASH.js": {
-          "raw": 71595,
-          "gzip": 26646
+          "raw": 73496,
+          "gzip": 27122
         },
         "assets/notifications-HASH.js": {
           "raw": 2500,
@@ -59,7 +59,7 @@
         },
         "assets/useErpStore-HASH.js": {
           "raw": 45602,
-          "gzip": 15510
+          "gzip": 15511
         },
         "assets/useMediaQuery-HASH.js": {
           "raw": 347,
@@ -80,33 +80,33 @@
       }
     },
     "shellCss": {
-      "raw": 106132,
-      "gzip": 21475,
-      "sha256": "4dc1e8a3e307ab120bf588ba7b9aa9cc9ed75e08439d89be3dd4bafc9e90ab62",
+      "raw": 109236,
+      "gzip": 22061,
+      "sha256": "1bf37dcb66a30ab9367fefff1b62513dc116fa6a04b3f98859dec7a0bfcce994",
       "files": {
         "assets/ErpApp-HASH.css": {
           "raw": 53474,
           "gzip": 10297
         },
         "assets/index-HASH.css": {
-          "raw": 52658,
-          "gzip": 11178
+          "raw": 55762,
+          "gzip": 11764
         }
       }
     }
   },
   "reference": {
-    "orderShell": 303461,
-    "designCanvas": 100404,
+    "orderShell": 304292,
+    "designCanvas": 100405,
     "vendorKonva": 76084,
-    "designImages": 7377,
-    "designPanel": 15162,
-    "designPdf": 158527,
+    "designImages": 7372,
+    "designPanel": 15158,
+    "designPdf": 158522,
     "designPdfjs": 99956,
-    "flatsTab": 19881,
-    "flatEditor": 53865,
-    "workplace": 95507,
-    "tzPdf": 28311,
+    "flatsTab": 19873,
+    "flatEditor": 53845,
+    "workplace": 95486,
+    "tzPdf": 28297,
     "launchScreen": 44105
   }
 }

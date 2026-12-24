@@ -43,7 +43,7 @@ export default function ExpressCalc() {
 
   return (
     <>
-      <PageHead title="Экспресс-расчёт" text={'Цена без\u00a0заказа: изделие, нанесение, обработки, ткань на\u00a0тираж'}>
+      <PageHead title="Экспресс-расчёт" text={'Цена изделия без\u00a0оформления заказа'}>
         <Seg label="Что считаем" value={mode} options={MODES} onChange={changeMode} />
       </PageHead>
       <Suspense fallback={<PageSkeleton />}>

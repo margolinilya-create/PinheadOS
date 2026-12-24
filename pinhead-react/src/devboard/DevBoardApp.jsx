@@ -6,6 +6,7 @@ import { pluralize } from '../utils/i18n';
 import { updateTask } from './boardApi';
 import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
 import { Icon } from '../ui/Icon';
+import { BoardSkeleton, HeadAction, PageHead, RowsSkeleton, ToolsSkeleton } from '../ui/kit';
 import { ListMenu, OptionGroup } from '../ui/ListMenu';
 import { NewTaskPanel } from './NewTaskPanel';
 import { TaskCard } from './TaskCard';
@@ -138,26 +139,6 @@ function Archive({ tasks, onOpen, onRestored }) {
   );
 }
 
-function Skeleton() {
-  return (
-    <div className={styles.wrap} role="status">
-      <span className={styles.srOnly}>Загружаем задачи</span>
-      <div className={styles.board} aria-hidden="true">
-        {COLUMNS.map((column) => (
-          <div key={column.id} className={styles.column}>
-            <div className={styles.columnHead}><span className={`${styles.dot} ${styles[column.id] ?? ''}`} /><b>{column.label}</b></div>
-            {[1, 2].map((n) => (
-              <div key={n} className={styles.card}>
-                <span className={styles.sk} /><span className={`${styles.sk} ${styles.skShort}`} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function State({ title, text, role, children }) {
   return (
     <div className={`${ui.surface} ${styles.state}`} role={role}>
@@ -218,11 +199,11 @@ export default function DevBoardApp({ user }) {
   const filtered = !!(filter.assignee || filter.project);
   const inWork = shown.filter((t) => t.status === 'in_progress').length;
   const total = `${shown.length} ${pluralize(shown.length, 'задача', 'задачи', 'задач')}`;
-  const addButton = (
-    <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={(e) => { setOpener(e.currentTarget); setCreating(true); }}>
-      <Icon name="plus" />Добавить задачу
-    </button>
-  );
+  const loading = !board && !failed;
+  const summary = loading ? 'Загружаем задачи' : !board ? 'Задачи не\u00A0загрузились'
+    : members.length > 0 && (archive || shown.length === 0 ? total : `${total}, ${inWork} в\u00A0работе`);
+  const startTask = (e) => { setOpener(e.currentTarget); setCreating(true); };
+  const addButton = <HeadAction primary icon="plus" label="Добавить задачу" onClick={startTask} />;
   const resetFilters = () => setParams(archive ? { archive: '1' } : {}, { replace: true });
 
   const content = () => {
@@ -233,14 +214,14 @@ export default function DevBoardApp({ user }) {
         </State>
       );
     }
-    if (!board) return <Skeleton />;
+    if (!board) return archive ? <RowsSkeleton /> : <BoardSkeleton />;
     if (members.length === 0) {
       return <State title={'Нет доступа к\u00A0доске'} text={'Доску видят только администраторы и\u00A0директор.'} />;
     }
     if (current.length === 0) {
       return archive
         ? <State title="Архив пуст" text={'Сюда попадают задачи, убранные с\u00A0доски.'} />
-        : <State title="Задач пока нет" text="Добавьте первую: достаточно названия.">{addButton}</State>;
+        : <State title="Задач пока нет" text="Добавьте первую: достаточно названия."><button type="button" className={`${ui.btn} ${ui.primary}`} onClick={startTask}><Icon name="plus" />Добавить задачу</button></State>;
     }
     if (shown.length === 0) {
       return (
@@ -263,35 +244,30 @@ export default function DevBoardApp({ user }) {
 
   return (
     <>
-      <div className={`${ui.surface} ${styles.head}`}>
-        <div className={styles.headRow}>
-          <div className={styles.title}>
-            <h1>{archive ? 'Архив задач' : 'Задачи разработки'}</h1>
-            <p>{members.length > 0 && (archive || shown.length === 0 ? total : `${total}, ${inWork} в\u00A0работе`)}</p>
-          </div>
-          {members.length > 0 && (
-            <>
-              <div className={styles.tools}>
-                <Filter
-                  name="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}
-                  options={[...members.map((m) => ({ value: m.user_id, label: m.name })), { value: NONE, label: 'Не\u00A0назначен' }]}
-                />
-                <Filter
-                  name="Проект" value={filter.project} onChange={(v) => setParam('project', v)}
-                  options={[...projects.map((p) => ({ value: p, label: p })), { value: NONE, label: 'Без проекта' }]}
-                />
-                {filtered && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={resetFilters}>Сбросить</button>}
-                {overdue > 0 && <span className={`${ui.badge} ${ui.err}`}>Просрочено: {overdue}</span>}
-                <nav className={`${kit.seg} ${styles.tabs}`} aria-label="Задачи и архив">
-                  <Link to={tabPath(false)} aria-current={archive ? undefined : 'page'}>Задачи</Link>
-                  <Link to={tabPath(true)} aria-current={archive ? 'page' : undefined}>Архив</Link>
-                </nav>
-              </div>
-              {!archive && addButton}
-            </>
-          )}
-        </div>
-      </div>
+      <PageHead
+        live title={archive ? 'Архив задач' : 'Задачи разработки'} text={summary}
+        actions={members.length > 0 && !archive && addButton}
+      >
+        {loading && <ToolsSkeleton />}
+        {members.length > 0 && (
+          <>
+            <Filter
+              name="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}
+              options={[...members.map((m) => ({ value: m.user_id, label: m.name })), { value: NONE, label: 'Не\u00A0назначен' }]}
+            />
+            <Filter
+              name="Проект" value={filter.project} onChange={(v) => setParam('project', v)}
+              options={[...projects.map((p) => ({ value: p, label: p })), { value: NONE, label: 'Без проекта' }]}
+            />
+            {filtered && <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={resetFilters}>Сбросить</button>}
+            {overdue > 0 && <span className={`${ui.badge} ${ui.err}`}>Просрочено: {overdue}</span>}
+            <nav className={`${kit.seg} ${styles.tabs}`} aria-label="Задачи и архив">
+              <Link to={tabPath(false)} aria-current={archive ? undefined : 'page'}>Задачи</Link>
+              <Link to={tabPath(true)} aria-current={archive ? 'page' : undefined}>Архив</Link>
+            </nav>
+          </>
+        )}
+      </PageHead>
       {board && failed && (
         <div className={`${ui.surface} ${styles.stale}`} role="status">
           <span>Не&nbsp;удалось обновить доску, показаны прежние данные.</span>

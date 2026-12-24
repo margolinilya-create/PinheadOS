@@ -55,7 +55,7 @@ export default function Overview() {
   );
 
   if (!loaded) {
-    if (!loadError) return <PageSkeleton />;
+    if (!loadError) return <><PageHead title="Обзор" text="Загружаем показатели" /><PageSkeleton /></>;
     return (
       <>
         <PageHead title="Обзор" />

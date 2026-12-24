@@ -22,7 +22,7 @@ import ReturnDialog from './ReturnDialog';
 import TzFrame from './TzFrame';
 import { typograph } from '../../utils/typograph';
 import styles from './Launch.module.css';
-import { Empty, HeadIcon, PageHead, PageSkeleton } from '../../ui/kit';
+import { Empty, HeadAction, HeadIcon, HeadSkeleton, PageHead, PageSkeleton } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
@@ -79,7 +79,7 @@ export default function LaunchScreen() {
   const warnings = useMemo(() => (order ? bridgeWarningTexts(order, tzToErpDraft(order).warnings) : []), [order]);
 
   if (!canSeeLaunchQueue(user)) return <Navigate to={`/sales/${id}`} replace />;
-  if (loading || opened !== id || (order && order.id !== id)) return <PageSkeleton />;
+  if (loading || opened !== id || (order && order.id !== id)) return <><HeadSkeleton title={'К\u00a0запуску'} /><PageSkeleton /></>;
   if (!order) {
     return (
       <div className={kit.card}>
@@ -93,9 +93,8 @@ export default function LaunchScreen() {
       title={`К запуску: ${order.number || 'без номера'}`}
       text={[order.customer, order.title].filter(Boolean).join(', ')}
       back={<Link className={kit.back} to={LAUNCH_QUEUE_PATH}><Icon name="arrowLeft" />Очередь запуска</Link>}
-    >
-      <Link className={`${ui.btn} ${styles.link}`} to={`/sales/${order.id}`}>Открыть заказ</Link>
-    </PageHead>
+      actions={<HeadAction icon="orders" label="Открыть заказ" to={`/sales/${order.id}`} />}
+    />
   );
   // Итог — только своего заказа: «Следующий к запуску» меняет id, а экран тот же
   const mine = outcome?.id === order.id ? outcome : null;

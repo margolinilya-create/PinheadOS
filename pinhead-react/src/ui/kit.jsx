@@ -1,18 +1,42 @@
+import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import { typograph } from '../utils/typograph';
 import kit from './kit.module.css';
+import ui from './theme.module.css';
 
-/** Шапка страницы карточкой: заголовок, пояснение, действия справа */
-export function PageHead({ title, text, back, children }) {
+/**
+ * Шапка раздела, одна на все экраны. Высота от содержимого не зависит: строка заголовка с действиями
+ * (`actions`), под ней строка вкладок или фильтров (`children`). Что в две строки не входит, стоит под шапкой.
+ * `live` — пояснение меняется на глазах (счётчик, загрузка), читалка его объявляет.
+ */
+export function PageHead({ title, text, live = false, back, actions, children }) {
   return (
     <header className={`${kit.card} ${kit.pageHead}`}>
-      <div className={kit.pageTitle}>
-        {back}
-        <h1>{title}</h1>
-        {text && <p>{text}</p>}
+      <div className={kit.headRow}>
+        <div className={kit.pageTitle}>
+          <h1>{title}</h1>
+          <p role={live ? 'status' : undefined}>{text}</p>
+        </div>
+        {actions && <div className={kit.headActions}>{actions}</div>}
       </div>
-      {children}
+      <div className={kit.headTools}>{back}{children}</div>
     </header>
+  );
+}
+
+/** Действие в шапке: кнопка или ссылка (`to`). Когда тесно, остаётся значок, название — у читалки и в подсказке */
+export function HeadAction({ icon, label, to, primary = false, ...props }) {
+  const Tag = to ? Link : 'button';
+  return (
+    <Tag
+      {...(to ? { to } : { type: 'button' })}
+      className={`${ui.btn} ${primary ? ui.primary : ''} ${kit.headAction}`}
+      data-primary={primary || undefined}
+      title={typeof label === 'string' ? label : undefined}
+      {...props}
+    >
+      <Icon name={icon} /><span>{label}</span>
+    </Tag>
   );
 }
 
@@ -90,14 +114,58 @@ export function Empty({ title, text, alert = false, children }) {
   );
 }
 
+/** Место под фильтры в шапке, пока неизвестно, какие они */
+export function ToolsSkeleton() {
+  return <><span className={kit.skTool} aria-hidden="true" /><span className={kit.skTool} aria-hidden="true" /></>;
+}
+
+/** Шапка раздела, пока грузится его код: тот же размер и то же место. Заголовок настоящий — у загруженного экрана */
+export function HeadSkeleton({ title }) {
+  return (
+    <div className={`${kit.card} ${kit.pageHead}`} aria-hidden="true">
+      <div className={kit.headRow}>
+        <div className={kit.pageTitle}><b>{title}</b><p>Загружаем…</p></div>
+      </div>
+      <div className={kit.headTools}><ToolsSkeleton /></div>
+    </div>
+  );
+}
+
+const BOARD_CARDS = [2, 1, 2, 1];
+
+/** Место под доску: четыре колонки с карточками. О загрузке читалке говорит экран */
+export function BoardSkeleton() {
+  return (
+    <div className={kit.skBoard} aria-hidden="true">
+      {BOARD_CARDS.map((cards, i) => (
+        <div key={i} className={kit.skCol}>
+          <span className={kit.skLine} />
+          {Array.from({ length: cards }, (_, n) => (
+            <div key={n} className={kit.skCard}><span className={kit.skLine} /><span className={kit.skLine} /><span className={kit.skLine} /></div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const ROWS = [0, 1, 2, 3, 4, 5];
+
+/** Место под список или таблицу. О загрузке читалке говорит экран */
+export function RowsSkeleton() {
+  return (
+    <div className={`${kit.card} ${kit.skRows}`} aria-hidden="true">
+      {ROWS.map((i) => <div key={i}><span className={kit.skLine} /><span className={kit.skLine} /><span className={kit.skTool} /></div>)}
+    </div>
+  );
+}
+
 /** Место под экран, пока он грузится; читалка слышит «Загрузка» */
 export function PageSkeleton() {
   return (
-    <div className={kit.skeleton} role="status">
+    <div role="status">
       <span className={kit.srOnly}>Загрузка</span>
-      <span aria-hidden="true" />
-      <span aria-hidden="true" />
-      <span aria-hidden="true" />
+      <RowsSkeleton />
     </div>
   );
 }

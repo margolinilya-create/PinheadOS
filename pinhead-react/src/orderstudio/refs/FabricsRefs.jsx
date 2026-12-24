@@ -52,7 +52,7 @@ export default function FabricsRefs() {
     <>
       <PageHead
         title="Ткани и поставщики"
-        text={typograph('Ткани и цвета из справочника. Только для просмотра.')}
+        text={typograph('Справочник, только для просмотра')}
         back={<Link to="/sales" className={kit.back}><Icon name="arrowLeft" />К&nbsp;заказам</Link>}
       />
 

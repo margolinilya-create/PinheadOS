@@ -55,6 +55,8 @@
  * Только на компьютере: на телефоне и планшете меню открывается поверх страницы.
  */
 .fold { display: none; }
+/* Место под полосу прокрутки занято всегда: у длинного и короткого раздела шапка одной ширины */
+@media (pointer: fine) { .main { scrollbar-gutter: stable; } }
 @media (min-width: 1025px) {
   /* Видимая ширина меню — `--w-side`, как у доски задач: поле слева прибавляется к колонке */
   :global(html) .frame { grid-template-columns: calc(var(--w-side) + var(--sp-lg)) minmax(0, 1fr); }

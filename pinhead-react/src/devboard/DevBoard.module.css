@@ -1,17 +1,7 @@
-/* Доска задач: шапка, колонки и карточки — как у доски заказов (`orderstudio/screens/orders/Orders.module.css`) */
+/* Доска задач: колонки и карточки — как у доски заказов, шапка общая (`ui/kit`) (`orderstudio/screens/orders/Orders.module.css`) */
 
-/* Шапка: меню фильтров ложатся поверх колонок */
-.head { position: relative; z-index: var(--z-menu); flex: none; container: head / inline-size; }
-.headRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md); padding: var(--sp-lg) var(--sp-xl); }
-.title { display: flex; flex-direction: column; gap: var(--sp-xs); min-width: 0; margin-right: auto; }
-.title h1 { margin: 0; font: 900 var(--fs-hero)/1.1 var(--font-hero); text-transform: uppercase; text-wrap: balance; }
-.title p { min-height: 1.45em; margin: 0; color: var(--mid); }
-.tools { display: contents; }
-.tabs { align-self: center; }
-@container head (max-width: 1180px) {
-  .tools { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md); }
-  .tabs { margin-left: auto; }
-}
+/* Переключатель «Задачи / Архив» в общей шапке — справа */
+.tabs { margin-left: auto; }
 
 /* Доска */
 .wrap { container-type: inline-size; }
@@ -103,9 +93,6 @@
 .state b { color: var(--ink); font-size: var(--fs-section); font-weight: 600; }
 .state button { margin-top: var(--sp-md); }
 .stale { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-md) var(--sp-xl); color: var(--warn); text-wrap: pretty; }
-.sk { display: block; height: var(--fs-body); border-radius: var(--r-xs); background: var(--skel); animation: pulse var(--t-skel) var(--ease) infinite alternate; }
-.skShort { width: 55%; }
-@keyframes pulse { to { opacity: var(--o-muted); } }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Четырём колонкам тесно — листаем вбок, колонка прилипает к краю */
@@ -120,14 +107,6 @@
   .board { scroll-padding: 0 var(--sp-sm); padding: 0 var(--sp-sm) var(--sp-sm); }
 }
 @media (max-width: 599px) {
-  .headRow { padding: var(--sp-md) var(--sp-lg); }
-  .headRow > button { flex: 1; padding: 0 var(--sp-md-lg); font-size: var(--fs-sm); }
-  .title { flex: 1 1 100%; }
-  .title h1 { font-size: var(--fs-title); }
-  .tools { gap: var(--sp-sm); }
-  /* Одинокий переключатель занимает всю строку */
-  .tabs { flex: 1 1 100%; }
-  .tabs > a { flex: 1; }
   .column { flex: 0 0 min(var(--w-col), 82vw); }
   .archive li { padding: var(--sp-md) var(--sp-lg); }
 }
@@ -137,4 +116,4 @@
   /* Кегль меньше 16 px iOS при фокусе приближает */
   .move select { font-size: var(--fs-section); }
 }
-@media (prefers-reduced-motion: reduce) { .column, .card { transition: none; } .sk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .column, .card { transition: none; } }

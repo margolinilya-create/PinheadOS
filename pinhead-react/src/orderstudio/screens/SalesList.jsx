@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
-import { storageGetRaw, storageSetRaw } from '../../lib/storage';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
 import { Icon } from '../../ui/Icon';
 import { ListMenu, OptionGroup } from '../../ui/ListMenu';
+import { BoardSkeleton, HeadAction, PageHead, RowsSkeleton } from '../../ui/kit';
 import ui from '../../ui/theme.module.css';
 import { pluralize } from '../../utils/i18n';
 import { LIST_LIMIT } from '../api/salesOrders';
@@ -13,12 +13,11 @@ import { canCreateOrders, canSeeLaunchQueue, isSalesLead, ordersLabel } from '..
 import { useSalesStore } from '../store/useSalesStore';
 import { OrderBoard } from './orders/OrderBoard';
 import { OrderTable } from './orders/OrderTable';
-import { ListSkeleton } from './orders/ListSkeleton';
 import styles from './orders/Orders.module.css';
 import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
+import { readSalesView, saveSalesView } from './salesView';
 import { useNewOrder } from './useNewOrder';
 
-const VIEW_KEY = 'pinhead_sales_view';
 const VIEWS = [['board', 'Доска'], ['list', 'Список']];
 const SORTS = [{ value: 'updated', label: 'Недавно изменённые' }, { value: 'due', label: 'По\u00a0сроку сдачи' }];
 const optionsOf = (labels, count) => Object.entries(labels).map(([value, label]) => ({ value, label, count: count(value) }));
@@ -30,7 +29,7 @@ const optionsOf = (labels, count) => Object.entries(labels).map(([value, label])
  */
 export default function SalesList() {
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState(() => (storageGetRaw(VIEW_KEY) === 'list' ? 'list' : 'board'));
+  const [view, setView] = useState(readSalesView);
   const user = useAuthStore((s) => s.user);
   const { list, listLoading, listFailed, loadList } = useSalesStore(useShallow((s) => ({
     list: s.list,
@@ -70,7 +69,7 @@ export default function SalesList() {
   const patchParams = (patch) => setParams(withParams(patch), { replace: true });
   const toggle = (key) => (value) => patchParams({ [key]: params.get(key) === value ? '' : value });
   const pathWith = (patch) => `/sales?${withParams(patch)}`;
-  const changeView = (next) => { setView(next); storageSetRaw(VIEW_KEY, next); };
+  const changeView = (next) => { setView(next); saveSalesView(next); };
 
   const chosen = [
     filter.pay && ['pay', PAY_LABELS[filter.pay]],
@@ -96,72 +95,68 @@ export default function SalesList() {
 
   return (
     <>
-      <div className={`${ui.surface} ${styles.head}`}>
-        <div className={styles.headRow}>
-          <div className={styles.title}>
-            <h1>{queue ? 'К запуску' : ordersLabel(user)}</h1>
-            <p role="status">{firstLoad ? 'Загружаем заказы' : listFailed && !list.length ? 'Заказы не\u00a0загрузились' : `${total}${waitingText}`}</p>
-          </div>
-          <div className={styles.tools}>
-            <label className={styles.search}>
-              <Icon name="search" />
-              <input
-                type="search"
-                placeholder="Клиент или номер"
-                aria-label="Поиск по клиенту и номеру"
-                value={filter.query}
-                onChange={(e) => patchParams({ q: e.target.value })}
-              />
-            </label>
-            {lead && (
-              <ListMenu
-                name="Менеджеры"
-                label={filter.mine ? 'Мои заказы' : filter.manager || 'Менеджеры'}
-                active={!!managerValue}
-              >
-                <OptionGroup title="Менеджеры" options={managerOptions} value={managerValue} onPick={pickManager} />
-              </ListMenu>
-            )}
-            <ListMenu name="Фильтры" label="Фильтры" icon="filter" active={chosen.length > 0} count={chosen.length} wide>
-              <OptionGroup chips title="Оплата" options={optionsOf(PAY_LABELS, (pay) => countWith({ pay }))} value={filter.pay} onPick={toggle('pay')} />
-              <OptionGroup chips title="Срок сдачи" options={optionsOf(DUE_LABELS, (due) => countWith({ due }))} value={filter.due} onPick={toggle('due')} />
-              {!isBoard && <OptionGroup chips title="Порядок" options={SORTS} value={filter.sort} onPick={(v) => patchParams({ sort: v === 'due' ? 'due' : '' })} />}
-            </ListMenu>
-            <div className={styles.views} role="group" aria-label="Вид">
-              {VIEWS.map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={view === key} aria-label={label} title={label} onClick={() => changeView(key)}>
-                  <Icon name={key} />
-                </button>
-              ))}
-            </div>
-          </div>
-          <Link to="/express" className={`${ui.btn} ${styles.express}`}>Экспресс-расчёт</Link>
-          <Link to="/fabrics" className={`${ui.btn} ${styles.express}`}>Ткани и&nbsp;поставщики</Link>
-          {canCreate && (
-            <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onCreate} disabled={creating}>
-              <Icon name="plus" />{creating ? 'Открываем…' : 'Новый заказ'}
+      <PageHead
+        live
+        title={queue ? 'К запуску' : ordersLabel(user)}
+        text={firstLoad ? 'Загружаем заказы' : listFailed && !list.length ? 'Заказы не\u00a0загрузились' : `${total}${waitingText}`}
+        actions={(
+          <>
+            <HeadAction icon="calculator" label="Экспресс-расчёт" to="/express" />
+            <HeadAction icon="swatch" label={'Ткани и\u00a0поставщики'} to="/fabrics" />
+            {canCreate && <HeadAction primary icon="plus" label={creating ? 'Открываем…' : 'Новый заказ'} onClick={onCreate} disabled={creating} />}
+          </>
+        )}
+      >
+        <label className={styles.search}>
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder="Клиент или номер"
+            aria-label="Поиск по клиенту и номеру"
+            value={filter.query}
+            onChange={(e) => patchParams({ q: e.target.value })}
+          />
+        </label>
+        {lead && (
+          <ListMenu
+            name="Менеджеры"
+            label={filter.mine ? 'Мои заказы' : filter.manager || 'Менеджеры'}
+            active={!!managerValue}
+          >
+            <OptionGroup title="Менеджеры" options={managerOptions} value={managerValue} onPick={pickManager} />
+          </ListMenu>
+        )}
+        <ListMenu name="Фильтры" label="Фильтры" icon="filter" active={chosen.length > 0} count={chosen.length} wide>
+          <OptionGroup chips title="Оплата" options={optionsOf(PAY_LABELS, (pay) => countWith({ pay }))} value={filter.pay} onPick={toggle('pay')} />
+          <OptionGroup chips title="Срок сдачи" options={optionsOf(DUE_LABELS, (due) => countWith({ due }))} value={filter.due} onPick={toggle('due')} />
+          {!isBoard && <OptionGroup chips title="Порядок" options={SORTS} value={filter.sort} onPick={(v) => patchParams({ sort: v === 'due' ? 'due' : '' })} />}
+        </ListMenu>
+        <div className={styles.views} role="group" aria-label="Вид">
+          {VIEWS.map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={view === key} aria-label={label} title={label} onClick={() => changeView(key)}>
+              <Icon name={key} />
             </button>
-          )}
+          ))}
         </div>
-        {(!isBoard || stage) && (
-          <nav className={styles.stages} aria-label="Этап">
-            {[{ key: '', label: 'Все' }, ...STAGES].map((s) => (
-              <Link key={s.key} to={pathWith({ status: s.key })} replace aria-current={s.key === stage ? 'true' : undefined}>
-                {s.key && <span className={styles.dot} data-stage={s.key} />}{s.label}<small>{countWith({ status: s.key })}</small>
-              </Link>
-            ))}
-          </nav>
-        )}
-        {chosen.length > 0 && (
-          <div className={styles.chosen} role="group" aria-label="Выбранные фильтры">
-            {chosen.map(([key, label]) => (
-              <button key={key} type="button" aria-label={`Убрать фильтр: ${label}`} onClick={() => patchParams({ [key]: '' })}>{label}<Icon name="x" /></button>
-            ))}
-          </div>
-        )}
-      </div>
+      </PageHead>
+      {(!isBoard || stage) && (
+        <nav className={`${ui.surface} ${styles.stages}`} aria-label="Этап">
+          {[{ key: '', label: 'Все' }, ...STAGES].map((s) => (
+            <Link key={s.key} to={pathWith({ status: s.key })} replace aria-current={s.key === stage ? 'true' : undefined}>
+              {s.key && <span className={styles.dot} data-stage={s.key} />}{s.label}<small>{countWith({ status: s.key })}</small>
+            </Link>
+          ))}
+        </nav>
+      )}
+      {chosen.length > 0 && (
+        <div className={styles.chosen} role="group" aria-label="Выбранные фильтры">
+          {chosen.map(([key, label]) => (
+            <button key={key} type="button" aria-label={`Убрать фильтр: ${label}`} onClick={() => patchParams({ [key]: '' })}>{label}<Icon name="x" /></button>
+          ))}
+        </div>
+      )}
 
-      {firstLoad ? <ListSkeleton board={isBoard} />
+      {firstLoad ? (isBoard ? <BoardSkeleton /> : <RowsSkeleton />)
         : listFailed && list.length === 0 ? (
           <div className={`${ui.surface} ${styles.empty}`} role="alert">
             <b>Заказы не&nbsp;загрузились</b>

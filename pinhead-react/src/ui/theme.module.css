@@ -41,7 +41,7 @@
   --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); --accent-line: color-mix(in srgb, var(--accent) 30%, var(--card));
   --ok: #0B7A51; --warn: #A35208; --warn-soft: #FFF4E5; --err: #C2312B; --err-soft: #FDECEA; --violet: #6B3FD6;
   --ok-soft: color-mix(in srgb, var(--ok) 10%, var(--card)); --violet-soft: color-mix(in srgb, var(--violet) 10%, var(--card));
-  --side: #050505; --shadow: #050505; --skel: var(--soft);
+  --side: #050505; --shadow: #050505; --skel: var(--line);
   --kcol: color-mix(in srgb, var(--line) 55%, var(--page)); --kcard: var(--card);
   --focus: color-mix(in srgb, var(--accent) 60%, transparent);
   --scrim: color-mix(in srgb, var(--shadow) 60%, transparent); --scrim-blur: blur(4px);
@@ -85,7 +85,7 @@
   --ok: #4ADE9A; --warn: #F4B448; --warn-soft: color-mix(in srgb, var(--warn) 13%, var(--card));
   --err: #EF6A78; --err-soft: color-mix(in srgb, var(--err) 13%, var(--card)); --violet: #8A87F5;
   --ok-soft: color-mix(in srgb, var(--ok) 13%, var(--card)); --violet-soft: color-mix(in srgb, var(--violet) 16%, var(--card));
-  --side: var(--card); --shadow: #000000; --skel: var(--line); --kcol: var(--card); --kcard: var(--soft);
+  --side: var(--card); --shadow: #000000; --skel: var(--line-strong); --kcol: var(--card); --kcard: var(--soft);
   --focus: color-mix(in srgb, var(--accent) 40%, transparent);
   --scrim: color-mix(in srgb, var(--shadow) 62%, transparent);
   --sh-card: none;

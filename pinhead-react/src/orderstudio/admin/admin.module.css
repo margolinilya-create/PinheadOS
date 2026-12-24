@@ -6,9 +6,8 @@
 
 /* Шапка: пока есть несохранённое, она не уезжает вместе с кнопкой сохранения. Кольцо цвета страницы закрывает строки в зазоре вокруг */
 .page > header:has([data-unsaved]) { position: sticky; top: 0; z-index: var(--z-menu); box-shadow: var(--sh-card), 0 0 0 var(--main-pad) var(--page); }
-.headSlot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-sm) var(--sp-md); }
+.headSlot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-sm) var(--sp-md); }
 .headSlot:empty { display: none; }
-.headTabs { flex-basis: 100%; min-width: 0; }
 
 .panel { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; outline: none; }
 

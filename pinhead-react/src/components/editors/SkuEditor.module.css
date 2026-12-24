@@ -3,9 +3,6 @@
 
 .page { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); }
-.actions [role='status']:empty { display: none; }
-
 .notice { margin: 0; padding: var(--sp-lg) var(--sp-xl); color: var(--mid); text-wrap: pretty; }
 div.notice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-sm-md); color: var(--ink); }
 .notice p { margin: 0; }

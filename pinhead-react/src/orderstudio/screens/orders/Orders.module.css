@@ -7,37 +7,27 @@
 .dot[data-stage='production'] { background: var(--accent); }
 .dot[data-stage='done'] { background: var(--ok); }
 
-/* ── Шапка ── */
-.head { position: relative; z-index: var(--z-menu); flex: none; container: head / inline-size; }
-.headRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md); padding: var(--sp-lg) var(--sp-xl); }
-.title { display: flex; flex-direction: column; gap: var(--sp-xs); min-width: 0; margin-right: auto; }
-.title h1 { margin: 0; font: 900 var(--fs-hero)/1.1 var(--font-hero); text-transform: uppercase; text-wrap: balance; }
-.title p { margin: 0; color: var(--mid); }
-.tools { display: contents; }
+/* ── Инструменты в шапке ── */
 .search {
-  display: flex; align-items: center; gap: var(--sp-sm); flex: 1 1 var(--w-field); max-width: var(--w-menu); height: var(--ctl-md); padding: 0 var(--sp-md);
+  display: flex; align-items: center; gap: var(--sp-sm); flex: 1 1 var(--w-field); min-width: 0; max-width: var(--w-filters); height: var(--ctl-md); padding: 0 var(--sp-md);
   border: var(--border-ctl) solid transparent; border-radius: var(--pill); background: var(--soft); color: var(--dim);
   transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
 }
 .search:hover { border-color: var(--line-strong); }
 .search:focus-within { border-color: var(--accent); background: var(--card); }
-.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: var(--fs-sm); }
+.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: var(--fs-sm); }
 .search input::placeholder { color: var(--dim); opacity: 1; }
-.views { display: inline-flex; padding: var(--sp-xs); border-radius: var(--pill); background: var(--soft); }
+.views { display: inline-flex; flex: none; margin-left: auto; padding: var(--sp-xs); border-radius: var(--pill); background: var(--soft); }
 .views button {
   display: grid; place-items: center; width: var(--ctl-xl); height: var(--ctl-xs); border: 0; border-radius: var(--pill);
   background: none; color: var(--mid); cursor: pointer;
 }
 .views button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: var(--sh-card); }
 :global(html[data-theme='dark']) .views button[aria-pressed='true'] { background: var(--line-strong); }
-.express { text-decoration: none; }
-@container head (max-width: 1180px) {
-  .tools { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-md); }
-  .search { max-width: none; }
-}
+@container (max-width: 640px) { .search { flex: 0 0 var(--w-field); } }
 
-/* ── Этапы и выбранные фильтры ── */
-.stages { position: relative; display: flex; gap: var(--sp-xl); padding: 0 var(--sp-xl); overflow-x: auto; border-top: var(--hair) solid var(--line); scrollbar-width: none; }
+/* ── Этапы и выбранные фильтры: под шапкой, её высоту они не меняют ── */
+.stages { position: relative; display: flex; gap: var(--sp-xl); padding: 0 var(--sp-xl); overflow-x: auto; scrollbar-width: none; }
 .stages a {
   position: relative; flex: none; display: flex; align-items: center; gap: var(--sp-sm); height: var(--ctl-2xl);
   color: var(--mid); font-weight: 500; text-decoration: none; white-space: nowrap;
@@ -47,7 +37,7 @@
 .stages a:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); border-radius: var(--r-sm); }
 .stages small { display: inline-grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md); padding: 0 var(--sp-xs-sm); border-radius: var(--pill); background: var(--soft); color: var(--mid); font-size: var(--fs-xs); font-weight: 600; }
 .stages a[aria-current] small { background: var(--accent-soft); color: var(--accent); }
-.chosen { display: flex; flex-wrap: wrap; gap: var(--sp-sm); padding: var(--sp-sm-md) var(--sp-xl); border-top: var(--hair) solid var(--line); }
+.chosen { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 .chosen button {
   display: inline-flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-sm); padding: 0 var(--sp-sm) 0 var(--sp-md);
   border: 0; border-radius: var(--pill); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-sm); font-weight: 500; cursor: pointer;
@@ -146,10 +136,6 @@
 .empty b { color: var(--ink); font-size: var(--fs-section); font-weight: 600; text-wrap: balance; }
 .empty p { margin: 0 0 var(--sp-sm); text-wrap: pretty; }
 .limit { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-align: center; }
-.skelCard { height: 150px; border-radius: var(--r-lg); background: var(--kcard); animation: pulse var(--t-skel) ease-in-out infinite alternate; }
-.skelRows { display: flex; flex-direction: column; gap: var(--sp-lg); padding: var(--sp-xl); }
-.skelRows span { height: var(--ctl-lg); border-radius: var(--r-md); background: var(--skel); animation: pulse var(--t-skel) ease-in-out infinite alternate; }
-@keyframes pulse { to { opacity: var(--o-muted); } }
 
 @media (max-width: 1024px) {
   /* Колонки листаются пальцем, следующая выглядывает из-за края */
@@ -157,15 +143,9 @@
   .board:not(.one) .col { flex: 0 0 min(var(--w-col), 82vw); scroll-snap-align: start; }
 }
 @media (max-width: 599px) {
-  .headRow { padding: var(--sp-md) var(--sp-lg); }
-  .headRow > a, .headRow > button { flex: 1; padding: 0 var(--sp-md-lg); font-size: var(--fs-sm); }
-  .title { flex: 1 1 100%; }
-  .title h1 { font-size: var(--fs-title); }
-  .search { flex: 1 1 100%; height: var(--ctl-xl); }
+  .search { height: var(--ctl-xl); }
   .search input { font-size: 16px; }
-  .views { margin-left: auto; }
-  .tools { gap: var(--sp-sm); }
-  .stages, .chosen { padding-inline: var(--sp-lg); }
+  .stages { padding-inline: var(--sp-lg); }
   .table th:first-child, .table td:first-child { padding-left: var(--sp-lg); }
   .table th:last-child, .table td:last-child { padding-right: var(--sp-lg); }
 }
@@ -174,6 +154,5 @@
   .newCard { height: var(--ctl-xl); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skelCard, .skelRows span { animation: none; }
   .card, .search { transition: none; }
 }
