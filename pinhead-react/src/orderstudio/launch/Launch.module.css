@@ -11,8 +11,6 @@
 .main { grid-area: main; display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 .aside { grid-area: aside; position: sticky; top: 0; }
 
-/* Ссылка в виде кнопки */
-
 .part { display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; }
 .part + .part { padding-top: var(--sp-md); border-top: var(--hair) solid var(--line); }
 .partHead { display: flex; align-items: center; gap: var(--sp-sm-md); }
