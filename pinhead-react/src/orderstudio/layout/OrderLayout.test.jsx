@@ -51,6 +51,7 @@ describe('OrderLayout', () => {
     ['/sales?status=ready_to_launch&sort=due', 'Оформление заказа'],
     ['/sales/o-1/launch', 'Оформление заказа'],
     ['/admin?tab=users', 'Сотрудники и доступ'],
+    ['/dev-board?archive=1', 'Задачи разработки'],
   ])('активен ровно один пункт: %s → «%s»', (path, active) => {
     renderLayout(ADMIN, path);
     const current = screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page');

@@ -36,42 +36,6 @@
   .search { max-width: none; }
 }
 
-/* ── Меню «Менеджеры» и «Фильтры» ── */
-.menu { position: relative; flex: none; }
-.menu summary {
-  display: flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-md); padding: 0 var(--sp-md);
-  border-radius: var(--pill); background: var(--soft); color: var(--mid); font-size: var(--fs-sm); font-weight: 500;
-  white-space: nowrap; list-style: none; cursor: pointer; user-select: none; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-.menu summary::-webkit-details-marker { display: none; }
-.menu summary:hover { color: var(--ink); }
-.menu summary[data-active] { background: var(--accent-soft); color: var(--accent); }
-.chevron { transition: transform var(--t-base) var(--ease); }
-.menu[open] .chevron { transform: rotate(180deg); }
-.menuCount {
-  display: inline-grid; place-items: center; min-width: var(--mark-md); height: var(--mark-md); border-radius: var(--pill);
-  background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 600;
-}
-.menuBody {
-  position: absolute; z-index: 1; top: calc(100% + var(--sp-xs-sm)); right: 0; display: flex; flex-direction: column; gap: var(--sp-md);
-  min-width: var(--w-menu); max-width: calc(100vw - var(--sp-2xl)); max-height: 60vh; padding: var(--sp-xs-sm); overflow: auto;
-  border-radius: var(--r-md); background: var(--card); box-shadow: var(--sh-modal); transform-origin: top right; animation: grow var(--t-base) var(--ease);
-}
-.menuWide { width: var(--w-filters); padding: var(--sp-lg); }
-@keyframes grow { from { opacity: 0; transform: scale(.9); } }
-.optGroup { display: flex; flex-direction: column; gap: var(--sp-sm); }
-.optTitle { color: var(--dim); font-size: var(--fs-xs); font-weight: 500; }
-.optGroup button { border: 0; background: none; color: var(--ink); font-weight: 500; text-align: left; cursor: pointer; }
-.optGroup button small { color: var(--dim); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.optGroup button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
-.optGroup button[aria-pressed='true'] small { color: inherit; }
-.optRows { display: flex; flex-direction: column; gap: var(--sp-2xs); }
-.optRows button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); min-height: var(--ctl-md); padding: 0 var(--sp-sm-md); border-radius: var(--r-sm); }
-.optRows button:hover { background: var(--soft); }
-.optChips { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
-.optChips button { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-sm); padding: 0 var(--sp-md); border-radius: var(--pill); background: var(--soft); font-size: var(--fs-sm); white-space: nowrap; }
-.optChips button:hover { background: var(--line); }
-
 /* ── Этапы и выбранные фильтры ── */
 .stages { position: relative; display: flex; gap: var(--sp-xl); padding: 0 var(--sp-xl); overflow-x: auto; border-top: var(--hair) solid var(--line); scrollbar-width: none; }
 .stages a {
@@ -201,18 +165,15 @@
   .search input { font-size: 16px; }
   .views { margin-left: auto; }
   .tools { gap: var(--sp-sm); }
-  .menu { position: static; }
-  .menu .chevron { display: none; }
-  .menuBody { inset: auto var(--sp-sm) auto; top: calc(100% + var(--sp-xs)); width: auto; max-width: none; }
   .stages, .chosen { padding-inline: var(--sp-lg); }
   .table th:first-child, .table td:first-child { padding-left: var(--sp-lg); }
   .table th:last-child, .table td:last-child { padding-right: var(--sp-lg); }
 }
 @media (pointer: coarse) {
-  .menu summary, .optRows button, .optChips button, .chosen button, .views button { min-height: var(--ctl-xl); }
+  .chosen button, .views button { min-height: var(--ctl-xl); }
   .newCard { height: var(--ctl-xl); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menuBody, .skelCard, .skelRows span { animation: none; }
-  .card, .chevron, .search, .menu summary { transition: none; }
+  .skelCard, .skelRows span { animation: none; }
+  .card, .search { transition: none; }
 }

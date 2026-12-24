@@ -1,6 +1,5 @@
 /**
- * Какую оболочку открыть: «Оформление заказа» (`order`), «Производство» (`erp`)
- * или доску задач разработки (`board`, только адрес `/dev-board`; доступ решает база).
+ * Какую оболочку открыть: общую (`order` — заказы, доска задач, сотрудники) или «Производство» (`erp`).
  *
  * Чистая функция, один вызывающий — `ShellGate` в `App.jsx`: решение
  * принимается ОДИН раз за загрузку страницы для данного `user.id`
@@ -12,7 +11,7 @@
  *     его НЕ обходит (такие ссылки живут в закладках и письмах);
  *  2. `?studio=1|0` в адресе — на один заход;
  *  3. путь только раздела заказа (`/sales…`, `/sales-staff`, `/order-settings`,
- *     `/express`, `/fabrics`, `/sku`, `/prices`) и `canUseSales` → `order`: F5 на `/sales/:id`
+ *     `/express`, `/fabrics`, `/sku`, `/prices`, `/dev-board`) и `canUseSales` → `order`: F5 на `/sales/:id`
  *     остаётся в разделе без флага;
  *  4. явный выбор устройства (`pinhead_feature_orderStudio`): `'1'` — кнопка
  *     «в ТЗ» у admin/director; `'0'` — `LeaveToProduction` (профиль без доступа)
@@ -31,7 +30,7 @@
 import { canUseSales, type SalesProfile } from '../orderstudio/layout/salesAccess';
 import { PRODUCTION_OPEN } from './sections';
 
-export type Shell = 'order' | 'erp' | 'board';
+export type Shell = 'order' | 'erp';
 
 /**
  * Значение `VITE_FEATURE_ORDER_STUDIO` — тройка:
@@ -56,7 +55,7 @@ export interface ShellInput {
 }
 
 /** Пути, которые есть только у раздела заказа */
-const ORDER_ONLY_PATHS = ['/sales', '/sales-staff', '/order-settings', '/express', '/fabrics', '/sku', '/prices'];
+const ORDER_ONLY_PATHS = ['/sales', '/sales-staff', '/order-settings', '/express', '/fabrics', '/sku', '/prices', '/dev-board'];
 
 /** Роли, которых умолчание оставляет в «Производстве» */
 const PRODUCTION_FIRST_ROLES = ['admin', 'director'];
@@ -89,8 +88,6 @@ function fromUrl(search: string): Shell | null {
 }
 
 export function chooseShell({ search, path, stored, env, profile, productionOpen = PRODUCTION_OPEN }: ShellInput): Shell {
-  if (path === '/dev-board' || path === '/dev-board/') return 'board';
-
   const mode = shellEnv(env);
   if (mode === 'off') return 'erp';
 

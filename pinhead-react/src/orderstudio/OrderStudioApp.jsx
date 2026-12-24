@@ -47,6 +47,8 @@ const ExpressCalc = React.lazy(() => import('../components/editors/ExpressCalc')
 const AdminScreen = lazyScreen(() => import('../admin/Admin'));
 // «Обзор» считает производство по данным ERP: действия стора приезжают вместе с экраном
 const Overview = lazyScreen(() => import('../overview/Overview'));
+// Доска задач разработки: кому она открыта, решает база
+const DevBoardApp = React.lazy(() => import('../devboard/DevBoardApp'));
 const SkuEditor = React.lazy(() => import('../components/editors/SkuEditor'));
 // Заказы v4: продавцы (`is_sales`), МС (`is_ms`) и руководство продаж — `canUseSales`
 const SalesList = React.lazy(() => import('./screens/SalesList'));
@@ -171,6 +173,7 @@ function OrderStudioShell({ user }) {
       <Routes>
         <Route path="/" element={canUseSales(user) ? <Navigate to="/sales" replace /> : <NoSections />} />
         <Route path="/overview" element={<Suspense fallback={Fallback}><Overview /></Suspense>} />
+        <Route path="/dev-board" element={<Suspense fallback={Fallback}><DevBoardApp user={user} /></Suspense>} />
         {/* Меню видно сразу, экран — когда пришли каталоги */}
         <Route element={<SalesOnly allowed={canUseSales(user)} ready={catalogsReady} />}>
         {/* Убраны канбан v3, аналитика продаж и печать v3 — закладки ведут в список заказов */}

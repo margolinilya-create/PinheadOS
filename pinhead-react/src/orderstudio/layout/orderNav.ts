@@ -135,8 +135,6 @@ export const NEW_ORDER = 'new-order';
 export interface NavItem {
   /** Адрес; у пункта-действия его нет */
   to?: string;
-  /** Адрес другой оболочки: открывается загрузкой страницы, а не переходом внутри раздела */
-  reload?: boolean;
   /** Кнопка вместо ссылки (`NEW_ORDER`) */
   action?: typeof NEW_ORDER;
   label: string;
@@ -164,7 +162,7 @@ export const OPEN_NAV: NavGroup[] = [
     items: [
       { to: '/sales', label: 'Оформление заказа', icon: 'orders' },
       // Доступ — зеркало `dev_board_can_access()`: admin и director
-      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
+      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin' },
       // Одобрение новых сотрудников и права; доступ — как у маршрута `/admin`
       { to: '/admin', label: 'Сотрудники и доступ', icon: 'users', access: 'admin' },
     ],
@@ -191,7 +189,7 @@ export const ORDER_NAV: NavGroup[] = [
     items: [
       { to: '/express', label: 'Экспресс-расчёт', icon: 'calculator' },
       // Доступ — зеркало `dev_board_can_access()`: admin и director
-      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin', reload: true },
+      { to: '/dev-board', label: 'Задачи разработки', icon: 'board', access: 'admin' },
     ],
   },
   {

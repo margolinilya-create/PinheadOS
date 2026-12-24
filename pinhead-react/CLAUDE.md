@@ -13,14 +13,14 @@ URL: https://os.pnhd.ru
 
 ## Два раздела (выбор оболочки по профилю — `config/shellChoice.ts`, веха 8)
 
-**С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя
-и `/dev-board`, попадают в новую оболочку, `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
+**С 23.12.2026 «Производство» скрыто** (`src/config/sections.ts`, `PRODUCTION_OPEN = false`): все, кроме выключателя,
+попадают в общую оболочку: заказы, доска задач `/dev-board` и сотрудники — экраны одной страницы, одно меню, переход без перезагрузки (24.12); `?studio=0` открывает прежнее «Производство» только admin/director. `/` и адреса ERP
 ведут в `/sales`, без доступа к продажам — «Разделы закрыты». «Обзор» (`src/overview/`) скрыт, адрес `/overview`. Меню — `OPEN_NAV` в `layout/orderNav.ts`; скрытые пункты лежат
 в `ORDER_NAV`, их экраны работают по адресу с прежними правами. Правила ниже действуют при `PRODUCTION_OPEN = true`.
 
 Оболочку выбирает `chooseShell` в `ShellGate` (`App.jsx`) один раз за загрузку на `user.id`:
 выключатель `VITE_FEATURE_ORDER_STUDIO=0|false` → ERP всем; `?studio=1|0` на заход; путь раздела
-(`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/sku`, `/prices`) + `canUseSales` → раздел;
+(`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/sku`, `/prices`, `/dev-board`) + `canUseSales` → раздел;
 записанный выбор устройства; продавец/МС/rop по умолчанию — раздел «Оформление заказа»,
 admin/director — Производство. Подробно — корневой `CLAUDE.md`, «Роутинг».
 - **erp/** — 🏭 Производство (по умолчанию): ErpApp (lazy-экраны), layout,

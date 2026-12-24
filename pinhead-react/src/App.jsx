@@ -19,8 +19,6 @@ import { JOIN_PATH } from './erp/utils/invite'
 const OrderStudioApp = React.lazy(() => import('./orderstudio/OrderStudioApp'))
 // Внутреннее ERP — новый корень приложения.
 const ErpApp = React.lazy(() => import('./erp/ErpApp'))
-/** Доска задач разработки: `/dev-board`, для участников доски */
-const DevBoardApp = React.lazy(() => import('./devboard/DevBoardApp'))
 /**
  * Приглашение по ссылке. Ленивый: экран открывают один раз в жизни сотрудника,
  * а тянет он словарь ролей ERP — во входном чанке ему делать нечего.
@@ -46,9 +44,8 @@ function LoadingScreen() {
  * В прод-сборке компонент вырождается в `null` вместе со своим чанком.
  * `UpdateBanner` — здесь по той же причине: выкатка касается любого экрана.
  *
- * Набор прежнего вида — только «Производство». У оболочек нового дизайна
- * («Оформление заказа», доска задач) и экранов до входа (`AuthHosts`) свой,
- * на тех же сторах, — `ui/Hosts`.
+ * Набор прежнего вида — только «Производство». У общей оболочки нового дизайна
+ * и экранов до входа (`AuthHosts`) свой, на тех же сторах, — `ui/Hosts`.
  */
 function GlobalHosts() {
   return (
@@ -92,15 +89,13 @@ function ShellGate({ user }) {
     env: featureEnv('orderStudio'),
     profile: user,
   }));
-  const Shell = { order: OrderStudioApp, erp: ErpApp, board: DevBoardApp }[shell];
+  const Shell = { order: OrderStudioApp, erp: ErpApp }[shell];
   return (
     <>
       <Suspense fallback={<LoadingScreen />}>
         <Shell user={user} />
       </Suspense>
       {shell === 'erp' && <GlobalHosts />}
-      {/* В «Оформлении заказа» виджета нет: круглая кнопка закрывала «Готово» и «Выйти» */}
-      {shell === 'board' && <DevAnnotations />}
     </>
   );
 }
