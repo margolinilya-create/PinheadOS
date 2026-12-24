@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAdmin, panel, row } from './support/adminFx';
+import { openAdmin, panel, row, settled } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -124,6 +124,7 @@ test('не загрузились: отказ с повтором; чужая с
   const fail = ['GET erp_sku_cards'];
   await open(page, { fail, path: '/admin?tab=sku&card=нет-такой' });
   await expect(page.getByText('Не удалось загрузить модели')).toBeVisible();
+  await settled(page);
   fail.length = 0;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await panel(page, 'Модель не нашлась').getByRole('button', { name: 'Закрыть' }).last().click();

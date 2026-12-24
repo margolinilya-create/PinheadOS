@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAdmin, panel, type Row } from './support/adminFx';
+import { openAdmin, panel, settled, type Row } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -115,6 +115,7 @@ test('сбой чтения: ни слова о работающих прове�
   await open(page, { fail });
   await expect(main(page).getByRole('alert')).toContainText('Не удалось загрузить проверки');
   await expect(main(page)).not.toContainText('Работает');
+  await settled(page);
   fail.length = 0;
   await main(page).getByRole('button', { name: 'Повторить' }).click();
   await expect(check(page, 'ТЗ приложено')).toContainText('Работает');

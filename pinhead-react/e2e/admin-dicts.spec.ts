@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAdmin, type Row } from './support/adminFx';
+import { openAdmin, settled, type Row } from './support/adminFx';
 import { axeSerious } from './support/orderCatalogFx';
 import { smallTargets } from './support/orderFlowFx';
 import { darkTheme } from './support/visualStudioFx';
@@ -141,6 +141,7 @@ test('сбой чтения — ошибка с повтором, а не пус
   await expect(page.getByText(/Не.удалось загрузить справочники/).first()).toBeVisible();
   await expect(page.getByText('Пока пусто')).toHaveCount(0);
   await expect(field(page)).toHaveCount(0);
+  await settled(page);
   fail.length = 0;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await expect(names(page)).toHaveText(['Нет материала', 'Ждём макет', 'Сломался станок']);
