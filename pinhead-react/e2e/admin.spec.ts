@@ -256,7 +256,7 @@ test('вкладки и прежние экраны: стрелки, адрес,
     await expect(page.getByText('Что-то пошло не так')).toHaveCount(0);
   }
   await page.getByRole('tab', { name: 'Журнал' }).click();
-  await page.getByRole('button', { name: 'Кто менял доступ' }).click();
+  await page.getByRole('button', { name: 'Отметки продаж' }).click();
   await expect(page).toHaveURL(/tab=access/);
   await page.getByRole('button', { name: 'Старые заказы' }).click();
   await expect(page).toHaveURL(/tab=studio/);
