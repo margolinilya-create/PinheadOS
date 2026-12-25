@@ -20,7 +20,8 @@
 - `CLAUDE.md` сокращён с 92 до 16 КБ. Подробности перенесены дословно: `docs/STRUCTURE.md`, `docs/DATABASE.md`,
   `docs/rules/pravila-koda-svod-do-25-12.md`. Потолок размера держит `src/rulesIndex.test.ts`.
 - Правило: исправил — в той же задаче закрой запись о проблеме в заметках.
-- Убраны остатки облачной Supabase: мост `qa-supabase-bridge`, workflow «Storage backup» и «Order files GC report»;
+- Убраны остатки облачной Supabase: мост `qa-supabase-bridge`, workflow «Storage backup» и «Order files GC report»,
+  их секреты `SUPABASE_URL` и `SUPABASE_SERVICE_KEY` удалены из GitHub;
   правило сборки для удалённой библиотеки графиков. Сторож `storageBackup.test.ts` держит только закрытость бакета.
 - Сверка с сервером 25.12: функция `admin-users` стоит и совпадает с `main`, копии базы и файлов за сутки прошли.
 
