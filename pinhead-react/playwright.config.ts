@@ -38,8 +38,7 @@ const KILLSWITCH = (process.env.CI === 'true' || process.env.E2E_KILLSWITCH === 
 
 // Один пояс у браузера и у самих тестов: на GitHub машина живёт по UTC, и с 00:00 до 03:00 по Москве
 // «вчера» в данных теста и на экране было разным
-const TIME_ZONE = 'Europe/Moscow';
-process.env.TZ = TIME_ZONE;
+process.env.TZ = 'Europe/Moscow';
 
 export default defineConfig({
   testDir: './e2e',
@@ -124,7 +123,7 @@ export default defineConfig({
     screenshot: 'on',
     viewport: { width: 1280, height: 800 },
     // Часовой пояс браузера — Europe/Moscow (веха 6+7, задача 0; решение 40), как у vitest
-    timezoneId: TIME_ZONE,
+    timezoneId: 'Europe/Moscow',
     launchOptions: {
       args: ['--no-proxy-server'],
     },
