@@ -38,7 +38,7 @@ export default function PrintLine({ print, index, open, onToggle, readOnly, unit
       </button>
       {open && (
         <fieldset id={formId} className={styles.lineForm} disabled={readOnly}>
-          <PrintRow print={print} index={index} unitPrice={unitPrice} {...rowProps} />
+          <PrintRow print={print} index={index} unitPrice={unitPrice} readOnly={readOnly} {...rowProps} />
         </fieldset>
       )}
     </div>
