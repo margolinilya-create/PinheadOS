@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { qaSupabaseBridge } from './scripts/qa-supabase-bridge.mjs'
 import { makeBuildId } from './scripts/build-id.mjs'
 
 /**
@@ -114,7 +113,7 @@ function withoutMockup() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), buildVersionFile(), jspdfWithoutOptional(), konvaWithoutNodeGlobal(), withoutMockup(), ...(process.env.QA_SB_BRIDGE ? [qaSupabaseBridge()] : [])],
+  plugins: [react(), buildVersionFile(), jspdfWithoutOptional(), konvaWithoutNodeGlobal(), withoutMockup()],
   base: '/',
   resolve: {
     // Ядро konva без Tween/Animation/FastLayer (≈ 3 кБ gzip холста «Дизайн»):
@@ -136,9 +135,9 @@ export default defineConfig({
         // Форма именно функциональная, а не объектная. Объектная перечисляет ТОЧКИ ВХОДА
         // пакетов, а не всё их дерево: `react/jsx-runtime` — отдельный вход, в списке
         // 'vendor-react' его не было, и Rollup отдал его первой группе, которая его
-        // затребовала, — vendor-charts. В результате КАЖДЫЙ чанк с JSX статически тянул
-        // chart.js (180 кБ / 63 кБ gzip) и Vite ставил его в modulepreload — на дефолтной
-        // ERP-оболочке, где нет ни одного графика. Дописать 'react/jsx-runtime' в массив
+        // затребовала, — чанку графиков. В результате КАЖДЫЙ чанк с JSX статически тянул
+        // библиотеку графиков (63 кБ gzip, с тех пор удалена), и Vite ставил её
+        // в modulepreload на экранах без единого графика. Дописать 'react/jsx-runtime' в массив
         // не помогает: хеши чанков не меняются. Регрессию сторожит e2e bundle-budget.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
@@ -146,11 +145,8 @@ export default defineConfig({
             return 'vendor-react';
           }
           if (id.includes('@supabase')) return 'vendor-supabase';
-          if (id.includes('chart.js') || id.includes('react-chartjs-2') || id.includes('@kurkle')) {
-            return 'vendor-charts';
-          }
           // Вкладка «Дизайн» (веха 5а): три ленивые группы, каждая — своим чанком, чтобы
-          // ни одна не приклеилась к общему графу (как vendor-charts выше). Зависимости
+          // ни одна не приклеилась к общему графу (как графики выше). Зависимости
           // группы, никем больше не затребованные (pako и iobuffer у fast-png), Rollup
           // кладёт в неё сам. Что эти чанки не попадают во вход и в оболочки ERP и Order,
           // сторожит scripts/bundle-budget.mjs (DESIGN_VENDORS).

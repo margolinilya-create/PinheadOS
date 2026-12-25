@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Еженедельный ОТЧЁТ о ничьих файлах заказа и недописанных версиях флэтов
+ * ОТЧЁТ о ничьих файлах заказа и недописанных версиях флэтов
  * (`order-artworks`, `garment-flats`) — веха 8, задача 7, решение К8.
  *
  * ТОЛЬКО ОТЧЁТ: кода удаления здесь нет и не будет (сторож
@@ -12,11 +12,10 @@
  *   SUPABASE_SERVICE_ROLE_KEY=<ключ> \
  *   npm run order-files:gc -- [--paths-out <файл.json>]
  *
+ * Запуск только ручной и локальный: workflow GitHub убран 25.12.2026.
  * В stdout и в `$GITHUB_STEP_SUMMARY` — ТОЛЬКО ЧИСЛА: пути `orders/<uuid>/<имя>` —
- * транслит клиентских файлов, часто бренд клиента; в логи Actions им нельзя.
- * Пути кандидатов — только в файл `--paths-out` и только при РУЧНОМ локальном
- * запуске. В Actions флага нет и артефакта путей нет: репозиторий публичный,
- * артефакт скачивает любой вошедший в GitHub (урок storage-backup.yml, сессия 68).
+ * транслит клиентских файлов, часто бренд клиента, а логи и артефакты публичного
+ * репозитория видят все. Пути кандидатов — только в файл `--paths-out`.
  * Пути для решения об удалении — в ответе edge-функции `order-files-gc` админу.
  *
  * Ошибка любой выборки — кандидатов нет, код выхода 1.
@@ -26,7 +25,7 @@ import { createClient } from '@supabase/supabase-js';
 import { reportNumbers, runReport } from './lib/orderFileHolders.mjs';
 
 const url = process.env.SUPABASE_URL;
-// В секретах GitHub ключ лежит как SUPABASE_SERVICE_KEY (как у storage-backup.yml)
+// SUPABASE_SERVICE_KEY — имя ключа в .env.example
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 const outIdx = process.argv.indexOf('--paths-out');
 const pathsOut = outIdx > 0 ? process.argv[outIdx + 1] : null;
