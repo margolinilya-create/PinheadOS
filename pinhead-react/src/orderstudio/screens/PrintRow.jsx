@@ -5,6 +5,7 @@ import { EMB_DOP_LABELS, embDopOf } from '../../utils/printRules';
 import { FLEX_MAX_COLORS, SCREEN_MAX_COLORS } from '../../utils/pricingCore';
 import { METHOD_LABELS, METHOD_ORDER, SCREEN_EFFECTS, EMBROIDERY_EFFECTS, rub } from './labels';
 import BufferedInput from './BufferedInput';
+import PrintArt from './PrintArt';
 import { formatPantone, parseIntIn, parsePantone } from './fieldParse';
 import { offsetText } from '../model/printOffset';
 import { isContracted, methodSizeIssue } from '../model/printMethods';
@@ -43,12 +44,14 @@ function retiredZoneOf(zonesCatalog, zone) {
  * - `embedded` — строка под инспектором холста: техники, зоны, мм и кнопки
  *   удаления нет (они в инспекторе; удаление строки — только на «Изделии»).
  *
+ * Файл макета у строки без холста — `PrintArt`; на холсте файлом управляет он сам.
+ *
  * Веха 5б (задача 4): зона, снятая в справочнике, новым позициям
  * не предлагается (`zonesForSku`), но выбранная в этом нанесении остаётся —
  * в списке с пометкой «снята» и с подписью у поля (как снятый цвет вехи 4).
  */
 export default function PrintRow({
-  print, index, itemSizes, zones, unitPrice, qty, onChange, onRemove, placed = false, embedded = false, onOpenDesign, designViewOnly = false,
+  print, index, itemSizes, zones, unitPrice, qty, onChange, onRemove, placed = false, embedded = false, onOpenDesign, designViewOnly = false, readOnly = false,
 }) {
   const id = useId();
   const zonesCatalog = useStore((s) => s.zonesCatalog);
@@ -182,6 +185,7 @@ export default function PrintRow({
           <input className={kit.input} value={print.artwork_url} onChange={(e) => onChange({ artwork_url: e.target.value })} placeholder="https://…" />
         </label>
       </div>
+      {!placed && !embedded && <PrintArt print={print} readOnly={readOnly} />}
       <p id={`${id}-size`} role="status" data-size-hint className={`${kit.muted}`}>{sizeHint}</p>
       {retired && !embedded && (
         <p id={`${id}-retired`} className={kit.muted}>

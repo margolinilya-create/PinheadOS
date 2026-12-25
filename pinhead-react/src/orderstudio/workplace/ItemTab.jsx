@@ -316,8 +316,8 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
         </Section>
 
         <Section
-          {...section('tz', 'cut', 'Крой и\u00a0пошив для\u00a0ТЗ', 'Как в\u00a0модели', !!(item.trim_material || item.cutting_note || item.sewing_note))}
-          chips={[item.trim_material, item.cutting_note && 'Заметки кроя', item.sewing_note && 'Заметки пошива'].filter(Boolean)}
+          {...section('tz', 'cut', 'Крой и\u00a0пошив для\u00a0ТЗ', 'Как в\u00a0модели', !!(item.trim_material || item.cutting_note || item.sewing_note || item.client_pattern || item.model_description || item.tz_comment))}
+          chips={[item.client_pattern, item.trim_material, item.model_description && 'Описание модели', item.tz_comment && 'Комментарий', item.cutting_note && 'Заметки кроя', item.sewing_note && 'Заметки пошива'].filter(Boolean)}
         >
           <fieldset className={kit.fieldset} disabled={readOnly}>
             <div className={kit.fields}>
@@ -332,6 +332,16 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
               </label>
               <label className={kit.field}>Крой
                 <input className={kit.input} value={item.fit} onChange={(e) => onChange({ fit: e.target.value })} />
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Лекало клиента
+                <input className={kit.input} value={item.client_pattern} onChange={(e) => onChange({ client_pattern: e.target.value })} aria-describedby="tz-pattern-hint" />
+                <span id="tz-pattern-hint" className={kit.hint}>Если шьём по&nbsp;лекалам клиента. В&nbsp;ТЗ печатается вместо названия модели</span>
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Описание модели
+                <textarea className={kit.input} value={item.model_description} onChange={(e) => onChange({ model_description: e.target.value })} />
+              </label>
+              <label className={`${kit.field} ${kit.wide}`}>Комментарий к ТЗ
+                <textarea className={kit.input} value={item.tz_comment} onChange={(e) => onChange({ tz_comment: e.target.value })} />
               </label>
               <label className={`${kit.field} ${kit.wide}`}>Заметки кроя
                 <textarea className={kit.input} value={item.cutting_note} onChange={(e) => onChange({ cutting_note: e.target.value })} />

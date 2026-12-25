@@ -12,14 +12,14 @@ const ACCEPT = '.png,.jpg,.jpeg,.svg,.pdf';
 const ACCEPTED = /\.(png|jpe?g|svg|pdf)$/i;
 
 /** Файл → бакет заказа; `null` — причина уже показана тостом. Загрузчик — в чанке холста, грузится по нажатию */
-async function upload(file, orderId, title) {
+async function upload(file, orderId, title, kind) {
   if (!ACCEPTED.test(file.name)) {
     toast.error(`${title} — только PNG, JPG, SVG или PDF`);
     return null;
   }
   try {
     const { storeFile } = await import('../design/assets/useAddArtwork');
-    return (await storeFile(file, orderId, 'label'))?.path ?? null;
+    return (await storeFile(file, orderId, kind))?.path ?? null;
   } catch (e) {
     console.error('FileDrop', e);
     if (!handlePossibleUpdate(e)) toast.error('Файл не загружен — обновите страницу и повторите');
@@ -30,9 +30,9 @@ async function upload(file, orderId, title) {
 /**
  * Один файл заказа: зона загрузки, а после неё — картинка с заменой и удалением.
  * `onStored(path, orderId)` пишет путь в свежую версию заказа: пока файл грузился,
- * заказ могли поправить. Пустой путь — файл убрали.
+ * заказ могли поправить. Пустой путь — файл убрали. `kind` — папка файла в бакете.
  */
-export default function FileDrop({ title, path, readOnly, onStored, icon = 'image' }) {
+export default function FileDrop({ title, path, readOnly, onStored, icon = 'image', kind = 'label' }) {
   const orderId = useSalesStore((s) => s.current?.id);
   const [busy, setBusy] = useState(false);
   const thumb = useArtworkThumb(path);
@@ -43,7 +43,7 @@ export default function FileDrop({ title, path, readOnly, onStored, icon = 'imag
     e.target.value = '';
     if (!file || !orderId) return;
     setBusy(true);
-    const stored = await upload(file, orderId, title);
+    const stored = await upload(file, orderId, title, kind);
     setBusy(false);
     if (stored) onStored(stored, orderId);
   };

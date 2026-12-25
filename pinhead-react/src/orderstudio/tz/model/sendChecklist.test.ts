@@ -112,8 +112,8 @@ describe('sendChecklist — тексты', () => {
     const items = sendChecklist(o, cat, seller);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({
-      blocking: true, href: '?tab=item&item=68180-tee-black&sec=item',
-      text: 'Комментарий ТЗ у «Футболка FREE FIT, чёрный»: знаки Қ, қ, ә, табуляция, невидимый знак U+200B не напечатаются в ТЗ — замените их',
+      blocking: true, href: '?tab=item&item=68180-tee-black&sec=tz',
+      text: 'Комментарий к ТЗ у «Футболка FREE FIT, чёрный»: знаки Қ, қ, ә, табуляция, невидимый знак U+200B не напечатаются в ТЗ — замените их',
     });
     const forMs = sendChecklist(o, cat, ms).find((i) => i.id.startsWith('glyphs:'));
     expect(forMs?.text).toMatch(/— верните менеджеру$/);
