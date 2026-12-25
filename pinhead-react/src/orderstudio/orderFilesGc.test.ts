@@ -16,7 +16,7 @@ import {
  * колонки-носители ВЫВОДЯТСЯ из миграций: всякая `*_path`/`*_paths` у таблиц
  * `orders` и `order_*` обязана стоять в `PATH_COLUMNS`. Здесь же — копия модуля
  * у функции побайтно равна исходнику, удаление закрыто двумя условиями,
- * а еженедельный скрипт удалять не умеет.
+ * а скрипт отчёта удалять не умеет.
  */
 
 const ROOT = join(process.cwd(), '..');
@@ -27,8 +27,6 @@ const HOLDERS_SRC = read('pinhead-react', 'scripts', 'lib', 'orderFileHolders.mj
 const HOLDERS_COPY = read('supabase', 'functions', 'order-files-gc', 'orderFileHolders.mjs');
 const EDGE_SRC = read('supabase', 'functions', 'order-files-gc', 'index.ts');
 const SCRIPT_SRC = read('pinhead-react', 'scripts', 'order-files-gc.mjs');
-/** Workflow без строк-комментариев: проверяются шаги, а не пояснения */
-const WORKFLOW_SRC = read('.github', 'workflows', 'order-files-gc.yml').replace(/^\s*#[^\n]*$/gm, '');
 
 const withoutSqlComments = (sql: string) => sql.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '');
 
@@ -137,7 +135,7 @@ describe('order-files-gc: ворота и режим функции', () => {
   });
 });
 
-describe('order-files-gc: еженедельный отчёт не удаляет и не печатает путей', () => {
+describe('order-files-gc: отчёт не удаляет и не печатает путей', () => {
   it('в скрипте нет кода удаления', () => {
     expect(SCRIPT_SRC).not.toMatch(/\.remove\(|deleteAllowed|--apply/);
     expect(SCRIPT_SRC).toMatch(/runReport\(db/);
@@ -149,14 +147,6 @@ describe('order-files-gc: еженедельный отчёт не удаляе�
     expect(pathUses).toHaveLength(1);
     const fileWrite = SCRIPT_SRC.indexOf('writeFileSync(pathsOut');
     expect(fileWrite).toBeGreaterThan(pathUses[0].index ?? Infinity);
-  });
-
-  it('workflow: ключ из секретов, путей нет ни в логе, ни в артефакте, секрета удаления нет', () => {
-    // Репозиторий публичный: артефакт скачивает любой вошедший (урок storage-backup.yml)
-    expect(WORKFLOW_SRC).toMatch(/node scripts\/order-files-gc\.mjs\s*\n/);
-    expect(WORKFLOW_SRC).not.toMatch(/upload-artifact|--paths-out|paths\.json|retention-days/);
-    expect(WORKFLOW_SRC).toMatch(/secrets\.SUPABASE_SERVICE_KEY/);
-    expect(WORKFLOW_SRC).not.toMatch(/ORDER_FILES_GC_DELETE|--apply|cat [^\n]*paths/);
   });
 });
 

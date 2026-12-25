@@ -4,7 +4,7 @@ import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import admin from '../Admin.module.css';
-import { useVisiblePart } from '../useVisiblePart';
+import { useVisiblePart } from '../../hooks/useVisiblePart';
 import { Analytics } from './Analytics';
 import { Capacity } from './Capacity';
 import { Checks } from './Checks';

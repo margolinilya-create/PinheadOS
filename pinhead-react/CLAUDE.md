@@ -22,7 +22,7 @@ URL: https://os.pnhd.ru
 выключатель `VITE_FEATURE_ORDER_STUDIO=0|false` → ERP всем; `?studio=1|0` на заход; путь раздела
 (`/sales…`, `/sales-staff`, `/order-settings`, `/express`, `/sku`, `/prices`, `/dev-board`) + `canUseSales` → раздел;
 записанный выбор устройства; продавец/МС/rop по умолчанию — раздел «Оформление заказа»,
-admin/director — Производство. Подробно — корневой `CLAUDE.md`, «Роутинг».
+admin/director — Производство. Подробно — `docs/STRUCTURE.md`, «Роутинг».
 - **erp/** — 🏭 Производство (по умолчанию): ErpApp (lazy-экраны), layout,
   screens (Dashboard/Orders/OrderCard/ProductionBoard+Kanban/DepartmentQueue/
   ProductionTask/FabricPurchasing/AdminScreen; крупные экраны разбиты на под-компоненты:

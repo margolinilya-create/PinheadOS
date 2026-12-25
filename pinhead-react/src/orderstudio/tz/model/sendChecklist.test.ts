@@ -35,6 +35,8 @@ describe('sendChecklist — фикстуры', () => {
     const cases: [SalesOrder, string, string][] = [
       [{ ...o, customer: '' }, 'Укажите клиента', '?tab=client'],
       [{ ...o, due_date: '' }, 'Укажите срок сдачи', '?tab=client'],
+      [{ ...o, due_date: '9999-03-04' }, 'Проверьте год в\u00a0сроке сдачи', '?tab=client'],
+      [{ ...o, due_date: '0026-03-04' }, 'Проверьте год в\u00a0сроке сдачи', '?tab=client'],
       [setItem(o, 0, { fabric_code: '', main_fabric: '' }), 'Выберите ткань у изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=fabric`],
       [setItem(o, 0, { size_grid: { sizes: ['M'], rows: [{ color: 'Чёрный', sizes: {} }] } }), 'Заполните размерную сетку изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=sizes`],
       [setItem(o, 0, { prints: [{ ...o.items[0].prints[0], width_mm: null }] }), 'Укажите размер в мм у нанесения 1 изделия «Футболка Old Money, чёрный»', `?tab=item&item=${key}&sec=prints`],

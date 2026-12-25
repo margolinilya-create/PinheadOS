@@ -84,6 +84,11 @@ describe('указатель правил docs/rules', () => {
     expect(broken, `файлы без заголовка или с пустым телом:\n${broken.join('\n')}`).toEqual([]);
   });
 
+  it('корневой CLAUDE.md не разрастается: подробности — в docs/', () => {
+    // Он читается целиком в каждой сессии; 25.12.2026 его сократили с 92 до 16 КБ
+    expect(Buffer.byteLength(readFileSync(ROOT_CLAUDE))).toBeLessThan(24_000);
+  });
+
   it('указатель ведёт из корневого CLAUDE.md', () => {
     // Указатель, на который ниоткуда не ссылаются, не найдёт никто
     const root = readFileSync(ROOT_CLAUDE, 'utf8');

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useVisiblePart } from '../../../hooks/useVisiblePart';
 import kit from '../../../ui/kit.module.css';
 import t from './skuTable.module.css';
 
@@ -6,11 +6,7 @@ const STEP = { ArrowLeft: -1, ArrowRight: 1 };
 
 /** Вкладки каталога переключателем: стрелки, Home и End переносят выбор вместе с фокусом */
 export function SegTabs({ idPrefix, label, tabs, active, onSelect }) {
-  const listRef = useRef(null);
-  // Ряд на телефоне прокручивается: открытая по адресу вкладка должна быть видна
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [active]);
+  const listRef = useVisiblePart(active);
 
   const onKeyDown = (e) => {
     const items = [...e.currentTarget.querySelectorAll('[role="tab"]')];

@@ -17,6 +17,7 @@
  */
 import type { SalesItem, SalesOrder } from '../../model/types';
 import { gridQty } from '../../model/factory';
+import { DUE_YEAR_TEXT, dueYearWrong } from '../../model/dueDate';
 import { clientInfoMissing } from '../../model/clientInfo';
 import { grommetColorMissing, packProblem } from '../../model/itemSpec';
 import { itemPackaging } from '../../model/packaging';
@@ -70,6 +71,7 @@ type Push = (id: string, seller: string, fact: string, href: string | null, rule
 function orderChecks(order: SalesOrder, push: Push): void {
   if (!order.customer.trim()) push('client', 'Укажите клиента', 'Не указан клиент', '?tab=client');
   if (!parseDateLocal(order.due_date)) push('due', 'Укажите срок сдачи', 'Не указан срок сдачи', '?tab=client');
+  else if (dueYearWrong(order.due_date)) push('due', DUE_YEAR_TEXT, 'Ошибка в годе срока сдачи', '?tab=client');
   if (order.items.length === 0) push('items', 'Добавьте хотя бы одно изделие', 'В заказе нет изделий', '?tab=item&sec=item');
 }
 

@@ -10,6 +10,7 @@ import ui from '../../ui/theme.module.css';
 import { diffDays, factoryDate, parseDateLocal } from '../../utils/date';
 import { pluralize } from '../../utils/i18n';
 import { phoneError, phoneMask } from '../model/clientInfo';
+import { dueDay, dueYearWrong } from '../model/dueDate';
 import { transitionOrder } from '../api/salesTransitions';
 import { canFinish, canLaunch, canSendToWork, ordersLabel } from '../layout/orderNav';
 import { STATUS_LABELS } from '../screens/labels';
@@ -26,6 +27,7 @@ const DELIVERY = { pickup: 'Самовывоз', courier: 'Курьер', carrie
 /** «9 дней до сдачи» / «2 дня просрочен»; у сданного заказа срок уже не важен */
 function dueNote(order) {
   if (!parseDateLocal(order.due_date) || stageOf(order.status) === 'done') return null;
+  if (dueYearWrong(order.due_date)) return <Miss>проверьте год</Miss>;
   const left = diffDays(factoryDate(new Date()), order.due_date.slice(0, 10));
   if (left === 0) return <><b>сегодня</b> сдача</>;
   const days = `${Math.abs(left)}\u00a0${pluralize(Math.abs(left), 'день', 'дня', 'дней')}`;
@@ -57,14 +59,13 @@ const Miss = ({ children }) => <span className={styles.miss}>{children}</span>;
 
 /** Клиент, срок, доставка и комментарий плитками — одна кнопка в панель «Заказ и клиент» */
 function OrderFacts({ order, readOnly, showNotes, onOpen }) {
-  const due = parseDateLocal(order.due_date);
   const method = DELIVERY[order.delivery_method];
   const needsAddress = method && order.delivery_method !== 'pickup' && !order.delivery_address.trim();
   const tiles = [
     { icon: 'user', label: 'Клиент', value: order.contact.trim() ? contactText(order.contact) : <Miss>Контакт не&nbsp;указан</Miss>, note: clientNote(order) },
     {
       icon: 'calendar', label: 'Срок сдачи', side: true, note: dueNote(order),
-      value: due ? due.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0') : <Miss>Не&nbsp;указан</Miss>,
+      value: parseDateLocal(order.due_date) ? dueDay(order.due_date, 'long') : <Miss>Не&nbsp;указан</Miss>,
     },
     {
       icon: 'truck', label: 'Доставка', value: method ?? <span className={styles.none}>Не&nbsp;выбрана</span>,

@@ -5,7 +5,7 @@ import { Icon } from '../../ui/Icon';
 import { PageSkeleton } from '../../ui/kit';
 import ui from '../../ui/theme.module.css';
 import { LoadError } from '../production/shared';
-import { useVisiblePart } from '../useVisiblePart';
+import { useVisiblePart } from '../../hooks/useVisiblePart';
 import { Errors } from './Errors';
 import { fetchErrors, fetchOldOrders } from './journalApi';
 import { OldOrders } from './OldOrders';

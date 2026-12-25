@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { confirm } from '../../store/useConfirmStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useVisiblePart } from '../../hooks/useVisiblePart';
 import { catalogHasUnsaved, CATALOG_LEAVE_TEXT } from '../leaveGuard';
 import { ORDER_SETTINGS_TABS, tabFromSearch } from './orderSettingsTabs';
 import { Empty, PageHead } from '../../ui/kit';
@@ -52,6 +53,7 @@ const SKU_ROLES = ['admin', 'director'];
 export default function OrderSettings() {
   const [params, setParams] = useSearchParams();
   const active = tabFromSearch(params.get('tab'));
+  const tabsRef = useVisiblePart(active);
   const readOnly = useMediaQuery(COMPACT);
   const role = useAuthStore((s) => s.user?.role);
   const Panel = PANELS[active];
@@ -89,7 +91,7 @@ export default function OrderSettings() {
         )}
         actions={<div ref={setHeadSlot} className={styles.headSlot} />}
       >
-        <div className={kit.seg} role="tablist" aria-label="Справочники заказа" onKeyDown={onTabKeys} tabIndex={-1}>
+        <div ref={tabsRef} className={kit.seg} role="tablist" aria-label="Справочники заказа" onKeyDown={onTabKeys} tabIndex={-1}>
           {ORDER_SETTINGS_TABS.map((t) => (
             <button
               key={t.id}

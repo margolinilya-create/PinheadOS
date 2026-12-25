@@ -5,6 +5,7 @@ import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { URGENT_BY_DAYS, URGENT_DAY_OPTIONS } from '../../utils/costRules';
 import { emailError, innError, phoneDigits, phoneError, phoneMask } from '../model/clientInfo';
+import { dueError, dueMax } from '../model/dueDate';
 import { orderUrgentDays } from '../pricing/priceOrder';
 import { usePackagingOptions } from '../screens/labels';
 import { useSalesStore } from '../store/useSalesStore';
@@ -18,10 +19,10 @@ const METHODS = [
   { value: 'carrier', label: 'ТК', full: 'Транспортная компания' },
 ];
 
-/** Поле реквизита: формат проверяется, когда из поля вышли */
+/** Поле с проверкой: новое значение проверяется, когда из поля вышли, записанное с ошибкой — сразу */
 function InfoField({ label, hint, value, error, onChange, ...input }) {
   const id = useId();
-  const [left, setLeft] = useState(false);
+  const [left, setLeft] = useState(() => Boolean(error(value)));
   const wrong = left ? error(value) : '';
   return (
     <div className={kit.field}>
@@ -90,7 +91,7 @@ export default function ClientPanel({ order, readOnly, disabled = false, onChang
             <Seg label="Доставка" value={order.delivery_method} options={METHODS} disabled={readOnly || disabled}
               onChange={(v) => onChange({ delivery_method: v === order.delivery_method ? '' : v })} />
             <div className={kit.fields}>
-              <label className={kit.field}>Срок сдачи<input {...text('due_date')} type="date" /></label>
+              <InfoField label="Срок сдачи" type="date" max={dueMax()} value={order.due_date ?? ''} error={dueError} onChange={(due_date) => onChange({ due_date })} />
               <label className={kit.field}>Срочный пошив
                 <Select
                   value={orderUrgentDays(order)}
