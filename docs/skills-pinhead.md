@@ -442,9 +442,43 @@ git rebase main
 ### Для Pinhead — порядок веток
 
 ```
-main                    — всегда рабочий, деплоится на Vercel
+main                    — всегда рабочий; сайт выкладывают отдельно (AGENTS.md)
   ├── feature/portal    — покупательский портал
   └── feature/bitrix    — Bitrix интеграция (когда придёт время)
 ```
 
-**Важно:** Vercel деплоит только main. Feature ветки не деплоятся автоматически.
+**Важно:** слияние в main сайт не обновляет, выкладка — отдельным скриптом после «да» владельца.
+
+---
+
+## Инструменты Claude: плагин ECC
+
+Перенесено из `CLAUDE.md` дословно 25.12.2026.
+
+С 06.10 подключён плагин **everything-claude-code** (`ecc@ecc`, закреплён
+на теге `v2.2.3` в `.claude/settings.json`): агенты, скиллы, команды и хуки ECC.
+Правила ECC для нашего стека скопированы в `.claude/rules/ecc/` (`common`,
+`typescript`, `react`, `web`). **При расхождении правил ECC и этого файла прав
+проект**: например, порога покрытия 80% у нас нет, язык общения — русский.
+Наши `test-driven-development`, `finishing-a-development-branch`,
+`using-git-worktrees`, `software-architecture` заменены `tdd-workflow`,
+`verification-loop`, `git-workflow`, `architect`/`planner`; их Pinhead-часть
+(карта ERP, шаблон спеки, где тесты) — `docs/skills-pinhead.md`. Свои остались:
+`systematic-debugging`, `root-cause-tracing`, `subagent-driven-development`,
+`changelog-generator`, `zustand-store-ts`, агент `pinhead-qa`.
+Выключить ECC — `"ecc@ecc": false`; только хуки — опция плагина `hooks_enabled`.
+Закрепление — тегом, а не коммитом: маркетплейс клонируется `git clone --branch <ref>`,
+и полный SHA отвечает «Remote branch … not found» (проверено 06.10 в изолированном
+конфиге). Тег автор может передвинуть, поэтому перед обновлением и при подозрении
+сверять: `git ls-remote --tags https://github.com/affaan-m/everything-claude-code v2.2.3`
+→ `c05b2d6614f62f6db0047669aa4eefb223d478f9` (строка `^{}`). Другой SHA — плагин
+выключить и разобраться до следующей сессии.
+**В облачных сессиях `settings.json` сторонний маркетплейс НЕ ставит** (06.10:
+в контейнере известен только `claude-plugins-official`, `installed_plugins.json`
+пуст; по той же причине там никогда не грузился и `agents-design-experience@buildwithclaude`).
+В облаке ECC ставит **Setup script окружения** (правит владелец: меню окружения →
+Edit → Setup script) — блок со сверкой SHA тега из абзаца выше, затем
+`claude plugin marketplace add affaan-m/everything-claude-code#v2.2.3` и
+`claude plugin install ecc@ecc` (проверено в изолированном конфиге: `ecc@ecc 2.2.3 enabled`).
+Npm-зависимости плагина при этом не ставятся (у него `overrides`) — если хук ECC
+падает на отсутствующем пакете, выключить хуки (`hooks_enabled`), а не чинить пакетами.

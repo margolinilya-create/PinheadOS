@@ -107,7 +107,7 @@ describe('мёртвый код старого пути заказа', () => {
  * отправит следующего исполнителя искать удалённый файл. Имя удалённого модуля
  * допустимо только в строке, которая говорит, что он убран.
  */
-const CLAUDE_DOCS = [join(SRC_DIR, '..', '..', 'CLAUDE.md'), join(SRC_DIR, '..', 'CLAUDE.md')];
+const CLAUDE_DOCS = [join(SRC_DIR, '..', '..', 'CLAUDE.md'), join(SRC_DIR, '..', '..', 'docs', 'STRUCTURE.md'), join(SRC_DIR, '..', 'CLAUDE.md')];
 
 /** Строки документа, где имя живёт как настоящее, а не как история */
 function liveMentions(text: string, name: string): string[] {
@@ -119,7 +119,7 @@ describe('документы не описывают удалённые моду
   it.each(CLAUDE_DOCS)('%s', (path) => {
     const text = readFileSync(path, 'utf8');
     const live = REMOVED.flatMap((p) => liveMentions(text, moduleName(p)).map((l) => `${moduleName(p)}: ${l.trim()}`));
-    expect(live, `CLAUDE.md называет удалённый модуль живым:\n${live.join('\n')}`).toEqual([]);
+    expect(live, `документ называет удалённый модуль живым:\n${live.join('\n')}`).toEqual([]);
   });
 
   it('сторож отличает живое имя от истории (проверка на образцах)', () => {
