@@ -1,7 +1,12 @@
 import { Component } from 'react';
 import { reportError } from '../../lib/errorReport';
-import { isChunkLoadError, UPDATE_TITLE, UPDATE_MESSAGE } from '../../lib/appUpdate';
-import { Icon } from '../../erp/components/Icon';
+import { isChunkLoadError, UPDATE_TITLE, UPDATE_MESSAGE, UPDATE_PART_MESSAGE, UPDATE_SECTION_MESSAGE } from '../../lib/appUpdate';
+import { Empty } from '../../ui/kit';
+import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
+import { typograph } from '../../utils/typograph';
+import { AuthLayout, AuthMessage } from '../auth/AuthLayout';
+import styles from './ErrorBoundary.module.css';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -34,72 +39,45 @@ export default class ErrorBoundary extends Component {
    * Аварийный блок: полноэкранный сам по себе и КОМПАКТНЫЙ внутри оболочки.
    *
    * `compact` поднимается, когда владелец дал свой фолбэк: занять весь экран
-   * внутри уже нарисованного меню значило бы разорвать раскладку — ровно тот
-   * довод, ради которого фолбэк и передают. Содержимое при этом одно и то же:
-   * два вида одного сообщения разошлись бы в первую же правку.
+   * внутри уже нарисованного меню значило бы разорвать раскладку. Тексты и
+   * кнопка общие, вид берётся готовый: экран-сообщение входа и `Empty` раздела.
+   *
+   * `section` — целый экран внутри оболочки. `onLater` — куда вернуться без обновления:
+   * человек закончит работу и обновит сам. `wrap` — во что положить блок (окно, панель);
+   * по умолчанию карточка.
    */
   renderNotice(isUpdate, compact) {
-    return (
-        <div style={compact ? {
-          display: 'flex',
-          justifyContent: 'center',
-          padding: 'var(--space-2xl) var(--space-lg)',
-          fontFamily: 'var(--font-body)',
-          color: 'var(--text)',
-        } : {
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'var(--bg)',
-          fontFamily: 'var(--font-body)',
-          color: 'var(--text)',
-        }}>
-          <div style={{
-            background: 'var(--card)',
-            border: '1px solid var(--border-light)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '40px 32px',
-            maxWidth: 420,
-            width: '90%',
-            textAlign: 'center',
-          }}>
-            <div style={{ marginBottom: 16 }}><Icon name={isUpdate ? 'refresh' : 'alert'} size={40} /></div>
-            <h2 style={{
-              fontSize: 18,
-              fontFamily: 'var(--font-display)',
-              fontWeight: 600,
-              marginBottom: 8,
-            }}>
-              {isUpdate ? UPDATE_TITLE : 'Что-то пошло не так'}
-            </h2>
-            <p style={{
-              fontSize: 13,
-              color: 'var(--text-dim)',
-              marginBottom: 20,
-              lineHeight: 1.5,
-            }}>
-              {isUpdate
-                ? UPDATE_MESSAGE
-                : (this.state.error?.message || 'Произошла непредвиденная ошибка')}
-            </p>
-            <button
-              onClick={this.handleReload}
-              style={{
-                background: 'var(--accent)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 'var(--radius-sm)',
-                padding: '10px 24px',
-                fontSize: 14,
-                fontFamily: 'var(--font-body)',
-                cursor: 'pointer',
-              }}
-            >
-              {isUpdate ? 'Обновить' : 'Перезагрузить'}
-            </button>
-          </div>
+    const title = isUpdate ? UPDATE_TITLE : 'Что-то пошло не так';
+    const { section, onLater, wrap = (notice) => <div className={kit.card}>{notice}</div> } = this.props;
+    const partText = section && onLater ? UPDATE_SECTION_MESSAGE : UPDATE_PART_MESSAGE;
+    const updateText = compact ? partText : UPDATE_MESSAGE;
+    const text = isUpdate ? updateText : (this.state.error?.message || 'Произошла непредвиденная ошибка');
+    const button = (
+      <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={this.handleReload}>
+        {isUpdate ? 'Обновить' : 'Перезагрузить'}
+      </button>
+    );
+
+    if (compact) {
+      return (
+        <div className={`${ui.theme} ${styles.inline}`}>
+          {wrap(
+            <Empty title={title} text={text} alert>
+              <div className={styles.actions}>
+                {button}
+                {isUpdate && onLater && <button type="button" className={ui.btn} onClick={onLater}>Позже</button>}
+              </div>
+            </Empty>,
+          )}
         </div>
+      );
+    }
+    return (
+      <AuthLayout>
+        <AuthMessage icon={isUpdate ? 'refresh' : 'alert'} title={title} actions={button}>
+          <p role="alert">{typograph(text)}</p>
+        </AuthMessage>
+      </AuthLayout>
     );
   }
 
@@ -115,7 +93,7 @@ export default class ErrorBoundary extends Component {
       const isUpdate = isChunkLoadError(this.state.error);
       // Локальный фолбэк (напр. один экран внутри оболочки ERP): полноэкранный
       // блок ниже разорвал бы layout, поэтому владелец даёт свой.
-      const { fallback } = this.props;
+      const { fallback, section } = this.props;
       /**
        * УСТАРЕВШАЯ ВКЛАДКА РЕШАЕТСЯ ЗДЕСЬ И ВЛАДЕЛЬЦУ ФОЛБЭКА НЕ ДЕЛЕГИРУЕТСЯ.
        *
@@ -135,7 +113,7 @@ export default class ErrorBoundary extends Component {
        * тайпчеком не проверяются, то есть забытый вызывающий молча вернул бы
        * прежнее поведение.
        */
-      if (isUpdate) return this.renderNotice(true, Boolean(fallback));
+      if (isUpdate) return this.renderNotice(true, Boolean(fallback || section));
       if (fallback) {
         return typeof fallback === 'function'
           ? fallback(this.state.error, this.handleReset)
@@ -158,7 +136,7 @@ export default class ErrorBoundary extends Component {
        * CSS. С 06.09 он читает и разметку — правило «обход по CSS не видит
        * инлайн-стилей» записано 04.09, но применено было к одному сторожу.
        */
-      return this.renderNotice(false, false);
+      return this.renderNotice(false, Boolean(section));
     }
     return this.props.children;
   }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react'
-import { Outlet, Routes, Route, Navigate, useBlocker, useParams } from 'react-router-dom'
+import { Outlet, Routes, Route, Navigate, useBlocker, useNavigate, useParams } from 'react-router-dom'
 /**
  * Стили раздела. Лежат ЗДЕСЬ, а не в глобальном `styles/index.css`: раздел
  * стоит за флагом `orderStudio` и по умолчанию выключен, а его CSS —
@@ -19,6 +19,7 @@ import '../styles/extras-zones.css'
 import '../styles/kanban.css'
 /* ПОСЛЕДНИМ: переопределяет базовые правила той же специфичности */
 import '../styles/responsive.css'
+import ErrorBoundary from '../components/shared/ErrorBoundary'
 import { PRODUCTION_OPEN } from '../config/sections'
 import { useStore } from '../store/useStore'
 import { storageRemove } from '../lib/storage'
@@ -85,6 +86,19 @@ const OrderSettings = React.lazy(() => import('./admin/OrderSettings'));
  */
 storageRemove('pinhead_draft');
 useStore.getState().loadCatalogs().catch(() => {});
+
+/**
+ * Граница внутри оболочки: не загрузился один экран — меню, сообщения и вопрос о несохранённом
+ * остаются. «Позже» — на предыдущий экран; `idx` роутера равен нулю, когда его не было.
+ */
+function Screen({ user, children }) {
+  const navigate = useNavigate();
+  return (
+    <ErrorBoundary section onLater={window.history.state?.idx > 0 ? () => navigate(-1) : undefined}>
+      <Suspense fallback={<SectionFallback user={user} />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
 
 /** Без доступа к заказам v4 — уход в «Производство» (один раз, без рендера маршрутов) */
 function LeaveToProduction() {
@@ -166,7 +180,7 @@ function OrderStudioShell({ user }) {
 
   const isAdmin = ['admin', 'director'].includes(user.role);
   // Свой ключ у каждого раздела: без него роутер держит прежний экран, пока грузится новый, и клик выглядит пустым
-  const screen = (key, element) => <Suspense key={key} fallback={<SectionFallback user={user} />}>{element}</Suspense>;
+  const screen = (key, element) => <Screen key={key} user={user}>{element}</Screen>;
 
   return (
     <>

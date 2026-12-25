@@ -1,0 +1,3 @@
+/* Токены нового дизайна внутри чужой раскладки: своей коробки у обёртки нет */
+.inline { display: contents; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-sm); margin-top: var(--sp-sm); }
