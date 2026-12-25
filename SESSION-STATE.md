@@ -18,7 +18,8 @@
 - «Справочники заказа» на телефоне: вкладка, открытая по адресу, прокручивается в видимую часть. Общее правило —
   `hooks/useVisiblePart`, на нём же вкладки каталога и части «Сотрудников и доступа».
 - `CLAUDE.md` сокращён с 92 до 16 КБ. Подробности перенесены дословно: `docs/STRUCTURE.md`, `docs/DATABASE.md`,
-  `docs/rules/pravila-koda-svod-do-25-12.md`. Потолок размера держит `src/rulesIndex.test.ts`.
+  `docs/rules/pravila-koda-svod-do-25-12.md`. `pinhead-react/CLAUDE.md` — с 50 до 6 КБ, прежний текст в `docs/rules/react/`.
+  Потолок размера обоих держит `src/rulesIndex.test.ts`.
 - Правило: исправил — в той же задаче закрой запись о проблеме в заметках.
 - Убраны остатки облачной Supabase: мост `qa-supabase-bridge`, workflow «Storage backup» и «Order files GC report»,
   их секреты `SUPABASE_URL` и `SUPABASE_SERVICE_KEY` удалены из GitHub;
