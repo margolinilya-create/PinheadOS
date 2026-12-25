@@ -211,6 +211,8 @@ export default function OrderWorkplace() {
 
       {tab === 'client' && (
         <ErrorBoundary
+          onLater={closePanel}
+          wrap={(notice) => <Drawer title="Заказ и клиент" auto narrow onClose={closePanel}>{notice}</Drawer>}
           fallback={(
             <Drawer title="Заказ и клиент" auto narrow onClose={closePanel}>
               <p className={`${kit.note} ${kit.noteErr}`} role="alert">Панель не&nbsp;открылась. Обновите страницу</p>
@@ -224,7 +226,7 @@ export default function OrderWorkplace() {
       )}
       {tab === 'design' && selected && (
         <Drawer title="Нанесения" bodyClass={styles.designBody} onClose={closePanel}>
-          {(close) => <ErrorBoundary fallback={<p className={kit.empty}>Холст не&nbsp;открылся. Обновите страницу; нанесения можно править в&nbsp;разделе изделия</p>}>
+          {(close) => <ErrorBoundary onLater={close} wrap={(notice) => notice} fallback={<p className={kit.empty}>Холст не&nbsp;открылся. Обновите страницу; нанесения можно править в&nbsp;разделе изделия</p>}>
             <Suspense fallback={<p className={kit.empty} role="status">Загружаю холст…</p>}>
               <DesignTab
                 key={selected.key}
@@ -244,7 +246,7 @@ export default function OrderWorkplace() {
       )}
       {tzOpen && (
         <Drawer title="ТЗ заказа" auto narrow onClose={() => setTzOpen(false)}>
-          <ErrorBoundary fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ&nbsp;не&nbsp;загрузилось. Обновите страницу</p>}>
+          <ErrorBoundary onLater={() => setTzOpen(false)} wrap={(notice) => notice} fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ&nbsp;не&nbsp;загрузилось. Обновите страницу</p>}>
             <Suspense fallback={<p className={kit.muted} role="status">Загружаем ТЗ…</p>}>
               <TzGroupsPanel order={order} catalogs={catalogs} today={today} appOrigin={APP_ORIGIN} loadEngine={loadTzEngineOrNull} />
             </Suspense>

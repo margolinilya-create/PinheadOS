@@ -106,7 +106,7 @@ export default function ItemPreview({ order, item, catalogs, readOnly, compact =
           </div>
         )}
       </div>
-      <ErrorBoundary key={item.key} fallback={plain}>
+      <ErrorBoundary key={item.key} wrap={(notice) => notice} fallback={plain}>
         <Suspense fallback={plain}>
           {catalogs
             ? <FlatViews orderId={order.id} item={item} catalogs={catalogs} skuCatalog={pictures.skuCatalog} className={styles.views} fallback={plain} renderView={tile} />
@@ -116,6 +116,8 @@ export default function ItemPreview({ order, item, catalogs, readOnly, compact =
       {unplaced > 0 && <p className={`${kit.note} ${kit.noteWarn}`}>Не&nbsp;размещено на&nbsp;изделии: {unplaced}</p>}
       {copying && (
         <ErrorBoundary
+          onLater={() => setCopying(false)}
+          wrap={(notice) => <Dialog title="Копия в другом цвете" onClose={() => setCopying(false)}>{notice}</Dialog>}
           fallback={(
             <Dialog title="Копия в другом цвете" onClose={() => setCopying(false)}>
               <p className={`${kit.note} ${kit.noteErr}`} role="alert">Окно не&nbsp;открылось. Обновите страницу</p>

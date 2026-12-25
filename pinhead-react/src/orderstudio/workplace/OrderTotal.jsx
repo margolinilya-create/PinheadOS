@@ -141,7 +141,7 @@ export default function OrderTotal({ order, item, price, readOnly, onDiscount, o
   );
   return (
     <aside className={styles.aside} aria-label="Итог заказа">
-      <ErrorBoundary fallback={plain(<p className={`${kit.note} ${kit.noteErr}`} role="alert">Оплата и&nbsp;отправка не&nbsp;загрузились. Обновите страницу</p>)}>
+      <ErrorBoundary wrap={(notice) => plain(notice)} fallback={plain(<p className={`${kit.note} ${kit.noteErr}`} role="alert">Оплата и&nbsp;отправка не&nbsp;загрузились. Обновите страницу</p>)}>
         <Suspense fallback={plain(<p className={kit.muted} role="status">Загружаем оплату и&nbsp;отправку…</p>, true)}>
           <TzSummary order={order} itemPrice={itemPrice} sum={sum} {...send} />
         </Suspense>
