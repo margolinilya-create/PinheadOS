@@ -295,6 +295,15 @@ test('телефон: справочники только для просмот�
   await expect(page.getByRole('button', { name: 'Сохранить правила цены' })).toHaveCount(0);
 });
 
+test('телефон: вкладка, открытая по адресу, видна в ряду', async ({ page }) => {
+  test.skip(!isCompact(page), 'Проверка раскладки ≤ 760 px');
+  await installSupabaseMock(page, { catalogs: orderCatalogs() });
+  await page.goto('/order-settings?tab=flats&studio=1');
+  await expect(page.getByRole('tab', { name: 'Флэты и зоны' })).toBeInViewport({ ratio: 1 });
+  await page.goto('/order-settings?tab=suppliers&studio=1');
+  await expect(page.getByRole('tab', { name: 'Поставщики' })).toBeInViewport({ ratio: 1 });
+});
+
 test.describe('доступность', () => {
   test('справочники заказа: нет нарушений axe уровня serious/critical на всех вкладках', async ({ page }) => {
     // «Флэты и зоны» — с таблицей: два флэта сида

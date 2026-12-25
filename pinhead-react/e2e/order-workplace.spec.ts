@@ -223,6 +223,33 @@ test.describe('рабочее место заказа', () => {
     expect(saves(calls)).toHaveLength(savesBefore);
   });
 
+  test('срок сдачи: опечатка в годе видна в поле, на плитке, в списке и держит отправку', async ({ page }) => {
+    const calls: MockCall[] = [];
+    const id = '6f1c2d3e-0000-4000-8000-0000000000ab';
+    await page.clock.setFixedTime('2026-12-25T09:00:00Z');
+    await installSupabaseMock(page, { calls, salesOrders: [{ ...salesRow(id, 'draft', [DRAFT_ITEM]), due_date: '2099-03-04' }] });
+
+    await page.goto('/sales?studio=1');
+    await expect(page.getByText(/до\s4\sмар\s2099/)).toBeVisible();
+
+    await page.goto(`/sales/${id}?tab=client&studio=1`);
+    const due = page.getByLabel('Срок сдачи');
+    await expect(due).toHaveAttribute('aria-invalid', 'true');
+    await expect(panel(page, 'Заказ и клиент').getByText(/Проверьте год в\sсроке сдачи/)).toBeVisible();
+    await closePanel(page);
+    await expect(clientFacts(page)).toContainText(/4\sмарта\s2099/);
+    await expect(clientFacts(page)).toContainText('проверьте год');
+    await expect(orderTotal(page).getByText(/Проверьте год в\sсроке сдачи/)).toBeVisible();
+
+    await openClient(page);
+    await due.fill('2027-03-04');
+    await due.blur();
+    await expect(due).not.toHaveAttribute('aria-invalid', 'true');
+    await closePanel(page);
+    await expect(clientFacts(page)).toContainText(/69\sдней\sдо\sсдачи/);
+    await expect(orderTotal(page).getByText(/Проверьте год в\sсроке сдачи/)).toHaveCount(0);
+  });
+
   test('заказ отправлен в работу (ready_to_launch) — только просмотр, сохранений нет', async ({ page }) => {
     const calls: MockCall[] = [];
     const id = '6f1c2d3e-0000-4000-8000-0000000000aa';

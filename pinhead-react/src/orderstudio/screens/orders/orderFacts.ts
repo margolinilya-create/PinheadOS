@@ -6,6 +6,7 @@ import { pluralize } from '../../../utils/i18n';
 import { skuGarmentType } from '../../../utils/garmentType';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import type { SalesListItem, SalesOrderListRow } from '../../api/salesOrders';
+import { dueDay } from '../../model/dueDate';
 import { paletteHex, type TextileCatalogs } from '../../model/garmentTextile';
 import { itemColor, itemQty, readySteps } from '../../workplace/itemSummary';
 import { daysLeft, stageOf } from '../salesListFilter';
@@ -59,9 +60,7 @@ export interface DueText { text: string; tone: '' | 'late' | 'over' }
 export function dueText(row: SalesOrderListRow): DueText {
   if (stageOf(row.status) === 'done') return { text: 'сдан', tone: '' };
   const left = daysLeft(row);
-  const date = parseDateLocal(row.due_date);
-  if (left === null || !date) return { text: 'без\u00a0срока', tone: '' };
+  if (left === null || !row.due_date) return { text: 'без\u00a0срока', tone: '' };
   if (left < 0) return { text: `просрочен на\u00a0${-left}\u00a0${pluralize(-left, 'день', 'дня', 'дней')}`, tone: 'over' };
-  const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '').replace(' ', '\u00a0');
-  return { text: `до\u00a0${day}`, tone: left <= DUE_SOON_DAYS ? 'late' : '' };
+  return { text: `до\u00a0${dueDay(row.due_date, 'short')}`, tone: left <= DUE_SOON_DAYS ? 'late' : '' };
 }
