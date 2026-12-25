@@ -178,7 +178,8 @@ supabase/
 ├── probes/                  # пробы прав на бою (README там же)
 ├── rollout/m8/              # файлы выкатки L/K/M (build.mjs), README, чек-лист включения CHECKLIST.md
 ├── rollout/r1910a/          # правки 19.10, план A: README выкатки S1 → E1 → C1, откаты *_rollback.sql (сторож rollout1910a.test.ts)
-└── rollout/r1910b/          # правки 19.10, план B («Бизнес-задачи»): README выкатки T1 → T2 → фронт, откат T2 (сторож rollout1910b.test.ts)
+├── rollout/r1910b/          # правки 19.10, план B («Бизнес-задачи»): README выкатки T1 → T2 → фронт, откат T2 (сторож rollout1910b.test.ts)
+└── rollout/r2612/           # доска задач: номера, проверка, история — README выкатки и откат
 ```
 
 ## Роутинг
