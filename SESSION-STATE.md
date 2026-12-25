@@ -23,6 +23,7 @@
 - Убраны остатки облачной Supabase: мост `qa-supabase-bridge`, workflow «Storage backup» и «Order files GC report»,
   их секреты `SUPABASE_URL` и `SUPABASE_SERVICE_KEY` удалены из GitHub;
   правило сборки для удалённой библиотеки графиков. Сторож `storageBackup.test.ts` держит только закрытость бакета.
+- Полный прогон GitHub — раз в день, в 18:37 по Москве, а не после каждого слияния (`ci.yml`, `AGENTS.md`).
 - Сверка с сервером 25.12: функция `admin-users` стоит и совпадает с `main`, копии базы и файлов за сутки прошли.
 
 ### Дальше

@@ -3,12 +3,14 @@ name: CI
 # Пустое имя GitHub заменяет обычным
 run-name: ${{ inputs.update_snapshots && 'Пересъёмка эталонов' || '' }}
 
-# На PR проверки не запускаются (решение владельца, 24.12.2026): прогон идёт после слияния, на `main`.
+# Полный прогон — раз в день, вечером, по всем изменениям `main` за день (решение владельца, 25.12.2026).
+# На PR и после слияния проверки не запускаются.
 # Рискованную ветку можно проверить вручную: gh workflow run ci.yml --ref <ветка>
 # Тот же код второй раз не проверяется (решение владельца, 25.12.2026) — задание `repeat`
 on:
-  push:
-    branches: [main]
+  schedule:
+    # 15:37 UTC: 18:37 в Москве, 23:37 на Бали. Не ровно в час — в эти минуты очередь GitHub длиннее
+    - cron: '37 15 * * *'
   workflow_dispatch:
     inputs:
       update_snapshots:
@@ -38,22 +40,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Был ли зелёный полный прогон с точно такими же файлами (одно git-дерево). Да — остальные задания пропускаются.
-  # `main` ушёл вперёд или ветку не проверяли — дерево другое, прогон полный. Не удалось узнать — тоже полный прогон
+  # Был ли зелёный полный прогон с точно такими же файлами (одно git-дерево). Да — остальные задания пропускаются:
+  # за день ничего не менялось или этот код уже проверили на ветке. Не удалось узнать — полный прогон
   repeat:
-    if: github.event_name == 'push'
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
     outputs:
       run: ${{ steps.find.outputs.run }}
     steps:
       - id: find
         env:
           GH_TOKEN: ${{ github.token }}
-          TREE: ${{ github.event.head_commit.tree_id }}
+          SHA: ${{ github.sha }}
         run: |
+          TREE=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq .commit.tree.sha) || TREE=''
+          [ -n "$TREE" ] || exit 0
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=50" \
             --jq "[.workflow_runs[] | select(.head_commit.tree_id == \"$TREE\" and .display_title != \"Пересъёмка эталонов\")][0].html_url // \"\"") || run=''
           echo "run=$run" >> "$GITHUB_OUTPUT"
