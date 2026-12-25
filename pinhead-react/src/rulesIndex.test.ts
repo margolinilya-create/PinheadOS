@@ -118,6 +118,11 @@ describe('карта подсистем docs/rules/react', () => {
     ).toEqual([]);
   });
 
+  it('вложенный CLAUDE.md не разрастается: подробности — в docs/rules/react', () => {
+    // Он читается целиком при работе в папке; 25.12.2026 его сократили с 50 КБ
+    expect(Buffer.byteLength(readFileSync(NESTED_CLAUDE))).toBeLessThan(12_000);
+  });
+
   it('ни один перенесённый файл не усечён', () => {
     const broken: string[] = [];
     for (const f of files) {
