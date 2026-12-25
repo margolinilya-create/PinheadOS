@@ -32,5 +32,15 @@ create policy "erp_att_delete" on storage.objects
     )
   );
 
-comment on policy "erp_att_delete" on storage.objects is
-  'Удаление вложений: администратор — любые, автор — свои. Вторая ветвь нужна, чтобы неудачная привязка файла к заказу не оставляла сироту в бакете навсегда.';
+-- Подпись ставит только владелец `storage.objects` (`supabase_storage_admin`). Остальным
+-- Postgres отвечает 42501, и сборка базы с нуля останавливалась здесь (25.12). Подпись
+-- на доступ не влияет, поэтому без прав её пропускаем.
+do $$
+begin
+  comment on policy "erp_att_delete" on storage.objects is
+    'Удаление вложений: администратор — любые, автор — свои. Вторая ветвь нужна, чтобы неудачная привязка файла к заказу не оставляла сироту в бакете навсегда.';
+exception
+  when insufficient_privilege then
+    raise notice 'erp_att_delete: подпись пропущена, storage.objects принадлежит другой роли';
+end
+$$;

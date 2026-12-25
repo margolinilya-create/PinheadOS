@@ -317,7 +317,6 @@ create table if not exists public.erp_user_settings (
   chat_desktop boolean not null default false,
   updated_at   timestamptz default now()
 );
- пишет и читает только её владелец.';
 
 create trigger erp_user_settings_updated_at
   before update on public.erp_user_settings
