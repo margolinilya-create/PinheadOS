@@ -36,6 +36,10 @@ const MOCK_SUPABASE_ENV = 'VITE_SUPABASE_URL=https://e2e.invalid'
 const KILLSWITCH = (process.env.CI === 'true' || process.env.E2E_KILLSWITCH === '1')
   && process.env.E2E_SKIP_PREVIEW !== '1';
 
+// Один пояс у браузера и у самих тестов: на GitHub машина живёт по UTC, и с 00:00 до 03:00 по Москве
+// «вчера» в данных теста и на экране было разным
+process.env.TZ = 'Europe/Moscow';
+
 export default defineConfig({
   testDir: './e2e',
   // {projectName} обязателен: desktop и mobile снимают разные вьюпорты,

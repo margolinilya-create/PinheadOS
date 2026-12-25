@@ -1,7 +1,11 @@
 name: CI
+# Пересъёмка снимков ничего не сравнивает: по этому имени `repeat` не засчитывает её за проверку.
+# Пустое имя GitHub заменяет обычным
+run-name: ${{ inputs.update_snapshots && 'Пересъёмка эталонов' || '' }}
 
 # На PR проверки не запускаются (решение владельца, 24.12.2026): прогон идёт после слияния, на `main`.
 # Рискованную ветку можно проверить вручную: gh workflow run ci.yml --ref <ветка>
+# Тот же код второй раз не проверяется (решение владельца, 25.12.2026) — задание `repeat`
 on:
   push:
     branches: [main]
@@ -34,7 +38,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Был ли зелёный полный прогон с точно такими же файлами (одно git-дерево). Да — остальные задания пропускаются.
+  # `main` ушёл вперёд или ветку не проверяли — дерево другое, прогон полный. Не удалось узнать — тоже полный прогон
+  repeat:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ github.event.head_commit.tree_id }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=50" \
+            --jq "[.workflow_runs[] | select(.head_commit.tree_id == \"$TREE\" and .display_title != \"Пересъёмка эталонов\")][0].html_url // \"\"") || run=''
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "${run:+Этот код уже проверен: $run}" >> "$GITHUB_STEP_SUMMARY"
+
   test:
+    needs: repeat
+    if: ${{ !cancelled() && !needs.repeat.outputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -97,6 +124,8 @@ jobs:
   # поэтому успели незаметно протухнуть. Здесь без continue-on-error: это гейт.
   # Эталонные скриншоты сюда не входят, у них свой job ниже.
   e2e:
+    needs: repeat
+    if: ${{ !cancelled() && !needs.repeat.outputs.run }}
     # Закреплено 12.11: ubuntu-latest переехал на 26.04, а Playwright 1.58
     # там не ставит Chromium («does not support chromium on ubuntu26.04-x64»).
     # Поднимать — вместе с @playwright/test, когда он узнает 26.04
@@ -158,6 +187,8 @@ jobs:
   # Теперь: эталоны обновляются ТОЛЬКО явным workflow_dispatch с update_snapshots=true,
   # и коммит идёт в ТЕКУЩУЮ ветку, а не в main. Обновление проходит ревью в своём PR.
   visual:
+    needs: repeat
+    if: ${{ !cancelled() && !needs.repeat.outputs.run }}
     # Та же причина, что у e2e; эталоны к тому же сняты на 24.04 — шрифты
     # другой системы сдвинули бы рендер
     runs-on: ubuntu-24.04
