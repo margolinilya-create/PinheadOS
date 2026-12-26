@@ -1,9 +1,21 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { DEFAULT_COLORS, readCanvasColors, useCanvasTheme } from './useCanvasTheme';
+import { DEFAULT_COLORS, inkOnFabric, readCanvasColors, useCanvasTheme } from './useCanvasTheme';
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
+});
+
+describe('inkOnFabric — разметка видна на любой ткани и в обеих темах', () => {
+  const BLUE = '#2B2BF0';
+  const LIME = '#B4FF4D';
+
+  it('акцент темы, если он контрастен ткани; иначе белый или синий', () => {
+    expect(inkOnFabric(false, BLUE).line).toBe(BLUE);
+    expect(inkOnFabric(true, BLUE).line).toBe('#ffffff');
+    expect(inkOnFabric(true, LIME).line).toBe(LIME);
+    expect(inkOnFabric(false, LIME).line).toBe(DEFAULT_COLORS.accent);
+  });
 });
 
 describe('цвета холста из токенов', () => {

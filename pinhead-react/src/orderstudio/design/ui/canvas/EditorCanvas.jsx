@@ -12,7 +12,7 @@ import { CANVAS_LABELS } from './canvasChange';
 import { ANNOUNCE_DELAY_MS, VIEW_NAMES, announcePrint, canvasHint, canvasLabel } from './canvasText';
 import { useCanvasViewport } from './useCanvasViewport';
 import { useCanvasKeys, useRotationSnap, LAYER_MIME, ROTATION_SNAPS } from './useCanvasKeys';
-import { useCanvasTheme } from './useCanvasTheme';
+import { inkOnFabric, useCanvasTheme } from './useCanvasTheme';
 import { usePlacementImages } from './usePlacementImages';
 import { ZoneShapes, NamedAxes, DimensionOverlay, SnapGuides } from './canvasOverlays';
 import { PlacementNode } from './PlacementNode';
@@ -319,7 +319,7 @@ export function EditorCanvas({
                 enabledAnchors={CORNERS}
                 anchorSize={coarse ? 24 : 10}
                 rotateAnchorOffset={coarse ? ROTATE_OFFSET.coarse : ROTATE_OFFSET.fine}
-                borderStroke={colors.accent}
+                borderStroke={inkOnFabric(darkFabric, colors.accent).line}
                 anchorStroke={colors.accent}
                 anchorFill={colors.halo}
                 ignoreStroke
@@ -339,6 +339,7 @@ export function EditorCanvas({
                 pan={vp.pan}
                 size={vp.size}
                 colors={colors}
+                darkFabric={darkFabric}
                 coarse={coarse}
                 readOnly={readOnly}
               />
