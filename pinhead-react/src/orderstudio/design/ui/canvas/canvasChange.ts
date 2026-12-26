@@ -12,17 +12,17 @@
  * }, change.coalesceKey)}
  * ```
  *
- * - `place` — новая геометрия после перетаскивания или трансформера
+ * - `place` — новая геометрия после перетаскивания, поворота, отражения или нового размера
  *   (абсолютная: человек видел именно её); центр рамки попал в другую зону
  *   того же вида — нанесение переходит в неё (веха 5в: до того зона оставалась
  *   прежней, и картинка обрезалась по старой зоне);
  * - `nudge` — сдвиг стрелками: ДЕЛЬТА к свежему нанесению, чтобы две стрелки
  *   до перерисовки не схлопнулись в одну; `coalesceKey` сливает серию в один
  *   шаг отмены (800 мс, стор дизайна);
- * - `unplace` — «Снять с изделия» (Delete на холсте): `layout = null`,
- *   строка нанесения с зоной, мм и файлом остаётся (проверка скиллами: без
- *   подтверждения, тост «Вернуть» — у панели; удаление строки — только во
- *   вкладке «Изделие»).
+ * - `unplace` — «Снять с изделия» (в списке макетов): `layout = null`,
+ *   строка нанесения с зоной, мм и файлом остаётся;
+ * - `remove` — корзина у макета и Delete на холсте: строка удаляется вместе
+ *   с ценой, как в прототипе. Без подтверждения: «Вернуть» — у панели.
  *
  * Ничего не изменилось, нанесения нет или оно не на холсте — `null`: тогда
  * `commit` ничего не пишет и не копит историю.
@@ -37,13 +37,16 @@ export const CANVAS_LABELS = {
   move: 'Перемещение',
   transform: 'Размер и поворот',
   nudge: 'Сдвиг',
+  flip: 'Отражение',
   unplace: 'Снять с изделия',
+  remove: 'Удалить нанесение',
 } as const;
 
 export type CanvasChange =
   | { kind: 'place'; key: string; geometry: Geometry; label: string; coalesceKey?: string }
   | { kind: 'nudge'; key: string; dx_mm: number; dy_mm: number; label: string; coalesceKey: string }
-  | { kind: 'unplace'; key: string; label: string; coalesceKey?: undefined };
+  | { kind: 'unplace'; key: string; label: string; coalesceKey?: undefined }
+  | { kind: 'remove'; key: string; label: string; coalesceKey?: undefined };
 
 /**
  * Зона под центром рамки. Центр ещё в текущей зоне — она и остаётся (зоны
@@ -61,7 +64,7 @@ function withAreaAtCenter(pl: Placement, ctx: PlaceCtx): Placement {
   return id ? { ...pl, area_id: id } : pl;
 }
 
-function nextPrint(print: SalesPrint, change: CanvasChange, ctx: PlaceCtx): SalesPrint | null {
+function nextPrint(print: SalesPrint, change: Exclude<CanvasChange, { kind: 'remove' }>, ctx: PlaceCtx): SalesPrint | null {
   if (change.kind === 'unplace') return parseLayout(print.layout) ? { ...print, layout: null } : null;
   const pl = placementOf(print, ctx.flat);
   if (!pl) return null;
@@ -75,6 +78,7 @@ function nextPrint(print: SalesPrint, change: CanvasChange, ctx: PlaceCtx): Sale
 export function applyCanvasChange(prints: SalesPrint[], change: CanvasChange, ctx: PlaceCtx): SalesPrint[] | null {
   const i = prints.findIndex((p) => p.key === change.key);
   if (i < 0) return null;
+  if (change.kind === 'remove') return prints.filter((_, j) => j !== i);
   const next = nextPrint(prints[i], change, ctx);
   return next ? prints.map((p, j) => (j === i ? next : p)) : null;
 }

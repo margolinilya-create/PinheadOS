@@ -23,8 +23,8 @@ export const FLAT_MM_FALLBACK = { w: 600, h: 760 } as const;
 export const CANVAS_PAD = 48;
 /** Порог магнита при перетаскивании, мм */
 export const SNAP_MM = 5;
-/** Вынос ручки поворота над макетом, px: мышь и палец */
-export const ROTATE_OFFSET = { fine: 24, coarse: 36 } as const;
+/** Он же на экране, px: на мелком масштабе 5 мм — это пара пикселей, рукой магнит не поймать */
+export const SNAP_PX = 6;
 
 export interface Size { width: number; height: number }
 export interface Point { x: number; y: number }
@@ -80,7 +80,7 @@ export function toNode(pl: Geometry, t: Transform): NodeAttrs {
   };
 }
 
-/** Узел после перетаскивания или трансформера → геометрия в мм (знак масштаба — отражение) */
+/** Узел после перетаскивания → геометрия в мм (знак масштаба — отражение) */
 export function fromNode(n: Pick<NodeAttrs, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'scaleX' | 'scaleY'>, t: Transform): Geometry {
   const w = Math.abs(n.width * n.scaleX) / t.pxPerMM;
   const h = Math.abs(n.height * n.scaleY) / t.pxPerMM;
@@ -126,10 +126,13 @@ export interface Snapped {
   guideY: number | undefined;
 }
 
+/** Порог магнита при `pxPerMm` экранных px в миллиметре */
+export const snapMmAt = (pxPerMm: number): number => Math.max(SNAP_MM, SNAP_PX / pxPerMm);
+
 /** Магнит центра нанесения: X — к осям и центру зоны, Y — к центру зоны */
-export function snapCenter(cx: number, cy: number, tg: SnapTargets): Snapped {
-  const guideX = [tg.axisX, ...tg.namedAxes, tg.zoneCx].find((x) => Math.abs(cx - x) < SNAP_MM);
-  const guideY = Math.abs(cy - tg.zoneCy) < SNAP_MM ? tg.zoneCy : undefined;
+export function snapCenter(cx: number, cy: number, tg: SnapTargets, snapMm = SNAP_MM): Snapped {
+  const guideX = [tg.axisX, ...tg.namedAxes, tg.zoneCx].find((x) => Math.abs(cx - x) < snapMm);
+  const guideY = Math.abs(cy - tg.zoneCy) < snapMm ? tg.zoneCy : undefined;
   return { cx: guideX ?? cx, cy: guideY ?? cy, guideX, guideY };
 }
 

@@ -2,7 +2,7 @@ import { Group, Line, Rect, Text } from '../konva';
 import { rotatedAabb } from '../../geometry/coords';
 import { findPrintArea } from '../../geometry/view';
 import { placementDims } from '../../model/placementDims';
-import { ROTATE_OFFSET, arrowHead } from './canvasMath';
+import { arrowHead } from './canvasMath';
 import { layoutDimensions } from './dimensionLayout';
 import { inkOnFabric } from './useCanvasTheme';
 
@@ -49,9 +49,6 @@ export function NamedAxes({ view, t, zoom, flatH, colors }) {
 /** Короче — без наконечников: они слились бы в пятно у мелкого макета, экранные px */
 const MIN_ARROWS_PX = 14;
 const TIP = 5;
-/** Полосы кнопок поверх холста сверху и снизу: подпись под ними не видно */
-const BARS_PX = 56;
-
 /** Подложка в тон ткани: линия видна и там, где выходит за край изделия */
 const Halo = ({ points, color }) => <Line points={points} stroke={color} strokeWidth={3} opacity={0.7} />;
 
@@ -71,27 +68,18 @@ function Measure({ points, color, halo }) {
 
 const boxOf = (p) => ({ x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm });
 
-/** Ручка поворота: над верхней стороной макета, вместе с ним повернута */
-function rotateHandleOf(p, { x, y, coarse }) {
-  const a = (p.rotation_deg * Math.PI) / 180;
-  const up = (y(p.height_mm) - y(0)) / 2 + (coarse ? ROTATE_OFFSET.coarse : ROTATE_OFFSET.fine);
-  return { x: x(p.x_mm + p.width_mm / 2) + Math.sin(a) * up, y: y(p.y_mm + p.height_mm / 2) - Math.cos(a) * up };
-}
-
 /**
  * Размеры выбранного нанесения: отступ по вертикали и отступ вбок — с опорой в подписи, как в панели и ТЗ, —
  * и плашка Ш×В сбоку. Край зоны виден, только когда макет за него вышел или стоит ближе безопасного отступа.
- * `others` — остальные нанесения вида: подписи не закрывают и их
+ * `others` — остальные нанесения вида, `handles` — кнопки у макета: подписи не закрывают и их
  */
-export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, pan, size, colors, darkFabric, coarse, readOnly }) {
+export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, bounds, handles, colors, darkFabric }) {
   const area = findPrintArea(view, p.area_id);
   const x = (mm) => t.px(mm) * zoom;
   const y = (mm) => t.py(mm) * zoom;
   const marks = layoutDimensions(placementDims(view, area, p, garment), {
-    x, y, coarse,
+    x, y, bounds, handles,
     others: others.map((o) => rotatedAabb(boxOf(o), o.rotation_deg)),
-    bounds: { x: -pan.x, y: -pan.y + BARS_PX, w: size.width, h: Math.max(0, size.height - 2 * BARS_PX) },
-    rotateHandle: readOnly ? null : rotateHandleOf(p, { x, y, coarse }),
   });
   const ink = inkOnFabric(darkFabric, colors.accent);
   const colorOf = { dim: ink.line, danger: colors.danger, warn: colors.guide };

@@ -12,17 +12,17 @@ import { toNode } from './canvasMath';
  *   (`sidesMarked`) вместо всей зоны отмечена только проблемная сторона (`DimensionOverlay`).
  * - Картинка ещё не пришла (или не вышла — тост уже показан) — пунктирная
  *   рамка того же размера: нанесение видно и выбирается.
+ * - Рамка и кнопки выбранного — не здесь, а поверх всех макетов (`EditorCanvas`).
  * - Выбор — по нажатию и касанию, и в режиме «только чтение» (обвязка
  *   смотрится, правки нет); перетаскивание — только при `draggable`.
  * - На пальце (`coarse`) зона попадания толще на `hitStrokeWidth`.
  *
- * Узел konva регистрируется в `registerRef(ключ, узел)`: к нему
- * цепляется трансформер выбранного, и после правки его состояние сверяется
- * с пропсами (`EditorCanvas`).
+ * Узел konva регистрируется в `registerRef(ключ, узел)`: после
+ * правки его состояние сверяется с пропсами (`EditorCanvas`).
  */
 export function PlacementNode({
-  placement: p, view, t, image, selected, draggable, coarse, colors,
-  onSelect, registerRef, onDragMove, onDragEnd, onTransform, onTransformEnd, sidesMarked,
+  placement: p, view, t, image, draggable, coarse, colors,
+  onSelect, registerRef, onDragMove, onDragEnd, sidesMarked,
 }) {
   const info = useMemo(
     () => placementInfo(view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id),
@@ -34,7 +34,6 @@ export function PlacementNode({
   const select = () => onSelect(key);
   // Ref-колбэк стабилен на ключ: новый на каждом рендере дёргал бы ref null → узел
   const ref = useCallback((n) => registerRef(key, n), [registerRef, key]);
-  const outline = selected ? colors.accent : image ? undefined : colors.dim;
 
   return (
     <>
@@ -45,17 +44,15 @@ export function PlacementNode({
           image={image ?? undefined}
           {...node}
           draggable={draggable}
-          stroke={outline}
-          strokeWidth={outline ? 1.5 : 0}
+          stroke={image ? undefined : colors.dim}
+          strokeWidth={image ? 0 : 1.5}
           strokeScaleEnabled={false}
-          dash={!selected && !image ? [4, 4] : undefined}
+          dash={[4, 4]}
           hitStrokeWidth={coarse ? 24 : 'auto'}
           onMouseDown={select}
           onTap={select}
           onDragMove={(e) => onDragMove(p, e.target)}
           onDragEnd={(e) => onDragEnd(p, e.target)}
-          onTransform={(e) => onTransform(p, e.target)}
-          onTransformEnd={(e) => onTransformEnd(p, e.target)}
         />
       </Group>
       {info.check.out_of_zone && !sidesMarked && (

@@ -87,9 +87,9 @@ describe('useCanvasViewport', () => {
     const { result } = setup();
     const stage = { x: () => 30, y: () => -10, getStage: () => stage };
     const node = { x: () => 5, y: () => 5, getStage: () => stage };
-    act(() => result.current.onStageDragEnd({ target: node }));
+    act(() => result.current.onStageDrag({ target: node }));
     expect(useDesignStore.getState().pan).toEqual({ x: 0, y: 0 });
-    act(() => result.current.onStageDragEnd({ target: stage }));
+    act(() => result.current.onStageDrag({ target: stage }));
     expect(useDesignStore.getState().pan).toEqual({ x: 30, y: -10 });
   });
 

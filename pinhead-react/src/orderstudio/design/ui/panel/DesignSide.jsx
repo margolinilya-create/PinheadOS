@@ -79,8 +79,8 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   const silhouettes = useMemo(() => flatsForModel(d.flats.catalog, item, d.sku), [d.flats.catalog, item, d.sku]);
 
   useEffect(() => {
-    if (d.unplaced) undoRef.current?.focus();
-  }, [d.unplaced]);
+    if (d.gone) undoRef.current?.focus();
+  }, [d.gone]);
   const clearFocus = useCallback(() => setFocusKey(null), []);
   const clearWidth = useCallback(() => setFocusWidth(null), []);
 
@@ -142,10 +142,10 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   return (
     <>
       <aside className={styles.side} aria-label="Панель дизайна">
-        {d.unplaced && (
+        {d.gone && (
           <p className={styles.notice} role="status">
-            Нанесение снято с{'\u00a0'}холста, строка осталась в{'\u00a0'}разделе «Нанесения».
-            <button ref={undoRef} type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => { useDesignStore.getState().undo(); d.clearUnplaced(); }}>
+            {d.gone === 'remove' ? 'Нанесение удалено.' : 'Нанесение снято с\u00a0холста, строка осталась в\u00a0разделе «Нанесения».'}
+            <button ref={undoRef} type="button" className={`${ui.btn} ${ui.sm}`} onClick={d.undoGone}>
               Вернуть
             </button>
           </p>

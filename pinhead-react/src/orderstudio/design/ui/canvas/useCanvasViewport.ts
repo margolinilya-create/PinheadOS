@@ -38,7 +38,7 @@ export interface WheelLike {
   target: { getStage: () => { getPointerPosition: () => Point | null } | null };
 }
 
-/** Конец перетаскивания на стейдже: панорама — только если тащили сам стейдж */
+/** Перетаскивание на стейдже: панорама — только если тащили сам стейдж */
 export interface DragEndLike {
   target: { x: () => number; y: () => number; getStage: () => unknown };
 }
@@ -51,7 +51,8 @@ export interface Viewport {
   onWheel: (e: WheelLike) => void;
   zoomBy: (dir: 1 | -1) => void;
   fit: () => void;
-  onStageDragEnd: (e: DragEndLike) => void;
+  /** Фон тянут: кнопки у макета стоят поверх стейджа и должны идти вместе с ним */
+  onStageDrag: (e: DragEndLike) => void;
   /** Точка экрана → мм флэта; контейнера нет — `null` */
   toMm: (clientX: number, clientY: number) => MmPoint | null;
 }
@@ -106,7 +107,7 @@ export function useCanvasViewport(containerRef: RefObject<HTMLElement | null>, f
     setPan({ x: 0, y: 0 });
   }, [setZoom, setPan]);
 
-  const onStageDragEnd = useCallback((e: DragEndLike) => {
+  const onStageDrag = useCallback((e: DragEndLike) => {
     if (e.target === e.target.getStage()) setPan({ x: e.target.x(), y: e.target.y() });
   }, [setPan]);
 
@@ -116,5 +117,5 @@ export function useCanvasViewport(containerRef: RefObject<HTMLElement | null>, f
     return clientToMm({ x: clientX, y: clientY }, el.getBoundingClientRect(), pan, zoom, t);
   }, [containerRef, pan, zoom, t]);
 
-  return { size, t, zoom, pan, onWheel, zoomBy, fit, onStageDragEnd, toMm };
+  return { size, t, zoom, pan, onWheel, zoomBy, fit, onStageDrag, toMm };
 }

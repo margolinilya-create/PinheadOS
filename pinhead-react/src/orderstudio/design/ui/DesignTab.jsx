@@ -43,6 +43,8 @@ const ItemFiles = part('ItemFiles');
 const UnplacedList = lazy(() => import('./panel/UnplacedList'));
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
 const PatternSheet = lazy(() => import('./stage/PatternSheet'));
+/* Меню «Копия на другое место» у макета — по нажатию */
+const CopyMenu = lazy(() => import('./panel/CopyMenu'));
 /* Окно «Выберите макет» — только для многостраничного PDF */
 const PdfPagesDialog = lazy(() => import('./panel/PdfPagesDialog'));
 const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
@@ -65,8 +67,8 @@ const later = (node) => <Suspense fallback={null}>{node}</Suspense>;
  * - холст (`EditorCanvas`), колонка шагов и подвал с ценой (`DesignSide`, своим чанком);
  * - ≤ 760 px (`compact`) — только просмотр: статичное превью `<img>`;
  * - только чтение (не черновик) — холст без правки, PDF доступен;
- * - `selectPrint` выделяет нанесение при открытии, `startView` открывает вид;
- *   выбранное нанесение важнее вида. Ничего из этого не пишется в заказ.
+ * - макет выбран сразу: `selectPrint` — это нанесение, `startView` — верхнее на этом виде,
+ *   без обоих — верхнее на первом виде с макетом. Ничего из этого не пишется в заказ.
  */
 export default function DesignTab({ order, item, price, readOnly, compact = false, onOpenItem, onClose, selectPrint = null, startView }) {
   const d = useDesignTab({ order, item, readOnly: readOnly || compact });
@@ -86,11 +88,16 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     opened.current = true;
     const print = selectPrint ? item.prints.find((p) => p.key === selectPrint) : null;
     const placed = print ? placementOf(print, flat) : null;
-    const kind = placed?.view ?? startView;
-    const s = useDesignStore.getState();
-    if (kind && d.views.includes(kind)) s.setView(kind);
-    if (placed) s.select(selectPrint);
-  }, [flat, d.views, item.prints, selectPrint, startView]);
+    if (placed && d.views.includes(placed.view)) {
+      const s = useDesignStore.getState();
+      s.setView(placed.view);
+      s.select(selectPrint);
+      return;
+    }
+    // Ни нанесения, ни вида не просили — первый вид, где макет есть
+    const kind = startView ?? d.views.find((v) => item.prints.some((p) => placementOf(p, flat)?.view === v));
+    if (kind && d.views.includes(kind)) d.openView(kind);
+  }, [flat, d, item.prints, selectPrint, startView]);
 
   let notice = null;
   if (flats.status === 'loading' && !flat) {
@@ -176,7 +183,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
                   item={item}
                   flat={flat}
                   colorHex={d.colorHex}
-                  onEdit={(kind) => { const s = useDesignStore.getState(); s.setDisplay('markup'); s.setView(kind); }}
+                  onEdit={(kind) => { const s = useDesignStore.getState(); s.setDisplay('markup'); d.openView(kind); }}
                 />
               </Suspense>
             ) : (
@@ -197,6 +204,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
                   onDuplicate={ro ? undefined : (key) => d.layerOp('duplicate', key)}
                   onCopyLayer={d.copyLayer}
                   onPasteLayer={ro ? undefined : (token) => d.layerOp('paste', token)}
+                  copyMenu={(key, close) => later(<CopyMenu d={d} prints={item.prints} printKey={key} close={close} />)}
                   onUndo={undo}
                   onRedo={redo}
                 />

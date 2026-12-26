@@ -80,6 +80,12 @@ describe('applyCanvasChange', () => {
     expect(out[0]).toMatchObject({ key: p.key, layout: null, zone: p.zone, width_mm: 120, artwork_path: PATH });
   });
 
+  it('remove: строка нанесения удаляется целиком, соседние остаются; нет такой — null', () => {
+    const [a, b] = [placed(), placed()];
+    expect(applyCanvasChange([a, b], { kind: 'remove', key: a.key, label: CANVAS_LABELS.remove }, CTX)).toEqual([b]);
+    expect(applyCanvasChange([b], { kind: 'remove', key: a.key, label: CANVAS_LABELS.remove }, CTX)).toBeNull();
+  });
+
   it('ничего не меняется — null (истории и записи нет)', () => {
     const p = placed();
     const pl = placementOf(p, FLAT)!;
