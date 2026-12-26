@@ -120,9 +120,9 @@ describe('идемпотентность санитайзера (К3: сверк
     return twice.ok && twice.svg === once.svg;
   };
 
-  it('все 67 SVG сида', () => {
+  it('все 133 SVG сида', () => {
     const files = Object.entries(SEED);
-    expect(files).toHaveLength(67);
+    expect(files).toHaveLength(133);
     for (const [name, text] of files) expect(idem(text), name).toBe(true);
   });
 

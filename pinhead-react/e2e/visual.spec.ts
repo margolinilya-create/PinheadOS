@@ -266,7 +266,7 @@ test('visual: studio-sku-dark', async ({ page }, info) => {
  */
 async function shootExpress(page: Page, name: string) {
   await installSupabaseMock(page, { catalogs: dbCatalogs() });
-  await page.goto('/express?studio=1');
+  await page.goto('/express?studio=1&t=item');
   await expect(page.getByRole('heading', { level: 1, name: 'Экспресс-расчёт' })).toBeVisible();
   await page.getByLabel('Изделие').selectOption({ label: 'Футболка Free Fit' });
   const fabric = page.getByLabel('Ткань');

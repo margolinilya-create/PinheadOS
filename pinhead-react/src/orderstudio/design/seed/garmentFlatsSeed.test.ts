@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import seed from './garmentFlats.seed.json';
 import { SEED_FLATS_COUNT, SEED_FILES_COUNT } from './seedInfo';
+import sleeveSpots from '../catalog/sleeveSpots.json';
 import { parseFlatsCatalog } from '../catalog/flatsSchema';
 import { GARMENT_TYPE_CATEGORY, isAccessoryType } from '../catalog/categoryMap';
 import { autoPickFlat } from '../catalog/pickFlat';
@@ -27,12 +28,12 @@ const FIT_WORDS: Record<string, string> = { freefit: 'free', oversize: 'oversize
 const zoneById = new Map(ZONES_CATALOG_DEFAULT.map((z) => [z.id, z]));
 
 describe('сид флэтов — справочник', () => {
-  it('проходит схему справочника целиком, 35 моделей', () => {
+  it('проходит схему справочника целиком, 37 моделей', () => {
     const r = parseFlatsCatalog(seed);
     expect(r.issues).toEqual([]);
     expect(r.ok).toBe(true);
     expect(r.catalog.flats).toHaveLength(SEED_FLATS_COUNT);
-    expect(SEED_FLATS_COUNT).toBe(35);
+    expect(SEED_FLATS_COUNT).toBe(37);
   });
 
   it('влезает в лимит записи справочника (1 МБ)', () => {
@@ -49,10 +50,11 @@ describe('сид флэтов — справочник', () => {
     }
   });
 
-  it('виды — только перед и спина; у шоппера — один перед', () => {
+  it('виды — перед, спина и оба рукава; у штанов рукавов нет, у шоппера — один перед', () => {
+    const KINDS: Record<string, string[]> = { shopper: ['front'], pants: ['front', 'back'] };
     for (const f of flats) {
       const kinds = f.views.map((v) => v.kind);
-      expect(kinds, f.id).toEqual(f.garment_type === 'shopper' ? ['front'] : ['front', 'back']);
+      expect(kinds, f.id).toEqual(KINDS[f.garment_type] ?? ['front', 'back', 'sleeve_left', 'sleeve_right']);
     }
   });
 
@@ -109,10 +111,11 @@ describe('сид флэтов — зоны', () => {
   it('зона вида соответствует виду: перед → грудь, штанина перед или сторона A; спина → спина, штанина зад', () => {
     const FRONT: Record<string, string> = { pants: 'pants-front', shopper: 'side-a' };
     const BACK: Record<string, string> = { pants: 'pants-back' };
+    const SLEEVE: Record<string, string> = { sleeve_left: 'sleeve-l', sleeve_right: 'sleeve-r' };
     for (const f of flats) {
       for (const v of f.views) {
         const zones = v.print_areas.filter((a) => a.zone_id !== null).map((a) => a.zone_id);
-        const want = v.kind === 'front' ? (FRONT[f.garment_type] ?? 'front') : (BACK[f.garment_type] ?? 'back');
+        const want = SLEEVE[v.kind] ?? (v.kind === 'front' ? (FRONT[f.garment_type] ?? 'front') : (BACK[f.garment_type] ?? 'back'));
         expect(zones, `${f.id}/${v.kind}`).toEqual([want]);
       }
     }
@@ -124,6 +127,24 @@ describe('сид флэтов — зоны', () => {
         for (const a of v.print_areas) {
           if (a.zone_id !== null) expect(a.name, `${f.id}/${a.id}`).toBe(zoneById.get(a.zone_id)?.name);
         }
+      }
+    }
+  });
+
+  it('рукав: зона внутри рисунка, по его оси и выше низа; место на переде записано', () => {
+    for (const f of flats) {
+      const sleeves = f.views.filter((v) => v.kind.startsWith('sleeve_'));
+      expect(f.id in sleeveSpots, f.id).toBe(sleeves.length > 0);
+      for (const v of sleeves) {
+        const [, , w, h] = (/viewBox="([^"]+)"/.exec(FILES[fileOf(f.id, v.kind)])?.[1] ?? '').split(' ').map(Number);
+        const [[x0, y0], , [x1, y1]] = v.print_areas[0].polygon_mm;
+        expect(x0, f.id).toBeGreaterThan(0);
+        expect(y0, f.id).toBeGreaterThan(0);
+        expect(x1, f.id).toBeLessThan(w);
+        expect(y1, f.id).toBeLessThan(v.anchors.sleeve_bottom_y ?? 0);
+        expect(v.anchors.sleeve_bottom_y, f.id).toBeLessThan(h);
+        expect((x0 + x1) / 2, f.id).toBeCloseTo(v.anchors.sleeve_center_x ?? 0, 1);
+        expect(x1 - x0, f.id).toBeGreaterThan(80);
       }
     }
   });
@@ -142,7 +163,7 @@ describe('сид флэтов — файлы SVG', () => {
     const expected = flats.flatMap((f) => f.views.map((v) => fileOf(f.id, v.kind))).sort();
     expect(Object.keys(FILES).sort()).toEqual(expected);
     expect(expected).toHaveLength(SEED_FILES_COUNT);
-    expect(SEED_FILES_COUNT).toBe(67);
+    expect(SEED_FILES_COUNT).toBe(133);
   });
 
   it('все SVG проходят санитайзер без единой правки, в каждом — группа перекраски', () => {
@@ -174,7 +195,7 @@ describe('сид флэтов — подбор силуэта для модел�
     'H-001': 'hoodie-classic', 'H-002': 'hoodie-regular', 'H-003': 'hoodie-freefit', 'H-004': 'hoodie-oversize', 'H-005': 'hoodie-reglan',
     'ZH-001': 'zip-hoodie-regular', 'ZH-002': 'zip-hoodie-freefit', 'ZH-003': 'zip-hoodie-oversize',
     'ZH-004': 'zip-hoodie-regular', 'ZH-005': 'zip-hoodie-freefit', 'ZH-006': 'zip-hoodie-oversize',
-    'PL-001': 'polo-regular', 'PL-002': 'polo-oversize', 'RG-001': 'polo-regular', 'RG-002': 'polo-oversize',
+    'PL-001': 'polo-regular', 'PL-002': 'polo-oversize', 'RG-001': 'rugby-regular', 'RG-002': 'rugby-oversize',
     'OL-001': 'olympic-freefit',
     'BM-001': 'bomber-basic', 'BM-002': 'bomber-zip',
     'P-001': 'pants-women', 'P-002': 'pants-women', 'P-003': 'pants-regular',

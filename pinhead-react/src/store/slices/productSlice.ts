@@ -2,9 +2,9 @@
 import { SIZES } from '../../data';
 import { initSizes, sizeOrder } from './helpers';
 import type { CustomSize, LabelConfig } from '../../types/order';
-import type { SkuItem, CategoryRules } from '../../types/catalog';
+import type { ExtraItem, SkuItem, CategoryRules } from '../../types/catalog';
 import { skuGarmentType } from '../../utils/garmentType';
-import { getEffectiveRules } from '../../utils/skuRules';
+import { extrasForSku, getEffectiveRules } from '../../utils/skuRules';
 import { isAccessory } from '../../utils/pricingCore';
 
 /**
@@ -19,6 +19,15 @@ function sizesForType(s: Record<string, unknown>, prevType: string, type: string
   return { sizes: { 'ONE SIZE': qty }, customSizes: [] };
 }
 
+/** Выбранные обработки, которые есть и у новой модели */
+function keptExtras(s: Record<string, unknown>, sku: SkuItem): string[] {
+  const fits = new Set(extrasForSku(sku, (s.extrasCatalog || []) as ExtraItem[]).map((e) => e.code));
+  return ((s.extras || []) as string[]).filter((code) => fits.has(code));
+}
+
+/** Ткань входит в разрешённые модели; без ограничения у модели подходит любая ткань группы */
+const fabricAllowed = (sku: SkuItem, fabric: string): boolean => !sku.allowedFabrics?.length || sku.allowedFabrics.includes(fabric);
+
 type SetFn = (update: Record<string, unknown> | ((s: Record<string, unknown>) => Record<string, unknown>)) => void;
 
 export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) => ({
@@ -26,7 +35,8 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
   // These are the actions:
 
   // ─── SKU selection ───
-  selectSku: (sku: SkuItem) => set((s: Record<string, unknown>) => {
+  /** `sameShelf` — замена на модель той же группы: ткань, цвет и обработки, которые ей подходят, остаются */
+  selectSku: (sku: SkuItem, { sameShelf = false } = {}) => set((s: Record<string, unknown>) => {
     const type = skuGarmentType(sku);
     const prevType = s.type as string;
     const currentSku = s.sku as SkuItem | null;
@@ -49,9 +59,8 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
       fitChosen: true,
       ...sizesForType(s, prevType, type),
       ...(needReset ? {
-        fabric: '',
-        color: '',
-        extras: defaultExtras,
+        ...(sameShelf && fabricAllowed(sku, s.fabric as string) ? {} : { fabric: '', color: '' }),
+        extras: sameShelf ? keptExtras(s, sku) : defaultExtras,
         labels: [],
         zones: sku.zones?.length ? [sku.zones[0]] : [],
         zoneTechs: {},

@@ -1,8 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
 import { defaultAreaId } from '../../geometry/view';
-import { placementOf, zoneNameOf } from '../../model/layout';
-import { VIEW_LABELS } from '../../catalog/flatLabels';
+import { placementOf } from '../../model/layout';
 import ViewTabs from '../panel/ViewTabs';
 import { Icon } from '../../../../ui/Icon';
 import { garmentHexOf } from '../../assets/garmentHex';
@@ -11,7 +10,9 @@ import { placeGeometry, viewPlacements, whereOf } from '../panel/panelOps';
 import { LEVEL_LABELS, artContextOf, preflightIssues } from '../panel/preflightIssues';
 import { useArtStats } from '../panel/useArtStats';
 import { isLightFabric } from '../../assets/artStats';
-import { PRESET_WIDTH_MM, studioPresets, withStudioPreset } from '../panel/presetOps';
+import { PRESET_WIDTH_MM, currentPreset, presetSize, studioPresets, withStudioPreset } from '../panel/presetOps';
+import PresetPic from '../panel/PresetPic';
+import { addPlace, openPlace, placesOf } from './places';
 import { MockupsButton, PrintFilesButton } from './PrintFilesButton';
 import { Seg } from '../../../../ui/kit';
 import kit from '../../../../ui/kit.module.css';
@@ -40,13 +41,14 @@ function targetOf(d, item) {
   return view && area ? { entry: null, view, area } : null;
 }
 
-/** «Стандарты Pinhead»: пресеты вида с размером; без выбора — недоступны с причиной */
+/** «Стандарты Pinhead»: места вида картинками, нынешнее отмечено; без выбора — недоступны с причиной */
 export function Presets({ d, item }) {
   const id = useId();
   if (!d.flat || !d.ctx) return null;
   const t = targetOf(d, item);
   if (!t) return null;
   const reasonId = `${id}-reason`;
+  const current = t.entry && currentPreset(t.view, t.area, t.entry.pl);
   const apply = (p) => {
     if (!t.entry) return;
     const sized = p.key in PRESET_WIDTH_MM;
@@ -63,12 +65,18 @@ export function Presets({ d, item }) {
             type="button"
             className={styles.tpl}
             aria-label={p.label}
+            aria-pressed={p.key === current}
+            title={p.hint}
             aria-disabled={t.entry ? undefined : 'true'}
             aria-describedby={t.entry ? `${id}-${p.key}` : `${id}-${p.key} ${reasonId}`}
             onClick={() => apply(p)}
           >
-            <b>{p.label}</b>
-            <small id={`${id}-${p.key}`}>{p.hint}</small>
+            <PresetPic preset={p.key} view={t.view.kind} garment={d.flat.garment_type} />
+            <span className={styles.tplText}>
+              <b>{p.label}</b>
+              <small aria-hidden="true">{presetSize(p, t.view, t.area, t.entry?.pl ?? null)}</small>
+              <span id={`${id}-${p.key}`} className={a11y.srOnly}>{p.hint}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -164,32 +172,18 @@ export function CanvasChecks({ d, item }) {
   return <Checks d={d} item={item} />;
 }
 
-/** Зоны всех видов флэта с нанесениями в каждой; свободная недопустимая для модели не показывается */
-function placesOf(d, item, readOnly) {
-  const placed = item.prints.map((p) => placementOf(p, d.ctx.flat)).filter(Boolean);
-  const list = d.views.flatMap((view) => d.flat.views.find((v) => v.kind === view).print_areas.map((area) => ({
-    view,
-    area,
-    name: zoneNameOf(area, d.ctx.zonesCatalog),
-    keys: placed.filter((pl) => pl.view === view && pl.area_id === area.id).map((pl) => pl.print_key),
-  }))).filter((x) => x.keys.length > 0 || (!readOnly && d.ctx.areaAllowed?.(x.area) !== false));
-  // Одно имя на двух видах (служебные зоны) — с видом, иначе две одинаковые кнопки
-  return list.map((x) => (list.some((y) => y !== x && y.name === x.name) ? { ...x, name: `${x.name}, ${VIEW_LABELS[x.view]}` } : x));
-}
-
 /**
  * «Места» изделия в шапке окна: занятое открывает вид и выбирает верхнее
- * нанесение, свободное («+») становится местом следующего макета
+ * нанесение, свободное («+») сразу получает заглушку «нет макета» с техникой и ценой.
+ * Заглушку ставить нельзя (силуэт другой модели, в зоне ждет строка с файлом) —
+ * место только запоминается для следующего макета
  */
 export function Places({ d, item, readOnly }) {
   if (!d.flat || !d.ctx) return null;
-  const open = (view) => {
-    if (view !== d.view) useDesignStore.getState().setView(view);
-  };
   return (
     <div className={kit.groups} role="group" aria-label="Места нанесения">
-      {placesOf(d, item, readOnly).map(({ view, area, name, keys }) => {
-        const id = `${view}:${area.id}`;
+      {placesOf(d, item, readOnly).map((place) => {
+        const { id, view, area, name, keys } = place;
         if (keys.length === 0) {
           return (
             <button
@@ -197,13 +191,8 @@ export function Places({ d, item, readOnly }) {
               type="button"
               className={`${kit.group} ${styles.place} ${styles.free}`}
               aria-label={`Добавить нанесение: ${name}`}
-              aria-pressed={view === d.view && d.targetAreaId === area.id}
-              onClick={() => {
-                const s = useDesignStore.getState();
-                // `setView` снимает выбор и место — сначала вид
-                s.setView(view);
-                s.setTargetArea(area.id);
-              }}
+              aria-pressed={view === d.view && d.targetAreaId === area.id && !place.preset}
+              onClick={() => addPlace(d, place)}
             >
               <Icon name="plus" />{name}
             </button>
@@ -216,10 +205,7 @@ export function Places({ d, item, readOnly }) {
             type="button"
             className={`${kit.group} ${styles.place}`}
             aria-pressed={chosen}
-            onClick={() => {
-              open(view);
-              useDesignStore.getState().select(chosen ? d.selectedKey : keys.at(-1));
-            }}
+            onClick={() => openPlace(d, place)}
           >
             {name}{keys.length > 1 && <>{' '}<small>{keys.length}</small></>}
           </button>
@@ -252,7 +238,9 @@ export function ViewControls({ d, item }) {
   );
 }
 
-/** Файлы изделия в подвале панели: мокапы для клиента и файлы для печати */
+export { GarmentSpots } from './GarmentSpots';
+
+/** Файлы изделия внизу колонки шагов: мокапы для клиента и файлы для печати */
 export function ItemFiles({ d, order, item }) {
   return (
     <div className={styles.files} role="group" aria-label="Файлы изделия">

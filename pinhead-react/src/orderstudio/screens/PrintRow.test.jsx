@@ -57,13 +57,15 @@ describe('PrintRow — нанесение на холсте (веха 5а)', () 
     expect(screen.queryByRole('button', { name: /холсте|на изделие/ })).toBeNull();
   });
 
-  it('embedded: без техники, зоны, мм и «Удалить» — они в инспекторе', () => {
+  it('embedded: только редкие поля — техника с ее полями, зона, мм, комментарий и «Удалить» в самом окне', () => {
     setup({ placed: true, embedded: true });
     expect(screen.queryByLabelText('Техника')).toBeNull();
     expect(screen.queryByLabelText('Зона')).toBeNull();
     expect(screen.queryByLabelText('Ширина, мм')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Удалить' })).toBeNull();
-    expect(screen.getByLabelText('Pantone (через запятую)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pantone (через запятую)')).toBeNull();
+    expect(screen.queryByLabelText('Комментарий')).toBeNull();
+    expect(screen.getByLabelText('Где наносим')).toBeInTheDocument();
   });
 });
 

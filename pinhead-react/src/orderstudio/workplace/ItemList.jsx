@@ -34,7 +34,7 @@ export default function ItemList({ items, selectedKey, onSelect, onAdd, onRemove
                 title={title}
                 onClick={() => onSelect(item.key)}
               >
-                <span className={styles.itemPic}><GarmentPic item={item} catalogs={catalogs} fallback={<Icon name="shirt" />} /></span>
+                <span className={styles.itemPic}><GarmentPic item={item} catalogs={catalogs} own fallback={<Icon name="shirt" />} /></span>
                 <b>{item.product_type.trim() || 'Новое изделие'}</b>
                 <small>{qty > 0 ? `${qty.toLocaleString('ru-RU')}\u00a0шт` : itemColor(item) || 'не\u00a0заполнено'}</small>
                 {started && !ready && <span className={styles.itemWarn} title="Не заполнены модель, ткань или тираж" />}

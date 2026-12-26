@@ -59,7 +59,7 @@ vi.mock('../tz/tzCatalogs', async () => {
 
 /* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
 beforeAll(() => Promise.all([
-  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzDialog'),
 ]), 60000);
 
 const SKU = SKU_CATALOG_DEFAULT[2];
@@ -173,17 +173,17 @@ describe('OrderWorkplace — разделы изделия', () => {
     expect(current().items[1].size_grid.rows[0].color).toContain(code);
   });
 
-  it('«+ Нанесение» на цветном изделии — с подложкой «цветное», на белом — «белое» (обход, H-2)', () => {
+  it('«Нанесение без холста» на цветном изделии — с подложкой «цветное», на белом — «белое» (обход, H-2)', () => {
     const dark = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'Сиреневый (14-02)', sizes: { S: 30 } }] } });
     renderWp(newSalesOrder({ id: 'o-1', items: [dark, itemA()] }), `?tab=item&item=${dark.key}`);
-    fireEvent.click(screen.getByRole('button', { name: '+ Нанесение' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Нанесение без холста' }));
     expect(current().items[0].prints.map((p) => p.textile)).toEqual(['color']);
   });
 
-  it('«+ Нанесение» на белом изделии — «белое»', () => {
+  it('«Нанесение без холста» на белом изделии — «белое»', () => {
     const a = itemA();
     renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?tab=item&item=${a.key}`);
-    fireEvent.click(screen.getByRole('button', { name: '+ Нанесение' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Нанесение без холста' }));
     expect(current().items[0].prints.map((p) => p.textile)).toEqual(['white']);
   });
 
@@ -285,10 +285,10 @@ describe('OrderWorkplace — панели и адрес', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('«Открыть ТЗ» — панель «ТЗ заказа» с предпросмотром', async () => {
+  it('«Открыть ТЗ» — сразу ТЗ выбранного изделия', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть ТЗ' }));
-    expect(await within(await dialog('ТЗ заказа')).findByRole('button', { name: 'Предпросмотр ТЗ' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('dialog', { name: /^ТЗ: / })).getByRole('button', { name: 'Скачать PDF' })).toBeInTheDocument();
   });
 });
 
@@ -456,7 +456,7 @@ describe('OrderWorkplace — сохранение и только чтение',
 
     fireEvent.click(screen.getByRole('button', { name: 'Посмотреть нанесения' }));
     expect(await screen.findByTestId('design-tab')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '+ Нанесение' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Нанесение без холста' })).toBeNull();
   });
 
   it.each([
@@ -506,8 +506,6 @@ describe('OrderWorkplace — сохранение и только чтение',
 
   it('рабочее место не пишет в app_config (перетаскивание моделей выключено)', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
-    fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
     // Плитки сетки моделей (10.12): кнопки с aria-pressed, ни одна не перетаскивается
     const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => SMALL_SKU_CATALOG.some((s) => el.textContent.includes(s.name) && el.textContent.includes(s.code)));
     expect(rows.length).toBeGreaterThan(1);

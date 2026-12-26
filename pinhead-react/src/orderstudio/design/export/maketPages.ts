@@ -43,10 +43,10 @@ export interface MaketPage {
   entries: MaketEntry[];
 }
 
-/** Все размещения позиции на этом флэте — по порядку нанесений */
+/** Размещения с макетом на этом флэте — по порядку нанесений; место без файла в PDF не идет */
 export function placedEntries(item: Pick<SalesItem, 'prints'>, flat: GarmentFlat): MaketEntry[] {
   return item.prints.flatMap((print, i) => {
-    const placement = placementOf(print, flat);
+    const placement = print.artwork_path ? placementOf(print, flat) : null;
     return placement ? [{ n: i + 1, print, placement }] : [];
   });
 }

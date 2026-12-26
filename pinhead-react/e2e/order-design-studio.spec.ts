@@ -101,6 +101,27 @@ async function open(page: Page) {
 test.describe('вкладка «Дизайн» 2.0', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне — превью без холста');
 
+  test('места на изделии: рукав и левая грудь ставятся с холста, макет рукава виден на переде', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, mock(calls));
+    await open(page);
+
+    const spots = page.getByRole('group', { name: 'Места на изделии' });
+    const row = page.getByRole('group', { name: 'Места нанесения' });
+    await expect(row.getByRole('button')).toHaveText([/Грудь \(перед\)/, /Левая грудь/, /Правый рукав/, /Левый рукав/, /Спина/, /Этикетка/]);
+
+    await spots.getByRole('button', { name: 'Правый рукав: добавить на изделии' }).click();
+    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+    await expect.poll(() => saves(calls).at(-1)?.items[0].prints.map((p) => [p.width_mm, p.layout?.view]), { timeout: 10_000 })
+      .toEqual([[200, 'front'], [70, 'sleeve_right']]);
+
+    await page.getByRole('tablist', { name: 'Вид изделия' }).getByRole('tab', { name: /^Перед/ }).click();
+    await row.getByRole('button', { name: /Левая грудь/ }).click();
+    await expect.poll(() => saves(calls).at(-1)?.items[0].prints.length, { timeout: 10_000 }).toBe(3);
+    await spots.getByRole('button', { name: 'Правый рукав: открыть нанесение' }).click();
+    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+  });
+
   test('вид холста и цвет ткани ничего не пишут; пресет и копия на вид — пишут', async ({ page }) => {
     const calls: MockCall[] = [];
     const errors: string[] = [];
@@ -167,13 +188,18 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     expect(text).toContain('\x89PNG');
   });
 
-  test('«Скачать КП» в шапке заказа — PDF с мокапом (Э6)', async ({ page }) => {
+  test('«Скачать КП» в шапке заказа — просмотр, затем PDF с мокапом (Э6)', async ({ page }) => {
     await installSupabaseMock(page, mock([]));
     await page.goto(`/sales/${ORDER_ID}?tab=summary&studio=1`);
     const btn = page.getByRole('button', { name: 'Скачать КП', exact: true });
     await expect(btn).toBeVisible();
-    const download = page.waitForEvent('download');
     await btn.click();
+    const dialog = page.getByRole('dialog', { name: 'Коммерческое предложение' });
+    // Лист нарисован, а не пустое место под него
+    await expect(dialog.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText(/Страница 1 из \d+\. .*PH-9150/)).toBeAttached();
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Скачать PDF' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('PH-9150-KP.pdf');
     const bytes = readFileSync(await file.path());

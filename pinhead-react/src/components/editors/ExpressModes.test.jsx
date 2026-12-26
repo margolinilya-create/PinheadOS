@@ -20,24 +20,28 @@ beforeEach(() => {
 });
 
 describe('ExpressCalc: режимы', () => {
-  it('прямая ссылка открывает режим; неизвестное значение открывает «Изделие»', async () => {
+  it('прямая ссылка открывает режим; неизвестное значение и пустой адрес открывают «Нанесение»', async () => {
     const first = open('/express?t=print');
     expect(pressed()).toBe('Нанесение');
     expect(await screen.findByRole('radiogroup', { name: 'Техника' })).toBeInTheDocument();
     first.unmount();
-    open('/express?t=zzz');
-    expect(pressed()).toBe('Изделие');
-    expect(screen.getByLabelText('Изделие')).toBeInTheDocument();
+    const wrong = open('/express?t=zzz');
+    expect(pressed()).toBe('Нанесение');
+    wrong.unmount();
+    open('/express');
+    expect(within(modes()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Нанесение', 'Обработки', 'Ткань на тираж', 'Изделие']);
+    // Цена видна сразу, без выбора модели
+    expect(screen.getByRole('status')).toHaveTextContent('11 500 ₽');
   });
 
   it('режим пишется в адрес, «назад» возвращает, ввод не теряется', async () => {
-    open('/express?studio=1');
-    fireEvent.change(screen.getByLabelText('Изделие'), { target: { value: 'T-003' } });
+    open('/express?studio=1&t=item');
+    fireEvent.change(await screen.findByLabelText('Изделие'), { target: { value: 'T-003' } });
     fireEvent.click(mode('Обработки'));
     expect(router.location.search).toBe('?studio=1&t=works');
     fireEvent.change(await screen.findByLabelText('Модель'), { target: { value: 'H-002' } });
     fireEvent.click(mode('Изделие'));
-    expect(router.location.search).toBe('?studio=1');
+    expect(router.location.search).toBe('?studio=1&t=item');
     expect(screen.getByLabelText('Изделие')).toHaveValue('T-003');
     act(() => { router.navigate(-1); });
     expect(await screen.findByLabelText('Модель')).toHaveValue('H-002');

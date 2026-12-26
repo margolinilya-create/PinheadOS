@@ -113,8 +113,8 @@ realtime.
 Модель ТЗ — `orderstudio/tz/model/` (группы `tzGroups`, документ `tzDocument`, раскладка `layoutTz`/
 `layoutTzPrints`/`layoutPager`/`layoutGrid`, `fitText`, глифы `pdfGlyphs`/`sendGlyphs`, хэш `tzHash`, имя
 `tzFileName`, чек-лист `sendChecklist`, `groupDiff`, `safeUrl`), движок — `tz/pdf/` (`tzPdf`, `drawBoxes`,
-`tzImages`) на общем `design/export/pdfCore.ts`, отправка — `tz/sendToWork.ts`, готовность и панель «ТЗ заказа» —
-`tz/ui/` (`TzSummary`, `SendPanel`, `ChecklistView`, `TzGroupsPanel`, `TzPreviewButton`, `ReturnBanner`),
+`tzImages`) на общем `design/export/pdfCore.ts`, отправка — `tz/sendToWork.ts`, готовность и окно ТЗ —
+`tz/ui/` (`TzSummary`, `SendPanel`, `ChecklistView`, `TzDialog`, `PdfDialog`, `ReturnBanner`),
 оплата — `orderstudio/payment/`; запуск — `bridge/` (`launch`, `launchFiles`, `erpKeys`, `tzCheck`,
 `erpGateway`), экран «К запуску» — `orderstudio/launch/`; фикстуры образцов — `orderstudio/fixtures/`.
 Сверка имён и замеры — `orderstudio/tz/README.md`. Правила — `../pravila-tz-i-zapuska-veha-6-7-18-10.md`.

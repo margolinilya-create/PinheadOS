@@ -33,6 +33,7 @@ import { canManageOrderCatalogs, canManageSalesStaff, canSeeLaunchQueue, canUseS
 import { switchToProduction } from './switchToProduction'
 import OrderLayout from './layout/OrderLayout'
 import { SectionFallback } from './layout/SectionFallback'
+import { NewOrderHost } from './screens/NewOrderHost'
 import { Hosts } from '../ui/Hosts'
 import { Question } from '../ui/Question'
 import { PageHead } from '../ui/kit'
@@ -215,6 +216,7 @@ function OrderStudioShell({ user }) {
       </OrderLayout>
 
       <Hosts>
+        <NewOrderHost />
         {/* Чей диалог — решает то, что держит правки: справочник или заказ */}
         {blocker.state === 'blocked' && (catalogHasUnsaved()
           ? <CatalogLeaveDialog blocker={blocker} />

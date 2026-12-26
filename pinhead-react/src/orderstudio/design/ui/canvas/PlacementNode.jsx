@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Group, Image as KImage, Rect } from '../konva';
+import { Group, Image as KImage, Rect, Text } from '../konva';
 import { placementInfo } from '../../geometry/view';
 import { toNode } from './canvasMath';
 
@@ -12,6 +12,7 @@ import { toNode } from './canvasMath';
  *   (`sidesMarked`) вместо всей зоны отмечена только проблемная сторона (`DimensionOverlay`).
  * - Картинка ещё не пришла (или не вышла — тост уже показан) — пунктирная
  *   рамка того же размера: нанесение видно и выбирается.
+ * - Файла еще нет (`artwork_path` пуст) — рамка цвета предупреждения и подпись «нет макета».
  * - Рамка и кнопки выбранного — не здесь, а поверх всех макетов (`EditorCanvas`).
  * - Выбор — по нажатию и касанию, и в режиме «только чтение» (обвязка
  *   смотрится, правки нет); перетаскивание — только при `draggable`.
@@ -20,8 +21,10 @@ import { toNode } from './canvasMath';
  * Узел konva регистрируется в `registerRef(ключ, узел)`: после
  * правки его состояние сверяется с пропсами (`EditorCanvas`).
  */
+const STUB_LABEL = { text: 'нет макета', w: 76, h: 20 };
+
 export function PlacementNode({
-  placement: p, view, t, image, draggable, coarse, colors,
+  placement: p, view, t, zoom = 1, image, draggable, coarse, colors,
   onSelect, registerRef, onDragMove, onDragEnd, sidesMarked,
 }) {
   const info = useMemo(
@@ -31,6 +34,9 @@ export function PlacementNode({
   const { zone } = info;
   const node = toNode(p, t);
   const key = p.print_key;
+  const stub = !p.artwork_path;
+  // Подпись одного размера при любом масштабе; в мелкую рамку не влезает — ее не видно
+  const labelled = stub && node.width * zoom > STUB_LABEL.w && node.height * zoom > STUB_LABEL.h;
   const select = () => onSelect(key);
   // Ref-колбэк стабилен на ключ: новый на каждом рендере дёргал бы ref null → узел
   const ref = useCallback((n) => registerRef(key, n), [registerRef, key]);
@@ -44,7 +50,7 @@ export function PlacementNode({
           image={image ?? undefined}
           {...node}
           draggable={draggable}
-          stroke={image ? undefined : colors.dim}
+          stroke={image ? undefined : stub ? colors.guide : colors.dim}
           strokeWidth={image ? 0 : 1.5}
           strokeScaleEnabled={false}
           dash={[4, 4]}
@@ -54,6 +60,12 @@ export function PlacementNode({
           onDragMove={(e) => onDragMove(p, e.target)}
           onDragEnd={(e) => onDragEnd(p, e.target)}
         />
+        {labelled && (
+          <Group x={node.x} y={node.y} rotation={node.rotation} scaleX={1 / zoom} scaleY={1 / zoom} listening={false}>
+            <Rect x={-STUB_LABEL.w / 2} y={-STUB_LABEL.h / 2} width={STUB_LABEL.w} height={STUB_LABEL.h} cornerRadius={4} fill={colors.halo} opacity={0.92} />
+            <Text x={-STUB_LABEL.w / 2} y={-6} width={STUB_LABEL.w} align="center" wrap="none" text={STUB_LABEL.text} fontSize={12} fill={colors.text} />
+          </Group>
+        )}
       </Group>
       {info.check.out_of_zone && !sidesMarked && (
         <Rect

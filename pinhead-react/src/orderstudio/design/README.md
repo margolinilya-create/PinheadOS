@@ -41,7 +41,8 @@
 
 | Модуль | Что |
 |---|---|
-| `seed/flats/*.svg`, `seed/garmentFlats.seed.json` | 35 флэтов и 67 SVG дизайн-мейкера в нашем формате; получены `scripts/flats-seed-convert.mjs` (разово, правила зон и таблица точных моделей — в шапке скрипта) |
+| `seed/flats/*.svg`, `seed/garmentFlats.seed.json` | 35 флэтов и 125 SVG в нашем формате: перед и спина из дизайн-мейкера — `scripts/flats-seed-convert.mjs` (разово, правила зон и таблица точных моделей — в шапке скрипта); рукава 29 силуэтов — `scripts/flats-sleeves.mjs`, построены из рукава на чертеже переда |
+| `catalog/sleeveSpots.json` | где рукав стоит на рисунке переда (низ рукава от оси и наклон); пишет `scripts/flats-sleeves.mjs` |
 | `seed/seedFlats.ts` | кнопка сида: свежее чтение `garmentFlats` → по каждому недостающему флэту `sanitizeSvg` → `uploadFlatSvg` (`upsert:false`, «уже есть» = успех, по 4 одновременно) → последним `putCatalog`; SVG — `import.meta.glob(..., { eager: true, query: '?raw' })` внутри модуля, один ленивый чанк |
 | `seed/seedInfo.ts` | `SEED_FLATS_COUNT`, `SEED_FILES_COUNT` — тексты вкладки без загрузки сида |
 | `admin/tabs/FlatsTab.jsx` (вне `design/`) | `/order-settings?tab=flats`: таблица силуэтов, кнопка «Загрузить типовые флэты» (admin, director; не на ≤ 760), прогресс и прореженные объявления |
@@ -136,6 +137,7 @@ for s in ('Regular','Bold'):
 | `ui/DesignPreview.jsx` | ≤ 760 px: `buildPreviewSvg` → `<img>` (ленивый чанк) |
 | `ui/canvas/PrintHandles.jsx`, `handles.ts` | кнопки вокруг выбранного макета: HTML поверх холста, жесты указателем; где стоят и во что превращается жест — чистый `handles.ts`. Правка — одним `onCommit` в конце жеста. Меню копии — `ui/panel/CopyMenu` (ленивое). `Transformer` konva остался только у админки флэтов |
 | `ui/panel/*` | `DesignSide` (панель; `React.lazy` из `DesignTab`), `ArtworkPicker`, `LayerList`/`LayerRow` (порядок = номер в ТЗ, «Снять с изделия» + «Вернуть»), `GeometryInspector` (ленивый; техника, пресеты, Ш × В с замком, отступы, поворот, отражение, DPI), `MmField` (правка на blur/Enter), `PreflightList`, `UnplacedList` («Без холста»; раскладка, которую холст не показывает, — «Освободить раскладку»: `layout = null`, иначе строка на «Изделии» заперта), `FlatPicker`, `ViewTabs`, `panelOps` (чистые правки), `maketExport` (лёгкие загрузчики и `hasMaketPages`) + `maketTools` (листы, проверка, имя файла — по клику) |
+| `ui/panel/placeStub.ts`, `techFacts.ts`, `TechFields.jsx`, `PresetPic.jsx`, `OrderLogos.jsx` | место без файла (строка нанесения с раскладкой и пустым `artwork_path`; холст рисует «нет макета», PDF макета ее пропускает, файл кладет `placeArtwork`); условия и предупреждения техники; ее поля на виду; картинка плитки расположения; «Логотипы заказа» |
 | `model/layoutMark.ts` | **строгий разбор раскладки без zod** (`parseLayout`, `hasPlacedLayout`, `unplacedCount`): его читают холст и оболочка Order (строка `PrintRow placed`, маркер вкладки). Совпадение с прежней схемой `zod/mini` — тест-эталон `layoutMark.test.ts` |
 
 Встройка: `OrderWorkplace` открывает панель `Drawer` «Нанесения» по `?tab=design&item=`, внутри —
@@ -144,6 +146,8 @@ for s in ('Regular','Bold'):
 
 ### Панель «Нанесения» (23.12)
 
+- **На изделии** — `ui/stage/GarmentSpots`: «+» свободных мест вида и рукава на переде. Места и их порядок — `ui/stage/places.ts`,
+  перенос рукава на перед — `ui/stage/spots.ts`. «Левая грудь» — место, а не зона: в заказе, цене и ТЗ это «Грудь (перед)».
 - **Сверху** — места нанесения (`Places` в `ui/stage/StageParts`): занятое место выбирает нанесение, свободное ставит
   `targetAreaId` в `useDesignStore` — следующий файл ляжет туда (`model/areaFor.ts`). Рядом отмена, возврат,
   «Скачать PDF макета».

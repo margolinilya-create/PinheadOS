@@ -11,13 +11,17 @@ import ui from '../../ui/theme.module.css';
 import { pluralize } from '../../utils/i18n';
 import { LIST_LIMIT } from '../api/salesOrders';
 import { canCreateOrders, canSeeLaunchQueue, isSalesLead, ordersLabel } from '../layout/orderNav';
+import ReturnDialog from '../launch/ReturnDialog';
+import { finishOrder } from '../launch/finishOrder';
+import { returnOrder } from '../launch/returnOrder';
 import { useSalesStore } from '../store/useSalesStore';
 import { OrderBoard } from './orders/OrderBoard';
 import { OrderTable } from './orders/OrderTable';
 import styles from './orders/Orders.module.css';
+import { useDraftReadiness } from './orders/useDraftReadiness';
 import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
 import { readSalesView, saveSalesView } from './salesView';
-import { useNewOrder } from './useNewOrder';
+import { openNewOrder } from './newOrder';
 
 const VIEWS = [['board', 'Доска'], ['list', 'Список']];
 const SORTS = [{ value: 'updated', label: 'Недавно изменённые' }, { value: 'due', label: 'По\u00a0сроку сдачи' }];
@@ -41,9 +45,28 @@ export default function SalesList() {
   const catalogs = useStore(useShallow((s) => ({
     skuCatalog: s.skuCatalog, suppliers: s.suppliers ?? [], fabricsCatalog: s.fabricsCatalog,
   })));
-  const { start: onCreate, busy: creating } = useNewOrder();
 
   useEffect(() => { loadList(); }, [loadList]);
+
+  const readiness = useDraftReadiness(list);
+  /** Заказ, которому пишут причину возврата */
+  const [returning, setReturning] = useState(null);
+  const orderOf = (row) => ({ id: row.id, number: row.order_number || 'без номера' });
+  /** Карточка переехала в другую колонку — фокус за ней */
+  const reloadAndFocus = async (row) => {
+    await loadList();
+    requestAnimationFrame(() => document.querySelector(`[data-order="${row.order_number}"]`)?.focus());
+  };
+  const moveOrder = async (row, run) => {
+    if (run === 'return') setReturning(row);
+    else if (await finishOrder(orderOf(row))) await reloadAndFocus(row);
+  };
+  const submitReturn = async (reason) => {
+    if (!await returnOrder(orderOf(returning), reason)) return false;
+    setReturning(null);
+    void reloadAndFocus(returning);
+    return true;
+  };
 
   const lead = isSalesLead(user);
   const launcher = canSeeLaunchQueue(user);
@@ -104,7 +127,7 @@ export default function SalesList() {
           <>
             <HeadAction icon="calculator" label="Экспресс-расчёт" to="/express" />
             <HeadAction icon="swatch" label={'Ткани и\u00a0поставщики'} to="/fabrics" />
-            {canCreate && <HeadAction primary icon="plus" label={creating ? 'Открываем…' : 'Новый заказ'} onClick={onCreate} disabled={creating} />}
+            {canCreate && <HeadAction primary icon="plus" label="Новый заказ" onClick={openNewOrder} />}
           </>
         )}
       >
@@ -177,15 +200,18 @@ export default function SalesList() {
             stage={stage}
             filtered={narrowed}
             allDonePath={pathWith({ status: 'done' })}
-            onNewOrder={canCreate ? onCreate : undefined}
-            creating={creating}
+            onNewOrder={canCreate ? openNewOrder : undefined}
             catalogs={catalogs}
             showManager={lead}
             rowPath={rowPath}
+            user={user}
+            readiness={readiness}
+            onMove={moveOrder}
           />
         ) : rows.length === 0 ? (
           <div className={`${ui.surface} ${styles.empty}`}><b>На&nbsp;этом этапе заказов нет</b></div>
-        ) : <OrderTable rows={rows} catalogs={catalogs} showManager={lead} rowPath={rowPath} />}
+        ) : <OrderTable rows={rows} catalogs={catalogs} showManager={lead} rowPath={rowPath} readiness={readiness} />}
+      {returning && <ReturnDialog onSubmit={submitReturn} onClose={() => setReturning(null)} />}
 
       {list.length >= LIST_LIMIT && (
         <p className={styles.limit}>Показаны {LIST_LIMIT} последних изменённых заказов.</p>

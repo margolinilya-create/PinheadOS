@@ -2,16 +2,24 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import SalesList from './SalesList';
+import { NewOrderHost } from './NewOrderHost';
+import { closeNewOrder } from './newOrder';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { fetchSalesOrders, findOwnEmptyDraft, saveSalesOrder } from '../api/salesOrders';
+import { fetchDraftOrders, fetchSalesOrders, saveSalesOrder } from '../api/salesOrders';
+import { transitionOrder } from '../api/salesTransitions';
+import { newSalesOrder } from '../model/factory';
+import { useConfirmStore } from '../../store/useConfirmStore';
 
 vi.mock('../api/salesOrders', async (orig) => ({
   ...(await orig()),
   fetchSalesOrders: vi.fn(),
-  findOwnEmptyDraft: vi.fn(),
+  fetchDraftOrders: vi.fn(),
   saveSalesOrder: vi.fn(),
 }));
+
+vi.mock('../api/salesTransitions', async (orig) => ({ ...(await orig()), transitionOrder: vi.fn() }));
+vi.mock('../design/catalog/useFlatsCatalog', async (orig) => ({ ...(await orig()), useFlatsCatalog: () => ({ status: 'ready', catalog: null }) }));
 
 const ME = 'u-me';
 const item = (id, qty) => ({ id, sort_order: 0, sku_code: '', fabric_code: '', size_grid: { sizes: ['M'], rows: [{ color: 'Чёрный', sizes: { M: qty } }] } });
@@ -35,6 +43,7 @@ function renderList(user, path = '/sales') {
         <Route path="/sales/:id" element={<Where />} />
         <Route path="/sales/:id/launch" element={<Where />} />
       </Routes>
+      <NewOrderHost />
     </MemoryRouter>,
   );
 }
@@ -51,10 +60,12 @@ const tableOrders = () => [...screen.getByRole('table').querySelectorAll('[data-
 
 beforeEach(() => {
   localStorage.clear();
+  closeNewOrder();
   __resetSalesStoreForTests();
   vi.mocked(fetchSalesOrders).mockReset().mockResolvedValue(ROWS.map((r) => ({ ...r })));
-  vi.mocked(findOwnEmptyDraft).mockReset();
   vi.mocked(saveSalesOrder).mockReset();
+  vi.mocked(fetchDraftOrders).mockReset().mockResolvedValue([]);
+  vi.mocked(transitionOrder).mockReset();
 });
 
 describe('SalesList — доска по роли', () => {
@@ -161,33 +172,53 @@ describe('SalesList — фильтры', () => {
 });
 
 describe('SalesList — «Новый заказ»', () => {
-  it('свой пустой черновик есть — открывается он, второй не создаётся', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: true, id: 'o-empty' });
+  /** Окно из списка: до «Создать и выбрать изделие» в базе ничего нет */
+  async function openWindow() {
     renderList(SELLER);
     await screen.findByText('PH-0101');
     fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/sales/o-empty?tab=item'));
-    expect(findOwnEmptyDraft).toHaveBeenCalledWith(ME);
+    return screen.findByRole('dialog', { name: 'Новый заказ' });
+  }
+  const create = () => fireEvent.click(screen.getByRole('button', { name: 'Создать и выбрать изделие' }));
+
+  it('«Отмена» закрывает окно, черновик не появляется', async () => {
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(saveSalesOrder).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('where')).toBeNull();
+  });
+
+  it('без клиента — ошибка у поля и фокус в нем, заказа нет', async () => {
+    await openWindow();
+    create();
+    const field = screen.getByLabelText(/^Клиент/);
+    expect(field).toHaveAccessibleDescription('Укажите клиента');
+    expect(field).toHaveFocus();
     expect(saveSalesOrder).not.toHaveBeenCalled();
   });
 
-  it('пустого черновика нет — создаётся новый', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: true, id: null });
+  it('двойное нажатие — один заказ, открыт выбор модели', async () => {
     vi.mocked(saveSalesOrder).mockResolvedValue({ ok: true, saved: { id: 'o-new', order_number: 'PH-0200', updated_at: 'now' } });
-    renderList(SELLER);
-    await screen.findByText('PH-0101');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/sales/o-new?tab=item'));
-    expect(useSalesStore.getState().current?.id).toBe('o-new');
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    fireEvent.change(screen.getByLabelText('Контактное лицо'), { target: { value: 'Анна' } });
+    create();
+    fireEvent.submit(screen.getByLabelText(/^Клиент/).closest('form'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/^\/sales\/o-new\?tab=item&item=.+&sec=model$/));
+    expect(saveSalesOrder).toHaveBeenCalledTimes(1);
+    expect(useSalesStore.getState().current).toMatchObject({ id: 'o-new', customer: 'Ромашка', contact: 'Анна' });
+    expect(useSalesStore.getState().current.items).toHaveLength(1);
   });
 
-  it('поиск черновика упал — новый не создаётся', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: false });
-    renderList(SELLER);
-    await screen.findByText('PH-0101');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(findOwnEmptyDraft).toHaveBeenCalled());
-    expect(saveSalesOrder).not.toHaveBeenCalled();
+  it('сбой сохранения — окно и введенное остаются', async () => {
+    vi.mocked(saveSalesOrder).mockResolvedValue({ ok: false, reason: 'network' });
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    create();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Заказ не создан');
+    expect(screen.getByLabelText(/^Клиент/)).toHaveValue('Ромашка');
     expect(screen.queryByTestId('where')).toBeNull();
   });
 });
@@ -210,7 +241,7 @@ describe('SalesList — пресет «К запуску» (веха 6+7, К22)'
     const table = within(screen.getByRole('table'));
     expect(table.getByText('Без оплаты (разрешено)')).toBeInTheDocument();
     expect(table.getByText('Оплачен')).toBeInTheDocument();
-    expect(table.getByText('17.10.2026')).toBeInTheDocument();
+    expect(table.getByText(/^17\sокт/)).toBeInTheDocument();
   });
 
   it('строка, ждущая запуска, у МС ведёт на экран запуска', async () => {
@@ -248,5 +279,57 @@ describe('SalesList — пресет «К запуску» (веха 6+7, К22)'
     fireEvent.click(screen.getByRole('button', { name: 'Список' }));
     fireEvent.click(screen.getByRole('button', { name: /^По\sсроку сдачи/ }));
     expect(tableOrders()).toEqual(['PH-0101', 'PH-0102', 'PH-0103']);
+  });
+});
+
+describe('SalesList — готовность и перенос по этапам', () => {
+  const menu = async (number) => {
+    fireEvent.click(await screen.findByRole('button', { name: `Перенести ${number}` }));
+    return screen.getByRole('menu', { name: 'Перенести в' });
+  };
+
+  it('готовность черновика — счёт «Итога»: на карточке, в меню и в списке', async () => {
+    // Клиент есть; нет срока и изделия
+    vi.mocked(fetchDraftOrders).mockResolvedValue([newSalesOrder({ id: 'o-1', customer: 'Ромашка' })]);
+    renderList(ADMIN);
+    expect(await screen.findByText(/^Готово 1 из\s3$/)).toBeInTheDocument();
+    const send = within(await menu('PH-0101')).getByRole('menuitem', { name: /К запуску/ });
+    expect(send).toHaveTextContent('Осталось 2 пункта, откроется «Итог»');
+    expect(send).toHaveAttribute('href', '/sales/o-1?tab=summary#send');
+    fireEvent.click(screen.getByRole('button', { name: 'Список' }));
+    expect(screen.getByRole('row', { name: /PH-0101/ })).toHaveTextContent(/33\s%, готово 1 из 3/);
+    expect(transitionOrder).not.toHaveBeenCalled();
+  });
+
+  it('у чужого черновика и у продавца в производстве меню нет', async () => {
+    renderList(SELLER);
+    expect(await screen.findByRole('button', { name: 'Перенести PH-0101' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Перенести/ })).toHaveLength(1);
+  });
+
+  it('возврат в черновики — только с причиной', async () => {
+    vi.mocked(fetchSalesOrders).mockResolvedValue(QUEUE.map((r) => ({ ...r })));
+    vi.mocked(transitionOrder).mockResolvedValue({ id: 'q-1', status: 'draft', erp_order_id: null, updated_at: 'v2' });
+    renderList(MS);
+    const box = await menu('PH-0201');
+    expect(within(box).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([expect.stringMatching(/^Черновики/), expect.stringMatching(/^В производстве/)]);
+    expect(within(box).getByRole('menuitem', { name: /В производстве/ })).toHaveAttribute('href', '/sales/q-1/launch');
+    fireEvent.click(within(box).getByRole('menuitem', { name: /Черновики/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Вернуть менеджеру' });
+    expect(within(dialog).getByRole('button', { name: 'Вернуть с причиной' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Нет размера' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Вернуть с причиной' }));
+    await waitFor(() => expect(transitionOrder).toHaveBeenCalledWith('q-1', 'draft', 'Нет размера'));
+    await waitFor(() => expect(fetchSalesOrders).toHaveBeenCalledTimes(2));
+  });
+
+  it('«Сданы» — после подтверждения', async () => {
+    vi.mocked(transitionOrder).mockResolvedValue({ id: 'o-3', status: 'done', erp_order_id: null, updated_at: 'v2' });
+    renderList(ADMIN);
+    fireEvent.click(within(await menu('PH-0103')).getByRole('menuitem', { name: /Сданы/ }));
+    await waitFor(() => expect(useConfirmStore.getState().open).toBe(true));
+    expect(transitionOrder).not.toHaveBeenCalled();
+    useConfirmStore.getState()._close(true);
+    await waitFor(() => expect(transitionOrder).toHaveBeenCalledWith('o-3', 'done'));
   });
 });

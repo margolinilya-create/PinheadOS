@@ -18,12 +18,28 @@ export async function openSection(page: Page, title: string) {
   if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('> summary').click();
 }
 
-/** Изделие на панелях визарда: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
-export async function addTee(page: Page) {
-  await page.getByRole('button', { name: 'Добавить изделие' }).click();
-  await page.getByRole('button', { name: /^Футболка Free Fit free/ }).click();
+/** «Новый заказ» из списка: окно с клиентом, затем выбор модели первого изделия */
+export async function createOrder(page: Page, customer = CUSTOMER) {
+  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Новый заказ' });
+  await dialog.getByLabel('Клиент').fill(customer);
+  await dialog.getByRole('button', { name: 'Создать и выбрать изделие' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('#item-sec-model')).toHaveAttribute('open', '');
+}
+
+/** Образец палитры: на виду одна группа цветов, поэтому ищем по коду */
+export async function pickColor(page: Page, name: string, code: string) {
+  await page.getByLabel('Поиск цвета').fill(code);
+  await page.getByRole('button', { name: `${name} (${code})`, exact: true }).click();
+  await page.getByLabel('Поиск цвета').fill('');
+}
+
+/** Первое изделие нового заказа: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
+export async function fillTee(page: Page) {
+  await page.getByRole('button', { name: /^Футболка Free Fit T-/ }).click();
   await page.getByRole('button', { name: /^Кулирка 100% хб · 180 г\/м²/ }).first().click();
-  await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
+  await pickColor(page, 'Чёрный', '40-01');
   for (const [size, n] of [['M', 20], ['L', 10]] as const) {
     const input = page.getByRole('spinbutton', { name: `Размер ${size}`, exact: true });
     await input.fill(String(n));
@@ -48,11 +64,11 @@ export const FLOW_LOGO = 'logo-print.png';
 
 // ─── Экран заказа: панели вместо вкладок ────────────────────────────────────
 
-/** Панель поверх заказа: «Нанесения», «Заказ и клиент», «ТЗ заказа» */
-export const panel = (page: Page, name: 'Нанесения' | 'Заказ и клиент' | 'ТЗ заказа') => page.getByRole('dialog', { name, exact: true });
+/** Панель поверх заказа: «Нанесения», «Заказ и клиент» */
+export const panel = (page: Page, name: 'Нанесения' | 'Заказ и клиент') => page.getByRole('dialog', { name, exact: true });
 
 /** Крестик панели; закрытая панель убирает `tab` из адреса */
-export async function closePanel(page: Page, name: 'Нанесения' | 'Заказ и клиент' | 'ТЗ заказа') {
+export async function closePanel(page: Page, name: 'Нанесения' | 'Заказ и клиент') {
   await panel(page, name).getByRole('button', { name: 'Закрыть' }).click();
   await expect(panel(page, name)).toHaveCount(0);
   await expect(page).not.toHaveURL(/tab=(design|client)/);
@@ -79,10 +95,14 @@ export async function openClient(page: Page) {
   await expect(panel(page, 'Заказ и клиент')).toBeVisible();
 }
 
+/** «Дополнительно» в панели клиента: название, Bitrix, скидка, упаковка */
+export const openClientMore = (page: Page) => openSection(page, 'Дополнительно');
+
 /** Клиент, название и срок в панели; панель закрывается «Готово» */
 export async function fillClient(page: Page) {
   await openClient(page);
   await page.getByLabel('Компания или имя').fill(CUSTOMER);
+  await openClientMore(page);
   await page.getByLabel('Название заказа').fill(TITLE);
   await page.getByLabel('Срок сдачи').fill('2026-11-20');
   await page.getByLabel('Телефон').fill('9990000000');
@@ -124,8 +144,8 @@ export async function buildOrderUntilDesign(page: Page, extra: MockExtras) {
   await installSupabaseMock(page, extra);
   await newOrderGetsUuid(page);
   await page.goto('/sales?studio=1');
-  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-  await addTee(page);
+  await createOrder(page);
+  await fillTee(page);
   await openDesign(page);
 }
 

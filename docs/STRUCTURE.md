@@ -109,7 +109,7 @@ pinhead-react/src/
                              # проверка запуска, оплата), api/artworks (бакет order-artworks),
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
-                             # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
+                             # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder и NewOrderDialog — окно нового заказа, строки
                              # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки, SchemePicker — схема притачивания (чертежи — catalog/schemes), PrintArt — файл нанесения без холста), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
                              # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы,
                              # PrintLine — строка нанесения, TzFields и PackFields — «Крой» и «Упаковка» (редкие поля — MoreFields)
@@ -125,7 +125,7 @@ pinhead-react/src/
                              # model/ (layout + layoutMark — разбор без zod, placeArtwork, offset), store/useDesignStore
                              # (выбор, вид, undo; запись — только commit → useSalesStore.edit), ui/ (DesignTab, canvas/,
                              # panel/, DesignPreview), export/ (PDF макета, сцена, шрифты),
-                             # seed/ (35 флэтов, 67 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
+                             # seed/ (37 флэтов, 133 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
                              # garment-flats), model/printMethods (профили 8 техник, DPI, TECH_TO_METHOD),
                              # admin/tabs/FlatsTab (/order-settings?tab=flats);
                              # веха 5б: design/edit/ — чистое ядро правки флэта без React и сети (flatEdit, flatSizes,
@@ -139,7 +139,8 @@ pinhead-react/src/
                              # layoutTz/layoutTzPrints/layoutPager, fitText, глифы, хэш tzHash, имя tzFileName,
                              # чек-лист sendChecklist, checklistRows — его строки для показа, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только
                              # import() из ui/tzExport; ui/ — внутри «Итога»: TzSummary (ленивый), SendPanel, ChecklistView,
-                             # TzGroupsPanel («ТЗ заказа»), TzPreviewButton, ReturnBanner; sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
+                             # ReturnBanner; окна TzDialog и KpDialog на общем PdfDialog
+                             # (PdfPages + openPdf — листы картинками через pdfjs); sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
                              # справочников для хэша); design/export/pdfCore (единственный файл с jsPDF/svg2pdf);
                              # payment/ (PaymentPanel — оплата и «без оплаты»); api/salesEvents (возврат, «без оплаты»),
                              # api/erpFiles (единственный писатель erp-attachments вне ERP); bridge/launch (шаги
@@ -246,7 +247,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 | `/admin` | «Сотрудники и доступ» (`src/admin/`, 24.12): «Люди», «Права», «Производство» (семь частей, `src/admin/production/`), «Журнал» (`src/admin/journal/`: ошибки, отметки продаж, старые заказы) | admin, director |
 | `/sku-card/:id` | → redirect `/admin?tab=sku&card=<id>` | admin, director |
 | `/orders`, `/print`, `/analytics`, `*` | → redirect `/sales` (`legacyRedirect`; старый `/sales/:id/item/:key` — тоже) | С продажами |
-| `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director): доска по этапам или список (`pinhead_sales_view`), фильтры в адресе (`q`, `status`, `mine`, `mgr`, `pay`, `due`); колонки «Оплата», «Отправлен», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
+| `/sales` | SalesList — «Мои заказы» (продавец) / «Заказы отдела» (rop) / «Все заказы» (admin, director): доска по этапам или список (`pinhead_sales_view`), фильтры в адресе (`q`, `status`, `mine`, `mgr`, `pay`, `due`); колонки «Оплата», «Отправлен», «Готовность», порядок `sort=due\|updated`; пресет «К запуску» — `/sales?status=ready_to_launch&sort=due` (`LAUNCH_QUEUE_PATH`, МС и руководство, `canSeeLaunchQueue`) | С продажами |
 | `/sales/:id` | OrderWorkplace — один экран без вкладок (23.12): шапка с клиентом и плитками, лента изделий, перед и спина, разделы изделия, справа «Итог» — готовность, оплата, цена и «Отправить в работу» (`#send`, единственная точка отправки). Изделие и панели — в адресе: `?item=<key>`, `tab=client` — «Заказ и клиент», `tab=design` — «Нанесения» с холстом konva (≤ 760 px — превью `<img>`), `tab=summary#send` — фокус на «Итоге». ТЗ по группам с предпросмотром — панель «ТЗ заказа» | С продажами |
 | `/sales/:id/launch` | LaunchScreen — «К запуску» (веха 6+7): PDF ТЗ (`TzFrame`), чек-лист МС в форме факта, оплата, маршрут (просмотр), маржа, дата запуска; «Вернуть менеджеру» / «Запустить в производство»; итог — «Открыть PH-… в производстве», «Отметить: заказ сдан», «Следующий к запуску» | МС, admin, director (`canSeeLaunchQueue`) |
 | `/sales-staff` | SalesStaff — «Сотрудники продаж»: «Ведёт заказы» (`is_sales`) и «Запускает в производство (МС)» (`is_ms`), `sales_set_staff(id, kind, on)`; веха 8 — журнал «Кто и когда менял (последние 50)» из `sales_staff_events` | admin, director, rop |

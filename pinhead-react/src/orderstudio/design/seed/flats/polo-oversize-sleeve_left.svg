@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 298.9 254.3" width="298.9" height="254.3">
+<g id="garment" fill="#d9d9d9">
+  <path d="M 44.2,252.3 L 143,252.3 L 242.3,252.3 L 296.9,54.7 C 289.1,49.9 281.5,45 273.7,40.3 C 265.9,35.6 258,31.2 249.9,27.1 C 240.6,22.4 231.1,18.1 221.3,14.3 C 214.1,11.5 206.7,9 199.2,7.3 C 190.9,5.4 182.4,4.3 173.8,3.5 C 164.2,2.6 154.4,2 144.5,2.3 L 143,2.3 L 141.7,2.3 C 133.5,2.3 125.3,3.3 117.2,4.4 C 116.6,4.5 115.8,4.6 115.3,4.8 C 106.5,6.3 98,8.4 89.6,11.2 C 81,14 72.6,17.5 64.4,21.3 C 56,25.1 47.7,29.4 39.5,33.7 C 31.2,38.1 22.9,42.6 14.8,47.4 C 10.7,49.9 6.6,52.4 2.6,54.9 L 44.2,252.3" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 40.8,234.8 L 246.3,235.4" fill="none" stroke="#000000" stroke-width="1.01" stroke-dasharray="3.53 3.53" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 40.2,229.7 L 247.7,230.2" fill="none" stroke="#000000" stroke-width="1.01" stroke-dasharray="3.53 3.53" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

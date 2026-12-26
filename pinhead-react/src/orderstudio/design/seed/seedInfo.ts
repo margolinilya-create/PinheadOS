@@ -5,7 +5,7 @@
  */
 
 /** Типовых флэтов (моделей DM) в сиде */
-export const SEED_FLATS_COUNT = 35;
+export const SEED_FLATS_COUNT = 37;
 
 /** SVG-файлов в сиде (виды всех флэтов) */
-export const SEED_FILES_COUNT = 67;
+export const SEED_FILES_COUNT = 133;

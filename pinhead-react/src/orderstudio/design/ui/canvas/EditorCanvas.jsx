@@ -48,6 +48,7 @@ import styles from './EditorCanvas.module.css';
  *   ткани (`garmentHexOf`), по умолчанию нейтральный;
  * - `onUndo` / `onRedo` — Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z (стор дизайна).
  *
+ * - `overlay({ t, zoom, pan })` — кнопки свободных мест и рукава поверх изделия (`stage/GarmentSpots`);
  * - `copyMenu(key, close)` — пункты меню «Копия на другое место» у макета.
  *
  * Корзина у макета и Delete — `remove` (без подтверждения): строка «Нанесение
@@ -93,7 +94,7 @@ const shifted = (at, pan) => Object.fromEntries(Object.entries(at).map(([id, p])
 export function EditorCanvas({
   flat, view, prints, selectedKey, readOnly, onSelect, onCommit, onDropFile, targetAreaId,
   orderId, colorHex = NEUTRAL_GARMENT_HEX, onUndo, onRedo, display = 'markup',
-  onDuplicate, onCopyLayer, onPasteLayer, copyMenu,
+  onDuplicate, onCopyLayer, onPasteLayer, copyMenu, overlay,
 }) {
   // «Как на изделии» (веха 5в, Э2): без зон, осей, размеров и гайдов — правка та же
   const markup = display !== 'garment';
@@ -314,6 +315,7 @@ export function EditorCanvas({
                 placement={shown(pl)}
                 view={flatView}
                 t={t}
+                zoom={vp.zoom}
                 image={images[pl.print_key]}
                 draggable={!readOnly}
                 coarse={coarse}
@@ -349,6 +351,7 @@ export function EditorCanvas({
           </Layer>
         </Stage>
 
+        {flatView && flatImg.status !== 'loading' && overlay?.({ t, zoom: vp.zoom, pan: vp.pan })}
         {spots && (
           <PrintHandles
             spots={{ at: shifted(spots.at, vp.pan) }}
@@ -366,7 +369,7 @@ export function EditorCanvas({
 
         {notice && <p className={styles.notice}>{notice}</p>}
         {!notice && empty && (
-          <p className={styles.empty}>
+          <p className={`${styles.empty} ${overlay ? styles.emptyLow : ''}`}>
             {readOnly ? 'На этом виде нанесений нет' : 'Перетащите логотип сюда или нажмите «Загрузить логотип»'}
           </p>
         )}

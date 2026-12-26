@@ -1,4 +1,4 @@
-/* Карточка «Итог», чек-лист отправки и панель «ТЗ заказа» */
+/* Карточка «Итог», чек-лист отправки */
 .total { display: flex; flex-direction: column; gap: var(--sp-lg); padding: var(--sp-xl); scroll-margin-top: var(--sp-lg); }
 .total h2 { margin: 0; }
 
@@ -38,12 +38,6 @@ a.row:hover .go { color: var(--accent); }
 
 .repeat { display: flex; flex-direction: column; align-items: center; gap: var(--sp-sm); padding: var(--sp-lg) var(--sp-xl) 0; text-align: center; }
 
-.docs { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-lg); }
-.groups { display: flex; flex-direction: column; gap: var(--sp-md); width: 100%; margin: 0; padding: 0; list-style: none; }
-.group { display: flex; flex-direction: column; gap: var(--sp-sm-md); padding: var(--sp-md-lg); border-radius: var(--r-lg); background: var(--soft); }
-.groupName { margin: 0; font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); }
-.actions a { text-decoration: none; }
 
 @media (max-width: 760px) { .total { padding: var(--sp-lg); } }
 @media (pointer: coarse) { a.row { align-items: center; min-height: var(--ctl-xl); } }

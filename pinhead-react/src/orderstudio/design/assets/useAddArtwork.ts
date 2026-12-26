@@ -30,11 +30,13 @@ import { handlePossibleUpdate } from '../../../lib/appUpdate';
 import { toast } from '../../../store/useToastStore';
 import type { ZoneDefinition } from '../../../types/catalog';
 import type { AssetMeta, DesignView, GarmentFlat, PrintArea } from '../types';
-import { placeArtwork, type PlaceArtworkOpts } from '../model/placeArtwork';
+import { placeArtwork, withArtworkFile, type PlaceArtworkOpts } from '../model/placeArtwork';
 import { areaFor } from '../model/areaFor';
-import { applyPlacement, placementOf } from '../model/layout';
+import { placementOf } from '../model/layout';
+import { itemOf } from '../model/editItem';
 import type { OrderArtwork } from '../model/orderArtworks';
 import { useDesignStore } from '../store/useDesignStore';
+import { useSalesStore } from '../../store/useSalesStore';
 import { loadAsset } from './loadAsset';
 import { markPdfPage, pageSourceName } from './pdfPage';
 import { askPdfPage, cancelPdfPick, type ChoosePage } from './pdfPick';
@@ -221,15 +223,27 @@ export async function storeFile(
   return { path, meta: prepared.meta };
 }
 
-/** Место, выбранное в окне, — если своя зона не задана (бросок мимо зон, загрузка, вставка) */
-function withTargetArea(opts: AddArtworkOpts): AddArtworkOpts {
-  return { ...opts, areaId: opts.areaId ?? useDesignStore.getState().targetAreaId ?? undefined };
+/**
+ * Место для файла, если своя зона не задана (бросок мимо зон, загрузка, вставка):
+ * выбранное в окне, иначе зона выбранного нанесения. Выбор запоминается: файл
+ * ложится в выбранную заглушку, даже если их в зоне две
+ */
+function withTargetArea(opts: AddArtworkOpts, t: ArtworkTarget): AddArtworkOpts {
+  const { targetAreaId, selectedPrintKey } = useDesignStore.getState();
+  const order = useSalesStore.getState().current;
+  const print = order && itemOf(order, t.itemKey)?.prints.find((p) => p.key === selectedPrintKey);
+  const pl = print ? placementOf(print, t.flat) : null;
+  return {
+    ...opts,
+    selectedKey: selectedPrintKey,
+    areaId: opts.areaId ?? targetAreaId ?? (pl?.view === t.view ? pl.area_id : undefined),
+  };
 }
 
 /** Файл с диска → бакет → нанесение. Ключ нанесения либо `null` (причина — тостом) */
 export async function addArtworkFile(file: File, t: ArtworkTarget, opts: AddArtworkOpts = {}): Promise<string | null> {
   // Место читается ДО загрузки: пока файл идёт, выбор могли сменить
-  const at = withTargetArea(opts);
+  const at = withTargetArea(opts, t);
   if (!precheck(t, at, MSG_OTHER_ITEM)) return null;
   const stored = await storeFile(file, t.orderId, 'logo', pageChooser(t));
   return stored ? placeOnItem(stored.path, stored.meta, t, at, MSG_TARGET_CHANGED) : null;
@@ -256,11 +270,8 @@ export async function replaceArtworkFile(file: File, t: ArtworkTarget, printKey:
   const { path, meta } = stored;
   const written = useDesignStore.getState().commit('Заменить файл', (item) => {
     const print = item.prints.find((p) => p.key === printKey);
-    const pl = print ? placementOf(print, t.flat) : null;
-    if (!print || !pl) return null;
-    const height_mm = pl.width_mm * (meta.intrinsic_h_mm / meta.intrinsic_w_mm);
-    const next = applyPlacement(print, { ...pl, height_mm, asset: meta, artwork_path: path }, t);
-    return next === print ? null : { prints: item.prints.map((p) => (p === print ? next : p)) };
+    const next = print ? withArtworkFile(print, meta, path, t) : null;
+    return next && { prints: item.prints.map((p) => (p === print ? next : p)) };
   });
   if (!written) toast.error(MSG_NOT_REPLACED);
   return written;
@@ -268,7 +279,7 @@ export async function replaceArtworkFile(file: File, t: ArtworkTarget, printKey:
 
 /** «Логотипы заказа»: файл уже в бакете заказа — поставить без загрузки */
 export function addExistingArtwork(entry: OrderArtwork, t: ArtworkTarget, opts: AddArtworkOpts = {}): string | null {
-  return placeOnItem(entry.path, entry.asset, t, withTargetArea(opts), MSG_OTHER_ITEM);
+  return placeOnItem(entry.path, entry.asset, t, withTargetArea(opts, t), MSG_OTHER_ITEM);
 }
 
 export interface AddArtworkApi {

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
+import { createOrder } from './support/orderFlowUi';
 
 /**
  * Конструктор изделия (10.12): разделы строками одной карточки с пометками,
@@ -9,8 +10,7 @@ import { installSupabaseMock } from './support/mockSupabase';
 test('разделы идут по порядку, поля ТЗ и упаковка — ниже, по желанию', async ({ page }) => {
   await installSupabaseMock(page);
   await page.goto('/sales?studio=1');
-  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-  await page.getByRole('button', { name: 'Добавить изделие' }).click();
+  await createOrder(page);
 
   const model = page.locator('#item-sec-model');
   await expect(model).toHaveAttribute('open', '');
