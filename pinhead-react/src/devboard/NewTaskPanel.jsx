@@ -12,12 +12,12 @@ import styles from './TaskPanel.module.css';
 import ui from '../ui/theme.module.css';
 
 /** Новая задача: появляется на доске только по кнопке. После ошибки введённое остаётся */
-export function NewTaskPanel({ opener, members, projects, onClose }) {
+export function NewTaskPanel({ opener, me, members, projects, onClose }) {
   const panel = usePanel(opener, onClose);
   const titleRef = useRef(null);
   // Ответ мог потеряться уже после записи: тогда файлы нужны сохранённой строке
   const keepFiles = useRef(false);
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [draft, setDraft] = useState({ ...EMPTY_DRAFT, reviewer_id: me ?? null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [titleMissing, setTitleMissing] = useState(false);

@@ -13,7 +13,7 @@
 }
 .dragging .column { border: var(--border-ctl) dashed var(--accent-line); }
 .dragging .over { border: var(--border-ctl) solid var(--accent); background: var(--accent-soft); }
-.columnHead { display: flex; align-items: center; gap: var(--sp-sm); padding: var(--sp-xs) var(--sp-xs) var(--sp-sm); }
+.columnHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); padding: var(--sp-xs) var(--sp-xs) var(--sp-sm); }
 .columnHead h2 { margin: 0; font-size: var(--fs-section); font-weight: 600; }
 .dot { flex: none; width: var(--dot-md); height: var(--dot-md); border-radius: 50%; background: var(--dim); }
 .in_progress { background: var(--accent); }
@@ -43,6 +43,8 @@
   content: ''; position: absolute; inset: calc(-1 * var(--sp-xs-sm)) var(--sp-sm) auto; height: var(--bar-xs);
   border-radius: var(--pill); background: var(--accent);
 }
+.cardTop { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sm); margin: 0; color: var(--mid); font-size: var(--fs-xs); }
+.bug { color: var(--err); }
 .cardTitle { border-radius: var(--r-xs); font-weight: 600; line-height: 1.3; text-wrap: pretty; overflow-wrap: anywhere; cursor: pointer; }
 /* Общее правило узких экранов растягивает кнопки до 44 px, а здесь нажимается вся карточка */
 .card .cardTitle { min-height: 0; }
@@ -83,8 +85,9 @@
 .archive { margin: 0; padding: var(--sp-sm) 0; list-style: none; }
 .archive li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); padding: var(--sp-md) var(--sp-xl); }
 .archive li + li { border-top: var(--hair) solid var(--line); }
+.archiveNumber { flex: none; color: var(--mid); font-size: var(--fs-sm); }
 .archiveTitle {
-  min-width: 0; min-height: var(--ctl-xl); padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit;
+  flex: 1; min-width: 0; min-height: var(--ctl-xl); padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit;
   font-size: inherit; font-weight: 500; text-align: left; text-wrap: pretty; overflow-wrap: anywhere; cursor: pointer;
 }
 .archiveTitle:hover { color: var(--accent); }

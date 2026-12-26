@@ -2,6 +2,7 @@ import { factoryToday, parseDateLocal } from '../utils/date';
 
 export type TaskStatus = 'backlog' | 'in_progress' | 'review' | 'done';
 export type TaskPriority = 'high' | 'normal' | 'low';
+export type TaskKind = 'bug' | 'idea' | 'task';
 
 export interface BoardMember {
   user_id: string;
@@ -13,15 +14,22 @@ export interface TaskDraft {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
+  kind: TaskKind;
   due_on: string | null;
   assignee_id: string | null;
   project: string;
   /** Ключи скриншотов в бакете `dev-board` */
   images: string[];
+  /** Не передан при создании — база поставит автора */
+  reviewer_id?: string | null;
 }
 
 export interface BoardTask extends TaskDraft {
   id: string;
+  number: number;
+  reviewer_id: string | null;
+  /** Исправление уже на сайте; ставит и снимает база */
+  released_at: string | null;
   position: number;
   archived_at: string | null;
   created_by: string | null;
@@ -50,16 +58,28 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Низкий',
 };
 
+export const KIND_LABELS: Record<TaskKind, string> = { bug: 'Ошибка', idea: 'Пожелание', task: 'Задача' };
+
 export const EMPTY_DRAFT: TaskDraft = {
   title: '',
   description: '',
   status: 'backlog',
   priority: 'normal',
+  kind: 'task',
   due_on: null,
   assignee_id: null,
   project: '',
   images: [],
 };
+
+const NUMBER_PREFIX = 'OS-';
+
+export const taskNumber = (task: BoardTask): string => `${NUMBER_PREFIX}${task.number}`;
+
+/** Ссылка на задачу — по номеру; прежние ссылки с `id` тоже работают */
+export function findTask(tasks: BoardTask[], key: string | null): BoardTask | undefined {
+  return key ? tasks.find((t) => t.id === key || taskNumber(t) === key.toUpperCase()) : undefined;
+}
 
 /** Короткий предлог или союз не остаётся в конце строки: пробел после него — неразрывный */
 export function keepShortWords(text: string): string {
@@ -107,13 +127,28 @@ export const NONE = 'none';
 export interface BoardFilter {
   assignee: string;
   project: string;
+  kind: string;
+  query: string;
+  /** Чьи задачи показать: он ответственный или проверяющий */
+  mine: string;
 }
 
-export function matchesFilter(task: BoardTask, { assignee, project }: BoardFilter): boolean {
+const normalize = (text: string): string => text.toLowerCase().replace(/ё/g, 'е');
+
+function matchesQuery(task: BoardTask, query: string): boolean {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const text = normalize([taskNumber(task), task.title, task.description, task.project].join(' '));
+  return words.every((word) => text.includes(word));
+}
+
+export function matchesFilter(task: BoardTask, { assignee, project, kind, query, mine }: BoardFilter): boolean {
   const byAssignee = !assignee || (assignee === NONE ? !task.assignee_id : task.assignee_id === assignee);
   const byProject = !project || (project === NONE ? !task.project : task.project === project);
-  return byAssignee && byProject;
+  const byPerson = !mine || task.assignee_id === mine || task.reviewer_id === mine;
+  return byAssignee && byProject && byPerson && (!kind || task.kind === kind) && matchesQuery(task, query);
 }
+
+export const isWaitingRelease = (task: BoardTask): boolean => task.status === 'review' && !task.released_at;
 
 export function isOverdue(task: BoardTask): boolean {
   return !!task.due_on && task.status !== 'done' && task.due_on < factoryToday();
@@ -149,5 +184,6 @@ export function moveTask(
   const rest = tasks.filter((t) => t.id !== id);
   const at = beforeId ? rest.findIndex((t) => t.id === beforeId) : rest.length;
   const place = at < 0 ? rest.length : at;
-  return [...rest.slice(0, place), { ...task, status }, ...rest.slice(place)];
+  const released_at = status === 'review' || status === 'done' ? task.released_at : null;
+  return [...rest.slice(0, place), { ...task, status, released_at }, ...rest.slice(place)];
 }

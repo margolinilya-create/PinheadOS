@@ -19,6 +19,16 @@ export interface MockComment {
   created_at: string;
 }
 
+export interface MockEvent {
+  id: number;
+  task_id: string;
+  actor_id: string;
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+}
+
 /** `dev` — тот, под кем идёт прогон (dev-автологин) */
 const MEMBERS = [
   { user_id: 'dev', name: 'Саша' },
@@ -38,6 +48,9 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
   const state = {
     tasks: [] as MockTask[],
     comments: [] as MockComment[],
+    events: [] as MockEvent[],
+    /** Авторы без доступа к доске: имена видны, назначить нельзя */
+    authors: [{ user_id: 'u-oleg', name: 'Менеджер Олег' }],
     files: new Map<string, Buffer>(),
     members: options.members ?? MEMBERS,
     offline: false,
@@ -47,6 +60,16 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     uploadGate: Promise.resolve(),
     /** …а скачивание файла — этого */
     downloadGate: Promise.resolve(),
+  };
+
+  const log = (task: MockTask, field: string, old_value: string | null, new_value: string | null) => state.events.push({
+    id: state.events.length + 1, task_id: task.id, actor_id: 'dev', field, old_value, new_value, created_at: '2026-12-22T09:05:00Z',
+  });
+  /** Этап меняют перенос и проверка; возврат в работу снимает отметку «на сайте» */
+  const setStatus = (task: MockTask, status: string) => {
+    if (task.status !== status) log(task, 'status', task.status, status);
+    task.status = status;
+    if (status === 'backlog' || status === 'in_progress') task.released_at = null;
   };
 
   await page.route('**/storage/v1/object/dev-board**', async (route) => {
@@ -73,6 +96,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     const name = url.pathname.split('/').pop();
     if (state.offline) return route.fulfill({ status: 503, json: { message: 'offline' } });
     if (name === 'dev_board_people') return route.fulfill({ json: state.members });
+    if (name === 'dev_board_authors') return route.fulfill({ json: [...state.members, ...state.authors] });
 
     const body = request.postDataJSON();
     if (name === 'dev_board_move') {
@@ -82,9 +106,31 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
         .sort((a, b) => a.position - b.position);
       const at = column.findIndex((t) => t.id === body.p_before);
       column.splice(at < 0 ? column.length : at, 0, task);
-      task.status = body.p_status;
+      setStatus(task, body.p_status);
       column.forEach((t, i) => { t.position = i; });
       return route.fulfill({ status: 204 });
+    }
+    if (name === 'dev_board_review') {
+      const task = state.tasks.find((t) => t.id === body.p_id)!;
+      if (task.status !== 'review') return route.fulfill({ status: 400, json: { code: 'P0001', message: 'Этап уже изменили' } });
+      if (!body.p_accept) {
+        log(task, 'returned', null, body.p_reason);
+        state.comments.push({
+          id: `comment-${state.comments.length + 1}`, task_id: task.id, body: `Вернули на доработку: ${body.p_reason}`,
+          images: [], author_id: 'dev', created_at: '2026-12-22T09:05:00Z',
+        });
+      }
+      setStatus(task, body.p_accept ? 'done' : 'in_progress');
+      return route.fulfill({ status: 204 });
+    }
+    if (name === 'dev_board_mark_released') {
+      const waiting = state.tasks.filter((t) => body.p_ids.includes(t.id) && t.status === 'review' && !t.released_at);
+      waiting.forEach((task) => { task.released_at = '2026-12-22T09:00:00Z'; log(task, 'released', null, task.released_at as string); });
+      return route.fulfill({ json: waiting.length });
+    }
+    if (name === 'dev_board_events') {
+      const taskId = url.searchParams.get('task_id')?.replace('eq.', '');
+      return route.fulfill({ json: state.events.filter((e) => e.task_id === taskId).reverse() });
     }
     if (name === 'dev_board_comments') {
       if (request.method() === 'POST') {
@@ -104,7 +150,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     }
     if (request.method() === 'POST') {
       state.tasks.push({
-        ...body, id: `task-${state.tasks.length + 1}`, position: 1e9 + state.tasks.length, archived_at: null,
+        kind: 'task', reviewer_id: 'dev', released_at: null, number: state.tasks.length + 1, ...body, id: `task-${state.tasks.length + 1}`, position: 1e9 + state.tasks.length, archived_at: null,
         created_by: 'dev', created_at: '2026-12-21T09:00:00Z',
       });
       return route.fulfill({ status: 201 });

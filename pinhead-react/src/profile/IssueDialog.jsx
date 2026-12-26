@@ -31,6 +31,7 @@ export function IssueDialog({ onClose }) {
       const [{ createTask }, { EMPTY_DRAFT }] = await Promise.all([import('../devboard/boardApi'), import('../devboard/boardModel')]);
       await createTask({
         ...EMPTY_DRAFT,
+        kind: 'bug',
         title: draft.title.trim(),
         description: [draft.details.trim(), `Экран: ${where}`].filter(Boolean).join('\n\n'),
       });
