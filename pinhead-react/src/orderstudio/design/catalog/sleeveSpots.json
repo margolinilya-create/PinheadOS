@@ -26,6 +26,6 @@
  "bomber-zip": {"dx":668,"y":507.8,"deg":-54.4},
  "bomber-basic": {"dx":660.4,"y":581.3,"deg":-54.4},
  "olympic-freefit": {"dx":558,"y":602.8,"deg":-40.2},
- "polo-regular": {"dx":570.1,"y":520.9,"deg":-46.2},
- "polo-oversize": {"dx":602.3,"y":518.3,"deg":-46.8}
+ "polo-regular": {"dx":320,"y":312.7,"deg":-46.3},
+ "polo-oversize": {"dx":358.6,"y":335.1,"deg":-46.6}
 }
