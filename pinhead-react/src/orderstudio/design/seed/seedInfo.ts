@@ -8,4 +8,4 @@
 export const SEED_FLATS_COUNT = 35;
 
 /** SVG-файлов в сиде (виды всех флэтов) */
-export const SEED_FILES_COUNT = 67;
+export const SEED_FILES_COUNT = 125;

@@ -39,6 +39,7 @@ const ViewControls = part('ViewControls');
 const Places = part('Places');
 const CanvasChecks = part('CanvasChecks');
 const ItemFiles = part('ItemFiles');
+const GarmentSpots = part('GarmentSpots');
 /* «Без холста» нужен редко (силуэт снят, рукав без вида) — своим чанком, запрос только когда список есть */
 const UnplacedList = lazy(() => import('./panel/UnplacedList'));
 /* Лист «Выкройка» (веха 5в, Э2б) — свой ленивый чанк: только с лекалами и по кнопке */
@@ -205,6 +206,7 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
                   onCopyLayer={d.copyLayer}
                   onPasteLayer={ro ? undefined : (token) => d.layerOp('paste', token)}
                   copyMenu={(key, close) => later(<CopyMenu d={d} prints={item.prints} printKey={key} close={close} />)}
+                  overlay={(at) => later(<GarmentSpots d={d} item={item} readOnly={ro} at={at} />)}
                   onUndo={undo}
                   onRedo={redo}
                 />
