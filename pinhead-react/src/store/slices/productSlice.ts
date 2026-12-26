@@ -25,6 +25,9 @@ function keptExtras(s: Record<string, unknown>, sku: SkuItem): string[] {
   return ((s.extras || []) as string[]).filter((code) => fits.has(code));
 }
 
+/** Ткань входит в разрешённые модели; без ограничения у модели подходит любая ткань группы */
+const fabricAllowed = (sku: SkuItem, fabric: string): boolean => !sku.allowedFabrics?.length || sku.allowedFabrics.includes(fabric);
+
 type SetFn = (update: Record<string, unknown> | ((s: Record<string, unknown>) => Record<string, unknown>)) => void;
 
 export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) => ({
@@ -56,7 +59,7 @@ export const productSlice = (set: SetFn, _get: () => Record<string, unknown>) =>
       fitChosen: true,
       ...sizesForType(s, prevType, type),
       ...(needReset ? {
-        ...(sameShelf ? {} : { fabric: '', color: '' }),
+        ...(sameShelf && fabricAllowed(sku, s.fabric as string) ? {} : { fabric: '', color: '' }),
         extras: sameShelf ? keptExtras(s, sku) : defaultExtras,
         labels: [],
         zones: sku.zones?.length ? [sku.zones[0]] : [],

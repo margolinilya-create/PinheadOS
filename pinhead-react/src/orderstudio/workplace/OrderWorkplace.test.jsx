@@ -173,17 +173,17 @@ describe('OrderWorkplace — разделы изделия', () => {
     expect(current().items[1].size_grid.rows[0].color).toContain(code);
   });
 
-  it('«+ Нанесение» на цветном изделии — с подложкой «цветное», на белом — «белое» (обход, H-2)', () => {
+  it('«Нанесение без холста» на цветном изделии — с подложкой «цветное», на белом — «белое» (обход, H-2)', () => {
     const dark = itemA({ size_grid: { sizes: ['S'], rows: [{ color: 'Сиреневый (14-02)', sizes: { S: 30 } }] } });
     renderWp(newSalesOrder({ id: 'o-1', items: [dark, itemA()] }), `?tab=item&item=${dark.key}`);
-    fireEvent.click(screen.getByRole('button', { name: '+ Нанесение' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Нанесение без холста' }));
     expect(current().items[0].prints.map((p) => p.textile)).toEqual(['color']);
   });
 
-  it('«+ Нанесение» на белом изделии — «белое»', () => {
+  it('«Нанесение без холста» на белом изделии — «белое»', () => {
     const a = itemA();
     renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?tab=item&item=${a.key}`);
-    fireEvent.click(screen.getByRole('button', { name: '+ Нанесение' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Нанесение без холста' }));
     expect(current().items[0].prints.map((p) => p.textile)).toEqual(['white']);
   });
 
@@ -456,7 +456,7 @@ describe('OrderWorkplace — сохранение и только чтение',
 
     fireEvent.click(screen.getByRole('button', { name: 'Посмотреть нанесения' }));
     expect(await screen.findByTestId('design-tab')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '+ Нанесение' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Нанесение без холста' })).toBeNull();
   });
 
   it.each([

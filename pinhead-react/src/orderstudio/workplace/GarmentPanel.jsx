@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import SkuList from '../../components/steps/garment/SkuList';
@@ -6,6 +7,7 @@ import ColorPicker from '../../components/steps/garment/ColorPicker';
 import SizeTable from '../../components/steps/garment/SizeTable';
 import ExtrasAccordion from '../../components/steps/garment/ExtrasAccordion';
 import kit from '../../ui/kit.module.css';
+import ui from '../../ui/theme.module.css';
 import styles from './ItemTab.module.css';
 
 /**
@@ -20,6 +22,22 @@ export function GarmentModel({ readOnly }) {
   return <SkuList readOnly={readOnly} />;
 }
 
+/** Подсказки раздела — кнопкой в конце, как в прототипе */
+function FabricTips() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.tips}>
+      <button type="button" className={`${ui.btn} ${ui.sm}`} aria-expanded={open} aria-controls={open ? 'fabric-tips' : undefined} onClick={() => setOpen(!open)}>Подсказки</button>
+      {open && (
+        <ul id="fabric-tips" className={kit.note}>
+          <li>Плотность «Стандарт»: футболки, лонгсливы и&nbsp;поло&nbsp;— 180–215&nbsp;г/м², худи, свитшоты, штаны&nbsp;— 320–360&nbsp;г/м².</li>
+          <li>Палитра&nbsp;— у&nbsp;поставщика ткани: у&nbsp;тканей Медас&nbsp;— Медастекс, у&nbsp;остальных&nbsp;— Коттонпром.</li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /**
  * «Ткань клиента» — поле позиции, у визарда его нет: флажок пишет позицию
  * сам (`onClientFabric`), а выбор ткани прячется — её цена в заказ не входит.
@@ -27,6 +45,7 @@ export function GarmentModel({ readOnly }) {
 export function GarmentFabric({ clientFabric, onClientFabric, readOnly }) {
   return (
     <div className={styles.garment}>
+      {!clientFabric && <FabricGrid readOnly={readOnly} />}
       <label className={kit.check}>
         <input
           type="checkbox"
@@ -36,14 +55,8 @@ export function GarmentFabric({ clientFabric, onClientFabric, readOnly }) {
         />
         Ткань клиента (в&nbsp;цену не&nbsp;входит)
       </label>
-      {!clientFabric && <FabricGrid readOnly={readOnly} />}
-      {!clientFabric && (
-        <p className={kit.hint}>
-          Плотность «Стандарт»: футболки, лонгсливы и&nbsp;поло&nbsp;— 180–215&nbsp;г/м², худи, свитшоты, штаны&nbsp;— 320–360&nbsp;г/м².
-          Палитра&nbsp;— у&nbsp;поставщика ткани: у&nbsp;тканей Медас&nbsp;— Медастекс, у&nbsp;остальных&nbsp;— Коттонпром.
-        </p>
-      )}
       <ColorPicker readOnly={readOnly} />
+      {!clientFabric && <FabricTips />}
     </div>
   );
 }

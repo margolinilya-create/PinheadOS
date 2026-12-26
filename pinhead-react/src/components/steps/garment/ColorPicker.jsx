@@ -3,6 +3,7 @@ import { useStore } from '../../../store/useStore';
 import { useShallow } from 'zustand/react/shallow';
 import { isAccessory } from '../../../utils/pricing';
 import { useEffectiveRules } from '../../../hooks/useEffectiveRules';
+import { pluralize } from '../../../utils/i18n';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import {
   codeOwner, defaultSupplier, findPaletteColor, offeredColors, supplierForFabric,
@@ -137,6 +138,7 @@ export default function ColorPicker({ readOnly = false }) {
   );
   const [colorSearch, setColorSearch] = useState('');
   const [pickedGroup, setPickedGroup] = useState(null);
+  const [ownOpen, setOwnOpen] = useState(false);
   const rules = useEffectiveRules();
   if (isAccessory(type)) return null;
 
@@ -154,15 +156,18 @@ export default function ColorPicker({ readOnly = false }) {
 
   const entry = color ? findPaletteColor(color, suppliers, supplier) : null;
   const offered = !!entry && colors.some((c) => c.code === entry.code);
-  const missingCount = colors.filter((c) => missingOf(c)).length;
+  const missing = colors.filter((c) => missingOf(c));
   const ownText = color && !entry ? color : '';
-  // Открыта группа выбранного цвета; выбор образца ленту не перестраивает
+  // Открыта группа выбранного цвета, иначе первая; группа другой палитры не держится
   const allGroups = grouped(supplier, colors);
-  const wanted = pickedGroup ?? (offered ? entry.group ?? '' : '');
-  const group = allGroups.length > 1 && allGroups.some((g) => g.id === wanted) ? wanted : '';
+  const has = (id) => id === '' || allGroups.some((g) => g.id === id);
+  const own = pickedGroup !== null && has(pickedGroup) ? pickedGroup : (offered ? entry.group ?? '' : allGroups[0]?.id ?? '');
+  const group = allGroups.length > 1 && has(own) ? own : '';
+  const ownField = ownOpen || !!ownText || allColors.length === 0 || (!!q && shown.length === 0);
   const pick = (code) => {
     if (readOnly) return;
-    setPickedGroup(group);
+    // Найденный поиском цвет может быть из другой группы — откроется его
+    setPickedGroup(q ? null : group);
     selectColor(code);
   };
   const visible = grouped(supplier, shown).filter((g) => q || !group || g.id === group);
@@ -170,8 +175,10 @@ export default function ColorPicker({ readOnly = false }) {
   return (
     <section className={panel.section} aria-labelledby="garment-color-title">
       <p className={styles.title} id="garment-color-title">
-        Цвет базы{color && <>: <b>{entry?.name ?? color}</b></>}
-        {supplier && allColors.length > 0 && <>, палитра «{supplier.name}»</>}
+        <span>Цвет{color && <>: <b>{entry?.name ?? color}</b></>}</span>
+        {supplier && allColors.length > 0 && (
+          <span className={styles.from}>палитра «{supplier.name}», {allColors.length}&nbsp;{pluralize(allColors.length, 'цвет', 'цвета', 'цветов')}</span>
+        )}
       </p>
       {allGroups.length > 1 && (
         <div className={kit.groups} role="group" aria-label="Группы цветов">
@@ -196,12 +203,6 @@ export default function ColorPicker({ readOnly = false }) {
           />
         </div>
       )}
-      {missingCount > 0 && (
-        <p className={kit.muted}>
-          {missingCount} из&nbsp;{colors.length} цветов нет в&nbsp;{density}&nbsp;г/м²&nbsp;— они бледные; подсказка&nbsp;—
-          на&nbsp;образце
-        </p>
-      )}
       {allowed && (
         <p className={kit.muted}>
           Для&nbsp;этой модели доступно {colors.length} из&nbsp;{allColors.length} цветов «{supplier.name}»
@@ -222,12 +223,22 @@ export default function ColorPicker({ readOnly = false }) {
           )}
         </div>
       )}
-      <OwnColorField
-        initial={ownText}
-        readOnly={readOnly}
-        onCommit={selectColor}
-        hint={allColors.length === 0 ? OWN_COLOR_HINT : ''}
-      />
+      {missing.length > 0 && (
+        <p className={kit.hint}>
+          Нет в&nbsp;{density}&nbsp;г/м²: {missing.map((c) => `${c.name} (${colorDensitiesText(c)})`).join(', ')}
+        </p>
+      )}
+      {ownField && (
+        <OwnColorField
+          initial={ownText}
+          readOnly={readOnly}
+          onCommit={selectColor}
+          hint={allColors.length === 0 ? OWN_COLOR_HINT : ''}
+        />
+      )}
+      {!ownField && !readOnly && (
+        <button type="button" className={panel.add} onClick={() => setOwnOpen(true)}><Icon name="plus" />Свой цвет</button>
+      )}
     </section>
   );
 }

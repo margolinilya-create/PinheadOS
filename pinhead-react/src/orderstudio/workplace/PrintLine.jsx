@@ -14,7 +14,7 @@ import styles from './ItemTab.module.css';
  * На телефоне редактор только показывает, поэтому нанесение, которого на изделии
  * ещё нет, раскрывает свои поля.
  */
-export default function PrintLine({ print, index, open, onToggle, readOnly, unitPrice, placed, onOpenDesign, designViewOnly, ...rowProps }) {
+export default function PrintLine({ print, index, open, onToggle, readOnly, unitPrice, placed, lowQty = false, onOpenDesign, designViewOnly, ...rowProps }) {
   const thumb = useArtworkThumb(print.artwork_path ?? '');
   const light = useLightArt(thumb);
   const size = print.width_mm && print.height_mm ? `${print.width_mm}\u00a0×\u00a0${print.height_mm}\u00a0мм` : '';
@@ -39,10 +39,11 @@ export default function PrintLine({ print, index, open, onToggle, readOnly, unit
           </span>
           <span className={styles.lineText}>
             <b>{name}</b>
-            <small>{[METHOD_LABELS[print.method], size].filter(Boolean).join(', ')}</small>
-            {(!hasArt || outOfRange) && (
+            <small>{[METHOD_LABELS[print.method], isContracted(print) && 'подряд', size].filter(Boolean).join(', ')}</small>
+            {(!hasArt || outOfRange || lowQty) && (
               <span className={kit.chips}>
                 {outOfRange && <span className={`${ui.badge} ${ui.err}`}>вне пределов</span>}
+                {lowQty && <span className={`${ui.badge} ${ui.warn}`}>мал тираж</span>}
                 {!hasArt && <span className={`${ui.badge} ${ui.warn}`}>нет макета</span>}
               </span>
             )}

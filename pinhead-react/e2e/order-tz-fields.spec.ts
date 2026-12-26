@@ -33,7 +33,8 @@ test('нанесение без холста: файл макета загруж
   await page.goto(URL);
   await openSection(page, 'Нанесения');
   const prints = page.locator('#item-sec-prints');
-  await prints.getByRole('button', { name: '+ Нанесение' }).click();
+  // На телефоне холста нет — там кнопка «Ещё нанесение»
+  await prints.getByRole('button', { name: /^(Нанесение без холста|Ещё нанесение)$/ }).click();
   const form = prints.locator('fieldset').last();
   await form.getByLabel('Зона', { exact: true }).fill('Левый рукав');
   await form.getByLabel('Ширина, мм').fill('80');

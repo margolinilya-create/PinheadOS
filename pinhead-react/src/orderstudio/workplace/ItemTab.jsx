@@ -27,6 +27,7 @@ import { CustomsFields, HardwareFields, ModelMode } from './SpecFields';
 import TzFields from './TzFields';
 import { itemQty, readySteps, sectionChips } from './itemSummary';
 import QtyScale from './QtyScale';
+import ItemPriceDetails from './ItemPriceDetails';
 import styles from './ItemTab.module.css';
 
 /** Позиция `key` из открытого заказа — свежая на каждую правку */
@@ -59,6 +60,9 @@ function useItemBuffer(key, bufferable, readOnly) {
     });
   }, [key, bufferable, readOnly, cat]);
 }
+
+/** Замечание цены о малом тираже — у своей техники */
+const LOW_QTY_ISSUE = { silkscreen: 'screen_low_qty', embroidery: 'emb_low_qty' };
 
 /** Первый незаполненный обязательный раздел */
 const firstTodo = (item) => readySteps(item).find((s) => !s.done)?.key ?? null;
@@ -194,7 +198,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
           <>
             <Section
               {...section('model', 'shirt', 'Модель', 'Не\u00a0выбрана', done.model)}
-              chips={[item.spec.mode === 'custom' && 'Кастом', item.product_type, item.kind === 'sku' && item.sku_code, item.fit && `${item.fit[0].toUpperCase()}${item.fit.slice(1)} fit`].filter(Boolean)}
+              chips={[item.spec.mode === 'custom' && 'Кастом', item.product_type, item.kind === 'sku' && item.sku_code].filter(Boolean)}
             >
               <ModelMode item={item} readOnly={readOnly} onSpec={setSpec} />
               <GarmentModel readOnly={readOnly} />
@@ -205,6 +209,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
             <Section {...section('sizes', 'ruler', 'Размеры и\u00a0тираж', 'Тираж не\u00a0задан', done.sizes)} chips={sectionChips('sizes', item, names)}>
               <GarmentSizes readOnly={readOnly}>
                 <QtyScale item={item} unit={price?.unit ?? 0} />
+                {price?.unit > 0 && <ItemPriceDetails price={price} />}
               </GarmentSizes>
             </Section>
           </>
@@ -212,10 +217,20 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
         <Section {...section('prints', 'printer', 'Нанесения', 'Без нанесений', item.prints.length > 0)} chips={sectionChips('prints', item, names)}>
           {item.prints.length === 0 && (
-            <p className={styles.emptyPrints}>
-              <b>Нанесений пока нет</b>
-              <span>Бланк без&nbsp;принта&nbsp;— тоже нормальный заказ.</span>
-            </p>
+            <div className={styles.emptyPrints}>
+              <p>
+                <b>Нанесений пока нет</b>
+                <span>Бланк без&nbsp;принта&nbsp;— тоже нормальный заказ.{onOpenDesign && !compact && !readOnly && <> Места, макеты и&nbsp;технику выберете в&nbsp;редакторе.</>}</span>
+              </p>
+              {!readOnly && (
+                <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onOpenDesign && !compact ? () => onOpenDesign() : addPrint}>
+                  <Icon name="plus" />Добавить нанесение
+                </button>
+              )}
+              {readOnly && onOpenDesign && (
+                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onOpenDesign()}><Icon name="eye" />Посмотреть нанесения</button>
+              )}
+            </div>
           )}
           {item.prints.length > 0 && (
             <div className={styles.lines}>
@@ -231,6 +246,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
                   zones={zones}
                   unitPrice={printPrices[i]?.unit ?? null}
                   qty={printPrices[i]?.qty ?? 0}
+                  lowQty={!!price?.issues.includes(LOW_QTY_ISSUE[p.method])}
                   onChange={(patch) => setPrint(i, patch)}
                   onRemove={() => onChange({ prints: item.prints.filter((_, j) => j !== i) })}
                   placed={hasPlacedLayout(p.layout, item.flat_id)}
@@ -238,25 +254,24 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
                   designViewOnly={compact}
                 />
               ))}
-              <p className={styles.linesTotal}>
+              <div className={styles.linesFoot}><p className={styles.linesTotal}>
                 {printSum > 0 && <><b>+{rub(printSum)} за&nbsp;штуку</b> за&nbsp;</>}
                 {item.prints.length}&nbsp;{pluralize(item.prints.length, 'нанесение', 'нанесения', 'нанесений')}
                 {leadDays != null && <small>Срок по&nbsp;технике до&nbsp;{leadDays}&nbsp;раб.&nbsp;дн.</small>}
               </p>
+              {onOpenDesign && (
+                <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onOpenDesign()}>
+                  {readOnly || compact ? <><Icon name="eye" />Посмотреть нанесения</> : <><Icon name="pencil" />Открыть редактор</>}
+                </button>
+              )}</div>
             </div>
           )}
-          <div className={styles.actions}>
-            {!readOnly && (
-              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={addPrint}>
-                + Нанесение
-              </button>
-            )}
-            {onOpenDesign && (
-              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => onOpenDesign()}>
-                {readOnly || compact ? <><Icon name="eye" />Посмотреть нанесения</> : <><Icon name="pencil" />Открыть редактор</>}
-              </button>
-            )}
-          </div>
+          {/* Место, которого нет на чертеже, или изделие без чертежа: поля без холста */}
+          {!readOnly && (item.prints.length > 0 || !compact) && (
+            <button type="button" className={styles.offCanvas} onClick={addPrint}>
+              {compact ? 'Ещё нанесение' : 'Нанесение без холста'}
+            </button>
+          )}
         </Section>
 
         {bufferable && (
@@ -268,7 +283,7 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
 
         {bufferable && customsAllowed(sku?.category) && (
           <Section
-            {...section('customs', 'paintbrush', 'Дополнительная кастомизация', 'Без варки и\u00a0напыления', !!item.spec.customs)}
+            {...section('customs', 'paintbrush', 'Дополнительная кастомизация', 'Без кастомизации', !!item.spec.customs)}
             chips={(item.spec.customs ?? []).map(customName)}
           >
             <CustomsFields item={item} readOnly={readOnly} onSpec={setSpec} />

@@ -7,8 +7,10 @@
 
 .garment { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 
-.emptyPrints { display: grid; gap: var(--sp-xs); margin: 0; color: var(--mid); text-wrap: pretty; }
-.emptyPrints b { color: var(--ink); }
+.emptyPrints { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); padding: var(--sp-lg); border: var(--border-ctl) dashed var(--line-strong); border-radius: var(--r-lg); }
+.emptyPrints p { display: grid; gap: var(--sp-2xs); margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.emptyPrints > button { flex: none; }
+.emptyPrints b { color: var(--ink); font-size: var(--fs-body); }
 
 /* Нанесения — одним блоком: строки через разделитель, внизу итог */
 .lines { overflow: hidden; border: var(--hair) solid var(--line); border-radius: var(--r-lg); }
@@ -56,13 +58,23 @@
 .linePrice small { color: var(--dim); font-size: var(--fs-xs); white-space: nowrap; }
 
 .lineForm { min-width: 0; margin: 0; padding: var(--sp-sm) var(--sp-lg) var(--sp-lg); border: 0; }
-.linesTotal { margin: 0; padding: var(--sp-md) var(--sp-lg); background: var(--soft); color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.linesFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); padding: var(--sp-sm) var(--sp-md) var(--sp-sm) var(--sp-lg); background: var(--soft); }
+.linesFoot > button { flex: none; }
+.linesTotal { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
 .linesTotal small { display: block; font-size: var(--fs-xs); }
 .linesTotal b { color: var(--ink); white-space: nowrap; }
 
-.actions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+.offCanvas { align-self: flex-start; min-height: var(--ctl-md); padding: 0; border: 0; background: none; color: var(--mid); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: var(--sp-2xs); cursor: pointer; }
+.offCanvas:hover { color: var(--accent); }
+.tips { display: grid; justify-items: start; gap: var(--sp-sm); }
+.tips ul { margin: 0; padding-left: var(--sp-2xl); }
+/* Подробности выбранной обработки: шнур, люверсы */
+.sub { padding-left: var(--sp-md-lg); border-left: var(--bar-xs) solid var(--accent-line); }
 
+@media (pointer: coarse) { .offCanvas { min-height: var(--ctl-xl); } }
 @media (max-width: 760px) {
+  .emptyPrints { flex-direction: column; align-items: stretch; }
+  .linesFoot { flex-wrap: wrap; padding: var(--sp-sm) var(--sp-md); }
   .lineHead { grid-template-columns: var(--ctl-lg) minmax(0, 1fr) auto; gap: var(--sp-sm); padding: var(--sp-md) 0 var(--sp-md) var(--sp-sm-md); }
   .lineRow { padding-right: var(--sp-xs); }
   .thumb { width: var(--ctl-lg); height: var(--ctl-lg); }
@@ -85,4 +97,5 @@
 .zip > * { vector-effect: non-scaling-stroke; }
 .zipBag { fill: var(--card); stroke: var(--line-strong); }
 .zipFlap { stroke: var(--line-strong); }
+.zipSize { fill: var(--mid); font-family: inherit; }
 .zipArea { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }

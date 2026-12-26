@@ -12,12 +12,12 @@ function scaleHint({ item, qty, tiers, unit, unitAt }) {
   if (item.manual_unit_price != null) return 'Цена задана вручную и от тиража не зависит';
   if (qty === 0) return `Цена падает с тиражом ступенями: ${scaleMarks(tiers).join(', ')} шт`;
   const next = tiers.find((t) => t > qty);
-  if (!next) return unit > 0 ? `${rub(unit)} за штуку — самая низкая ступень` : '';
+  if (!next) return unit > 0 ? `${rub(unit)}/шт — самая низкая ступень` : '';
   if (unit === 0) return `Следующая ступень цены — от ${next} шт`;
   const cheaper = unitAt(next);
   return cheaper > 0 && cheaper < unit
-    ? `Сейчас ${rub(unit)} за штуку. От ${next} шт — ${rub(cheaper)}, не хватает ${next - qty} шт`
-    : `Сейчас ${rub(unit)} за штуку`;
+    ? `Сейчас ${rub(unit)}/шт, от ${next} шт — ${rub(cheaper)}/шт, ещё ${next - qty} шт`
+    : `Сейчас ${rub(unit)}/шт`;
 }
 
 /** Тираж позиции на шкале ступеней цены и что даст следующая ступень */

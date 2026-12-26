@@ -7,7 +7,6 @@ import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import { pluralize } from '../../utils/i18n';
-import { itemPicture } from '../screens/orders/orderFacts';
 import { sectionId } from '../model/itemHref';
 import { itemTitle } from '../model/itemOps';
 import { unplacedCount } from '../design/model/layoutMark';
@@ -21,7 +20,7 @@ const ColorCopyDialog = lazy(() => import('./ColorCopyDialog'));
 const printsText = (n) => (n ? `${n}\u00a0${pluralize(n, 'нанесение', 'нанесения', 'нанесений')}` : '');
 
 /** Кадр вида — кнопка в панель «Нанесения»: править, а где правки нет — посмотреть */
-function ViewTile({ name, count, src, alt, viewOnly, onOpen }) {
+function ViewTile({ name, count, src, alt, empty = null, viewOnly, onOpen }) {
   const action = count > 0 ? 'править' : 'поставить нанесение';
   return (
     <button
@@ -30,7 +29,7 @@ function ViewTile({ name, count, src, alt, viewOnly, onOpen }) {
       aria-label={`${name}: ${[viewOnly ? 'посмотреть' : action, printsText(count)].filter(Boolean).join(', ')}`}
       onClick={onOpen}
     >
-      <span className={styles.stage}>{src ? <img src={src} alt={alt} /> : <Icon name="shirt" />}</span>
+      <span className={styles.stage}>{src ? <img src={src} alt={alt} /> : empty}</span>
       <span className={styles.viewName}><b>{name}</b>{count > 0 && <small>{printsText(count)}</small>}</span>
     </button>
   );
@@ -38,10 +37,10 @@ function ViewTile({ name, count, src, alt, viewOnly, onOpen }) {
 
 /**
  * Превью выбранного изделия: перед и спина с макетами, действия изделия.
- * Силуэтов в справочнике нет или они ещё грузятся — рисунок модели в цвете ткани.
+ * Пока силуэты грузятся или модель не выбрана — пустые кадры; силуэта у модели нет — так и написано.
  * `compact` — телефон: нанесения там только смотрят.
  */
-export default function ItemPreview({ order, item, catalogs, readOnly, compact = false, onOpenDesign, onOpenTz, onCopyColor, onSplit, onRemove }) {
+export default function ItemPreview({ order, item, catalogs, catalogsFailed = false, readOnly, compact = false, onOpenDesign, onOpenTz, onCopyColor, onSplit, onRemove }) {
   const [menu, setMenu] = useState(false);
   const menuBtn = useRef(null);
   const [copying, setCopying] = useState(false);
@@ -53,18 +52,22 @@ export default function ItemPreview({ order, item, catalogs, readOnly, compact =
   const qty = itemQty(item);
   const title = itemTitle(item);
   const unplaced = item.flat_id ? unplacedCount([item]) : 0;
-  const tile = (view, label, src, count) => (
+  const tile = (view, label, src, count, empty) => (
     <ViewTile
       key={view}
       name={label}
       src={src}
       count={count}
+      empty={empty}
       alt={`${name}${color ? `, ${color}` : ''}: ${label.toLowerCase()}`}
       viewOnly={readOnly || compact}
       onOpen={() => onOpenDesign({ view })}
     />
   );
-  const plain = <div className={styles.views}>{tile('front', 'Изделие', itemPicture(item, pictures), item.prints.length)}</div>;
+  const frames = (empty) => <div className={styles.views}>{tile('front', 'Перед', '', 0, empty)}{tile('back', 'Спина', '', 0, empty)}</div>;
+  const plain = item.sku_code
+    ? <div className={styles.views}>{tile('front', 'Изделие', '', item.prints.length, 'Нет силуэта')}</div>
+    : frames(<Icon name="shirt" />);
   // Нажатый пункт исчезает вместе с меню, а окно по закрытии возвращает фокус туда, где он был
   const act = (run) => { menuBtn.current.focus(); setMenu(false); run(); };
 
@@ -76,6 +79,9 @@ export default function ItemPreview({ order, item, catalogs, readOnly, compact =
           <small>{[color, qty > 0 && `${qty.toLocaleString('ru-RU')}\u00a0шт`].filter(Boolean).join(', ') || 'не\u00a0заполнено'}</small>
         </h2>
         <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={onOpenTz}><Icon name="file" />Открыть ТЗ</button>
+        {!readOnly && order.items.length > 1 && (
+          <button type="button" className={kit.iconBtn} aria-label="Удалить изделие" title="Удалить изделие" onClick={onRemove}><Icon name="trash" /></button>
+        )}
         {!readOnly && (
           // Escape из любой кнопки меню закрывает его
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions
@@ -100,17 +106,19 @@ export default function ItemPreview({ order, item, catalogs, readOnly, compact =
                 {item.size_grid.rows.length > 1 && (
                   <button type="button" onClick={() => act(onSplit)}><Icon name="swatch" />Разнести по&nbsp;цветам</button>
                 )}
-                <button type="button" className={styles.menuDanger} onClick={() => act(onRemove)}><Icon name="trash" />Удалить изделие</button>
+                {order.items.length < 2 && (
+                  <button type="button" className={styles.menuDanger} onClick={() => act(onRemove)}><Icon name="trash" />Удалить изделие</button>
+                )}
               </div>
             )}
           </div>
         )}
       </div>
       <ErrorBoundary key={item.key} wrap={(notice) => notice} fallback={plain}>
-        <Suspense fallback={plain}>
+        <Suspense fallback={frames(null)}>
           {catalogs
             ? <FlatViews orderId={order.id} item={item} catalogs={catalogs} skuCatalog={pictures.skuCatalog} className={styles.views} fallback={plain} renderView={tile} />
-            : plain}
+            : catalogsFailed ? plain : frames(null)}
         </Suspense>
       </ErrorBoundary>
       {unplaced > 0 && <p className={`${kit.note} ${kit.noteWarn}`}>Не&nbsp;размещено на&nbsp;изделии: {unplaced}</p>}

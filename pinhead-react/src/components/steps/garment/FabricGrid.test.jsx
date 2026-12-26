@@ -4,7 +4,6 @@ import { useStore } from '../../../store/useStore';
 import { SKU_CATALOG_DEFAULT } from '../../../data/skuCatalog';
 import { FABRICS_CATALOG_DEFAULT } from '../../../data/fabricsCatalog';
 import { SUPPLIERS_SEED } from '../../../orderstudio/catalog/seeds';
-import { updateColor } from '../../../orderstudio/catalog/suppliers';
 import FabricGrid from './FabricGrid';
 
 const SKU = SKU_CATALOG_DEFAULT.find((s) => s.category === 'tshirts');
@@ -60,10 +59,11 @@ describe('FabricGrid — выбор ткани ставит палитру из 
   });
 });
 
-describe('FabricGrid — число доступных цветов', () => {
-  it('считаются только активные цвета палитры ткани', () => {
-    const total = SUPPLIERS_SEED[0].palette.colors.length;
-    setup({ fabric: MEDAS.code, suppliers: updateColor(SUPPLIERS_SEED, 'medastex', '01-01', { active: false }) });
-    expect(screen.getByText(`Доступные цвета: ${total - 1}`)).toBeInTheDocument();
+describe('FabricGrid — поиск ткани', () => {
+  it('поле спрятано за кнопкой и открывается с фокусом', () => {
+    setup();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Найти другую ткань' }));
+    expect(screen.getByRole('textbox')).toHaveFocus();
   });
 });

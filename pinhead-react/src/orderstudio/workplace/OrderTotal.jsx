@@ -124,11 +124,12 @@ export default function OrderTotal({ order, item, price, readOnly, onDiscount, o
     <>
       <div className={styles.sumHead}><HeadIcon name="receipt" /><span className={kit.label}>Итого</span></div>
       <div className={styles.sum}>
-        <b data-testid="order-total">{rub(price?.total)}</b>
+        <b data-testid="order-total">{price?.total ? rub(price.total) : '—'}</b>
         <small>{itemsText(order.items.length)}<br />{qty.toLocaleString('ru-RU')}&nbsp;шт</small>
       </div>
       {price?.below_threshold && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Маржа ниже порога. Проверьте скидку и&nbsp;ручные цены</p>}
-      {price?.incomplete && order.items.length > 0 && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Не&nbsp;все изделия посчитаны. Заполните их&nbsp;или&nbsp;задайте ручную цену</p>}
+      {/* Ничего ещё не посчитано — что заполнить, уже сказано в готовности выше */}
+      {price?.incomplete && price.total > 0 && <p className={`${kit.note} ${kit.noteWarn}`} role="status">Не&nbsp;все изделия посчитаны. Заполните их&nbsp;или&nbsp;задайте ручную цену</p>}
       {price && order.items.length > 0 && <Breakdown order={order} price={price} readOnly={readOnly} onDiscount={onDiscount} />}
     </>
   );

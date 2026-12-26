@@ -2,7 +2,7 @@
 
 .tierRange { color: var(--dim); font-size: var(--fs-xs); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr)); gap: var(--sp-md); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--w-tile) + var(--mark-lg)), 1fr)); gap: var(--sp-md); }
 .option { gap: var(--sp-xs); padding-right: var(--ctl-md); }
 .option[aria-disabled='true'] { cursor: default; }
 .mix { color: var(--mid); font-size: var(--fs-xs); text-wrap: balance; }
@@ -11,8 +11,6 @@
 .option[aria-pressed='true'] .gsm { background: var(--card); }
 .supplier { color: var(--dim); font-size: var(--fs-xs); }
 .option[aria-pressed='true'] .supplier { color: var(--mid); }
-
-.colorCount { margin: 0; color: var(--mid); font-size: var(--fs-sm); }
 
 @media (max-width: 760px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-sm); }

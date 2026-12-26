@@ -151,3 +151,21 @@ describe('per-SKU filtering fields', () => {
     expect(stored.availableSizes).toBeUndefined();
   });
 });
+
+describe('selectSku — замена на модель той же группы', () => {
+  const pickNext = (allowedFabrics?: string[]) => {
+    useStore.setState({ categoryRules: [], sku: makeSku(), type: 'hoodies', fabric: 'futer', color: '40-01' });
+    useStore.getState().selectSku(makeSku({ code: 'TEST-002', allowedFabrics }), { sameShelf: true });
+    const { fabric, color } = useStore.getState();
+    return { fabric, color };
+  };
+
+  it('ткань подходит новой модели — ткань и цвет остаются', () => {
+    expect(pickNext()).toEqual({ fabric: 'futer', color: '40-01' });
+    expect(pickNext(['futer', 'kulirka'])).toEqual({ fabric: 'futer', color: '40-01' });
+  });
+
+  it('ткани нет в разрешённых у новой модели — ткань и цвет сбрасываются', () => {
+    expect(pickNext(['kulirka'])).toEqual({ fabric: '', color: '' });
+  });
+});

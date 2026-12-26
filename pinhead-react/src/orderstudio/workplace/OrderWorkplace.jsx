@@ -162,6 +162,7 @@ export default function OrderWorkplace() {
                 order={order}
                 item={selected}
                 catalogs={catalogs}
+                catalogsFailed={catalogsFailed}
                 readOnly={readOnly}
                 compact={compact}
                 onOpenDesign={openDesign}

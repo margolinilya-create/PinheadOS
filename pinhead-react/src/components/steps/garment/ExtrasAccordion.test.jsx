@@ -5,13 +5,14 @@ import ExtrasAccordion from './ExtrasAccordion';
 const catalog = [
   { code: 'a', name: 'Кант', price: 1100.1 },
   { code: 'b', name: 'Молния', price: 45.79 },
-  { code: 'c', name: 'Шнур', price: 0.2 },
+  { code: 'c', name: 'Шнур', price: 12, hardware: true },
 ];
 
 describe('ExtrasAccordion', () => {
-  it('сумма и цены обработок — целые рубли, без хвоста сложения дробей', () => {
+  it('цена — целыми рублями; фурнитура подписана закупкой без наценки', () => {
     render(<ExtrasAccordion sku={null} extras={['a', 'b', 'c']} extrasCatalog={catalog} toggleExtra={() => {}} />);
-    expect(screen.getByText(/Обработки:/).textContent.replace(/\s/g, ' ')).toBe('Обработки: +1 146 ₽ за штуку, выбрано 3');
-    expect(screen.getByRole('checkbox', { name: 'Молния' }).textContent.replace(/\s/g, ' ')).toContain('+46 ₽');
+    const text = (name) => screen.getByRole('checkbox', { name }).textContent.replace(/\s/g, ' ');
+    expect(text('Молния')).toContain('46 ₽ в себестоимость');
+    expect(text('Шнур')).toContain('12 ₽ по закупке, без наценки');
   });
 });
