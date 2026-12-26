@@ -2,3 +2,9 @@
 .start { align-self: flex-start; }
 .answers { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 .answers > button { flex: 1 1 auto; }
+.reports { outline: 0; }
+.list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-xs) var(--sp-md); padding: var(--sp-md) 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.list small { grid-column: 1 / -1; color: var(--mid); font-size: var(--fs-xs); }
+.reportTitle { overflow-wrap: anywhere; text-wrap: pretty; }

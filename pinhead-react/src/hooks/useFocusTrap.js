@@ -39,6 +39,9 @@ export function useFocusTrap(active, onEscape) {
     }
 
     const handleKeyDown = (e) => {
+      // Поверх открыто нативное окно (снимок крупно): Escape и Tab — его
+      const inner = e.target.closest('dialog');
+      if (inner && container.contains(inner)) return;
       if (e.key === 'Escape' && onEscapeRef.current) {
         e.preventDefault();
         onEscapeRef.current();

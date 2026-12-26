@@ -54,6 +54,8 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     files: new Map<string, Buffer>(),
     members: options.members ?? MEMBERS,
     offline: false,
+    /** База отвечает «слишком много сообщений» */
+    reportLimit: false,
     /** Отправка комментария ждёт этого обещания */
     commentGate: Promise.resolve(),
     /** …а ответ на загрузку файла — этого */
@@ -127,6 +129,20 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
       const waiting = state.tasks.filter((t) => body.p_ids.includes(t.id) && t.status === 'review' && !t.released_at);
       waiting.forEach((task) => { task.released_at = '2026-12-22T09:00:00Z'; log(task, 'released', null, task.released_at as string); });
       return route.fulfill({ json: waiting.length });
+    }
+    if (name === 'dev_board_report') {
+      if (state.reportLimit) return route.fulfill({ status: 400, json: { code: 'P0001', message: 'Слишком много сообщений' } });
+      const number = Math.max(0, ...state.tasks.map((t) => Number(t.number))) + 1;
+      state.tasks.push({
+        id: `task-${number}`, number, title: body.p_title, description: body.p_details, kind: body.p_kind, images: body.p_images,
+        reported_screen: body.p_screen, reported_build: body.p_build, status: 'backlog', priority: 'normal', due_on: null, project: '',
+        assignee_id: null, reviewer_id: null, released_at: null, position: number, archived_at: null, created_by: 'dev', created_at: '2026-12-21T09:00:00Z',
+      });
+      return route.fulfill({ json: number });
+    }
+    if (name === 'dev_board_my_reports') {
+      const mine = state.tasks.filter((t) => t.created_by === 'dev' && t.reported_screen).reverse();
+      return route.fulfill({ json: mine.map((t) => ({ number: t.number, title: t.title, kind: t.kind, status: t.status, archived: !!t.archived_at, created_at: t.created_at })) });
     }
     if (name === 'dev_board_events') {
       const taskId = url.searchParams.get('task_id')?.replace('eq.', '');

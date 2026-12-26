@@ -214,6 +214,9 @@ export function TaskPanel({ task, me, opener, members, names, projects, onMove, 
           <p className={styles.hint}>
             {names.has(task.created_by) ? `Автор: ${names.get(task.created_by)}, ` : 'Создана '}{formatMoment(task.created_at)}
           </p>
+          {task.reported_screen && (
+            <p className={`${styles.hint} ${styles.origin}`}>Экран: {task.reported_screen}{task.reported_build && `, версия ${task.reported_build}`}</p>
+          )}
           <CommentList comments={comments} me={me} names={names} />
           <TaskHistory task={task} names={names} />
         </div>

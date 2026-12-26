@@ -26,6 +26,7 @@
 
 .hint { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
 .hint:empty { display: none; }
+.origin { overflow-wrap: anywhere; }
 .error { margin: 0; color: var(--err); font-size: var(--fs-sm); text-wrap: pretty; }
 .error:empty { display: none; }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
