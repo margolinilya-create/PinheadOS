@@ -35,16 +35,21 @@ function useNearScreen() {
   return [ref, near];
 }
 
-/** Фото модели из каталога, иначе её чертёж; чертежа нет — так и написано */
-function SkuPhoto({ s, catalogs }) {
+/** Чертёж модели; чертежа нет — так и написано */
+function SkuDrawing({ s, catalogs }) {
   const [ref, near] = useNearScreen();
-  const photo = s.photos?.[0];
-  if (photo) return <img src={photo} alt="" className={styles.cover} loading="lazy" />;
   return (
     <span ref={ref} className={styles.drawing}>
       {near && <GarmentPic item={{ sku_code: s.code, fit: s.fit, size_grid: { sizes: [], rows: [] } }} catalogs={catalogs} own fallback={NO_FLAT} />}
     </span>
   );
+}
+
+/** Фото модели из каталога, иначе чертёж. Наблюдатель — только у чертежа: у фото следить не за чем */
+function SkuPhoto({ s, catalogs }) {
+  const photo = s.photos?.[0];
+  if (photo) return <img src={photo} alt="" className={styles.cover} loading="lazy" />;
+  return <SkuDrawing s={s} catalogs={catalogs} />;
 }
 
 function PhotoLightbox({ photos, startIdx, onClose }) {
