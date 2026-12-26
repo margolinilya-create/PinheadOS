@@ -5,7 +5,7 @@
  * Источники полей — одна функция на поле (план, «Источники полей»):
  *  - ткань — `fabricDisplayName` везде (страница полотна и страницы нанесений);
  *  - упаковка — `itemPackaging` (`model/packaging`) → `packName` из `packOptions`;
- *  - бирка — `findLabelKind`, `shownVariantId`, схема из `labelLibrary.schemes`;
+ *  - бирка — `findLabelKind`, `shownVariantId`, схема из `attachSchemes`;
  *  - строка матрицы — К7 (`tzRowOfArea` по флэту версии раскладки, иначе
  *    `tzRowOfZone` по коду зоны `zone_id`, без кода — по имени, веха 8), столбец — `tzColumnOf`;
  *  - отступ — `offsetNote` (`model/printOffset`: мм с холста и заметка);
@@ -21,6 +21,7 @@ import { itemPackaging } from '../../model/packaging';
 import { PACK_PRINT_NAME, customsText, extraText, specFiles } from '../../model/itemSpec';
 import { TZ_MATRIX_ROWS, TZ_ROW_LABELS, tzRowOfArea, tzRowOfZone, zoneOfPrint, type TzRow } from '../../catalog/tzRows';
 import { UNKNOWN_MARK, findLabelKind, parseLabelVariant, shownVariantId } from '../../catalog/labels';
+import { attachSchemes, schemePictureRef } from '../../catalog/attachSchemes';
 import { parseLayout } from '../../design/model/layoutMark';
 import { flatAtVersion } from '../../design/catalog/flatVersion';
 import { fabricDisplayName, packName } from '../../../utils/displayNames';
@@ -167,7 +168,7 @@ function labelOf(l: SalesItem['labels'][number], cat: TzCatalogs): TzLabel {
   const mName = material ? (kind?.materials.find((m) => m.key === material)?.name ?? material) : '';
   const schemeId = trim(l.attach_scheme);
   const scheme = schemeId
-    ? (cat.labelLibrary?.schemes.find((s) => s.id === schemeId)?.name ?? `${schemeId} (${UNKNOWN_MARK})`)
+    ? (attachSchemes(cat.labelLibrary).find((s) => s.id === schemeId)?.name ?? `${schemeId} (${UNKNOWN_MARK})`)
     : '';
   return {
     type: l.label_type,
@@ -179,7 +180,7 @@ function labelOf(l: SalesItem['labels'][number], cat: TzCatalogs): TzLabel {
     blank: l.blank,
     previews: l.preview_paths.filter(Boolean),
     scheme,
-    schemeImage: l.attach_image_path || null,
+    schemeImage: l.attach_image_path || schemePictureRef(schemeId),
   };
 }
 

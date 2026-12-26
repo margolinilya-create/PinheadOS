@@ -34,7 +34,7 @@ const rub = (v: number | null) => (v === null ? '—' : `${Math.round(v).toLocal
 const days = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'рабочего дня' : 'рабочих дней'}`;
 
 function texts(doc: KpDoc): string[] {
-  return [doc.client, doc.title, doc.number, ...doc.items.flatMap((it) => [it.title, it.works ?? '', ...it.lines.flatMap((l) => [l.zone, l.method, l.size])])];
+  return [doc.client, doc.title, doc.number, ...doc.items.flatMap((it) => [it.title, it.works ?? '', it.labels ?? '', ...it.lines.flatMap((l) => [l.zone, l.method, l.size])])];
 }
 
 class Writer {
@@ -65,7 +65,8 @@ async function drawItem(w: Writer, it: KpItem, n: number, deps: KpPdfDeps): Prom
   const mockH = mock ? Math.min(78, MOCKUP_W * mock.aspect) : 0;
   const tableH = 8 + it.lines.length * 5.2;
   w.font(9);
-  const works = it.works ? (w.pdf.splitTextToSize(`Обработки и отделка: ${it.works}`, W) as string[]) : [];
+  const works = [it.works && `Обработки и отделка: ${it.works}`, it.labels && `Бирки: ${it.labels}`]
+    .flatMap((t) => (t ? (w.pdf.splitTextToSize(t, W) as string[]) : []));
   w.ensure(12 + Math.max(mockH, tableH) + works.length * 3.8 + 14);
   w.line(`${n}. ${it.title}`, 12, true);
   const top = w.y;

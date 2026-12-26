@@ -1,12 +1,13 @@
 import {
-  attachSchemeOptions, joinLabelVariant, labelMaterialOptions, parseLabelVariant, shownMaterialKey, shownVariantId, variantTakesMaterial,
+  joinLabelVariant, labelMaterialOptions, parseLabelVariant, shownMaterialKey, shownVariantId, variantTakesMaterial,
 } from '../catalog/labels';
+import SchemePicker from './SchemePicker';
 import { Select } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import styles from './ItemRows.module.css';
 
 /** Поля бирки после выбора вида и варианта: материал, схема, место, размер, комментарий, «Бланк» */
-export default function LabelFields({ label, lib, kind, onChange }) {
+export default function LabelFields({ label, lib, kind, readOnly, onChange }) {
   const { variant, material } = parseLabelVariant(label.variant_id);
   const shownVariant = shownVariantId(kind, variant);
   const shownMaterial = shownMaterialKey(kind, material);
@@ -20,12 +21,7 @@ export default function LabelFields({ label, lib, kind, onChange }) {
           </Select>
         </label>
       )}
-      <label className={kit.field}>Схема притачивания
-        <Select value={label.attach_scheme} onChange={(e) => onChange({ attach_scheme: e.target.value })}>
-          <option value="">—</option>
-          {attachSchemeOptions(lib, label.attach_scheme).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </Select>
-      </label>
+      <SchemePicker label={label} lib={lib} readOnly={readOnly} onChange={onChange} />
       <label className={kit.field}>Где
         <input className={kit.input} value={label.place} onChange={(e) => onChange({ place: e.target.value })} placeholder="Левый боковой шов" />
       </label>

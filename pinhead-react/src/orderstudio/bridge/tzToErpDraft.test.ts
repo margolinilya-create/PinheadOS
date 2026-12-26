@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   tzToErpDraft, ITEM_FIELD_SOURCES, FORM_FIELD_SOURCES, PRINT_FIELD_SOURCES, LABEL_FIELD_SOURCES,
 } from './tzToErpDraft';
+import { LABEL_LIBRARY_SEED } from '../catalog/seeds';
 import { newSalesItem, newSalesLabel, newSalesOrder, newSalesPrint } from '../model/factory';
 import type { SalesItem } from '../model/types';
 import { itemNeedsPurchase } from '../../erp/utils/garmentSource';
@@ -249,5 +250,14 @@ describe('tzToErpDraft — нанесения и бирки', () => {
     const l = newSalesLabel({ label_type: 'care', place: 'Левый шов', size: '30×60', variant_id: 'v1' });
     const [dl] = tzToErpDraft(order([sku({ labels: [l] })])).items[0].labels;
     expect(dl).toEqual({ key: l.key, label_type: 'Бирка по уходу', place: 'Левый шов', size: '30×60', comment: '' });
+  });
+
+  it('несколько брендовых бирок: вариант и схема — в комментарии, иначе в производстве их не различить', () => {
+    const labels = [
+      newSalesLabel({ label_type: 'brand', variant_id: 'standard', attach_scheme: 'left-sleeve', comment: 'Белая нить' }),
+      newSalesLabel({ label_type: 'brand', variant_id: 'send-own' }),
+    ];
+    const draft = tzToErpDraft(order([sku({ labels })]), undefined, undefined, LABEL_LIBRARY_SEED);
+    expect(draft.items[0].labels.map((x) => x.comment)).toEqual(['Стандартная. Притачивание: Левый рукав. Белая нить', 'Бирка клиента — пришлёт сам']);
   });
 });

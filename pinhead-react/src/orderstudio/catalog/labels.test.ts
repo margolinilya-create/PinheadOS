@@ -1,3 +1,4 @@
+import { DRAWN_SCHEMES } from './attachSchemes';
 import { describe, it, expect } from 'vitest';
 import {
   libraryLabelPrice, parseLabelVariant, joinLabelVariant, shownVariantId, shownMaterialKey,
@@ -176,7 +177,20 @@ describe('пункты выбора: снятое и незнакомое пок
     const noHang = { ...lib, kinds: lib.kinds.map((k) => (k.type === 'hangtag' ? { ...k, active: false } : k)) };
     expect(labelKindOptions(noHang, '').map((o) => o.value)).not.toContain('hangtag');
     expect(labelKindOptions(noHang, 'hangtag').find((o) => o.value === 'hangtag')?.marked).toBe(true);
-    expect(attachSchemeOptions(LIB, '').map((o) => o.value)).toEqual(['neck', 'inseam']);
+    expect(attachSchemeOptions(LIB, '').map((o) => o.value)).toEqual(['neck', 'inseam', ...DRAWN_SCHEMES.map((s) => s.id)]);
+  });
+
+  it('стандартная схема: запись библиотеки важнее встроенной', () => {
+    const off = { ...LIB, schemes: [{ id: 'waist', name: 'Пояс', active: false }] };
+    expect(attachSchemeOptions(off, '').map((o) => o.value)).not.toContain('waist');
+    expect(attachSchemeOptions(off, 'waist')[0].label).toBe(`Пояс (${RETIRED_MARK})`);
+    expect(attachSchemeOptions(null, '')).toHaveLength(DRAWN_SCHEMES.length);
+  });
+
+  it('несколько выбранных вариантов: снятые и незнакомые остаются все', () => {
+    const opts = labelVariantOptions(kind, ['custom', 'golden']);
+    expect(opts.map((o) => o.value)).toEqual(['standard', 'custom', 'send-own', 'golden']);
+    expect(opts.filter((o) => o.marked).map((o) => o.value)).toEqual(['custom', 'golden']);
   });
 });
 

@@ -1,7 +1,7 @@
 /**
  * Раскладка ТЗ: бирки, страницы нанесений и заметки (веха 6+7, задача 2).
  *
- * - Бирки — карточки по три в ряд: вид и вариант, превью, схема притачивания
+ * - Бирки — карточки по три в ряд: вид и вариант, превью, место и размер, схема притачивания
  *   (название и картинка), комментарий; отметки «размерник / составник бланк».
  * - Нанесение № N — страница на каждое: параметры, мокап вида со всеми
  *   печатями (рисует движок), превью макета, сетка по 3 строки, «После проверки».
@@ -25,16 +25,34 @@ function checkRow(p: Pager, x: number, label: string, checked: boolean): void {
   textIn(p, { x: x + 6, y: p.y, w: 60, h: 6 }, label, { max: 10, field: label });
 }
 
-function labelCard(p: Pager, l: TzLabel, x: number, w: number): void {
+const LABEL_CARD_H = 9 + 1 + 42 + 10 + 32 + 14;
+/** Строка «Где · Размер»: превью ниже на 6 мм, чтобы на страницу по-прежнему входило два ряда карточек */
+const LABEL_PLACE_H = 10;
+const LABEL_PREVIEW_CUT = 6;
+
+const placeText = (l: TzLabel): string => [l.place && `Где: ${l.place}`, l.size && `Размер: ${l.size}`].filter(Boolean).join(' · ');
+
+function schemeText(l: TzLabel): string {
+  if (l.scheme) return l.scheme;
+  return l.schemeImage ? 'по приложенной схеме' : '—';
+}
+
+function labelCard(p: Pager, l: TzLabel, x: number, w: number, withPlace: boolean): void {
   let y = p.y;
   textIn(p, { x, y, w, h: 9 }, [l.kind, l.variant].filter(Boolean).join(' · ') + (l.blank ? ' (бланк)' : ''), { bold: true, max: 10, field: `Бирка «${l.kind}»` });
   y += 10;
   if (l.previews.length > 0) {
     const pw = (w - GAP * (l.previews.length - 1)) / l.previews.length;
-    l.previews.forEach((img, i) => add(p, { x: x + i * (pw + GAP), y, w: pw, h: 40, kind: 'image', image: img, role: 'label' }));
-    y += 42;
+    const ph = withPlace ? 40 - LABEL_PREVIEW_CUT : 40;
+    l.previews.forEach((img, i) => add(p, { x: x + i * (pw + GAP), y, w: pw, h: ph, kind: 'image', image: img, role: 'label' }));
+    y += ph + GAP;
   }
-  textIn(p, { x, y, w, h: 9 }, l.scheme ? `Притачивание: ${l.scheme}` : 'Притачивание: —', { kind: 'cell', max: 9, field: `Схема бирки «${l.kind}»` });
+  const place = placeText(l);
+  if (place) {
+    textIn(p, { x, y, w, h: 9 }, place, { kind: 'cell', max: 9, field: `Место бирки «${l.kind}»` });
+    y += LABEL_PLACE_H;
+  }
+  textIn(p, { x, y, w, h: 9 }, `Притачивание: ${schemeText(l)}`, { kind: 'cell', max: 9, field: `Схема бирки «${l.kind}»` });
   y += 10;
   if (l.schemeImage) {
     add(p, { x, y, w, h: 30, kind: 'image', image: l.schemeImage, role: 'scheme' });
@@ -54,10 +72,11 @@ export function labelsPages(p: Pager, doc: TzDoc): void {
     return;
   }
   const w = (CONTENT_W - 2 * 5) / 3;
-  const cardH = 9 + 1 + 42 + 10 + 32 + 14;
+  const withPlace = doc.labels.items.some((l) => placeText(l));
+  const cardH = LABEL_CARD_H + (withPlace ? LABEL_PLACE_H - LABEL_PREVIEW_CUT : 0);
   for (let i = 0; i < doc.labels.items.length; i += 3) {
     ensure(p, cardH, `${LABELS_TITLE} — продолжение`);
-    doc.labels.items.slice(i, i + 3).forEach((l, j) => labelCard(p, l, MARGIN + j * (w + 5), w));
+    doc.labels.items.slice(i, i + 3).forEach((l, j) => labelCard(p, l, MARGIN + j * (w + 5), w, withPlace));
     p.y += cardH + GAP;
   }
 }

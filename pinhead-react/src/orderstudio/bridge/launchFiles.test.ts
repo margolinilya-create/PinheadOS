@@ -115,6 +115,14 @@ describe('planLaunchFiles', () => {
     for (const x of plan.att) expect(x.name).toMatch(/str-3\.(pdf|png)$/);
   });
 
+  it('своя схема притачивания уходит вложением той же бирки', () => {
+    const l = newSalesLabel({ preview_paths: [ART('label.jpg')], attach_image_path: ART('scheme.png') });
+    const o = order([item({ labels: [l] })]);
+    const att = planLaunchFiles(o, valid(o), ids()).att;
+    expect(att.map((a) => [a.kind, a.labelKey, a.source])).toEqual([['label', l.key, ART('label.jpg')], ['label', l.key, ART('scheme.png')]]);
+    expect(att[1].name).toMatch(/shema-birki/);
+  });
+
   it('нанесение без макета («прочее») не копируется; бирка с превью → label_key', () => {
     const l = newSalesLabel({ preview_paths: [ART('label.jpg')] });
     const o = order([item({ prints: [newSalesPrint({ method: 'other' })], labels: [l] })]);

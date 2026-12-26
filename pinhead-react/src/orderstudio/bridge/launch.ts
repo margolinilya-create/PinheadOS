@@ -156,7 +156,7 @@ type Built = { draft: ReturnType<typeof tzToErpDraft>; valid: DraftItem[]; warni
 function buildDraft(
   order: SalesOrder, opts: LaunchOptions, payload: PayloadModule, needsPurchase: ErpLaunchModules['itemNeedsPurchase'],
 ): Built | { fail: string } {
-  const draft = tzToErpDraft(order, opts.launchDate, needsPurchase);
+  const draft = tzToErpDraft(order, opts.launchDate, needsPurchase, opts.catalogs?.labelLibrary);
   const valid = payload.payloadItems(draft.items);
   if (valid.length === 0) return { fail: REASON.payload };
   // Без связи заказ ERP стал бы сиротой, которую ни переход, ни проверка не опознают

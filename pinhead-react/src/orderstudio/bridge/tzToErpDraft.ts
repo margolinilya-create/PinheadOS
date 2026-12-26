@@ -23,6 +23,9 @@ import { gridQty } from '../model/factory';
 import { PACK_PRINT_NAME, customsText } from '../model/itemSpec';
 import { EMB_DOP_LABELS, embDopOf } from '../../utils/printRules';
 import { offsetNote } from '../model/printOffset';
+import { labelVariantName } from '../catalog/labels';
+import { attachSchemes } from '../catalog/attachSchemes';
+import type { LabelLibrary } from '../catalog/types';
 import { EFFECT_TO_ERP, EMBROIDERY_EFFECT_NOTE, LABEL_TYPE_TO_ERP } from './erpNames';
 
 export { EFFECT_TO_ERP, LABEL_TYPE_TO_ERP };
@@ -209,13 +212,20 @@ function mapPrint(p: SalesPrint): DraftPrint {
   };
 }
 
-function mapLabel(l: SalesLabel): DraftLabel {
+/** Вариант и схема бирки: своих полей у ERP нет — едут в комментарий, иначе две брендовые бирки не различить */
+function labelNote(l: SalesLabel, library: LabelLibrary | null | undefined): string {
+  if (!library) return l.comment;
+  const scheme = l.attach_scheme && (attachSchemes(library).find((s) => s.id === l.attach_scheme)?.name ?? l.attach_scheme);
+  return joinNotes(labelVariantName(library, l), scheme && `Притачивание: ${scheme}`, l.comment.trim());
+}
+
+function mapLabel(l: SalesLabel, library: LabelLibrary | null | undefined): DraftLabel {
   return {
     key: l.key,
     label_type: LABEL_TYPE_TO_ERP[l.label_type] ?? l.label_type,
     place: l.place,
     size: l.size,
-    comment: l.comment,
+    comment: labelNote(l, library),
   };
 }
 
@@ -231,7 +241,7 @@ function specNotes(item: SalesItem): Pick<DraftItem, 'sewing_note' | 'packaging_
   };
 }
 
-function mapItem(item: SalesItem, order: SalesOrder, warnings: BridgeWarning[]): DraftItem {
+function mapItem(item: SalesItem, order: SalesOrder, warnings: BridgeWarning[], library: LabelLibrary | null | undefined): DraftItem {
   const route = ITEM_KIND_ROUTE[item.kind](item);
   // Образец и разработка как ТИП ЗАКАЗА — тоже образцы, какой бы ни была позиция
   const productionType: ProductionType =
@@ -273,7 +283,7 @@ function mapItem(item: SalesItem, order: SalesOrder, warnings: BridgeWarning[]):
     branding_on: brandingOn,
     has_branding: item.prints.length > 0,
     prints: item.prints.map(mapPrint),
-    labels: item.labels.map(mapLabel),
+    labels: item.labels.map((l) => mapLabel(l, library)),
     size_grid: {
       sizes: [...item.size_grid.sizes],
       rows: item.size_grid.rows.map((r) => ({ color: r.color, sizes: { ...r.sizes } })),
@@ -291,10 +301,11 @@ export type NeedsPurchase = (item: DraftItem) => boolean;
  * ERP, и Rollup выносил его из общего чанка оболочки ERP (+571 Б gzip, задача 7
  * вехи 6+7). Правило приезжает со шлюзом запуска (`erpGateway.ts`); без него
  * (превью экрана) `purchase_required` = false — в ERP такой черновик не уходит.
+ * `library` — названия вариантов и схем бирок для комментария; запуск передаёт её всегда.
  */
-export function tzToErpDraft(order: SalesOrder, launchDate?: string, needsPurchase?: NeedsPurchase): ErpDraft {
+export function tzToErpDraft(order: SalesOrder, launchDate?: string, needsPurchase?: NeedsPurchase, library?: LabelLibrary | null): ErpDraft {
   const warnings: BridgeWarning[] = [];
-  const items = order.items.map((it) => mapItem(it, order, warnings));
+  const items = order.items.map((it) => mapItem(it, order, warnings, library));
   const base = emptyOrderForm(launchDate);
   const form: DraftForm = {
     ...base,

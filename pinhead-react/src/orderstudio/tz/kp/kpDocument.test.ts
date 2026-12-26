@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { newSalesItem, newSalesOrder, newSalesPrint } from '../../model/factory';
+import { LABEL_LIBRARY_SEED } from '../../catalog/seeds';
+import { newSalesItem, newSalesLabel, newSalesOrder, newSalesPrint } from '../../model/factory';
 import { leadDaysOf, METHOD_LEAD_DAYS } from '../../model/printMethods';
 import type { OrderPrice } from '../../pricing/priceOrder';
 import { kpDocument, kpFileName, kpRub } from './kpDocument';
@@ -34,6 +35,16 @@ describe('КП — модель документа (веха 5в, Э6)', () => {
     expect(leadDaysOf(['dtf', 'embroidery'])).toBe(METHOD_LEAD_DAYS.embroidery);
     expect(leadDaysOf(['other'])).toBeNull();
     expect(leadDaysOf([])).toBeNull();
+  });
+  it('бирки — строкой все; без цены — с пометкой, при согласованной цене — без неё', () => {
+    const o = order();
+    o.items[0].labels = [newSalesLabel({ label_type: 'brand', variant_id: 'standard' }), newSalesLabel({ label_type: 'brand', variant_id: 'custom' })];
+    const lib = { ...LABEL_LIBRARY_SEED, kinds: LABEL_LIBRARY_SEED.kinds.map((k) => ({ ...k, variants: k.variants.map((v) => (v.id === 'custom' ? { ...v, manual: true } : v)) })) };
+    const text = () => kpDocument(o, price, '2026-10-26', [], lib).items[0].labels;
+    expect(text()).toBe('Брендовая бирка, стандартная; Брендовая бирка, своя (дизайн клиента) (цена уточняется)');
+    o.items[0].manual_unit_price = 900;
+    expect(text()).toBe('Брендовая бирка, стандартная; Брендовая бирка, своя (дизайн клиента)');
+    expect(kpDocument(order(), price, '2026-10-26').items[0]).not.toHaveProperty('labels');
   });
   it('рубли и имя файла', () => {
     expect(kpRub(48000)).toBe(`48${' '}000 ₽`);

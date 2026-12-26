@@ -30,7 +30,7 @@ export default function KpButton({ order, price, catalogs, today }) {
     setBusy(true);
     try {
       const [doc, pdf, mock] = await Promise.all([import('../kp/kpDocument'), import('../pdf/kpPdf'), import('../kp/kpMockups')]);
-      const blob = await pdf.buildKpPdf(doc.kpDocument(order, price, today, catalogs.extrasCatalog), { mockup: mock.kpMockupLoader(order, catalogs) });
+      const blob = await pdf.buildKpPdf(doc.kpDocument(order, price, today, catalogs.extrasCatalog, catalogs.labelLibrary), { mockup: mock.kpMockupLoader(order, catalogs) });
       saveBlob(blob, doc.kpFileName(order.number));
     } catch (e) {
       console.error('Скачать КП', e);
