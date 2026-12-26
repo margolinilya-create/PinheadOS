@@ -1,5 +1,5 @@
 -- Проба 20261226150000_dev_board_reports: сообщения сотрудников и их скриншоты. Всё откатывается.
--- ОЖИДАНИЕ: ERROR  PROBE_RESULT fails=0 total=43 {}
+-- ОЖИДАНИЕ: ERROR  PROBE_RESULT fails=0 total=44 {}
 
 begin;
 set local lock_timeout = '3s';
@@ -63,10 +63,10 @@ create function pg_temp.sent(p_field text) returns text language sql security de
 create function pg_temp.spam(p_count int, p_age interval, p_screen text default '/x') returns void language sql security definer as
   $$ insert into public.dev_board_tasks (title, created_by, reviewer_id, reported_screen, created_at)
      select 'Проба поток '||i, '00000000-0000-4000-8000-0000000000b1', null, p_screen, now() - p_age from generate_series(1, p_count) i $$;
-create function pg_temp.files(p_count int) returns void language sql security definer as
-  $$ insert into storage.objects (bucket_id, name, owner_id)
-     select 'dev-board', gen_random_uuid()||'.png', '00000000-0000-4000-8000-0000000000b1' from generate_series(1, p_count) $$;
-grant execute on function pg_temp.sent(text), pg_temp.spam(int, interval, text), pg_temp.files(int) to public;
+create function pg_temp.files(p_count int, p_age interval default '0') returns void language sql security definer as
+  $$ insert into storage.objects (bucket_id, name, owner_id, created_at)
+     select 'dev-board', gen_random_uuid()||'.png', '00000000-0000-4000-8000-0000000000b1', now() - p_age from generate_series(1, p_count) $$;
+grant execute on function pg_temp.sent(text), pg_temp.spam(int, interval, text), pg_temp.files(int, interval) to public;
 
 select pg_temp.p('b1','менеджер отправляет','true',$q$select (public.dev_board_report('Проба новое','','bug','/sales/1?tab=price','abc') = pg_temp.sent('number')::int)::text$q$);
 select pg_temp.p('b1','этап — очередь','backlog',$q$select pg_temp.sent('status')$q$,$q$select public.dev_board_report('Проба новое','','bug','/sales','abc')$q$);
@@ -85,10 +85,10 @@ select pg_temp.p('b1','пустое название','22023',$q$select public.d
 select pg_temp.p('b1','нет экрана','22023',$q$select public.dev_board_report('Проба','','bug',null,'abc')::text$q$);
 select pg_temp.p('b1','экран с чужим адресом','23514',$q$select public.dev_board_report('Проба','','bug','//evil.test','abc')::text$q$);
 select pg_temp.p('b1','экран со схемой','23514',$q$select public.dev_board_report('Проба','','bug','javascript:alert(1)','abc')::text$q$);
-select pg_temp.p('b1','чужой файл','22023',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f4.png'])::text$q$);
-select pg_temp.p('b1','уже приложенный файл','22023',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f3.png'])::text$q$);
-select pg_temp.p('b1','один файл дважды','22023',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f1.png','00000000-0000-4000-8000-0000000000f1.png'])::text$q$);
-select pg_temp.p('b1','файла нет','22023',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000ff.png'])::text$q$);
+select pg_temp.p('b1','чужой файл','P0002',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f4.png'])::text$q$);
+select pg_temp.p('b1','уже приложенный файл','P0002',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f3.png'])::text$q$);
+select pg_temp.p('b1','один файл дважды','P0002',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000f1.png','00000000-0000-4000-8000-0000000000f1.png'])::text$q$);
+select pg_temp.p('b1','файла нет','P0002',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array['00000000-0000-4000-8000-0000000000ff.png'])::text$q$);
 select pg_temp.p('b1','шесть файлов','22023',$q$select public.dev_board_report('Проба','','bug','/sales','abc',array_fill('00000000-0000-4000-8000-0000000000f1.png'::text,array[6]))::text$q$);
 
 -- Лимиты: 10 в час, 30 в сутки, карточки с доски не в счёт
@@ -110,6 +110,7 @@ select pg_temp.p('b1','загрузка от чужого имени','deny',$q$
 select pg_temp.p('b1','ключ с папкой','deny',$q$insert into storage.objects (bucket_id, name, owner_id) values ('dev-board','a/00000000-0000-4000-8000-0000000000fa.png','00000000-0000-4000-8000-0000000000b1')$q$);
 select pg_temp.p('b2','отключённый загружает','deny',$q$insert into storage.objects (bucket_id, name, owner_id) values ('dev-board','00000000-0000-4000-8000-0000000000fa.png','00000000-0000-4000-8000-0000000000b2')$q$);
 select pg_temp.p('b1','двадцать первый неприложенный','deny',$q$insert into storage.objects (bucket_id, name, owner_id) values ('dev-board','00000000-0000-4000-8000-0000000000fa.png','00000000-0000-4000-8000-0000000000b1')$q$,$q$select pg_temp.files(18)$q$);
+select pg_temp.p('b1','брошенные позавчера загрузке не мешают','ok',$q$insert into storage.objects (bucket_id, name, owner_id) values ('dev-board','00000000-0000-4000-8000-0000000000fa.png','00000000-0000-4000-8000-0000000000b1')$q$,$q$select pg_temp.files(20, '2 days')$q$);
 select pg_temp.p('b1','читает только свои неприложенные','2',$q$select count(*)::text from storage.objects where bucket_id='dev-board'$q$);
 select pg_temp.p('b1','удаляет свой неприложенный','ok',$q$delete from storage.objects where bucket_id='dev-board' and name='00000000-0000-4000-8000-0000000000f1.png'$q$);
 select pg_temp.p('b1','приложенный не удаляет','none',$q$delete from storage.objects where bucket_id='dev-board' and name='00000000-0000-4000-8000-0000000000f3.png'$q$);

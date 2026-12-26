@@ -94,8 +94,64 @@ test('сбой, лимит и переключение не теряют вве�
 
   // Закрыли, не отправив: файл за собой убираем
   await dialog(page).getByRole('button', { name: 'Отмена' }).click();
+  await page.getByRole('dialog', { name: 'Закрыть форму?' }).getByText('Закрыть', { exact: true }).click();
   await expect(dialog(page)).toBeHidden();
   await expect.poll(() => state.files.size).toBe(0);
+});
+
+test('Escape не стирает набранное без вопроса, пустое окно закрывается сразу', async ({ page }) => {
+  await openSales(page);
+  await openDialog(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await openDialog(page);
+  const title = dialog(page).getByLabel('Что случилось');
+  await title.fill('Не открывается прайс');
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', { name: 'Закрыть форму?' }).getByRole('button', { name: 'Продолжить' }).click();
+  await expect(title).toHaveValue('Не открывается прайс');
+});
+
+test('ответ потерялся, текст поправили: понятно, что делать со скриншотом', async ({ page }) => {
+  const state = await openSales(page);
+  await openDialog(page);
+  await dialog(page).getByLabel('Что случилось').fill('Прайс');
+  await attach(page);
+  await expect(dialog(page).getByRole('button', { name: 'Открыть скриншот 1' })).toBeVisible();
+  state.loseReportReply = true;
+  await dialog(page).getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog(page).getByRole('alert').filter({ hasText: 'Не удалось отправить' })).toBeVisible();
+  state.loseReportReply = false;
+  await dialog(page).getByLabel('Что случилось').fill('Не открывается прайс');
+  await dialog(page).getByRole('button', { name: 'Отправить' }).click();
+  await expect(dialog(page).getByRole('alert').filter({ hasText: 'Уберите скриншоты и приложите заново' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Убрать скриншот 1' }).click();
+  await dialog(page).getByRole('button', { name: 'Отправить' }).click();
+  await expect(page.getByText('Сообщение OS-2 отправлено')).toBeVisible();
+});
+
+test('файл, брошенный мимо поля, не уводит со страницы', async ({ page }) => {
+  await openSales(page);
+  await openDialog(page);
+  const kept = await dialog(page).getByRole('heading').evaluate((heading) => ['dragover', 'drop'].map((type) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['x'], 'shot.png', { type: 'image/png' }));
+    return !heading.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+  }));
+  expect(kept).toEqual([true, true]);
+});
+
+test('код окна не загрузился: экран под ним остаётся', async ({ page }) => {
+  await openSales(page);
+  await page.route('**/src/profile/IssueDialog.jsx*', (route) => route.abort());
+  const profile = page.getByRole('button', { name: /^Профиль/ });
+  if (!await profile.isVisible()) await page.getByRole('button', { name: 'Меню', exact: true }).click();
+  await profile.click();
+  await page.getByRole('menuitem', { name: 'Сообщить о проблеме' }).click();
+  await expect(dialog(page)).toContainText('Вышло обновление');
+  await dialog(page).getByRole('button', { name: 'Позже' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Мои заказы' })).toBeVisible();
 });
 
 test('не больше пяти скриншотов, Escape закрывает сначала снимок', async ({ page }) => {

@@ -6,7 +6,9 @@
 -- заполненный `reported_screen`: клиент в эту колонку не пишет.
 --
 -- Скриншот грузится до отправки, поэтому сотруднику открыт бакет `dev-board`,
--- но только на свои файлы, ещё ни к чему не приложенные, и не больше двадцати.
+-- но только на свои файлы, ещё ни к чему не приложенные, и не больше двадцати за сутки:
+-- брошенные файлы (закрыли вкладку до отправки) никто не убирает, и лимит без срока
+-- со временем запретил бы человеку скриншоты навсегда.
 --
 -- ПРИМЕНЕНИЕ — после 20261226090000 и до выкладки сайта: сухой прогон
 -- (`begin; … rollback;`), применение, `notify pgrst, 'reload schema'`, проба
@@ -54,6 +56,7 @@ as $$
     from storage.objects o
    where o.bucket_id = 'dev-board'
      and coalesce(o.owner_id, o.owner::text) = (select auth.uid())::text
+     and o.created_at > now() - interval '1 day'
      and not public.dev_board_file_attached(o.name);
 $$;
 
@@ -79,7 +82,7 @@ create policy dev_board_own_files_delete on storage.objects
 
 -- ── Сообщения ────────────────────────────────────────────────────────────
 -- Возвращает номер задачи. Длину текста, адрес экрана и ключи файлов проверяют
--- ограничения таблицы. P0001 — слишком много сообщений
+-- ограничения таблицы. P0001 — слишком много сообщений, P0002 — скриншот недоступен
 create function public.dev_board_report(
   p_title text, p_details text, p_kind text, p_screen text, p_build text, p_images text[] default '{}'
 )
@@ -130,7 +133,7 @@ begin
      and coalesce(o.owner_id, o.owner::text) = c_user::text
      and not public.dev_board_file_attached(o.name);
   if v_files <> cardinality(c_images) then
-    raise exception 'Скриншот недоступен' using errcode = '22023';
+    raise exception 'Скриншот недоступен' using errcode = 'P0002';
   end if;
 
   insert into public.dev_board_tasks (title, description, kind, images, created_by, reviewer_id, reported_screen, reported_build)

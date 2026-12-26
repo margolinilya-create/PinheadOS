@@ -96,6 +96,24 @@ test('этап сменил другой человек: причина не п�
   await expect(panel(page).getByLabel('Этап')).toHaveValue('done');
 });
 
+test('отметка не удалась: задачу уже увели с проверки', async ({ page }) => {
+  const state = await openBoard(page, [task(124, 'Поля худи')]);
+  await card(page, 'Поля худи').click();
+  state.tasks[0].status = 'in_progress';
+  await panel(page).getByRole('button', { name: 'Отметить: на сайте' }).click();
+  await expect(panel(page).getByText('Этап уже изменили. Обновили задачу.')).toBeVisible();
+  await expect(panel(page).getByText('Отмечено: на сайте.')).toHaveCount(0);
+});
+
+test('этап сменили в той же панели: начатая причина переходит в комментарий', async ({ page }) => {
+  await openBoard(page, [task(124, 'Поля худи')]);
+  await card(page, 'Поля худи').click();
+  await panel(page).getByRole('button', { name: 'Вернуть в работу' }).click();
+  await panel(page).getByLabel('Что ещё не так').fill('Съезжает');
+  await panel(page).getByLabel('Этап').selectOption('in_progress');
+  await expect(panel(page).getByLabel('Новый комментарий')).toHaveValue('Съезжает');
+});
+
 test('после выкладки все ждущие отмечаются одной кнопкой', async ({ page }) => {
   await openBoard(page, [task(1, 'Первая'), task(2, 'Вторая'), task(3, 'Третья', { released_at: '2026-12-22T08:00:00Z' })]);
   await column(page, 'На проверке').getByRole('button', { name: 'Все на сайте' }).click();
@@ -103,6 +121,8 @@ test('после выкладки все ждущие отмечаются од�
   await question.getByRole('button', { name: 'Отметить' }).click();
   await expect(column(page, 'На проверке').getByText('На сайте', { exact: true })).toHaveCount(3);
   await expect(column(page, 'На проверке').getByRole('button', { name: 'Все на сайте' })).toHaveCount(0);
+  // Кнопка исчезла: фокус остаётся в колонке
+  await expect(column(page, 'На проверке')).toBeFocused();
 });
 
 test('поиск, «Мои» и тип живут в адресе', async ({ page }) => {
@@ -117,10 +137,17 @@ test('поиск, «Мои» и тип живут в адресе', async ({ pag
     await search.fill(query);
     await expect(queue).toHaveText([...found]);
   }
+  // Правка в начале строки: курсор не прыгает в конец
+  await search.fill('шон');
+  await search.press('Home');
+  await search.pressSequentially('капю');
+  await expect(search).toHaveValue('капюшон');
+  await search.fill('КАПЮШОН');
   await page.reload();
   await expect(search).toHaveValue('КАПЮШОН');
   await expect(queue).toHaveText(['Поля худи']);
   await page.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(search).toHaveValue('');
 
   await page.getByRole('button', { name: 'Мои', exact: true }).click();
   await expect(queue).toHaveText(['Бирки', 'Поля худи']);
@@ -129,6 +156,28 @@ test('поиск, «Мои» и тип живут в адресе', async ({ pag
   await expect(queue).toHaveText(['Поля худи']);
   await page.reload();
   await expect(queue).toHaveText(['Поля худи']);
+});
+
+test('поиск заказов: правка в начале строки не перемешивает буквы', async ({ page }) => {
+  await page.goto('/sales?studio=1');
+  const search = page.getByRole('searchbox', { name: 'Поиск по клиенту и номеру' });
+  await search.fill('шка');
+  await search.press('Home');
+  await search.pressSequentially('рома');
+  await expect(search).toHaveValue('ромашка');
+  await expect(page).toHaveURL(/q=%D1%80%D0%BE%D0%BC%D0%B0%D1%88%D0%BA%D0%B0/);
+  await page.goto('/sales?studio=1&q=лес');
+  await expect(search).toHaveValue('лес');
+});
+
+test('отказ от выбора файла не закрывает панель', async ({ page }) => {
+  await openBoard(page, []);
+  await page.getByRole('button', { name: 'Добавить задачу' }).first().click();
+  const form = page.getByRole('dialog', { name: 'Новая задача' });
+  await form.locator('input[type="file"]').evaluate((input) => { input.dispatchEvent(new Event('cancel', { bubbles: true })); });
+  // Закрытие длится четверть секунды: ждём дольше
+  await page.waitForTimeout(800);
+  await expect(form).toBeVisible();
 });
 
 test('ссылка с номером и прежняя ссылка открывают задачу, автор без доступа к доске назван', async ({ page }) => {

@@ -53,6 +53,10 @@ export function ReviewBlock({ task, reason, setReason, onDone, onStale }) {
     block.current?.focus();
   };
 
+  const release = async () => {
+    // Ноль — задачу уже увели с проверки или отметили без нас
+    if (await markReleased([task.id]) === 0) throw new StageChangedError();
+  };
   const giveBack = () => {
     if (!reason.trim()) {
       setMissing(true);
@@ -97,7 +101,7 @@ export function ReviewBlock({ task, reason, setReason, onDone, onStale }) {
             ) : (
               <>
                 {waiting ? (
-                  <button type="button" className={`${ui.btn} ${ui.sm} ${ui.primary}`} disabled={!!busy} onClick={() => run('release', () => markReleased([task.id]), 'Отмечено: на\u00A0сайте.')}>
+                  <button type="button" className={`${ui.btn} ${ui.sm} ${ui.primary}`} disabled={!!busy} onClick={() => run('release', release, 'Отмечено: на\u00A0сайте.')}>
                     {busy === 'release' ? 'Отмечаем…' : 'Отметить: на\u00A0сайте'}
                   </button>
                 ) : (

@@ -6,6 +6,7 @@ import { useStore } from '../../store/useStore';
 import { Icon } from '../../ui/Icon';
 import { ListMenu, OptionGroup } from '../../ui/ListMenu';
 import { BoardSkeleton, HeadAction, PageHead, RowsSkeleton } from '../../ui/kit';
+import { SearchField } from '../../ui/SearchField';
 import ui from '../../ui/theme.module.css';
 import { pluralize } from '../../utils/i18n';
 import { LIST_LIMIT } from '../api/salesOrders';
@@ -14,7 +15,6 @@ import { useSalesStore } from '../store/useSalesStore';
 import { OrderBoard } from './orders/OrderBoard';
 import { OrderTable } from './orders/OrderTable';
 import styles from './orders/Orders.module.css';
-import kit from '../../ui/kit.module.css';
 import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
 import { readSalesView, saveSalesView } from './salesView';
 import { useNewOrder } from './useNewOrder';
@@ -108,16 +108,7 @@ export default function SalesList() {
           </>
         )}
       >
-        <label className={kit.search}>
-          <Icon name="search" />
-          <input
-            type="search"
-            placeholder="Клиент или номер"
-            aria-label="Поиск по клиенту и номеру"
-            value={filter.query}
-            onChange={(e) => patchParams({ q: e.target.value })}
-          />
-        </label>
+        <SearchField label="Поиск по клиенту и номеру" placeholder="Клиент или номер" value={filter.query} onChange={(q) => patchParams({ q })} />
         {lead && (
           <ListMenu
             name="Менеджеры"

@@ -6,7 +6,7 @@
 1. Сначала должна стоять `20261226090000_dev_board_review.sql` (`supabase/rollout/r2612/`).
 2. После «да» на миграцию: поставить `20261226150000_dev_board_reports.sql`. Сначала сухой прогон: `begin; …; rollback;`.
 3. Выполнить `notify pgrst, 'reload schema'`.
-4. Прогнать пробу `supabase/probes/dev_board_reports.sql`. Она всё откатывает. Ждём `fails=0 total=43`.
+4. Прогнать пробу `supabase/probes/dev_board_reports.sql`. Она всё откатывает. Ждём `fails=0 total=44`.
 5. Записать миграцию в `supabase/migrations/APPLIED.json`.
 6. Сайт с новым окном выкладывать только после этих шагов. Прежний сайт с новой базой работает.
 7. После выкладки: сотрудник без доски отправляет сообщение со скриншотом, доска его показывает.

@@ -25,6 +25,9 @@ const MAX_SCREEN = 500;
 /** Слишком много сообщений подряд */
 export class ReportLimitError extends Error {}
 
+/** Скриншот уже приложен к другому сообщению или удалён */
+export class ReportShotError extends Error {}
+
 /** Возвращает номер задачи. `screen` — адрес экрана внутри сайта */
 export async function sendReport({ title, details, kind, images }: ReportDraft, screen: string): Promise<number> {
   const { data, error } = await supabase.rpc('dev_board_report', {
@@ -37,6 +40,7 @@ export async function sendReport({ title, details, kind, images }: ReportDraft, 
     p_images: images,
   });
   if (error?.code === 'P0001') throw new ReportLimitError(error.message);
+  if (error?.code === 'P0002') throw new ReportShotError(error.message);
   if (error) throw error;
   return data as number;
 }

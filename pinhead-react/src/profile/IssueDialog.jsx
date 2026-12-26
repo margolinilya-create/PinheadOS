@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { askDrop } from '../admin/production/leaveForm';
 import { removeShots } from '../devboard/boardApi';
 import { KIND_LABELS, formatNumber } from '../devboard/boardModel';
-import { MAX_REPORT_SHOTS, ReportLimitError, sendReport } from '../devboard/reports';
+import { MAX_REPORT_SHOTS, ReportLimitError, ReportShotError, sendReport } from '../devboard/reports';
 import { ShotZone } from '../devboard/Shots';
 import { useShots } from '../devboard/useShots';
 import { toast } from '../store/useToastStore';
@@ -19,6 +20,12 @@ const KINDS = {
 };
 const FAILED = 'Не\u00a0удалось отправить. Всё введённое на\u00a0месте, попробуйте ещё раз.';
 const LIMIT = 'Слишком много сообщений подряд. Всё введённое на\u00a0месте, отправьте позже.';
+const SHOTS = 'Скриншоты больше недоступны. Уберите скриншоты и\u00a0приложите заново, текст на\u00a0месте.';
+
+const failureText = (cause) => {
+  if (cause instanceof ReportLimitError) return LIMIT;
+  return cause instanceof ReportShotError ? SHOTS : FAILED;
+};
 
 /** Сообщение сотрудника становится задачей на доске разработки вместе с адресом экрана и версией сайта */
 export function IssueDialog({ onClose }) {
@@ -36,10 +43,27 @@ export function IssueDialog({ onClose }) {
   const kind = KINDS[draft.kind];
   const error = missing && !draft.title.trim() ? kind.missing : '';
 
-  // Закрыли, не отправив: загруженные файлы никому не нужны
-  const discard = () => {
+  // Пока открыт вопрос о закрытии, скриншот может догрузиться: убираем и его
+  const uploaded = useRef(images);
+  useEffect(() => { uploaded.current = images; }, [images]);
+
+  // Файл, брошенный мимо поля, браузер открыл бы вместо страницы
+  useEffect(() => {
+    const ignoreFile = (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+    window.addEventListener('dragover', ignoreFile);
+    window.addEventListener('drop', ignoreFile);
+    return () => {
+      window.removeEventListener('dragover', ignoreFile);
+      window.removeEventListener('drop', ignoreFile);
+    };
+  }, []);
+
+  /** Набранное не стираем без вопроса. Закрыли, не отправив — загруженные файлы никому не нужны */
+  const discard = async () => {
+    const dirty = draft.title.trim() || draft.details.trim() || images.length > 0 || shots.uploading;
+    if (dirty && !await askDrop()) return false;
     closing.current = true;
-    void removeShots(images);
+    void removeShots(uploaded.current);
     return true;
   };
 
@@ -58,7 +82,7 @@ export function IssueDialog({ onClose }) {
       toast.success(`Сообщение ${formatNumber(number)} отправлено`);
     } catch (cause) {
       console.error('issue', cause);
-      setFailure(cause instanceof ReportLimitError ? LIMIT : FAILED);
+      setFailure(failureText(cause));
       setBusy(false);
       return;
     }
