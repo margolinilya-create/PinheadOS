@@ -11,18 +11,18 @@ import type { SalesPrint } from '../../../model/types';
 import type { AssetMeta } from '../../types';
 import { applyPlacement, newPlacedPrint, placementOf, zoneNameOf, type NewPlacedCtx } from '../../model/layout';
 import { mergeIntoRow, unplacedRows, type PlaceArtworkResult } from '../../model/placeArtwork';
-import { PRESET_WIDTH_MM, studioPresets, withStudioPreset } from './presetOps';
+import { PRESET_WIDTH_MM, placedAt, studioPresets, withStudioPreset, type StudioPreset } from './presetOps';
 
 /** Рамка до загрузки файла, мм: у зоны без своего стандарта, пропорция — как у логотипа с надписью */
 const STUB_WIDTH_MM = 250;
-const STUB_RATIO = 2;
+export const STUB_RATIO = 2;
 
 const stubAsset = (w: number, h: number): AssetMeta => ({
   type: 'svg', source_file: '', intrinsic_w_mm: w, intrinsic_h_mm: h, size_estimated: false, has_preview: false,
 });
 
-/** Поставить заглушку в зону; зоны нет или в ней ждет строка с файлом — `null` */
-export function placeStub(prints: SalesPrint[], areaId: string, ctx: NewPlacedCtx): PlaceArtworkResult | null {
+/** Поставить заглушку в зону; зоны нет или в ней ждет строка с файлом — `null`. `preset` — место внутри зоны («Левая грудь»), без него — стандарт зоны */
+export function placeStub(prints: SalesPrint[], areaId: string, ctx: NewPlacedCtx, preset?: StudioPreset): PlaceArtworkResult | null {
   const view = ctx.flat.views.find((v) => v.kind === ctx.view);
   const area = view?.print_areas.find((a) => a.id === areaId);
   if (!view || !area) return null;
@@ -35,10 +35,10 @@ export function placeStub(prints: SalesPrint[], areaId: string, ctx: NewPlacedCt
   const created = newPlacedPrint(asset, '', areaId, row ? { ...ctx, method: row.method } : ctx);
   if (!created) return null;
 
-  const standard = own ? undefined : studioPresets(view, area).find((p) => p.key in PRESET_WIDTH_MM);
+  const standard = preset ?? (own ? undefined : studioPresets(view, area).find((p) => p.key in PRESET_WIDTH_MM)?.key);
   const pl = standard ? placementOf(created, ctx.flat) : null;
   const placed = standard && pl
-    ? applyPlacement(created, { ...pl, ...withStudioPreset(view, area, pl, standard.key) }, ctx)
+    ? applyPlacement(created, { ...pl, ...(own ? placedAt : withStudioPreset)(view, area, pl, standard) }, ctx)
     : created;
   return mergeIntoRow(prints, row, placed);
 }

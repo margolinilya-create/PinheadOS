@@ -41,7 +41,8 @@
 
 | Модуль | Что |
 |---|---|
-| `seed/flats/*.svg`, `seed/garmentFlats.seed.json` | 35 флэтов и 67 SVG дизайн-мейкера в нашем формате; получены `scripts/flats-seed-convert.mjs` (разово, правила зон и таблица точных моделей — в шапке скрипта) |
+| `seed/flats/*.svg`, `seed/garmentFlats.seed.json` | 35 флэтов и 125 SVG в нашем формате: перед и спина из дизайн-мейкера — `scripts/flats-seed-convert.mjs` (разово, правила зон и таблица точных моделей — в шапке скрипта); рукава 29 силуэтов — `scripts/flats-sleeves.mjs`, построены из рукава на чертеже переда |
+| `catalog/sleeveSpots.json` | где рукав стоит на рисунке переда (низ рукава от оси и наклон); пишет `scripts/flats-sleeves.mjs` |
 | `seed/seedFlats.ts` | кнопка сида: свежее чтение `garmentFlats` → по каждому недостающему флэту `sanitizeSvg` → `uploadFlatSvg` (`upsert:false`, «уже есть» = успех, по 4 одновременно) → последним `putCatalog`; SVG — `import.meta.glob(..., { eager: true, query: '?raw' })` внутри модуля, один ленивый чанк |
 | `seed/seedInfo.ts` | `SEED_FLATS_COUNT`, `SEED_FILES_COUNT` — тексты вкладки без загрузки сида |
 | `admin/tabs/FlatsTab.jsx` (вне `design/`) | `/order-settings?tab=flats`: таблица силуэтов, кнопка «Загрузить типовые флэты» (admin, director; не на ≤ 760), прогресс и прореженные объявления |
@@ -145,6 +146,8 @@ for s in ('Regular','Bold'):
 
 ### Панель «Нанесения» (23.12)
 
+- **На изделии** — `ui/stage/GarmentSpots`: «+» свободных мест вида и рукава на переде. Места и их порядок — `ui/stage/places.ts`,
+  перенос рукава на перед — `ui/stage/spots.ts`. «Левая грудь» — место, а не зона: в заказе, цене и ТЗ это «Грудь (перед)».
 - **Сверху** — места нанесения (`Places` в `ui/stage/StageParts`): занятое место выбирает нанесение, свободное ставит
   `targetAreaId` в `useDesignStore` — следующий файл ляжет туда (`model/areaFor.ts`). Рядом отмена, возврат,
   «Скачать PDF макета».

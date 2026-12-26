@@ -77,7 +77,7 @@ export function flatStorageObjects(): Record<string, { type: string; body: Buffe
 
 // ── Флэты сида (веха 5а, задача 8): то же, что кладёт кнопка «Загрузить типовые флэты» ──
 
-type SeedView = { kind: 'front' | 'back'; svg_path: string };
+type SeedView = { kind: 'front' | 'back' | 'sleeve_left' | 'sleeve_right'; svg_path: string };
 type SeedFlat = { id: string; views: SeedView[] };
 type SeedCatalog = { version: number; flats: SeedFlat[] };
 

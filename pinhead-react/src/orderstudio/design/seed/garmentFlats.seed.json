@@ -83,6 +83,52 @@
        "safe_inset_mm": 6
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/tshirt-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 263.8,
+      "sleeve_center_x": 113
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [21, 129],
+        [205, 129],
+        [205, 222],
+        [21, 222]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/tshirt-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 263.8,
+      "sleeve_center_x": 113
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [21, 129],
+        [205, 129],
+        [205, 222],
+        [21, 222]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -154,6 +200,52 @@
         [172.5, 454.4]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/tshirt-classic/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 231.8,
+      "sleeve_center_x": 68
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [23, 86],
+        [113, 86],
+        [113, 193],
+        [23, 193]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/tshirt-classic/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 231.8,
+      "sleeve_center_x": 68
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [23, 86],
+        [113, 86],
+        [113, 193],
+        [23, 193]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -229,6 +321,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/tshirt-oversizecrop/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 280.2,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [11, 69],
+        [233, 69],
+        [233, 251],
+        [11, 251]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/tshirt-oversizecrop/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 280.2,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [11, 69],
+        [233, 69],
+        [233, 251],
+        [11, 251]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -302,6 +440,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/tshirt-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 280.1,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [11, 69],
+        [233, 69],
+        [233, 251],
+        [11, 251]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/tshirt-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 280.1,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [11, 69],
+        [233, 69],
+        [233, 251],
+        [11, 251]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -373,6 +557,52 @@
         [240.8, 459.6]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/tshirt-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 252.3,
+      "sleeve_center_x": 109
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [48, 107],
+        [170, 107],
+        [170, 199],
+        [48, 199]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/tshirt-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 252.3,
+      "sleeve_center_x": 109
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [48, 107],
+        [170, 107],
+        [170, 199],
+        [48, 199]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -450,6 +680,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/longsleeve-classic-w/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 603.6,
+      "sleeve_center_x": 77
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [34, 131],
+        [120, 131],
+        [120, 576],
+        [34, 576]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/longsleeve-classic-w/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 603.6,
+      "sleeve_center_x": 77
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [34, 131],
+        [120, 131],
+        [120, 576],
+        [34, 576]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -521,6 +797,52 @@
         [472.8, 465.9]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/longsleeve-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 627.8,
+      "sleeve_center_x": 108
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [49, 103],
+        [167, 103],
+        [167, 574],
+        [49, 574]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/longsleeve-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 627.8,
+      "sleeve_center_x": 108
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [49, 103],
+        [167, 103],
+        [167, 574],
+        [49, 574]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -596,6 +918,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/longsleeve-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 602,
+      "sleeve_center_x": 112
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [42, 96],
+        [182, 96],
+        [182, 552],
+        [42, 552]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/longsleeve-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 602,
+      "sleeve_center_x": 112
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [42, 96],
+        [182, 96],
+        [182, 552],
+        [42, 552]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -667,6 +1035,52 @@
         [479.3, 498.4]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/longsleeve-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 542,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [42, 60],
+        [202, 60],
+        [202, 493],
+        [42, 493]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/longsleeve-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 542,
+      "sleeve_center_x": 122
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [42, 60],
+        [202, 60],
+        [202, 493],
+        [42, 493]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -742,6 +1156,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/sweatshirt-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.6,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [52, 75],
+        [178, 75],
+        [178, 536],
+        [52, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/sweatshirt-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.6,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [52, 75],
+        [178, 75],
+        [178, 536],
+        [52, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -813,6 +1273,52 @@
         [421.7, 586.3]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/sweatshirt-classic/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 596.7,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [52, 124],
+        [178, 124],
+        [178, 586],
+        [52, 586]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/sweatshirt-classic/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 596.7,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [52, 124],
+        [178, 124],
+        [178, 586],
+        [52, 586]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -888,6 +1394,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/sweatshirt-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526.7,
+      "sleeve_center_x": 129
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [63, 78],
+        [195, 78],
+        [195, 516],
+        [63, 516]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/sweatshirt-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526.7,
+      "sleeve_center_x": 129
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [63, 78],
+        [195, 78],
+        [195, 516],
+        [63, 516]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -959,6 +1511,52 @@
         [694.4, 616]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/sweatshirt-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 406,
+      "sleeve_center_x": 111
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [44, 10],
+        [178, 10],
+        [178, 395],
+        [44, 395]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/sweatshirt-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 406,
+      "sleeve_center_x": 111
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [44, 10],
+        [178, 10],
+        [178, 395],
+        [44, 395]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1034,6 +1632,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/hoodie-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.1,
+      "sleeve_center_x": 114
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [62, 58],
+        [166, 58],
+        [166, 536],
+        [62, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/hoodie-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.1,
+      "sleeve_center_x": 114
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [62, 58],
+        [166, 58],
+        [166, 536],
+        [62, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1105,6 +1749,52 @@
         [421.9, 522.3]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/hoodie-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [52, 92],
+        [198, 92],
+        [198, 516],
+        [52, 516]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/hoodie-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [52, 92],
+        [198, 92],
+        [198, 516],
+        [52, 516]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1180,6 +1870,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/hoodie-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 407.2,
+      "sleeve_center_x": 130
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [51, 11],
+        [209, 11],
+        [209, 397],
+        [51, 397]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/hoodie-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 407.2,
+      "sleeve_center_x": 130
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [51, 11],
+        [209, 11],
+        [209, 397],
+        [51, 397]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1251,6 +1987,52 @@
         [402, 531.8]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/hoodie-classic/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 596.3,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [52, 125],
+        [178, 125],
+        [178, 586],
+        [52, 586]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/hoodie-classic/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 596.3,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [52, 125],
+        [178, 125],
+        [178, 586],
+        [52, 586]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1326,6 +2108,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/hoodie-reglan/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 810.6,
+      "sleeve_center_x": 123
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [58, 198],
+        [188, 198],
+        [188, 800],
+        [58, 800]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/hoodie-reglan/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 810.6,
+      "sleeve_center_x": 123
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [58, 198],
+        [188, 198],
+        [188, 800],
+        [58, 800]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1397,6 +2225,52 @@
         [392.7, 521.1]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/zip-hoodie-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [53, 73],
+        [177, 73],
+        [177, 536],
+        [53, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/zip-hoodie-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [53, 73],
+        [177, 73],
+        [177, 536],
+        [53, 536]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1472,6 +2346,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/zip-hoodie-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 525.8,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [55, 87],
+        [195, 87],
+        [195, 515],
+        [55, 515]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/zip-hoodie-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 525.8,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [55, 87],
+        [195, 87],
+        [195, 515],
+        [55, 515]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1543,6 +2463,52 @@
         [680.8, 516.5]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/zip-hoodie-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 406.9,
+      "sleeve_center_x": 131
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [52, 10],
+        [210, 10],
+        [210, 396],
+        [52, 396]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/zip-hoodie-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 406.9,
+      "sleeve_center_x": 131
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [52, 10],
+        [210, 10],
+        [210, 396],
+        [52, 396]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1618,6 +2584,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/half-zip-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 547.1,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [53, 74],
+        [177, 74],
+        [177, 537],
+        [53, 537]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/half-zip-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 547.1,
+      "sleeve_center_x": 115
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [53, 74],
+        [177, 74],
+        [177, 537],
+        [53, 537]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1689,6 +2701,52 @@
         [489.5, 538.1]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/half-zip-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526.6,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [54, 90],
+        [196, 90],
+        [196, 516],
+        [54, 516]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/half-zip-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 526.6,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [54, 90],
+        [196, 90],
+        [196, 516],
+        [54, 516]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1764,6 +2822,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/half-zip-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 407,
+      "sleeve_center_x": 133
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [55, 9],
+        [211, 9],
+        [211, 396],
+        [55, 396]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/half-zip-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 407,
+      "sleeve_center_x": 133
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [55, 9],
+        [211, 9],
+        [211, 396],
+        [55, 396]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1837,6 +2941,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/bomber-zip/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 497,
+      "sleeve_center_x": 156
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [76, 18],
+        [236, 18],
+        [236, 486],
+        [76, 486]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/bomber-zip/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 497,
+      "sleeve_center_x": 156
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [76, 18],
+        [236, 18],
+        [236, 486],
+        [76, 486]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -1908,6 +3058,52 @@
         [611.8, 480]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/bomber-basic/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 496.9,
+      "sleeve_center_x": 156
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [76, 18],
+        [236, 18],
+        [236, 486],
+        [76, 486]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/bomber-basic/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 496.9,
+      "sleeve_center_x": 156
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [76, 18],
+        [236, 18],
+        [236, 486],
+        [76, 486]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }
@@ -1985,6 +3181,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/olympic-freefit/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 527.5,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [53, 95],
+        [197, 95],
+        [197, 517],
+        [53, 517]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/olympic-freefit/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 527.5,
+      "sleeve_center_x": 125
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [53, 95],
+        [197, 95],
+        [197, 517],
+        [53, 517]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -2058,6 +3300,52 @@
        "safe_inset_mm": 20
       }
      ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/polo-regular/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.8,
+      "sleeve_center_x": 95
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [40, 91],
+        [150, 91],
+        [150, 536],
+        [40, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/polo-regular/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 546.8,
+      "sleeve_center_x": 95
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [40, 91],
+        [150, 91],
+        [150, 536],
+        [40, 536]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
     }
    ]
   },
@@ -2129,6 +3417,52 @@
         [537.2, 519]
        ],
        "safe_inset_mm": 20
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_left",
+     "svg_path": "flats/polo-oversize/v1/sleeve_left.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 552.7,
+      "sleeve_center_x": 129
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Левый рукав",
+       "zone_id": "sleeve-l",
+       "polygon_mm": [
+        [64, 58],
+        [194, 58],
+        [194, 542],
+        [64, 542]
+       ],
+       "safe_inset_mm": 5
+      }
+     ]
+    },
+    {
+     "kind": "sleeve_right",
+     "svg_path": "flats/polo-oversize/v1/sleeve_right.svg",
+     "scale_mm_per_unit": 1,
+     "anchors": {
+      "sleeve_bottom_y": 552.7,
+      "sleeve_center_x": 129
+     },
+     "print_areas": [
+      {
+       "id": "sleeve",
+       "name": "Правый рукав",
+       "zone_id": "sleeve-r",
+       "polygon_mm": [
+        [64, 58],
+        [194, 58],
+        [194, 542],
+        [64, 542]
+       ],
+       "safe_inset_mm": 5
       }
      ]
     }

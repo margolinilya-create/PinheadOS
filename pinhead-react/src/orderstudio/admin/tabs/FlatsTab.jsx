@@ -89,7 +89,7 @@ function emptyText(canSeed, isWriter) {
  *
  * Прогресс: `<progress>` и видимая строка — на каждый файл; диктору —
  * отдельная скрытая визуально область `aria-live`, всегда в дереве доступности,
- * со сменой фазы и четвертями загрузки (`spokenProgress`), а не 67 объявлений.
+ * со сменой фазы и четвертями загрузки (`spokenProgress`), а не 125 объявлений.
  */
 export default function FlatsTab({ readOnly }) {
   const role = useAuthStore((s) => s.user?.role);
