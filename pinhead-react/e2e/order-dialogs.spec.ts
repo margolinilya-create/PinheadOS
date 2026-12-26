@@ -119,7 +119,8 @@ test('«Крупнее» на телефоне увеличивает лист',
   await openOrder(page);
   await page.getByRole('button', { name: 'Скачать КП', exact: true }).click();
   await drawn(page);
-  const sheet = page.getByRole('dialog').locator('canvas').first();
+  // Сам лист: рисунок на нем при увеличении заменяется новым
+  const sheet = page.getByRole('dialog').locator('ol > li').first();
   const before = (await sheet.boundingBox())!.width;
   await page.getByRole('button', { name: 'Крупнее' }).click();
   await expect.poll(async () => (await sheet.boundingBox())!.width).toBeGreaterThan(before * 2);

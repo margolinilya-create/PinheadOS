@@ -109,7 +109,7 @@ pinhead-react/src/
                              # проверка запуска, оплата), api/artworks (бакет order-artworks),
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
-                             # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
+                             # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder и NewOrderDialog — окно нового заказа, строки
                              # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки, SchemePicker — схема притачивания (чертежи — catalog/schemes), PrintArt — файл нанесения без холста), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
                              # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы,
                              # PrintLine — строка нанесения, TzFields и PackFields — «Крой» и «Упаковка» (редкие поля — MoreFields)
