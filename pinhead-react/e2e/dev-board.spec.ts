@@ -366,7 +366,7 @@ test('ссылка открывает задачу, в том числе из а
   await page.goto('/dev-board');
   await addTask(page, 'Первая');
   await page.getByRole('button', { name: 'Первая', exact: true }).click();
-  await expect(page).toHaveURL(/task=task-1/);
+  await expect(page).toHaveURL(/task=OS-1$/);
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Задача' });
   await expect(dialog.getByLabel('Название')).toHaveValue('Первая');

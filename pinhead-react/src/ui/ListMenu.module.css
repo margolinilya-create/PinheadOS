@@ -36,7 +36,7 @@
 .optChips button { display: inline-flex; align-items: center; gap: var(--sp-xs-sm); height: var(--ctl-sm); padding: 0 var(--sp-md); border-radius: var(--pill); background: var(--soft); font-size: var(--fs-sm); white-space: nowrap; }
 .optChips button:hover { background: var(--line); }
 
-@container (max-width: 640px) {
+@container (max-width: 860px) {
   .menu { position: static; }
   .menu .chevron { display: none; }
   .menuBody { inset: calc(100% + var(--sp-xs)) var(--sp-sm) auto; width: auto; max-width: none; }

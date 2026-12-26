@@ -30,6 +30,11 @@
 .headTools > .seg { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .headTools > .seg > * { flex: none; }
 @container (max-width: 860px) {
+  /* Фильтры листаются вбок, а не сжимаются до обрывков; то же число — в `ListMenu.module.css` */
+  .headTools { gap: var(--sp-sm); margin: 0 calc(-1 * var(--sp-lg)); padding: 0 var(--sp-lg); overflow-x: auto; scrollbar-width: none; }
+  .headTools > * { flex-shrink: 0; }
+  .headTools > .search { min-width: var(--w-field); }
+  .headTools > .seg { flex-shrink: 0; }
   .headActions .headAction:not([data-primary]) { width: var(--ctl-xl); padding: 0; }
   .headAction:not([data-primary]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
@@ -40,9 +45,6 @@
   .headActions .headAction { width: var(--ctl-xl); padding: 0; }
   .headAction > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .pageTitle p { font-size: var(--fs-sm); }
-  .headTools { gap: var(--sp-sm); margin: 0 calc(-1 * var(--sp-lg)); padding: 0 var(--sp-lg); overflow-x: auto; scrollbar-width: none; }
-  .headTools > * { flex-shrink: 0; }
-  .headTools > .seg { flex-shrink: 0; }
   .headTools > .seg > :is(button, a) { padding: 0 var(--sp-sm-md); }
 }
 .back {
@@ -105,6 +107,17 @@ textarea.input.input { height: auto; min-height: calc(2 * var(--ctl-xl)); paddin
 .seg > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current]) { background: var(--card); color: var(--ink); box-shadow: var(--sh-card); }
 :global(html[data-theme='dark']) .seg > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current]) { background: var(--line-strong); }
 .seg > :disabled { cursor: not-allowed; opacity: var(--o-muted); }
+
+/* Поиск в шапке раздела */
+.search {
+  display: flex; align-items: center; gap: var(--sp-sm); flex: 1 1 var(--w-field); min-width: 0; max-width: var(--w-filters); height: var(--ctl-md); padding: 0 var(--sp-md);
+  border: var(--border-ctl) solid transparent; border-radius: var(--pill); background: var(--soft); color: var(--dim);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.search:hover { border-color: var(--line-strong); }
+.search:focus-within { border-color: var(--accent); background: var(--card); }
+.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: var(--fs-sm); }
+.search input::placeholder { color: var(--dim); opacity: 1; }
 
 /* Пилюли-группы */
 .groups { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
@@ -275,6 +288,10 @@ details[open] > summary > .chevron { transform: rotate(180deg); }
   .drawerHead { padding: var(--sp-md) var(--sp-lg) var(--sp-sm); }
   .drawerBody { padding: 0 var(--sp-lg) var(--sp-lg); }
   .drawerFoot { padding: var(--sp-md) var(--sp-lg) calc(var(--sp-md) + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 599px), (pointer: coarse) {
+  .search { height: var(--ctl-xl); }
+  .search input { font-size: 16px; }
 }
 @media (pointer: coarse) {
   .pageHead { --head-tools: var(--ctl-row); }

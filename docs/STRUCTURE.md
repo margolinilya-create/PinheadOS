@@ -237,7 +237,7 @@ sales_is_lead() or sales_is_ms()`; МС без `is_sales` видит «Зака�
 |---|---|---|
 | `/` | → redirect `/sales`; без доступа к продажам — «Разделы закрыты» | Все |
 | `/overview` | Overview — «Обзор» (`src/overview/`, 23.12), из меню скрыт | Все |
-| `/dev-board` | DevBoardApp — «Задачи разработки» (`src/devboard/`): колонки по этапам, фильтры в адресе, архив `?archive=1`, задача `?task=<id>`; ленивый чанк | admin, director (решает база) |
+| `/dev-board` | DevBoardApp — «Задачи разработки» (`src/devboard/`): колонки по этапам, фильтры в адресе, поиск `?q=`, архив `?archive=1`, задача `?task=OS-<номер>`; ленивый чанк | admin, director (решает база) |
 | `/express` | ExpressCalc — «Экспресс-расчёт» (выбор параметров — `radiogroup`, итог `<output>`; бирок нет — К9 вехи 8) | С продажами |
 | `/fabrics` | FabricsRefs — «Ткани и поставщики» (`orderstudio/refs/`): ткани, поставщики и палитры только для просмотра, цен закупки нет | С продажами |
 | `/prices` | → redirect `/sku?tab=pricing` | admin, director |

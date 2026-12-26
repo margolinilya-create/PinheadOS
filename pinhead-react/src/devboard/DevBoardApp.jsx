@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import DevAnnotations from '../components/shared/DevAnnotations';
 import { toast } from '../store/useToastStore';
 import { pluralize } from '../utils/i18n';
-import { updateTask } from './boardApi';
-import { COLUMNS, NONE, isOverdue, keepShortWords, matchesFilter } from './boardModel';
+import { confirm } from '../store/useConfirmStore';
+import { markReleased, updateTask } from './boardApi';
+import { COLUMNS, KIND_LABELS, NONE, findTask, isOverdue, isWaitingRelease, keepShortWords, matchesFilter, taskNumber } from './boardModel';
 import { Icon } from '../ui/Icon';
 import { BoardSkeleton, HeadAction, PageHead, RowsSkeleton, ToolsSkeleton } from '../ui/kit';
 import { ListMenu, OptionGroup } from '../ui/ListMenu';
@@ -25,7 +26,30 @@ function beforeAtPointer(column, y) {
   return next?.dataset.task ?? null;
 }
 
-function Columns({ tasks, names, openedId, onOpen, move }) {
+/** После выкладки: отметить всех ждущих, кого сейчас видно */
+function ReleaseAll({ tasks, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const mark = async () => {
+    const ok = await confirm({
+      title: `Отметить ${tasks.length}\u00A0${pluralize(tasks.length, 'задачу', 'задачи', 'задач')}?`,
+      message: 'Исправления уже на\u00A0сайте, их можно проверять.',
+      confirmLabel: 'Отметить',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const count = await markReleased(tasks.map((t) => t.id));
+      await onDone();
+      toast.success(`Отмечено на\u00A0сайте: ${count}`);
+    } catch {
+      toast.error('Не\u00A0удалось отметить. Попробуйте ещё раз.');
+    }
+    setBusy(false);
+  };
+  return <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={mark}>{busy ? 'Отмечаем…' : <>Все на&nbsp;сайте</>}</button>;
+}
+
+function Columns({ tasks, names, openedId, onOpen, onChanged, move }) {
   const [drag, setDrag] = useState(null);
   const [drop, setDrop] = useState(null);
   const [announcement, setAnnouncement] = useState('');
@@ -63,6 +87,7 @@ function Columns({ tasks, names, openedId, onOpen, move }) {
         {COLUMNS.map((column) => {
           const rows = tasks.filter((t) => t.status === column.id);
           const over = drop?.status === column.id;
+          const waiting = rows.filter(isWaitingRelease);
           return (
             <section
               key={column.id}
@@ -81,6 +106,7 @@ function Columns({ tasks, names, openedId, onOpen, move }) {
                 <span className={`${styles.dot} ${styles[column.id] ?? ''}`} />
                 <h2>{column.label}</h2>
                 <span className={styles.count}>{rows.length}</span>
+                {waiting.length > 0 && <ReleaseAll tasks={waiting} onDone={onChanged} />}
               </header>
               <ul className={styles.cards}>
                 {rows.map((task, i) => (
@@ -129,6 +155,7 @@ function Archive({ tasks, onOpen, onRestored }) {
     <ul className={`${ui.surface} ${styles.archive}`}>
       {tasks.map((task) => (
         <li key={task.id}>
+          <span className={styles.archiveNumber}>{taskNumber(task)}</span>
           <button type="button" className={styles.archiveTitle} onClick={(e) => onOpen(task, e.currentTarget)}>{keepShortWords(task.title)}</button>
           <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busyId !== null} onClick={() => restore(task)}>
             <Icon name="undo" />{busyId === task.id ? 'Возвращаем…' : 'Вернуть'}
@@ -165,7 +192,10 @@ export default function DevBoardApp({ user }) {
   const [creating, setCreating] = useState(false);
   const [opener, setOpener] = useState(null);
 
-  const filter = { assignee: params.get('assignee') ?? '', project: params.get('project') ?? '' };
+  const filter = {
+    assignee: params.get('assignee') ?? '', project: params.get('project') ?? '', kind: params.get('kind') ?? '',
+    query: params.get('q') ?? '', mine: params.get('mine') === '1' ? user?.id ?? '' : '',
+  };
   const archive = params.get('archive') === '1';
   const setParam = (key, value) => setParams((prev) => {
     const next = new URLSearchParams(prev);
@@ -185,8 +215,8 @@ export default function DevBoardApp({ user }) {
   const members = board?.members ?? [];
   // Открытая задача живёт в адресе: ссылку из него можно отправить
   const taskId = params.get('task');
-  const opened = all.find((t) => t.id === taskId);
-  const openTask = (task, from) => { setOpener(from); setParam('task', task.id); };
+  const opened = findTask(all, taskId);
+  const openTask = (task, from) => { setOpener(from); setParam('task', taskNumber(task)); };
   const closePanel = () => {
     setCreating(false);
     if (taskId) setParam('task', '');
@@ -196,7 +226,7 @@ export default function DevBoardApp({ user }) {
   const current = all.filter((t) => !!t.archived_at === archive);
   const shown = current.filter((t) => matchesFilter(t, filter));
   const overdue = archive ? 0 : shown.filter(isOverdue).length;
-  const filtered = !!(filter.assignee || filter.project);
+  const filtered = Object.values(filter).some(Boolean);
   const inWork = shown.filter((t) => t.status === 'in_progress').length;
   const total = `${shown.length} ${pluralize(shown.length, 'задача', 'задачи', 'задач')}`;
   const loading = !board && !failed;
@@ -225,7 +255,7 @@ export default function DevBoardApp({ user }) {
     }
     if (shown.length === 0) {
       return (
-        <State title="Ничего не нашлось" text={'По\u00A0выбранным фильтрам задач нет.'}>
+        <State title="Ничего не нашлось" text={'По\u00A0этому запросу и\u00A0фильтрам задач нет.'}>
           <button type="button" className={ui.btn} onClick={resetFilters}>Сбросить фильтры</button>
         </State>
       );
@@ -234,7 +264,8 @@ export default function DevBoardApp({ user }) {
     return (
       <Columns
         tasks={shown}
-        names={new Map(members.map((m) => [m.user_id, m.name]))}
+        names={board.names}
+        onChanged={load}
         openedId={opened?.id}
         onOpen={openTask}
         move={move}
@@ -251,6 +282,15 @@ export default function DevBoardApp({ user }) {
         {loading && <ToolsSkeleton />}
         {members.length > 0 && (
           <>
+            <label className={kit.search}>
+              <Icon name="search" />
+              <input type="search" placeholder="Номер или текст" aria-label="Найти задачу" value={filter.query} onChange={(e) => setParam('q', e.target.value)} />
+            </label>
+            <button type="button" className={kit.group} aria-pressed={!!filter.mine} title="Я&nbsp;ответственный или&nbsp;проверяющий" onClick={() => setParam('mine', filter.mine ? '' : '1')}>Мои</button>
+            <Filter
+              name="Тип" value={filter.kind} onChange={(v) => setParam('kind', v)}
+              options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label }))}
+            />
             <Filter
               name="Ответственный" value={filter.assignee} onChange={(v) => setParam('assignee', v)}
               options={[...members.map((m) => ({ value: m.user_id, label: m.name })), { value: NONE, label: 'Не\u00A0назначен' }]}
@@ -281,10 +321,10 @@ export default function DevBoardApp({ user }) {
         </div>
       )}
       {content()}
-      {creating && !opened && <NewTaskPanel opener={opener} members={members} projects={projects} onClose={closePanel} />}
+      {creating && !opened && <NewTaskPanel opener={opener} me={user?.id} members={members} projects={projects} onClose={closePanel} />}
       {opened && (
         <TaskPanel
-          key={opened.id} task={opened} me={user?.id} opener={opener} members={members} projects={projects}
+          key={opened.id} task={opened} me={user?.id} opener={opener} members={members} names={board.names} projects={projects}
           onMove={(status) => move(opened.id, status, null)} onSaved={load} onClose={closePanel}
         />
       )}

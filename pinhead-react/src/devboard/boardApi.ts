@@ -1,25 +1,30 @@
 import { supabase } from '../lib/supabase';
 import { SHOT_TYPES, shotType } from './boardModel';
 import type { BoardMember, BoardTask, TaskComment, TaskDraft, TaskStatus } from './boardModel';
+import type { TaskEvent } from './history';
 
 const BUCKET = 'dev-board';
 const COMMENT_FIELDS = 'id, body, images, author_id, created_at';
 
 /** Ошибки бросаются: экран сам решает, показать «Повторить» или сообщение */
-export async function fetchBoard(): Promise<{ members: BoardMember[]; tasks: BoardTask[] }> {
-  const [members, tasks] = await Promise.all([
+export async function fetchBoard(): Promise<{ members: BoardMember[]; names: Map<string, string>; tasks: BoardTask[] }> {
+  const [members, authors, tasks] = await Promise.all([
     supabase.rpc('dev_board_people'),
+    supabase.rpc('dev_board_authors'),
     supabase
       .from('dev_board_tasks')
-      .select('id, title, description, status, priority, due_on, assignee_id, project, images, position, archived_at, created_by, created_at, comments:dev_board_comments(count)')
+      .select('id, number, title, description, status, priority, kind, due_on, assignee_id, reviewer_id, released_at, project, images, position, archived_at, created_by, created_at, comments:dev_board_comments(count)')
       .order('position')
       .order('created_at')
       .order('id'),
   ]);
   if (members.error) throw members.error;
+  if (authors.error) throw authors.error;
   if (tasks.error) throw tasks.error;
+  const people = [...authors.data, ...members.data] as BoardMember[];
   return {
     members: members.data as BoardMember[],
+    names: new Map(people.map((person) => [person.user_id, person.name])),
     tasks: tasks.data.map(({ comments, ...task }) => ({ ...task, comment_count: comments[0]?.count ?? 0 }) as BoardTask),
   };
 }
@@ -40,6 +45,33 @@ export async function updateTask(
 export async function moveTaskOnServer(id: string, status: TaskStatus, beforeId: string | null): Promise<void> {
   const { error } = await supabase.rpc('dev_board_move', { p_id: id, p_status: status, p_before: beforeId });
   if (error) throw error;
+}
+
+/** Задачу уже увели с проверки: решение не записано */
+export class StageChangedError extends Error {}
+
+/** `reason` — вернуть в работу, без него — принять */
+export async function reviewTask(id: string, reason?: string): Promise<void> {
+  const { error } = await supabase.rpc('dev_board_review', { p_id: id, p_accept: reason === undefined, p_reason: reason ?? null });
+  if (error?.code === 'P0001') throw new StageChangedError(error.message);
+  if (error) throw error;
+}
+
+export async function markReleased(ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('dev_board_mark_released', { p_ids: ids });
+  if (error) throw error;
+  return data as number;
+}
+
+const MAX_EVENTS = 200;
+
+/** Свежее — первым */
+export async function fetchEvents(taskId: string): Promise<TaskEvent[]> {
+  const { data, error } = await supabase
+    .from('dev_board_events').select('id, actor_id, field, old_value, new_value, created_at')
+    .eq('task_id', taskId).order('id', { ascending: false }).limit(MAX_EVENTS);
+  if (error) throw error;
+  return data as TaskEvent[];
 }
 
 export async function fetchComments(taskId: string): Promise<TaskComment[]> {

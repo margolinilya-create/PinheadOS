@@ -1,5 +1,5 @@
 import { Icon } from '../ui/Icon';
-import { COLUMNS, PRIORITY_LABELS, dueTone, formatDueOn, keepShortWords } from './boardModel';
+import { COLUMNS, KIND_LABELS, PRIORITY_LABELS, dueTone, formatDueOn, isWaitingRelease, keepShortWords, taskNumber } from './boardModel';
 import styles from './DevBoard.module.css';
 import ui from '../ui/theme.module.css';
 
@@ -27,12 +27,17 @@ export function TaskCard({
       }}
       onDragEnd={onDragEnd}
     >
+      <p id={`dev-card-${task.id}`} className={styles.cardTop}>
+        {taskNumber(task)}
+        {task.kind !== 'task' && <span className={task.kind === 'bug' ? styles.bug : undefined}>{KIND_LABELS[task.kind]}</span>}
+      </p>
       {/* Не <button>: Firefox не начинает перетаскивание карточки, если тянуть за кнопку */}
       <span
         role="button"
         tabIndex={0}
         className={styles.cardTitle}
         data-open={task.id}
+        aria-describedby={`dev-card-${task.id}`}
         onClick={(e) => onOpen(e.currentTarget.closest('li'))}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -52,13 +57,16 @@ export function TaskCard({
           )}
         </div>
       )}
-      {(task.due_on || task.priority !== 'normal' || task.comment_count > 0) && (
+      {(task.due_on || task.priority !== 'normal' || task.comment_count > 0 || task.status === 'review') && (
         <div className={`${styles.meta} ${styles.marks}`}>
           {task.comment_count > 0 && (
             <span className={styles.talkCount}>
               <Icon name="message" /><span aria-hidden="true">{task.comment_count}</span>
               <span className={styles.srOnly}>Комментариев: {task.comment_count}</span>
             </span>
+          )}
+          {task.status === 'review' && (
+            <span className={`${ui.badge} ${isWaitingRelease(task) ? '' : ui.ok}`}>{isWaitingRelease(task) ? 'Ждёт выкладки' : 'На\u00A0сайте'}</span>
           )}
           {task.priority !== 'normal' && (
             <span className={`${ui.badge} ${PRIORITY_CLASS[task.priority]}`}>

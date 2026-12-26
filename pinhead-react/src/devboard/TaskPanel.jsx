@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '../store/useToastStore';
 import { removeShots, updateTask } from './boardApi';
-import { EMPTY_DRAFT, MAX_SHOTS, formatMoment } from './boardModel';
+import { EMPTY_DRAFT, MAX_SHOTS, formatMoment, taskNumber } from './boardModel';
 import { CommentForm, CommentList } from './Discussion';
 import { Icon } from '../ui/Icon';
 import { LinkedText } from './LinkedText';
 import { Panel } from './Panel';
+import { ReviewBlock } from './ReviewBlock';
 import { ShotZone } from './Shots';
 import { GrowText, TaskFields } from './TaskFields';
+import { TaskHistory } from './TaskHistory';
 import { useAutosave } from './useAutosave';
 import { useComments } from './useComments';
 import { usePanel } from './usePanel';
@@ -16,10 +18,11 @@ import styles from './TaskPanel.module.css';
 import ui from '../ui/theme.module.css';
 
 /** Этап меняет перенос: место внутри него считает база */
-const FIELDS = Object.keys(EMPTY_DRAFT).filter((key) => key !== 'status');
+const FIELDS = [...Object.keys(EMPTY_DRAFT).filter((key) => key !== 'status'), 'reviewer_id'];
 
 const LEAVE_QUESTIONS = {
   comment: { text: 'Комментарий не\u00A0отправлен.', button: 'Закрыть без него' },
+  reason: { text: 'Причина возврата не\u00A0отправлена.', button: 'Закрыть без неё' },
   upload: { text: 'Скриншот ещё загружается.', button: 'Закрыть без него' },
   save: { text: 'Правки не\u00A0сохранены.', button: 'Закрыть без них' },
 };
@@ -82,7 +85,7 @@ function Description({ value, onChange }) {
 }
 
 /** Готовая задача: правки сохраняются сами, комментарий уходит по кнопке */
-export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved, onClose }) {
+export function TaskPanel({ task, me, opener, members, names, projects, onMove, onSaved, onClose }) {
   const panel = usePanel(opener, onClose);
   const bodyRef = useRef(null);
   const commentRef = useRef(null);
@@ -94,6 +97,7 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
   const [removed, setRemoved] = useState([]);
   const [comment, setComment] = useState('');
   const [commentImages, setCommentImages] = useState([]);
+  const [reason, setReason] = useState('');
   const [sending, setSending] = useState(false);
   const [moving, setMoving] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -104,11 +108,11 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
   });
   const commentShots = useShots(commentImages, setCommentImages, { closing: panel.closing, frozen: sending });
   const comments = useComments(task.id);
-  const names = new Map(members.map((m) => [m.user_id, m.name]));
   const unsent = !!comment.trim() || commentImages.length > 0 || commentShots.uploading;
-  const atRisk = unsent || shots.uploading || state !== 'saved';
+  const unsentReason = !!reason.trim();
+  const atRisk = unsent || unsentReason || shots.uploading || state !== 'saved';
   // Вопрос снимается сам, когда терять уже нечего
-  const asking = question && { comment: unsent, upload: shots.uploading, save: state === 'failed' }[question.reason] ? question : null;
+  const asking = question && { comment: unsent, reason: unsentReason, upload: shots.uploading, save: state === 'failed' }[question.reason] ? question : null;
 
   useEffect(() => {
     if (!atRisk) return undefined;
@@ -120,7 +124,7 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
   /** Сохранить и закрыть; `action` — что сделать напоследок, `accepted` — с какой потерей согласились */
   const close = async (action, accepted = []) => {
     if (leaving || sending) return;
-    const lost = [unsent && 'comment', shots.uploading && 'upload'].find((reason) => reason && !accepted.includes(reason));
+    const lost = [unsent && 'comment', unsentReason && 'reason', shots.uploading && 'upload'].find((reason) => reason && !accepted.includes(reason));
     if (lost) {
       setQuestion({ reason: lost, action, accepted });
       return;
@@ -156,6 +160,21 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
     if (!await onMove(status)) setError('Не\u00A0удалось сменить этап. Попробуйте ещё раз.');
     setMoving(false);
   };
+  const onReviewed = async (kind) => {
+    if (kind === 'return') {
+      setReason('');
+      void comments.load();
+    }
+    await onSaved();
+  };
+  /** Этап сменил кто-то другой: блока проверки больше нет, написанное не теряем */
+  const onStaleReview = async () => {
+    const lost = reason.trim();
+    if (lost) setComment((prev) => [prev.trim(), lost].filter(Boolean).join('\n\n'));
+    setReason('');
+    await onSaved();
+    return lost ? 'Этап уже изменили. Причину перенесли в\u00A0комментарий.' : 'Этап уже изменили. Обновили задачу.';
+  };
   const restoreShot = () => {
     const path = removed.at(-1);
     setRemoved((prev) => prev.slice(0, -1));
@@ -175,15 +194,17 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
           <button type="button" className={styles.iconBtn} aria-label="Закрыть" title="Закрыть" disabled={leaving || sending} onClick={() => close()}><Icon name="x" /></button>
         </div>
         <div ref={bodyRef} className={styles.body}>
+          <p className={styles.number}>{taskNumber(task)}</p>
           <GrowText
             className={styles.title} aria-label="Название" maxLength={200} value={draft.title}
             onChange={(e) => change(() => ({ title: e.target.value.replace(/\n/g, ' ') }))} onBlur={() => settle('title')}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
           />
           <TaskFields
-            values={{ ...draft, status: task.status }} members={members} projects={projects}
+            values={{ ...draft, status: task.status }} members={members} names={names} projects={projects}
             onChange={(patch) => change(() => patch)} onStatus={task.archived_at ? undefined : moveTo} onBlur={settle}
           />
+          <ReviewBlock task={task} reason={reason} setReason={setReason} onDone={onReviewed} onStale={onStaleReview} />
           <ShotZone shots={shots}>
             <Description value={draft.description} onChange={(description) => change(() => ({ description }))} />
           </ShotZone>
@@ -194,6 +215,7 @@ export function TaskPanel({ task, me, opener, members, projects, onMove, onSaved
             {names.has(task.created_by) ? `Автор: ${names.get(task.created_by)}, ` : 'Создана '}{formatMoment(task.created_at)}
           </p>
           <CommentList comments={comments} me={me} names={names} />
+          <TaskHistory task={task} names={names} />
         </div>
         <div className={styles.foot}>
           <p className={styles.error} role="alert">{error}</p>

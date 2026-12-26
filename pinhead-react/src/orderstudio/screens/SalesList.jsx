@@ -14,6 +14,7 @@ import { useSalesStore } from '../store/useSalesStore';
 import { OrderBoard } from './orders/OrderBoard';
 import { OrderTable } from './orders/OrderTable';
 import styles from './orders/Orders.module.css';
+import kit from '../../ui/kit.module.css';
 import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
 import { readSalesView, saveSalesView } from './salesView';
 import { useNewOrder } from './useNewOrder';
@@ -107,7 +108,7 @@ export default function SalesList() {
           </>
         )}
       >
-        <label className={styles.search}>
+        <label className={kit.search}>
           <Icon name="search" />
           <input
             type="search"

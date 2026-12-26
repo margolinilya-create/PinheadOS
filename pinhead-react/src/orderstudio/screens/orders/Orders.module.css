@@ -8,15 +8,6 @@
 .dot[data-stage='done'] { background: var(--ok); }
 
 /* ── Инструменты в шапке ── */
-.search {
-  display: flex; align-items: center; gap: var(--sp-sm); flex: 1 1 var(--w-field); min-width: 0; max-width: var(--w-filters); height: var(--ctl-md); padding: 0 var(--sp-md);
-  border: var(--border-ctl) solid transparent; border-radius: var(--pill); background: var(--soft); color: var(--dim);
-  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
-}
-.search:hover { border-color: var(--line-strong); }
-.search:focus-within { border-color: var(--accent); background: var(--card); }
-.search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: var(--fs-sm); }
-.search input::placeholder { color: var(--dim); opacity: 1; }
 .views { display: inline-flex; flex: none; margin-left: auto; padding: var(--sp-xs); border-radius: var(--pill); background: var(--soft); }
 .views button {
   display: grid; place-items: center; width: var(--ctl-xl); height: var(--ctl-xs); border: 0; border-radius: var(--pill);
@@ -138,13 +129,13 @@
 .limit { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-align: center; }
 
 @media (max-width: 1024px) {
+  /* Кнопки здесь 44 px: с отступом ряд шапки подрезал бы переключатель */
+  .views { padding-block: 0; }
   /* Колонки листаются пальцем, следующая выглядывает из-за края */
   .board:not(.one) { position: relative; display: flex; margin: 0 calc(-1 * var(--sp-sm)); padding: 0 var(--sp-sm) var(--sp-sm); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--sp-sm); scrollbar-width: none; flex: none; }
   .board:not(.one) .col { flex: 0 0 min(var(--w-col), 82vw); scroll-snap-align: start; }
 }
 @media (max-width: 599px) {
-  .search { height: var(--ctl-xl); }
-  .search input { font-size: 16px; }
   .stages { padding-inline: var(--sp-lg); }
   .table th:first-child, .table td:first-child { padding-left: var(--sp-lg); }
   .table th:last-child, .table td:last-child { padding-right: var(--sp-lg); }

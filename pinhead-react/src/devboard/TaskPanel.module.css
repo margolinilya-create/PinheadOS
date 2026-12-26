@@ -79,6 +79,18 @@
 .panel .plain { width: 220px; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: inherit; font-size: var(--fs-body); font-weight: inherit; }
 .plain::placeholder { color: var(--mid); }
 
+/* Проверка: состояние, действия и причина возврата */
+.number { margin: 0 0 calc(-1 * var(--sp-lg)); color: var(--mid); font-size: var(--fs-sm); }
+.review { display: flex; flex-direction: column; gap: var(--sp-md); padding: var(--sp-lg); border-radius: var(--r-lg); background: var(--soft); outline: 0; }
+.reviewNote { outline: 0; }
+.reviewNote:not(:has(:not(:empty))) { display: none; }
+.reviewState { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-sm); margin: 0; font-size: var(--fs-sm); text-wrap: pretty; }
+.review .reviewState > span { background: var(--card); }
+.reviewActions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+.reason { display: flex; flex-direction: column; gap: var(--sp-xs); font-size: var(--fs-sm); font-weight: 500; }
+.reasonField { --grow-pad: var(--sp-sm) var(--sp-md); border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--r-md); background: var(--card); font-size: var(--fs-body); font-weight: 400; }
+.reasonField:focus-within { border-color: var(--accent); outline: var(--bar-xs) solid var(--focus); }
+
 /* Описание */
 .description { margin: 0 calc(-1 * var(--sp-sm)); padding: var(--sp-xs) var(--sp-sm); border-radius: var(--r-md); cursor: text; transition: background var(--t-fast) var(--ease); }
 .description .textBtn { display: block; height: 0; overflow: hidden; }
@@ -130,6 +142,15 @@
 .commentHead .textBtn { margin-left: auto; color: var(--mid); font-size: var(--fs-xs); text-decoration: none; }
 .commentHead .textBtn:hover { color: var(--err); }
 
+/* История */
+.history > summary { display: inline-flex; align-items: center; gap: var(--sp-xs); height: var(--ctl-md); border-radius: var(--r-xs); color: var(--mid); font-size: var(--fs-sm); font-weight: 500; list-style: none; cursor: pointer; }
+.history > summary::-webkit-details-marker { display: none; }
+.history > summary:hover { color: var(--ink); }
+.history[open] > summary svg { transform: rotate(180deg); }
+.events { display: flex; flex-direction: column; gap: var(--sp-md); margin: var(--sp-sm) 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.events li { display: flex; flex-direction: column; overflow-wrap: anywhere; text-wrap: pretty; }
+.events small { color: var(--mid); font-size: var(--fs-xs); }
+
 /* Ответ */
 .write { padding: var(--sp-xs); border: var(--border-ctl) solid var(--line-ctl); border-radius: var(--sp-xl); }
 .write:focus-within { border-color: var(--accent); }
@@ -154,9 +175,9 @@
   .foot { padding: var(--sp-sm) var(--sp-md) calc(var(--sp-md) + env(safe-area-inset-bottom)); }
 }
 @media (pointer: coarse) {
-  .pick, .addText, .attach { height: var(--ctl-xl); }
+  .pick, .addText, .attach, .history > summary { height: var(--ctl-xl); }
   /* Кегль меньше 16 px iOS при фокусе приближает */
-  .textField, .reply, .panel .plain, .pick .cover, .pick .date { font-size: var(--fs-section); }
+  .textField, .reasonField, .reply, .panel .plain, .pick .cover, .pick .date { font-size: var(--fs-section); }
   .reply { --grow-pad: 10px var(--sp-xs-sm); }
   .textBtn::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-md)); }
   .shotRemove::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-sm-md)); }
