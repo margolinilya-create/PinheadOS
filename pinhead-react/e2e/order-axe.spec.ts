@@ -47,7 +47,7 @@ const SCREENS: Screen[] = [
     await expect(p.getByRole('table')).toBeVisible();
   } },
   { name: '/sku', path: '/sku', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Каталог моделей и цен') },
-  { name: '/express', path: '/express', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Экспресс-расчёт') },
+  { name: '/express', path: '/express?t=item', extra: () => ({ catalogs: dbCatalogs() }), ready: (p) => heading(p, 'Экспресс-расчёт') },
   ...[['item'], ['design'], ['client'], ['summary'], ['client', ', заказ отправлен']].map(([tab, sent = '']) => ({
     name: `/sales/:id ?tab=${tab}${sent}`,
     path: `/sales/${FLATS_ORDER}?tab=${tab}&item=${FLATS_ITEM}`,

@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { PRODUCTION_OPEN } from '../../config/sections';
-import { transitionOrder } from '../api/salesTransitions';
+import { finishOrder } from './finishOrder';
 import { useSalesStore } from '../store/useSalesStore';
 import { LAUNCH_QUEUE_PATH, canFinish } from '../layout/orderNav';
-import { confirm } from '../../store/useConfirmStore';
-import { toast } from '../../store/useToastStore';
 import { switchToProduction } from '../switchToProduction';
 import { nextInQueue } from './launchView';
 import { Icon } from '../../ui/Icon';
@@ -46,20 +44,7 @@ export default function LaunchOutcome({ order, user, kind, warnings = [] }) {
   useEffect(() => { headRef.current?.focus(); }, [kind]);
   useEffect(() => { void loadList(); }, [loadList]);
 
-  const finish = async () => {
-    const ok = await confirm({
-      title: `Заказ ${order.number} сдан клиенту?`,
-      message: 'Вернуть статус нельзя',
-      confirmLabel: 'Отметить: заказ сдан',
-    });
-    if (!ok) return;
-    setBusy(true);
-    const res = await transitionOrder(order.id, 'done');
-    setBusy(false);
-    if (!res) return;
-    useSalesStore.getState().applyServer({ ...res, id: order.id });
-    toast.success(`Заказ ${order.number} отмечен сданным`);
-  };
+  const finish = () => finishOrder(order, setBusy);
 
   return (
     <section className={`${kit.card} ${kit.block} ${styles.outcome}`} aria-labelledby="launch-outcome">

@@ -42,7 +42,7 @@ export default function PdfPages({ blob, zoom }) {
   useEffect(() => {
     let alive = true;
     let opened = null;
-    import('./pdfPages').then((m) => m.openPdf(blob)).then((doc) => {
+    import('./openPdf').then((m) => m.openPdf(blob)).then((doc) => {
       if (!alive) { doc.close(); return; }
       opened = doc;
       setState({ blob, doc, failed: false });

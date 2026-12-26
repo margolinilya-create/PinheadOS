@@ -3,9 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
-import { toast } from '../../store/useToastStore';
 import { useSalesStore } from '../store/useSalesStore';
-import { transitionOrder } from '../api/salesTransitions';
 import { LAUNCH_QUEUE_PATH, canLaunch, canReturn, canSeeLaunchQueue } from '../layout/orderNav';
 import { launchToErp, bridgeWarningTexts } from '../bridge/launch';
 import { tzToErpDraft } from '../bridge/tzToErpDraft';
@@ -19,6 +17,7 @@ import LaunchOutcome from './LaunchOutcome';
 import LaunchCheck from './LaunchCheck';
 import RouteView from './RouteView';
 import ReturnDialog from './ReturnDialog';
+import { returnOrder } from './returnOrder';
 import TzFrame from './TzFrame';
 import { typograph } from '../../utils/typograph';
 import styles from './Launch.module.css';
@@ -130,11 +129,8 @@ export default function LaunchScreen() {
   };
 
   const sendBack = async (reason) => {
-    const res = await transitionOrder(order.id, 'draft', reason);
-    if (!res) return false;
+    if (!await returnOrder(order, reason)) return false;
     setReturning(false);
-    useSalesStore.getState().applyServer({ ...res, id: order.id });
-    toast.success(`Заказ ${order.number} возвращён менеджеру`);
     setOutcome({ id: order.id, kind: 'returned', warnings: [] });
     return true;
   };
