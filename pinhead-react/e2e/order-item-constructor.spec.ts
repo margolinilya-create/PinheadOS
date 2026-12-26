@@ -24,8 +24,8 @@ test('разделы идут по порядку, поля ТЗ и упаков
   await expect(page.locator('#item-sec-sizes')).not.toHaveAttribute('open', '');
 
   // Поля кроя и упаковка есть всегда, но свёрнуты и заполнять их не просят
-  await expect(page.locator('#item-sec-tz summary')).toContainText(/Крой и\sпошив для\sТЗ/);
+  await expect(page.locator('#item-sec-tz > summary')).toContainText(/Крой и\sпошив для\sТЗ/);
   await expect(page.locator('#item-sec-tz')).not.toHaveAttribute('open', '');
-  await expect(page.locator('#item-sec-pack summary')).toContainText('Упаковка изделия');
-  await expect(page.locator('#item-sec-pack summary')).not.toContainText('Заполнить');
+  await expect(page.locator('#item-sec-pack > summary')).toContainText('Упаковка изделия');
+  await expect(page.locator('#item-sec-pack > summary')).not.toContainText('Заполнить');
 });

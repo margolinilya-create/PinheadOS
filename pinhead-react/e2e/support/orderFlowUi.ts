@@ -15,7 +15,7 @@ export const TITLE = 'Футболки для фестиваля «Ёлка»';
 /** Раздел вкладки «Изделие» (конструктор 10.12): заполненные свёрнуты — раскрыть, если закрыт */
 export async function openSection(page: Page, title: string) {
   const section = page.locator('details').filter({ has: page.locator('summary', { hasText: title }) }).first();
-  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('summary').click();
+  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('> summary').click();
 }
 
 /** Изделие на панелях визарда: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */

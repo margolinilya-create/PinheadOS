@@ -17,7 +17,7 @@ async function openCatalog(page: Page) {
 
 async function openSection(page: Page, key: string) {
   const section = page.locator(`#item-sec-${key}`);
-  if (await section.getAttribute('open') === null) await section.locator('summary').click();
+  if (await section.getAttribute('open') === null) await section.locator('> summary').click();
   return section;
 }
 
@@ -61,9 +61,9 @@ test('брендированный ЗИП пакет: раздел готов с
   await pack.getByText('Брендированный ЗИП пакет').first().click();
   await pack.getByLabel('Ширина, мм').fill('300');
   await pack.getByLabel('Высота, мм').fill('400');
-  await expect(pack.locator('summary')).toContainText('Заполнить');
+  await expect(pack.locator('> summary')).toContainText('Заполнить');
   await pack.locator('input[type="file"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: logo });
-  await expect(pack.locator('summary')).toContainText('Готово');
+  await expect(pack.locator('> summary')).toContainText('Готово');
 
   const scheme = page.getByRole('img', { name: 'Пакет 300 × 400 мм, поле печати 260 × 330 мм' });
   const href = await scheme.locator('image').getAttribute('href');

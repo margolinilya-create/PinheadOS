@@ -55,7 +55,7 @@ function sentText(order, user) {
  * текст шага (`role=alert`, фокус на него), успех — тост и фокус на заголовок.
  */
 export default function SendPanel({
-  order, user, checklist = null, catalogs, catalogsFailed = false, today, focusHeading = false, onFocused, sum, children,
+  order, user, checklist = null, catalogs, catalogsFailed = false, today, focusOn = null, onFocused, sum, children,
 }) {
   const headRef = useRef(null);
   const firstRef = useRef(null);
@@ -67,12 +67,11 @@ export default function SendPanel({
   const draft = order.status === 'draft';
 
   useEffect(() => {
-    if (!focusHeading) return;
+    if (!focusOn) return;
     headRef.current.closest('section').scrollIntoView({ block: 'nearest' });
-    // Есть незаполненное — сразу к первому пункту, а не к заголовку
-    (firstRef.current ?? headRef.current).focus({ preventScroll: true });
+    ((focusOn === 'first' && firstRef.current) || headRef.current).focus({ preventScroll: true });
     onFocused?.();
-  }, [focusHeading, onFocused]);
+  }, [focusOn, onFocused]);
   useEffect(() => { if (error) errRef.current?.focus(); }, [error]);
   useEffect(() => { if (justSent && !draft) headRef.current?.focus(); }, [justSent, draft]);
 

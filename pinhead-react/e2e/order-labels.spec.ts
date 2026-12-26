@@ -56,7 +56,7 @@ test('несколько брендовых бирок: своя схема у �
   await card(/^Сатиновая/).click();
   const first = labels.getByRole('group', { name: 'Бирка 1, силиконовая' });
   const second = labels.getByRole('group', { name: 'Бирка 2, сатиновая' });
-  await expect(orderTotal(page).getByText(/Превью бирки\s2/)).toBeVisible();
+  await expect(orderTotal(page).getByText(/Превью бирок 1, 2/)).toBeVisible();
 
   const file = (name: string) => ({ name, mimeType: 'image/png', buffer: tzFixture('logo.png') });
   await first.getByLabel('Макет бирки', { exact: true }).setInputFiles(file('silikon.png'));

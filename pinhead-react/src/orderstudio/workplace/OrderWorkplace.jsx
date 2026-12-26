@@ -68,8 +68,9 @@ export default function OrderWorkplace() {
     minMarginPct: rulesFromPrices(prices ?? {}).minMarginPct ?? null,
   });
   const tab = params.get('tab');
-  const [focusSend, setFocusSend] = useState(tab === 'summary');
-  const onSendFocused = useCallback(() => setFocusSend(false), []);
+  /** Куда поставить фокус в «Итоге»: старый адрес — на заголовок, кнопка шапки — на первый незаполненный пункт */
+  const [focusSend, setFocusSend] = useState(tab === 'summary' ? 'head' : null);
+  const onSendFocused = useCallback(() => setFocusSend(null), []);
   /** С чего открыть «Нанесения»: конкретное нанесение или вид изделия */
   const [designAt, setDesignAt] = useState({});
   const [tzOpen, setTzOpen] = useState(false);
@@ -123,7 +124,7 @@ export default function OrderWorkplace() {
     const p = new URLSearchParams(params);
     p.set('tab', 'summary');
     navigate({ search: `?${p}`, hash: '#send' }, { replace: true });
-    setFocusSend(true);
+    setFocusSend('first');
   };
 
   return (
@@ -205,7 +206,7 @@ export default function OrderWorkplace() {
           catalogsFailed={catalogsFailed}
           checklist={checklist}
           today={today}
-          focusHeading={focusSend}
+          focusOn={focusSend}
           onFocused={onSendFocused}
         />
       </div>
