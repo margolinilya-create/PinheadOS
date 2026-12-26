@@ -47,7 +47,7 @@ async function renderTab(o, user = SELLER, extra = {}) {
   const checklist = extra.checklist ?? sendChecklist(o, catalogs, { marginPct: null, minMarginPct: null });
   const props = {
     order: o, price: null, readOnly: false, onDiscount: () => {},
-    user, catalogs, catalogsFailed: false, checklist, today: '2026-10-18', focusHeading: false, onFocused: () => {},
+    user, catalogs, catalogsFailed: false, checklist, today: '2026-10-18', focusOn: null, onFocused: () => {},
     ...extra,
   };
   const view = render(<MemoryRouter><OrderTotal {...props} /></MemoryRouter>);
@@ -109,7 +109,7 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
     expect(toast.success).toHaveBeenCalledWith('Заказ отправлен в работу');
     rerenderWith({ order: order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }) });
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
-    expect(document.activeElement).toHaveTextContent('Готов к запуску');
+    expect(document.activeElement).toHaveTextContent('К запуску');
     expect(screen.getByText(/^Отправлен в работу 18 октября\./)).toBeInTheDocument();
   });
 

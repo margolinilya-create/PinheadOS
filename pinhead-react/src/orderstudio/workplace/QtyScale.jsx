@@ -16,7 +16,7 @@ function scaleHint({ item, qty, tiers, unit, unitAt }) {
   if (unit === 0) return `Следующая ступень цены — от ${next} шт`;
   const cheaper = unitAt(next);
   return cheaper > 0 && cheaper < unit
-    ? `От ${next} шт — ${rub(cheaper)} за штуку, ещё ${next - qty} шт`
+    ? `Сейчас ${rub(unit)} за штуку. От ${next} шт — ${rub(cheaper)}, не хватает ${next - qty} шт`
     : `Сейчас ${rub(unit)} за штуку`;
 }
 

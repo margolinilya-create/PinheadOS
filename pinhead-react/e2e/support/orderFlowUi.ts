@@ -15,7 +15,7 @@ export const TITLE = 'Футболки для фестиваля «Ёлка»';
 /** Раздел вкладки «Изделие» (конструктор 10.12): заполненные свёрнуты — раскрыть, если закрыт */
 export async function openSection(page: Page, title: string) {
   const section = page.locator('details').filter({ has: page.locator('summary', { hasText: title }) }).first();
-  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('summary').click();
+  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('> summary').click();
 }
 
 /** Изделие на панелях визарда: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
@@ -149,11 +149,11 @@ export const sendButton = (page: Page) => page.locator('#send').getByRole('butto
 
 /** Отправлен: фокус на заголовке «Итога», в шапке — флаг «правки закрыты» */
 export async function expectSent(page: Page) {
-  await expect(page.getByRole('heading', { level: 2, name: 'Готов к запуску', exact: true })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 2, name: 'К запуску', exact: true })).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: /^Отправлен\s\d{1,2}\s[а-я]+, правки закрыты$/ })).toBeVisible();
 }
 
-/** «Отправить в работу» и итог «Готов к запуску» */
+/** «Отправить в работу» и итог «К запуску» */
 export async function sendToWork(page: Page) {
   await expect(page.getByText('Чек-лист пройден. ТЗ соберётся в PDF при отправке.')).toBeVisible();
   await sendButton(page).click();

@@ -5,10 +5,10 @@ import type { SalesOrderStatus, SalesItemKind } from '../model/types';
 import type { PriceIssue } from '../pricing/priceOrder';
 
 export const STATUS_LABELS: Record<SalesOrderStatus, string> = {
-  draft: 'Расчёт',
+  draft: 'Черновик',
   price_review: 'Согласование цены',
   quoted: 'КП отправлено',
-  ready_to_launch: 'Готов к запуску',
+  ready_to_launch: 'К\u00a0запуску',
   production: 'В производстве',
   done: 'Сдан',
   cancel_requested: 'Запрошена отмена',

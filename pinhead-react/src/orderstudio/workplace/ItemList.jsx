@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { Icon } from '../../ui/Icon';
 import kit from '../../ui/kit.module.css';
-import { itemPicture } from '../screens/orders/orderFacts';
+import GarmentPic from '../screens/orders/GarmentPic';
 import { itemTitle } from '../model/itemOps';
 import { itemColor, itemQty, readySteps } from './itemSummary';
 import { ADD_ITEM_ID, itemTileId } from './useItemOps';
@@ -20,7 +20,6 @@ export default function ItemList({ items, selectedKey, onSelect, onAdd, onRemove
       <ul role="list" aria-label="Изделия заказа">
         {items.map((item) => {
           const title = itemTitle(item);
-          const src = itemPicture(item, catalogs);
           const qty = itemQty(item);
           const started = readySteps(item).some((s) => s.done);
           const ready = readySteps(item).every((s) => s.done);
@@ -35,7 +34,7 @@ export default function ItemList({ items, selectedKey, onSelect, onAdd, onRemove
                 title={title}
                 onClick={() => onSelect(item.key)}
               >
-                <span className={styles.itemPic}>{src ? <img src={src} alt="" /> : <Icon name="shirt" />}</span>
+                <span className={styles.itemPic}><GarmentPic item={item} catalogs={catalogs} fallback={<Icon name="shirt" />} /></span>
                 <b>{item.product_type.trim() || 'Новое изделие'}</b>
                 <small>{qty > 0 ? `${qty.toLocaleString('ru-RU')}\u00a0шт` : itemColor(item) || 'не\u00a0заполнено'}</small>
                 {started && !ready && <span className={styles.itemWarn} title="Не заполнены модель, ткань или тираж" />}
@@ -50,8 +49,8 @@ export default function ItemList({ items, selectedKey, onSelect, onAdd, onRemove
         })}
       </ul>
       {!readOnly && (
-        <button type="button" id={ADD_ITEM_ID} className={styles.itemAdd} aria-label="Добавить изделие" title="Добавить изделие" onClick={onAdd}>
-          <Icon name="plus" />{items.length < 4 && <span>Добавить изделие</span>}
+        <button type="button" id={ADD_ITEM_ID} className={styles.itemAdd} onClick={onAdd}>
+          <Icon name="plus" /><span>Добавить изделие</span>
         </button>
       )}
     </div>

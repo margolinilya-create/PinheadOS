@@ -80,7 +80,7 @@ describe('ExportPdfButton — «Скачать PDF макета»', () => {
     expect(input.flat.id).toBe('tshirt-test');
     expect(input.item.prints.map((p) => p.key)).toEqual(['p1']);
     expect(input.meta).toMatchObject({
-      client: 'ООО «Ромашка»', orderNumber: 'PH-1234', itemTitle: 'Футболка Regular, Чёрный, 10 шт', statusLabel: 'Готов к запуску',
+      client: 'ООО «Ромашка»', orderNumber: 'PH-1234', itemTitle: 'Футболка Regular, Чёрный, 10 шт', statusLabel: 'К\u00a0запуску',
     });
     expect(input.garmentHex).toMatch(/^#[0-9a-f]{6}$/i);
     expect(await screen.findByRole('status')).toHaveTextContent('PDF макета готов: PH-1234-Futbolka_Regular-Chernyy-maket.pdf');

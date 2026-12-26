@@ -95,7 +95,8 @@ function OrderFacts({ order, readOnly, showNotes, onOpen }) {
 
 /**
  * Шапка заказа. «Отправить в работу» здесь только ведёт к «Итогу» (`#send`) и
- * показывает, сколько пунктов осталось: точка отправки в заказе одна.
+ * показывает, сколько пунктов осталось: точка отправки в заказе одна. Пока есть
+ * незаполненное, кнопка выглядит недоступной, а нажатие ведёт к первому пункту.
  */
 export default function OrderHead({ order, user, price, catalogs, today, saveState, readOnly, blocking, onGoSend, onOpenClient }) {
   const [busy, setBusy] = useState(false);
@@ -134,7 +135,13 @@ export default function OrderHead({ order, user, price, catalogs, today, saveSta
         </div>
         <KpButton order={order} price={price} catalogs={catalogs} today={today} />
         {canSendToWork(user, order) && (
-          <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onGoSend}>
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.primary}`}
+            aria-disabled={blocking > 0 ? 'true' : undefined}
+            title={blocking > 0 ? 'Покажем первый незаполненный пункт' : undefined}
+            onClick={onGoSend}
+          >
             Отправить в&nbsp;работу
             {blocking > 0 && (
               <>
