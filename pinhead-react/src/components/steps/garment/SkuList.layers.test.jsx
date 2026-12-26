@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import SkuList from './SkuList';
 import FabricGrid from './FabricGrid';
@@ -99,6 +99,27 @@ describe('плитка модели', () => {
     render(<SkuList readOnly />);
     expect(screen.getByTestId('sku-chosen')).toHaveTextContent('P-001');
     expect(screen.queryByRole('group', { name: 'Группы изделий' })).toBeNull();
+  });
+});
+
+describe('плитки в браузере с IntersectionObserver', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('модель с фото не роняет раздел, следят только за чертежами', () => {
+    const watched = [];
+    // Как в браузере: не элемент — TypeError
+    vi.stubGlobal('IntersectionObserver', class {
+      observe(el) {
+        if (!(el instanceof Element)) throw new TypeError("parameter 1 is not of type 'Element'");
+        watched.push(el);
+      }
+      disconnect() {}
+    });
+    const [withPhoto, drawn] = SKU_CATALOG_DEFAULT;
+    useStore.setState({ skuCatalog: [{ ...withPhoto, photos: ['p.jpg'] }, drawn] });
+    const { container } = render(<SkuList />);
+    expect(container.querySelector('img[src="p.jpg"]')).not.toBeNull();
+    expect(watched).toHaveLength(1);
   });
 });
 
