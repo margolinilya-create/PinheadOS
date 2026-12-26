@@ -35,7 +35,7 @@ vi.mock('../../store/useConfirmStore', async (orig) => ({ ...(await orig()), ...
 
 /* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
 beforeAll(() => Promise.all([
-  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzDialog'),
 ]), 60000);
 
 vi.setConfig({ testTimeout: 30000 });

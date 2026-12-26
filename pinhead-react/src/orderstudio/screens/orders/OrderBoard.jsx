@@ -59,7 +59,7 @@ function OrderCard({ row, path, catalogs, showManager }) {
   );
 }
 
-function Column({ stage, rows, limit, filtered, onNewOrder, creating, allDonePath, cardProps, rowPath }) {
+function Column({ stage, rows, limit, filtered, onNewOrder, allDonePath, cardProps, rowPath }) {
   const sum = rows.reduce((a, r) => a + (r.price_total ?? 0), 0);
   // Сданные — сначала недавние, остальные — по сроку: ближний выше, без срока в конце
   const sorted = sortSalesList(rows, stage.key === 'done' ? 'updated' : 'due');
@@ -73,8 +73,8 @@ function Column({ stage, rows, limit, filtered, onNewOrder, creating, allDonePat
         {sum > 0 && <span className={styles.colSum}>{rub(sum)}</span>}
       </header>
       {onNewOrder && (
-        <button type="button" className={styles.newCard} onClick={onNewOrder} disabled={creating}>
-          <Icon name="plus" />{creating ? 'Открываем…' : 'Новый заказ'}
+        <button type="button" className={styles.newCard} onClick={onNewOrder}>
+          <Icon name="plus" />Новый заказ
         </button>
       )}
       <div className={styles.cards}>
@@ -87,7 +87,7 @@ function Column({ stage, rows, limit, filtered, onNewOrder, creating, allDonePat
 }
 
 /** Доска заказов: колонка на этап. Этап выбран в адресе — одна колонка на всю ширину */
-export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, creating, catalogs, showManager, rowPath }) {
+export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, catalogs, showManager, rowPath }) {
   const stages = stage ? STAGES.filter((s) => s.key === stage) : STAGES;
   return (
     <div className={`${styles.board} ${stage ? styles.one : ''}`}>
@@ -99,7 +99,6 @@ export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, cre
           limit={s.key === 'done' && !stage ? DONE_MAX : 0}
           filtered={filtered}
           onNewOrder={s.key === 'draft' ? onNewOrder : undefined}
-          creating={creating}
           allDonePath={allDonePath}
           cardProps={{ catalogs, showManager }}
           rowPath={rowPath}

@@ -52,6 +52,10 @@ const REMOVED = [
   'orderstudio/screens/PricePanel.jsx',
   'orderstudio/screens/Sales.module.css',
   'orderstudio/tz/ui/KpPanel.jsx',
+  // 26.12: ТЗ и КП открываются сразу документом, новый заказ — окном
+  'orderstudio/tz/ui/TzGroupsPanel.jsx',
+  'orderstudio/tz/ui/TzPreviewButton.jsx',
+  'orderstudio/screens/useNewOrder.js',
   'orderstudio/workplace/ClientTab.jsx',
   'orderstudio/workplace/HeadActions.jsx',
   'orderstudio/workplace/ItemAside.jsx',

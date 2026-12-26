@@ -682,7 +682,7 @@ test.describe('CSP боя (enforce): pdfjs, холст и PDF макета', () 
     return value.replaceAll('https://*.supabase.co', 'https://*.supabase.co https://e2e.invalid');
   }
 
-  test('логотип PDF (воркер pdfjs) и «Скачать PDF макета» — ни одного нарушения CSP', async ({ page }) => {
+  test('логотип PDF (воркер pdfjs), «Скачать PDF макета» и просмотр КП — ни одного нарушения CSP', async ({ page }) => {
     const csp = enforcedCsp();
     await page.addInitScript(() => {
       const list: string[] = [];
@@ -708,8 +708,14 @@ test.describe('CSP боя (enforce): pdfjs, холст и PDF макета', () 
     const pdf = await downloadMaket(page);
     expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
-    const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
-    expect(violations).toEqual([]);
+    const violationsOf = () => page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+    expect(await violationsOf()).toEqual([]);
+    // Просмотр КП: свой воркер pdfjs и картинки листов под той же политикой
+    await page.goto(`${PREVIEW}/sales/${ORDER_ID}?item=${ITEM_ID}&studio=1`);
+    await page.getByRole('button', { name: 'Скачать КП', exact: true }).click();
+    await expect(page.getByRole('dialog').locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+
+    expect(await violationsOf()).toEqual([]);
     expect(seen.errors.filter((e) => /Content Security Policy|CSP/i.test(e))).toEqual([]);
   });
 });

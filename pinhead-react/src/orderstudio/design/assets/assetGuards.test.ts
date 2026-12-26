@@ -6,7 +6,8 @@ import { readSource, sourceFiles, SRC_DIR } from '../../../testutil/sourceFiles'
 /**
  * Сторожа файлов холста (веха 5а, задача 5; проверка безопасности H2, L5–L7,
  * бюджет задачи 0):
- * - **pdfjs — только в `assets/loadPdf.ts`**, а сам `loadPdf` — только
+ * - **pdfjs — только в `assets/loadPdf.ts`** и в просмотре КП и ТЗ
+ *   (`tz/ui/pdfPages.ts`); сами модули — только
  *   динамическим `import()`: иначе `vendor-pdfjs` (≈ 99 кБ) уехал бы в холст
  *   или в оболочку;
  * - **object URL в `design/**` создают только кэши картинок**
@@ -35,18 +36,18 @@ const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^
 const OBJECT_URL_FILES = ['assets/artworkImages.ts', 'assets/flatImages.ts'];
 
 describe('сторожа файлов холста', () => {
-  it('pdfjs-dist импортирует только assets/loadPdf.ts', () => {
+  it('pdfjs-dist импортируют только assets/loadPdf.ts и tz/ui/pdfPages.ts', () => {
     const bad = all
-      .filter((f) => f.rel !== 'orderstudio/design/assets/loadPdf.ts')
+      .filter((f) => !['orderstudio/design/assets/loadPdf.ts', 'orderstudio/tz/ui/pdfPages.ts'].includes(f.rel))
       .filter((f) => allSpecifiers(f.text).some((s) => s.startsWith('pdfjs-dist')))
       .map((f) => f.rel);
     expect(bad).toEqual([]);
     expect(design.find((f) => f.rel === 'assets/loadPdf.ts')?.text).toMatch(/from 'pdfjs-dist\/build\/pdf\.mjs'/);
   });
 
-  it('loadPdf нигде не импортируется статически — только import()', () => {
+  it('loadPdf и pdfPages нигде не импортируются статически — только import()', () => {
     const bad = all
-      .filter((f) => staticSpecifiers(f.text).some((s) => /(^|\/)loadPdf$/.test(s)))
+      .filter((f) => staticSpecifiers(f.text).some((s) => /(^|\/)(loadPdf|pdfPages)$/.test(s)))
       .map((f) => f.rel);
     expect(bad).toEqual([]);
     expect(all.some((f) => /import\(\s*['"][./]*(?:[^'"]*\/)?loadPdf['"]\s*\)/.test(f.text))).toBe(true);

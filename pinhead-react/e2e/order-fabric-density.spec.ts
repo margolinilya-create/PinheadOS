@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
+import { createOrder } from './support/orderFlowUi';
 import { SUPPLIERS_SEED } from '../src/orderstudio/catalog/seeds';
 
 /**
@@ -24,8 +25,7 @@ test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'Панели из
 test('ткань по ступеням плотности, цвет гаснет в чужой плотности', async ({ page }) => {
   await installSupabaseMock(page, { catalogs: { catalog_config: { suppliers } } });
   await page.goto('/sales?studio=1');
-  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-  await page.getByRole('button', { name: 'Добавить изделие' }).click();
+  await createOrder(page);
   await page.getByRole('button', { name: /^Худи Free Fit/ }).first().click();
   // Каталог свёрнут в строку выбранной модели — ткань сразу под ней
   await expect(page.getByTestId('sku-chosen')).toContainText('Худи Free Fit');
