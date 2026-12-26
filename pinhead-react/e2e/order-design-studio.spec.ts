@@ -101,6 +101,27 @@ async function open(page: Page) {
 test.describe('вкладка «Дизайн» 2.0', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне — превью без холста');
 
+  test('места на изделии: рукав и левая грудь ставятся с холста, макет рукава виден на переде', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, mock(calls));
+    await open(page);
+
+    const spots = page.getByRole('group', { name: 'Места на изделии' });
+    const row = page.getByRole('group', { name: 'Места нанесения' });
+    await expect(row.getByRole('button')).toHaveText([/Грудь \(перед\)/, /Левая грудь/, /Правый рукав/, /Левый рукав/, /Спина/, /Этикетка/]);
+
+    await spots.getByRole('button', { name: 'Правый рукав: добавить на изделии' }).click();
+    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+    await expect.poll(() => saves(calls).at(-1)?.items[0].prints.map((p) => [p.width_mm, p.layout?.view]), { timeout: 10_000 })
+      .toEqual([[200, 'front'], [70, 'sleeve_right']]);
+
+    await page.getByRole('tablist', { name: 'Вид изделия' }).getByRole('tab', { name: /^Перед/ }).click();
+    await row.getByRole('button', { name: /Левая грудь/ }).click();
+    await expect.poll(() => saves(calls).at(-1)?.items[0].prints.length, { timeout: 10_000 }).toBe(3);
+    await spots.getByRole('button', { name: 'Правый рукав: открыть нанесение' }).click();
+    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+  });
+
   test('вид холста и цвет ткани ничего не пишут; пресет и копия на вид — пишут', async ({ page }) => {
     const calls: MockCall[] = [];
     const errors: string[] = [];

@@ -67,6 +67,13 @@
   transform: translate(-50%, -50%);
 }
 
+/* На изделии стоят «+» свободных мест — подсказка уходит под них, выше кнопок масштаба */
+.emptyLow {
+  top: auto;
+  bottom: calc(var(--ctl-xl) + 2 * var(--sp-lg));
+  transform: translateX(-50%);
+}
+
 .drop {
   inset: var(--sp-sm);
   display: flex;
