@@ -110,6 +110,20 @@ export function pasteLayer(
   return next ? { prints: [...prints, next], key: next.key } : null;
 }
 
+/** Копия на другой вид: вид открывается, копия выбрана (сначала вид: `setView` снимает выбор) */
+export function copyPrint(d: Pick<PasteOpts, 'ctx' | 'commitPrints'>, key: string, target: DesignView): void {
+  let next: string | null = null;
+  d.commitPrints('Копия на вид', (prints) => {
+    const res = copyToView(prints, key, target, d.ctx);
+    next = res?.key ?? null;
+    return res?.prints ?? null;
+  });
+  if (!next) return;
+  const s = useDesignStore.getState();
+  s.setView(target);
+  s.select(next);
+}
+
 export const MSG_PASTE_NOWHERE = 'Скопированное нанесение некуда поставить на этом виде';
 
 export interface PasteOpts {

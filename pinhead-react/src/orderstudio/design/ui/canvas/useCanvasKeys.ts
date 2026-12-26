@@ -3,8 +3,8 @@
  * `onKeyDown` DM `EditorCanvas.tsx`):
  * - стрелки — сдвиг выбранного на 1 мм, с Shift — на 10 мм (серия сливается
  *   в один шаг отмены ключом `nudge:<ключ>`);
- * - Delete / Backspace — «Снять с изделия» (без подтверждения: строка
- *   нанесения остаётся, тост «Вернуть» — у панели; проверка скиллами);
+ * - Delete / Backspace — удалить нанесение, как корзина у макета (без
+ *   подтверждения: «Вернуть» — у панели);
  * - Ctrl/Cmd+Z — отменить, Ctrl/Cmd+Shift+Z и Ctrl+Y — вернуть; клавиша
  *   узнаётся и по коду (`KeyZ`), иначе на русской раскладке «я» не сработала бы;
  * - Esc — снять выбор; «+», «−», «0» — масштаб и «вписать»;
@@ -15,10 +15,8 @@
  * Только чтение — ни одной правки: выбор и масштаб остаются. Чужие сочетания
  * (Ctrl+C, Ctrl+V — вставка ловится событием `paste`, Alt+…, Tab) не гасятся:
  * Tab уводит фокус с холста, ловушки нет.
- *
- * `useRotationSnap` — Shift при повороте трансформером: шаг 15° (план).
  */
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { CANVAS_LABELS, type CanvasChange } from './canvasChange';
 
 export interface KeyLike {
@@ -34,7 +32,7 @@ export type KeyAction =
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'deselect' }
-  | { type: 'unplace' }
+  | { type: 'remove' }
   | { type: 'nudge'; dx: number; dy: number }
   | { type: 'duplicate' }
   | { type: 'zoom'; dir: 1 | -1 }
@@ -65,7 +63,7 @@ export function keyAction(e: KeyLike, s: { readOnly: boolean; hasSelection: bool
   if (!s.hasSelection) return null;
   if (e.key === 'Escape') return { type: 'deselect' };
   if (s.readOnly) return null;
-  if (e.key === 'Delete' || e.key === 'Backspace') return { type: 'unplace' };
+  if (e.key === 'Delete' || e.key === 'Backspace') return { type: 'remove' };
   const arrow = ARROWS[e.key];
   if (!arrow) return null;
   const step = e.shiftKey ? 10 : 1;
@@ -97,7 +95,7 @@ export function useCanvasKeys(o: CanvasKeysOpts): (e: KeyLike & { preventDefault
     else if (a.type === 'fit') fit();
     else if (a.type === 'deselect') onSelect(null);
     else if (key && a.type === 'duplicate') onDuplicate?.(key);
-    else if (key && a.type === 'unplace') onCommit({ kind: 'unplace', key, label: CANVAS_LABELS.unplace });
+    else if (key && a.type === 'remove') onCommit({ kind: 'remove', key, label: CANVAS_LABELS.remove });
     else if (key && a.type === 'nudge') {
       onCommit({ kind: 'nudge', key, dx_mm: a.dx, dy_mm: a.dy, label: CANVAS_LABELS.nudge, coalesceKey: `nudge:${key}` });
     }
@@ -106,34 +104,3 @@ export function useCanvasKeys(o: CanvasKeysOpts): (e: KeyLike & { preventDefault
 
 /** Тип данных буфера для скопированного слоя (метка «заказ:строка») */
 export const LAYER_MIME = 'application/x-pinhead-print';
-
-/** Углы-магниты трансформера без Shift и с Shift (шаг 15°) */
-export const ROTATION_SNAPS = [0, 90, 180, 270];
-export const SHIFT_ROTATION_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
-
-interface RotationSnapTarget {
-  rotationSnaps: (v: number[]) => unknown;
-  rotationSnapTolerance: (v: number) => unknown;
-}
-
-/** Shift зажат — трансформер поворачивает шагом 15°; отпущен (или окно потеряло фокус) — прежние углы */
-export function useRotationSnap(trRef: { current: RotationSnapTarget | null }): void {
-  useEffect(() => {
-    const apply = (shift: boolean) => {
-      const tr = trRef.current;
-      if (!tr) return;
-      tr.rotationSnaps(shift ? SHIFT_ROTATION_SNAPS : ROTATION_SNAPS);
-      tr.rotationSnapTolerance(shift ? 7.5 : 5);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Shift') apply(e.type === 'keydown'); };
-    const onBlur = () => apply(false);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', onKey);
-    window.addEventListener('blur', onBlur);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keyup', onKey);
-      window.removeEventListener('blur', onBlur);
-    };
-  }, [trRef]);
-}

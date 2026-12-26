@@ -29,7 +29,7 @@ export function canvasLabel(model: string, view: DesignView, garment = false): s
 
 export function canvasHint(readOnly: boolean): string {
   if (readOnly) return 'Только просмотр: заказ уже не черновик. Масштаб — колесо мыши или кнопки «+» и «−».';
-  return 'Стрелки — сдвиг на 1 мм, с Shift — на 10 мм. Delete — снять с изделия. '
+  return 'Стрелки — сдвиг на 1 мм, с Shift — на 10 мм. Delete — удалить нанесение. '
     + 'Ctrl+Z — отменить, Ctrl+Shift+Z — вернуть. Esc — снять выбор. '
     + 'Масштаб — колесо мыши, сдвиг холста — перетаскивание фона. '
     + 'Нанесение выбирается в списке нанесений; логотип можно перетащить на холст или вставить через Ctrl+V.';

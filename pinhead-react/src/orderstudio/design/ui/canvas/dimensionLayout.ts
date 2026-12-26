@@ -31,15 +31,16 @@ export interface LayoutOpts {
   others: readonly Bbox[];
   /** Видимая часть холста */
   bounds: Bbox;
-  /** Палец: ручки трансформера крупнее */
-  coarse: boolean;
-  /** Ручка поворота, px; без правки ее нет */
-  rotateHandle: { x: number; y: number } | null;
+  /** Кнопки у макета: рамки кружков, px. Без правки их нет */
+  handles: readonly Bbox[];
 }
 
 const LABEL_H = 18;
 const PLATE_H = 18;
 const LABEL_GAP = 6;
+/** Вынос размерной линии за край макета и за кнопки у него */
+const ART_GAP = 14;
+const HANDLE_GAP = 7;
 /** Полширины линии вместе с наконечником */
 const LINE_HALF = 4;
 /** Выносная заходит за размерную линию */
@@ -58,18 +59,20 @@ function visibleMid(a: number, b: number, min: number, max: number): number {
 }
 
 export function layoutDimensions(dims: PlacementDims, opts: LayoutOpts): DimensionMarks {
-  const { x, y, bounds, coarse } = opts;
+  const { x, y, bounds, handles } = opts;
   const { info: { aabb, zone, safeInsetMm }, axisX, vertical, side, problems } = dims;
   const rect = (b: Bbox): Bbox => ({ x: x(b.x), y: y(b.y), w: x(b.x + b.w) - x(b.x), h: y(b.y + b.h) - y(b.y) });
   const art = rect(aabb);
   const [right, bottom] = [art.x + art.w, art.y + art.h];
-  // Ручки углов выступают за рамку макета: на пальце — на 12 px, мышью — на 5
-  const gap = coarse ? 26 : 18;
-  const taken: Bbox[] = [art, ...opts.others.map(rect)];
-  if (opts.rotateHandle) {
-    const r = coarse ? 16 : 10;
-    taken.push({ x: opts.rotateHandle.x - r, y: opts.rotateHandle.y - r, w: 2 * r, h: 2 * r });
-  }
+  // Кнопки выступают за рамку макета: линии идут мимо них
+  const past = (reach: number[]) => Math.max(ART_GAP, Math.max(0, ...reach) + HANDLE_GAP);
+  const gap = {
+    left: past(handles.map((b) => art.x - b.x)),
+    right: past(handles.map((b) => b.x + b.w - right)),
+    top: past(handles.map((b) => art.y - b.y)),
+    bottom: past(handles.map((b) => b.y + b.h - bottom)),
+  };
+  const taken: Bbox[] = [art, ...handles, ...opts.others.map(rect)];
   const out: DimensionMarks = { measures: [], extensions: [], edges: [], labels: [], plate: { box: art, text: '' } };
   const measure = (points: Segment, tone: DimTone) => {
     const [x1, y1, x2, y2] = points;
@@ -87,11 +90,11 @@ export function layoutDimensions(dims: PlacementDims, opts: LayoutOpts): Dimensi
   const [refY, edgeY] = [y(vertical.from), y(vertical.to)];
   const fromBelow = vertical.to > aabb.y;
   const vw = labelWidth(vertical.text);
-  const fitsRight = right + gap + LABEL_GAP + vw <= bounds.x + bounds.w;
-  const fitsLeft = art.x - gap - LABEL_GAP - vw >= bounds.x;
+  const fitsRight = right + gap.right + LABEL_GAP + vw <= bounds.x + bounds.w;
+  const fitsLeft = art.x - gap.left - LABEL_GAP - vw >= bounds.x;
   const wantRight = aabb.x + aabb.w / 2 - axisX < -SHIFTED_MM;
   const onRight = wantRight ? fitsRight || !fitsLeft : fitsRight && !fitsLeft;
-  const lineX = onRight ? right + gap : art.x - gap;
+  const lineX = onRight ? right + gap.right : art.x - gap.left;
   const tipX = lineX + (onRight ? OVERSHOOT : -OVERSHOOT);
   const nearX = onRight ? right : art.x;
   // Опора внутри макета (он выше горловины или ниже низа) — выносная от его края, а не поперек рисунка
@@ -103,9 +106,9 @@ export function layoutDimensions(dims: PlacementDims, opts: LayoutOpts): Dimensi
     x: onRight ? lineX + LABEL_GAP : lineX - LABEL_GAP - vw, y: vMid - LABEL_H / 2, w: vw, h: LABEL_H,
   }, [onRight ? 'right' : 'left', fromBelow ? 'down' : 'up']);
 
-  // Отступ вбок — под макетом или над ним; сверху — выше ручки поворота
+  // Отступ вбок — под макетом или над ним, за кнопками
   const dir = fromBelow ? -1 : 1;
-  const lineY = fromBelow ? art.y - (coarse ? 60 : 42) : bottom + gap;
+  const lineY = fromBelow ? art.y - gap.top : bottom + gap.bottom;
   const nearY = fromBelow ? art.y : bottom;
   const labelY = lineY + dir * (LABEL_GAP + LABEL_H / 2) - LABEL_H / 2;
   const sideLabel = (text: string, tone: DimTone, cx: number, top: number) => {
@@ -113,7 +116,9 @@ export function layoutDimensions(dims: PlacementDims, opts: LayoutOpts): Dimensi
     label('side', text, tone, { x: clamp(cx - w / 2, bounds.x, bounds.x + bounds.w - w), y: top, w, h: LABEL_H }, [fromBelow ? 'up' : 'down']);
   };
   if (side === 'centered') {
-    out.extensions.push([x(axisX), nearY, x(axisX), lineY]);
+    // Над макетом на оси стоит кнопка поворота: выносная начинается за ней
+    const from = fromBelow && handles.length ? lineY + HANDLE_GAP : nearY;
+    out.extensions.push([x(axisX), from, x(axisX), lineY]);
     sideLabel('по центру', 'dim', x(axisX), fromBelow ? lineY - LABEL_H : lineY);
   } else if (side) {
     const [refX, edgeX] = [x(side.from), x(side.to)];

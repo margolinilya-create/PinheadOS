@@ -12,7 +12,7 @@ import { textileOfItem } from '../../model/garmentTextile';
 import { placementOf, remapToFlat } from '../model/layout';
 import { useDesignStore } from '../store/useDesignStore';
 import { applyCanvasChange } from './canvas/canvasChange';
-import { patchPrint } from './panel/printList';
+import { patchPrint, viewPlacements } from './panel/printList';
 import { MSG_ADD_BLOCKED_MISMATCH, useArtworkActions } from './useArtworkActions';
 import { transferToCurrent, useItemFlat } from './useItemFlat';
 import { measureFlat, useFlatSeams } from './useFlatSeams';
@@ -60,8 +60,8 @@ export function useDesignTab({ order, item, readOnly }) {
   })));
   /** «Дизайн» 2.0 (веха 5в, Э2): флаг читается один раз за монтаж вкладки */
   const [studio] = useState(() => isFeatureEnabled('designStudio'));
-  /** Шаг истории «Снять с изделия»: «Вернуть» — только пока он верхний (следующей правки не было) */
-  const [unplacedAt, setUnplacedAt] = useState(null);
+  /** Снятое или удаленное нанесение: «Вернуть» — только пока этот шаг истории верхний (следующей правки не было) */
+  const [gone, setGone] = useState(null);
 
   useEffect(() => {
     if (pendingReset) clearTimeout(pendingReset);
@@ -134,8 +134,29 @@ export function useDesignTab({ order, item, readOnly }) {
   const onCanvasCommit = useCallback((change) => {
     if (!ctx) return;
     const ok = commitPrints(change.label, (prints) => applyCanvasChange(prints, change, ctx), change.coalesceKey);
-    if (ok && change.kind === 'unplace') setUnplacedAt(useDesignStore.getState().past.at(-1) ?? null);
-  }, [ctx, commitPrints]);
+    if (!ok || (change.kind !== 'unplace' && change.kind !== 'remove')) return;
+    const s = useDesignStore.getState();
+    setGone({ step: s.past.at(-1) ?? null, kind: change.kind, key: change.key });
+    // Удалили выбранное — выбран следующий макет вида, как в прототипе
+    if (change.kind === 'remove') {
+      const left = viewPlacements(item.prints, ctx, view).filter((x) => x.print.key !== change.key);
+      s.select(left.at(-1)?.print.key ?? null);
+    }
+  }, [ctx, commitPrints, item.prints, view]);
+
+  const undoGone = () => {
+    if (!useDesignStore.getState().undo()) return;
+    useDesignStore.getState().select(gone.key);
+    setGone(null);
+  };
+
+  /** Открыть вид: верхний макет сразу выбран — видны кнопки, техника и цена */
+  const openView = useCallback((kind) => {
+    const s = useDesignStore.getState();
+    if (kind === view && s.selectedPrintKey) return;
+    s.setView(kind);
+    s.select(viewPlacements(item.prints, { flat }, kind).at(-1)?.print.key ?? null);
+  }, [flat, item.prints, view]);
 
   /** Ctrl+C слоя: строка — в буфер стора, метка «заказ:строка» — в буфер обмена */
   const copyLayer = useCallback((key) => {
@@ -204,7 +225,7 @@ export function useDesignTab({ order, item, readOnly }) {
     flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, views, view,
     selectedKey: ds.selectedKey, targetAreaId: ds.targetAreaId, undoLabel: ds.undoLabel, redoLabel: ds.redoLabel,
     art, commitPrints, releaseLayout, onCanvasCommit, switchFlat, switchNote, addBlocked, layerOp, copyLayer,
-    unplaced: unplacedAt !== null && unplacedAt === ds.top,
-    clearUnplaced: () => setUnplacedAt(null),
+    gone: gone !== null && gone.step === ds.top ? gone.kind : null,
+    undoGone, openView,
   };
 }

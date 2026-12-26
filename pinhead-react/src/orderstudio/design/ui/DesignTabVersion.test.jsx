@@ -28,7 +28,7 @@ vi.mock('./konva', () => {
     Stage: box('Stage'), Layer: box('Layer'), Group: box('Group'), Rect: box('Rect'), Line: box('Line'),
     Text: function Text({ text }) { return <span>{text}</span>; },
     Image: function KImage() { return <div data-konva="Image" />; },
-    Transformer: function Transformer() { return <div data-konva="Transformer" />; },
+    
   };
 });
 const flatImage = vi.hoisted(() => ({ paths: [] }));

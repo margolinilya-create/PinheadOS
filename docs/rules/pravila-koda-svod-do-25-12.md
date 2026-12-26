@@ -68,7 +68,7 @@
   `<artwork_path>.preview.png`. SVG — санитайзер белым списком, тип по байтам (`sniff`), на холсте только
   Blob → `<img>`, сцена PDF — `DOMParser` + `importNode`; в `design/**` нет `innerHTML` и импортов `/erp/`
   (сторож `designGuards.test.ts`). Флэты неизменяемы по версии; сид — кнопкой, справочник последним.
-  Холст ≤ 105 000 Б gzip, маркер `data-design-canvas` не во входе и не в оболочках (`bundle:budget`).
+  Холст ≤ 110 000 Б gzip (с 26.12), маркер `data-design-canvas` не во входе и не в оболочках (`bundle:budget`).
   Подробно — `docs/rules/pravila-dizain-meikera-veha-5a-18-10.md`
 - **Флэты и зоны (веха 5б): правка геометрии — новая версия, метаданные — нет.** Геометрия (`GEOMETRY_KEYS`
   в `design/catalog/flatVersion.ts`: виды, SVG, масштаб, якоря, зоны и их `polygon_mm`/`safe_inset_mm`/

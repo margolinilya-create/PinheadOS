@@ -95,6 +95,112 @@
   text-align: right;
 }
 
+/* Кнопки вокруг макета (`PrintHandles`): слой сам указатель не ловит. Место, область нажатия и кружок
+   приходят из расчета (`handles.ts`) — от них же зависят размерные линии */
+.handles {
+  --hit: 30px;
+  --dot: 22px;
+
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.handles > * {
+  position: absolute;
+  width: var(--hit);
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+}
+
+/* Открытое меню — поверх остальных кнопок */
+.handleBox:has([aria-expanded='true']) { z-index: 1; }
+
+.handle {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.handle > span {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border: var(--border-ctl) solid var(--accent);
+  border-radius: var(--pill);
+  background: var(--card);
+  transition: background var(--t-fast) var(--ease);
+}
+
+.handle svg { width: var(--icon-2xs); height: var(--icon-2xs); }
+.handle:hover > span,
+.on > span { background: var(--accent-soft); }
+.rotate { cursor: grab; }
+.rotate:active { cursor: grabbing; }
+.resize { color: var(--on-accent); cursor: nwse-resize; }
+.resize > span { background: var(--accent); }
+.resize:hover > span { border-color: var(--accent-hover); background: var(--accent-hover); }
+.danger { color: var(--on-err); }
+.danger > span { border-color: var(--err); background: var(--err); }
+.danger:hover > span { border-color: var(--err-hover); background: var(--err-hover); }
+
+.handle:focus-visible { outline: none; }
+
+.handle:focus-visible > span {
+  outline: var(--bar-xs) solid var(--focus);
+  outline-offset: var(--hair);
+}
+
+.copyMenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: var(--w-field);
+  padding: var(--sp-xs);
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: var(--sh-raise);
+  pointer-events: auto;
+}
+
+.menuLeft { right: 0; left: auto; }
+.menuUp { top: auto; bottom: 100%; }
+.copyMenu p { margin: 0; padding: var(--sp-sm); color: var(--mid); font-size: var(--fs-sm); }
+
+.copyMenu button {
+  min-height: var(--ctl-md);
+  padding: 0 var(--sp-md);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.copyMenu button:hover { background: var(--soft); }
+
+.copyMenu button:focus-visible {
+  outline: var(--bar-xs) solid var(--focus);
+  outline-offset: calc(-1 * var(--bar-xs));
+}
+
 /* Масштаб — вне области холста: Tab доходит до кнопок, клавиши холста их не трогают */
 .zoomBar {
   position: absolute;
@@ -152,6 +258,7 @@
 
 @media (pointer: coarse) {
   .zoomBtn { min-width: var(--ctl-xl); min-height: var(--ctl-xl); }
+  .copyMenu button { min-height: var(--ctl-xl); }
 }
 
 @media (max-width: 1100px) {
