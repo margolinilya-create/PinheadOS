@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { confirm } from '../../store/useConfirmStore';
+import { toast } from '../../store/useToastStore';
 import { Icon } from '../../ui/Icon';
 import { HeadIcon } from '../../ui/kit';
 import { typograph } from '../../utils/typograph';
@@ -9,7 +11,7 @@ import { diffDays, factoryDate, parseDateLocal } from '../../utils/date';
 import { pluralize } from '../../utils/i18n';
 import { phoneError, phoneMask } from '../model/clientInfo';
 import { dueDay, dueYearWrong } from '../model/dueDate';
-import { finishOrder } from '../launch/finishOrder';
+import { transitionOrder } from '../api/salesTransitions';
 import { canFinish, canLaunch, canSendToWork, ordersLabel } from '../layout/orderNav';
 import { STATUS_LABELS } from '../screens/labels';
 import { itemsText } from '../screens/orders/orderFacts';
@@ -101,7 +103,20 @@ export default function OrderHead({ order, user, price, catalogs, today, saveSta
   const showNotes = useSalesStore((s) => s.serverHasNotes);
   const qty = order.items.reduce((n, it) => n + itemQty(it), 0);
 
-  const finish = () => finishOrder(order, setBusy);
+  const finish = async () => {
+    const ok = await confirm({
+      title: `Заказ ${order.number} сдан клиенту?`,
+      message: 'Вернуть статус нельзя',
+      confirmLabel: 'Отметить: заказ сдан',
+    });
+    if (!ok) return;
+    setBusy(true);
+    const res = await transitionOrder(order.id, 'done');
+    setBusy(false);
+    if (!res) return;
+    useSalesStore.getState().applyServer({ ...res, id: order.id });
+    toast.success(`Заказ ${order.number} отмечен сданным`);
+  };
 
   return (
     <header className={`${kit.card} ${styles.head}`}>
