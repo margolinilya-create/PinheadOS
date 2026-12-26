@@ -1,71 +1,33 @@
 import { Group, Line, Rect, Text } from '../konva';
-import { buildDimensionLines } from '../../geometry/dimensionLines';
-import { polygonToZone, rotatedAabb } from '../../geometry/coords';
-import { placeBeside, placeLabel } from '../../geometry/labelPlace';
-import { seamOffsets } from '../../model/offset';
-import { arrowHead } from './canvasMath';
+import { rotatedAabb } from '../../geometry/coords';
+import { findPrintArea } from '../../geometry/view';
+import { placementDims } from '../../model/placementDims';
+import { ROTATE_OFFSET, arrowHead } from './canvasMath';
+import { layoutDimensions } from './dimensionLayout';
+import { inkOnFabric } from './useCanvasTheme';
 
 /**
  * Служебные слои холста (веха 5а, задача 6а; перенос DM `canvasOverlays.tsx`):
- * сетка 50 мм в зоне, зоны и safe-зоны, именованные оси изделия, обвязка
- * выбранного нанесения и гайды привязки. Все слои — `listening={false}`
- * у родителя: по ним не кликают.
+ * зоны, именованные оси изделия, размеры выбранного нанесения и гайды привязки.
+ * Все слои — `listening={false}` у родителя: по ним не кликают.
  *
- * Отличия от DM: стрелки — `Line` + наконечник `arrowHead` (фигура `Arrow`
- * запрещена бюджетом), числа обвязки — из `buildDimensionLines` (их же берёт
- * PDF макета), цвета — из токенов (`useCanvasTheme`), обводка зон — по яркости
+ * Отличия от DM: сетки нет; стрелки — `Line` + наконечник `arrowHead` (фигура `Arrow`
+ * запрещена бюджетом), цвета — из токенов (`useCanvasTheme`), обводка зон — по яркости
  * ткани (на тёмной — светлая).
  *
  * Масштаб холста — масштаб стейджа, поэтому толщина линий задаётся с
- * `strokeScaleEnabled={false}`, а подписи стоят в группе `1 / zoom`: на экране
- * они одного размера при любом приближении. Подписи обвязки не ложатся
- * на макет (`geometry/labelPlace`): плашка Ш×В — сбоку.
+ * `strokeScaleEnabled={false}`, а размеры стоят в группе `1 / zoom` и считаются
+ * в экранных px (`dimensionLayout`): они одного вида при любом приближении.
  */
 
-const GRID_MM = 50;
-/** Обводка зоны на тёмной ткани — контраст с тканью, а не с темой интерфейса */
-const ZONE_ON_DARK = '#ffffff';
-const GRID_ON_DARK = 'rgba(255,255,255,0.22)';
-const GRID_ON_LIGHT = 'rgba(15,23,42,0.12)';
-
-/** Сетка 50 мм в пределах зоны — масштаб «на глаз» */
-export function GridLines({ area, t, darkFabric }) {
-  const z = polygonToZone(area.polygon_mm);
-  const stroke = darkFabric ? GRID_ON_DARK : GRID_ON_LIGHT;
-  const lines = [];
-  for (let x = Math.ceil(z.zx / GRID_MM) * GRID_MM; x <= z.zx + z.zw; x += GRID_MM) {
-    lines.push(<Line key={`v${x}`} points={[t.px(x), t.py(z.zy), t.px(x), t.py(z.zy + z.zh)]} stroke={stroke} strokeWidth={1} strokeScaleEnabled={false} />);
-  }
-  for (let y = Math.ceil(z.zy / GRID_MM) * GRID_MM; y <= z.zy + z.zh; y += GRID_MM) {
-    lines.push(<Line key={`h${y}`} points={[t.px(z.zx), t.py(y), t.px(z.zx + z.zw), t.py(y)]} stroke={stroke} strokeWidth={1} strokeScaleEnabled={false} />);
-  }
-  return <>{lines}</>;
-}
-
-/** Зоны вида: контур пунктиром и safe-зона (прямоугольный отступ по рамке зоны) */
+/** Зоны вида: спокойный контур пунктиром. Безопасный отступ не рисуется, пока макет к краю не подошел (`DimensionOverlay`) */
 export function ZoneShapes({ view, t, colors, darkFabric }) {
-  const stroke = darkFabric ? ZONE_ON_DARK : colors.accent;
+  const stroke = inkOnFabric(darkFabric, colors.accent).line;
   return (
     <>
-      {view.print_areas.map((area) => {
-        const z = polygonToZone(area.polygon_mm);
-        const inset = area.safe_inset_mm;
-        return (
-          <Group key={area.id}>
-            <Line points={area.polygon_mm.flatMap(([x, y]) => [t.px(x), t.py(y)])} closed stroke={stroke} strokeWidth={1.5} strokeScaleEnabled={false} dash={[8, 6]} />
-            <Rect
-              x={t.px(z.zx + inset)}
-              y={t.py(z.zy + inset)}
-              width={Math.max(0, t.s(z.zw - 2 * inset))}
-              height={Math.max(0, t.s(z.zh - 2 * inset))}
-              stroke={colors.safe}
-              strokeWidth={1}
-              strokeScaleEnabled={false}
-              dash={[4, 4]}
-            />
-          </Group>
-        );
-      })}
+      {view.print_areas.map((area) => (
+        <Line key={area.id} points={area.polygon_mm.flatMap(([x, y]) => [t.px(x), t.py(y)])} closed stroke={stroke} strokeWidth={1} strokeScaleEnabled={false} dash={[5, 6]} opacity={0.6} />
+      ))}
     </>
   );
 }
@@ -84,111 +46,79 @@ export function NamedAxes({ view, t, zoom, flatH, colors }) {
   );
 }
 
-/** Короче — без наконечников: они слились бы в пятно поверх мелкого макета, экранные px */
+/** Короче — без наконечников: они слились бы в пятно у мелкого макета, экранные px */
 const MIN_ARROWS_PX = 14;
+const TIP = 5;
+/** Полосы кнопок поверх холста сверху и снизу: подпись под ними не видно */
+const BARS_PX = 56;
 
-/** Линия с наконечниками на обоих концах (вместо фигуры `Arrow`) */
-function Measure({ from, to, t, zoom, color }) {
-  const [x1, y1, x2, y2] = [t.px(from.x), t.py(from.y), t.px(to.x), t.py(to.y)];
-  const tip = 5 / zoom;
-  const long = Math.hypot(x2 - x1, y2 - y1) * zoom >= MIN_ARROWS_PX;
-  const a = long ? arrowHead(x1, y1, x2, y2, tip, tip) : [];
-  const b = long ? arrowHead(x2, y2, x1, y1, tip, tip) : [];
+/** Подложка в тон ткани: линия видна и там, где выходит за край изделия */
+const Halo = ({ points, color }) => <Line points={points} stroke={color} strokeWidth={3} opacity={0.7} />;
+
+/** Размерная линия с наконечниками на обоих концах (вместо фигуры `Arrow`) */
+function Measure({ points, color, halo }) {
+  const [x1, y1, x2, y2] = points;
+  const long = Math.hypot(x2 - x1, y2 - y1) >= MIN_ARROWS_PX;
+  const heads = long ? [arrowHead(x1, y1, x2, y2, TIP, TIP), arrowHead(x2, y2, x1, y1, TIP, TIP)] : [];
   return (
     <>
-      <Line points={[x1, y1, x2, y2]} stroke={color} strokeWidth={1} strokeScaleEnabled={false} />
-      {a.length > 0 && <Line points={a} closed fill={color} stroke={color} strokeWidth={1} strokeScaleEnabled={false} />}
-      {b.length > 0 && <Line points={b} closed fill={color} stroke={color} strokeWidth={1} strokeScaleEnabled={false} />}
+      <Halo points={points} color={halo} />
+      <Line points={points} stroke={color} strokeWidth={1} />
+      {heads.map((head, i) => <Line key={i} points={head} closed fill={color} stroke={color} strokeWidth={1} />)}
     </>
   );
 }
 
 const boxOf = (p) => ({ x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm });
 
-const LABEL_H = 16;
-const PLATE_H = 18;
-/** Зазор плашки: ручки трансформера выступают за рамку макета на 5 px, на пальце — на 12 */
-const PLATE_GAP = 14;
-const LABEL_GAP = 7;
-
-/** Куда уходит число, если его место занято макетом: в сторону своей линии */
-function labelDirs(line, aabb) {
-  if (line.kind === 'left') return ['left'];
-  if (line.kind === 'right') return ['right'];
-  if (line.kind === 'top') return ['up'];
-  if (line.kind === 'bottom') return ['down'];
-  if (line.kind === 'horizontal-anchor') return ['down', 'up'];
-  return [line.from.y > aabb.y + aabb.h / 2 ? 'down' : 'up'];
+/** Ручка поворота: над верхней стороной макета, вместе с ним повернута */
+function rotateHandleOf(p, { x, y, coarse }) {
+  const a = (p.rotation_deg * Math.PI) / 180;
+  const up = (y(p.height_mm) - y(0)) / 2 + (coarse ? ROTATE_OFFSET.coarse : ROTATE_OFFSET.fine);
+  return { x: x(p.x_mm + p.width_mm / 2) + Math.sin(a) * up, y: y(p.y_mm + p.height_mm / 2) - Math.cos(a) * up };
 }
 
 /**
- * Рамки подписей обвязки в экранных px (точка стейджа × масштаб): сначала
- * плашка Ш×В сбоку от макета, затем числа — мимо макета и друг друга.
- * «0» от оси не подписывается: макет стоит по центру, это видно по линии
+ * Размеры выбранного нанесения: отступ по вертикали и отступ вбок — с опорой в подписи, как в панели и ТЗ, —
+ * и плашка Ш×В сбоку. Край зоны виден, только когда макет за него вышел или стоит ближе безопасного отступа.
+ * `others` — остальные нанесения вида: подписи не закрывают и их
  */
-function overlayLabels(scene, { t, zoom, pan, size, others }) {
-  const rect = (b) => ({ x: t.px(b.x) * zoom, y: t.py(b.y) * zoom, w: t.s(b.w) * zoom, h: t.s(b.h) * zoom });
-  const { aabb } = scene;
-  const art = rect(aabb);
-  const text = `${Math.round(aabb.w)}×${Math.round(aabb.h)} мм`;
-  const plate = placeBeside({ w: text.length * 7 + 12, h: PLATE_H }, art, {
-    obstacles: [art, ...others.map(rect)], gap: PLATE_GAP, bounds: { x: -pan.x, y: -pan.y, w: size.width, h: size.height },
+export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, pan, size, colors, darkFabric, coarse, readOnly }) {
+  const area = findPrintArea(view, p.area_id);
+  const x = (mm) => t.px(mm) * zoom;
+  const y = (mm) => t.py(mm) * zoom;
+  const marks = layoutDimensions(placementDims(view, area, p, garment), {
+    x, y, coarse,
+    others: others.map((o) => rotatedAabb(boxOf(o), o.rotation_deg)),
+    bounds: { x: -pan.x, y: -pan.y + BARS_PX, w: size.width, h: Math.max(0, size.height - 2 * BARS_PX) },
+    rotateHandle: readOnly ? null : rotateHandleOf(p, { x, y, coarse }),
   });
-  const taken = [art, plate];
-  const numbers = scene.lines
-    .filter((l) => l.kind !== 'horizontal-anchor' || Math.round(l.value) !== 0)
-    .map((l) => {
-      const value = `${Math.round(l.value)}`;
-      const w = Math.max(24, value.length * 7 + 8);
-      const cx = t.px((l.from.x + l.to.x) / 2) * zoom;
-      const cy = t.py((l.from.y + l.to.y) / 2) * zoom;
-      const box = placeLabel({ x: cx - w / 2, y: cy - LABEL_H / 2, w, h: LABEL_H }, labelDirs(l, aabb), { obstacles: taken, gap: LABEL_GAP });
-      taken.push(box);
-      return { kind: l.kind, box, text: value };
-    });
-  return { plate: { box: plate, text }, numbers };
-}
-
-/**
- * Обвязка выбранного нанесения: отступы до краёв зоны, отступ от опоры
- * (горловина, пояс, верх зоны) по оси изделия и от оси до центра, размер Ш×В.
- * У верхней одежды с измеренными швами — от низа, бокового шва или молнии до края макета.
- * `others` — остальные нанесения вида: плашка размера не закрывает и их
- */
-export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, pan, size, colors }) {
-  const box = boxOf(p);
-  const area = view.print_areas.find((a) => a.id === p.area_id);
-  const offsets = area && seamOffsets(view, area, rotatedAabb(box, p.rotation_deg), garment);
-  const scene = buildDimensionLines(view, box, p.rotation_deg, undefined, p.area_id, offsets);
-  const { zone } = scene;
-  const colorOf = (l) => (l.danger ? colors.danger : l.kind.endsWith('anchor') ? colors.accent : colors.dim);
-  const { plate, numbers } = overlayLabels(scene, { t, zoom, pan, size, others: others.map((o) => rotatedAabb(boxOf(o), o.rotation_deg)) });
+  const ink = inkOnFabric(darkFabric, colors.accent);
+  const colorOf = { dim: ink.line, danger: colors.danger, warn: colors.guide };
+  const { plate } = marks;
   return (
-    <>
-      {scene.lines.map((l) => (l.kind === 'vertical-anchor'
-        ? <Line key={l.kind} points={[t.px(l.from.x), t.py(l.from.y), t.px(l.to.x), t.py(l.to.y)]} stroke={colorOf(l)} strokeWidth={1} strokeScaleEnabled={false} dash={[5, 4]} />
-        : <Measure key={l.kind} from={l.from} to={l.to} t={t} zoom={zoom} color={colorOf(l)} />))}
-      <Line
-        points={[t.px(scene.centerX), t.py(zone.zy), t.px(scene.centerX), t.py(zone.zy + zone.zh)]}
-        stroke={colors.accent}
-        strokeWidth={1}
-        strokeScaleEnabled={false}
-        dash={[3, 5]}
-        opacity={0.7}
-      />
-      <Group scaleX={1 / zoom} scaleY={1 / zoom}>
-        {numbers.map(({ kind, box: b, text }) => (
-          <Group key={kind} x={b.x} y={b.y}>
-            <Rect width={b.w} height={b.h} cornerRadius={3} fill={colors.halo} opacity={0.88} />
-            <Text y={2} width={b.w} align="center" text={text} fontSize={11} fill={colorOf(scene.lines.find((l) => l.kind === kind))} />
-          </Group>
-        ))}
-        <Group x={plate.box.x} y={plate.box.y}>
-          <Rect width={plate.box.w} height={plate.box.h} cornerRadius={4} fill={colors.accent} />
-          <Text y={3} width={plate.box.w} align="center" text={plate.text} fontSize={12} fontStyle="bold" fill={colors.onAccent} />
+    <Group scaleX={1 / zoom} scaleY={1 / zoom}>
+      {marks.edges.map(({ points, tone }) => (
+        <Line key={points.join()} points={points} stroke={colorOf[tone]} strokeWidth={2} dash={[6, 4]} />
+      ))}
+      {marks.extensions.map((points, i) => (
+        <Group key={i}>
+          <Halo points={points} color={ink.halo} />
+          <Line points={points} stroke={ink.line} strokeWidth={1} dash={[3, 3]} />
         </Group>
+      ))}
+      {marks.measures.map(({ points, tone }, i) => <Measure key={i} points={points} color={colorOf[tone]} halo={ink.halo} />)}
+      {marks.labels.map(({ key, box: b, text, tone }) => (
+        <Group key={key} x={b.x} y={b.y}>
+          <Rect width={b.w} height={b.h} cornerRadius={4} fill={colors.halo} opacity={0.92} />
+          <Text y={3} width={b.w} align="center" wrap="none" text={text} fontSize={12} fill={tone === 'dim' ? colors.text : colorOf[tone]} />
+        </Group>
+      ))}
+      <Group x={plate.box.x} y={plate.box.y}>
+        <Rect width={plate.box.w} height={plate.box.h} cornerRadius={4} fill={colors.accent} />
+        <Text y={3} width={plate.box.w} align="center" wrap="none" text={plate.text} fontSize={12} fontStyle="bold" fill={colors.onAccent} />
       </Group>
-    </>
+    </Group>
   );
 }
 

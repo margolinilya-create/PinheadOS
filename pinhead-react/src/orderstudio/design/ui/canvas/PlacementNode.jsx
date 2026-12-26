@@ -8,7 +8,8 @@ import { toNode } from './canvasMath';
  *
  * - Центр-ориджин (`toNode`): поворот и отражение — вокруг центра нанесения.
  * - Картинка обрезана по рамке зоны (что вне зоны — не печатается); вышло за
- *   зону — зона подсвечивается пунктиром цвета ошибки.
+ *   зону — зона подсвечивается пунктиром цвета ошибки. У выбранного в разметке
+ *   (`sidesMarked`) вместо всей зоны отмечена только проблемная сторона (`DimensionOverlay`).
  * - Картинка ещё не пришла (или не вышла — тост уже показан) — пунктирная
  *   рамка того же размера: нанесение видно и выбирается.
  * - Выбор — по нажатию и касанию, и в режиме «только чтение» (обвязка
@@ -21,7 +22,7 @@ import { toNode } from './canvasMath';
  */
 export function PlacementNode({
   placement: p, view, t, image, selected, draggable, coarse, colors,
-  onSelect, registerRef, onDragMove, onDragEnd, onTransformEnd,
+  onSelect, registerRef, onDragMove, onDragEnd, onTransform, onTransformEnd, sidesMarked,
 }) {
   const info = useMemo(
     () => placementInfo(view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id),
@@ -53,10 +54,11 @@ export function PlacementNode({
           onTap={select}
           onDragMove={(e) => onDragMove(p, e.target)}
           onDragEnd={(e) => onDragEnd(p, e.target)}
+          onTransform={(e) => onTransform(p, e.target)}
           onTransformEnd={(e) => onTransformEnd(p, e.target)}
         />
       </Group>
-      {info.check.out_of_zone && (
+      {info.check.out_of_zone && !sidesMarked && (
         <Rect
           x={t.px(zone.zx)}
           y={t.py(zone.zy)}

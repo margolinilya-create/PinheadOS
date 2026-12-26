@@ -70,7 +70,8 @@
 |---|---|
 | `ui/konva.ts`, `ui/konvaCore.ts` | Core-импорты konva и react-konva; ядро без `Tween`/`Animation`/`FastLayer` |
 | `ui/canvas/EditorCanvas.jsx` | холст: контракт `<EditorCanvas flat view prints selectedKey readOnly onSelect onCommit onDropFile orderId colorHex onUndo onRedo />` (шапка файла); `role="application"`, сброс и вставка файла, `aria-live` с задержкой 500 мс, `data-ready` |
-| `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), сетка, зоны, оси, размеры, привязки |
+| `ui/canvas/PlacementNode.jsx`, `canvasOverlays.jsx` | узел размещения (на `pointer: coarse` — `hitStrokeWidth`), зоны, оси, размеры, привязки |
+| `model/placementDims.ts`, `ui/canvas/dimensionLayout.ts` | что подписано у выбранного: два отступа с опорой и проблемные стороны зоны; где на экране стоят линии и подписи |
 | `ui/canvas/useCanvasViewport.ts`, `useCanvasKeys.ts`, `useCanvasTheme.ts`, `usePlacementImages.ts` | масштаб колесом к курсору и сдвиг (мм ↔ px), клавиши (стрелки, Esc, Delete, Ctrl+Z), цвета из токенов, картинки размещений |
 | `ui/canvas/canvasMath.ts`, `canvasChange.ts`, `canvasText.ts` | чистая математика, правки `dragend`/`transformend` → поля нанесения, тексты для читалки |
 

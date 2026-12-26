@@ -13,12 +13,11 @@
  * зона попадания (проверка скиллами, тач).
  */
 import { useEffect, useState, type RefObject } from 'react';
+import { isDarkHex } from './canvasMath';
 
 export interface CanvasColors {
   /** Выбор, обводка зоны на светлой ткани, плашка размера */
   accent: string;
-  /** Безопасная зона */
-  safe: string;
   /** Выход за зону, отрицательный отступ */
   danger: string;
   /** Гайды привязки */
@@ -37,7 +36,6 @@ export interface CanvasColors {
 
 const TOKENS: Record<keyof CanvasColors, string> = {
   accent: '--accent',
-  safe: '--ok',
   danger: '--err',
   guide: '--warn',
   dim: '--mid',
@@ -49,7 +47,6 @@ const TOKENS: Record<keyof CanvasColors, string> = {
 
 export const DEFAULT_COLORS: CanvasColors = {
   accent: '#2B2BF0',
-  safe: '#06a77d',
   danger: '#e63946',
   guide: '#c87137',
   dim: '#555555',
@@ -58,6 +55,13 @@ export const DEFAULT_COLORS: CanvasColors = {
   text: '#0A0A0A',
   onAccent: '#ffffff',
 };
+
+/** Разметка лежит на ткани, а не на фоне экрана: линия контрастна ткани, подложка — в тон ткани. Акцент темы, если он на ней виден */
+export function inkOnFabric(darkFabric: boolean, accent: string): { line: string; halo: string } {
+  const accentDark = isDarkHex(accent);
+  if (darkFabric) return { line: accentDark ? '#ffffff' : accent, halo: '#000000' };
+  return { line: accentDark ? accent : DEFAULT_COLORS.accent, halo: '#ffffff' };
+}
 
 export function readCanvasColors(el: Element | null): CanvasColors {
   if (!el || typeof getComputedStyle !== 'function') return DEFAULT_COLORS;
