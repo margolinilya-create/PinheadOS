@@ -23,6 +23,8 @@ import { ZONES_CATALOG_DEFAULT } from '../src/data/constants.js';
 
 const SEED_DIR = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'src/orderstudio/design/seed');
 const NO_SLEEVES = new Set(['pants', 'shopper']);
+/** Рукава из фирменной визуалки: чертеж и зона готовые, отсюда — только место на переде */
+const OWN_SLEEVES = new Set(['polo-regular', 'polo-oversize']);
 
 /** Поле вокруг рисунка, чтобы линия контура не обрезалась */
 const PAD = 2;
@@ -242,6 +244,7 @@ function main() {
     if (NO_SLEEVES.has(flat.garment_type)) continue;
     const s = buildSleeve(readFileSync(join(SEED_DIR, `flats/${flat.id}-front.svg`), 'utf8'), flat.id, flat.views.find((v) => v.kind === 'front').anchors.center_axis_x);
     spots[flat.id] = { ...s.spot, dx: SPOT_DX[flat.id] ?? s.spot.dx };
+    if (OWN_SLEEVES.has(flat.id)) continue;
     flat.views = flat.views.filter((v) => !v.kind.startsWith('sleeve_'));
     for (const [kind, zone] of SIDES) {
       writeFileSync(join(SEED_DIR, `flats/${flat.id}-${kind}.svg`), s.svg);
