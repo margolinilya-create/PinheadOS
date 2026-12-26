@@ -105,6 +105,13 @@ export function withStudioPreset(view: FlatView, area: PrintArea, pl: Geometry, 
   return withPreset(view, area, sized, preset);
 }
 
+/** Место стандарта без смены размера: строка со своими мм встает на «Левую грудь», а не в центр */
+export function placedAt(view: FlatView, area: PrintArea, pl: Geometry, preset: StudioPreset): Geometry {
+  const std = FROM_NECKLINE[preset];
+  if (!std) return pl;
+  return clampedToZone(view, area, withHorizontalOffset(view, area, withVerticalOffset(view, area, pl, std.down), std.dx));
+}
+
 /** Мм нанесения целые, а стандарт считается в долях: на округление отметку не снимаем */
 const SAME_MM = 1;
 

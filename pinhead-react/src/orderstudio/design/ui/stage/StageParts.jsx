@@ -1,8 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
 import { defaultAreaId } from '../../geometry/view';
-import { placementOf, zoneNameOf } from '../../model/layout';
-import { VIEW_LABELS } from '../../catalog/flatLabels';
+import { placementOf } from '../../model/layout';
 import ViewTabs from '../panel/ViewTabs';
 import { Icon } from '../../../../ui/Icon';
 import { garmentHexOf } from '../../assets/garmentHex';
@@ -13,8 +12,7 @@ import { useArtStats } from '../panel/useArtStats';
 import { isLightFabric } from '../../assets/artStats';
 import { PRESET_WIDTH_MM, currentPreset, presetSize, studioPresets, withStudioPreset } from '../panel/presetOps';
 import PresetPic from '../panel/PresetPic';
-import { placeStub } from '../panel/placeStub';
-import { defaultMethod } from '../../../model/printMethods';
+import { addPlace, openPlace, placesOf } from './places';
 import { MockupsButton, PrintFilesButton } from './PrintFilesButton';
 import { Seg } from '../../../../ui/kit';
 import kit from '../../../../ui/kit.module.css';
@@ -174,19 +172,6 @@ export function CanvasChecks({ d, item }) {
   return <Checks d={d} item={item} />;
 }
 
-/** Зоны всех видов флэта с нанесениями в каждой; свободная недопустимая для модели не показывается */
-function placesOf(d, item, readOnly) {
-  const placed = item.prints.map((p) => placementOf(p, d.ctx.flat)).filter(Boolean);
-  const list = d.views.flatMap((view) => d.flat.views.find((v) => v.kind === view).print_areas.map((area) => ({
-    view,
-    area,
-    name: zoneNameOf(area, d.ctx.zonesCatalog),
-    keys: placed.filter((pl) => pl.view === view && pl.area_id === area.id).map((pl) => pl.print_key),
-  }))).filter((x) => x.keys.length > 0 || (!readOnly && d.ctx.areaAllowed?.(x.area) !== false));
-  // Одно имя на двух видах (служебные зоны) — с видом, иначе две одинаковые кнопки
-  return list.map((x) => (list.some((y) => y !== x && y.name === x.name) ? { ...x, name: `${x.name}, ${VIEW_LABELS[x.view]}` } : x));
-}
-
 /**
  * «Места» изделия в шапке окна: занятое открывает вид и выбирает верхнее
  * нанесение, свободное («+») сразу получает заглушку «нет макета» с техникой и ценой.
@@ -195,31 +180,10 @@ function placesOf(d, item, readOnly) {
  */
 export function Places({ d, item, readOnly }) {
   if (!d.flat || !d.ctx) return null;
-  const add = (view, area) => {
-    const s = useDesignStore.getState();
-    // `setView` снимает выбор и место — сначала вид
-    s.setView(view);
-    let key = null;
-    if (!d.addBlocked) {
-      s.commit('Место нанесения', (it) => {
-        const res = placeStub(it.prints, area.id, {
-          flat: d.flat, zonesCatalog: d.ctx.zonesCatalog, category: d.category, view,
-          itemKind: it.kind, method: defaultMethod(area, d.rules), textile: d.textile,
-        });
-        key = res?.key ?? null;
-        return res && { prints: res.prints, flat_id: d.flat.id };
-      });
-    }
-    if (key) s.select(key);
-    else s.setTargetArea(area.id);
-  };
-  const open = (view) => {
-    if (view !== d.view) useDesignStore.getState().setView(view);
-  };
   return (
     <div className={kit.groups} role="group" aria-label="Места нанесения">
-      {placesOf(d, item, readOnly).map(({ view, area, name, keys }) => {
-        const id = `${view}:${area.id}`;
+      {placesOf(d, item, readOnly).map((place) => {
+        const { id, view, area, name, keys } = place;
         if (keys.length === 0) {
           return (
             <button
@@ -227,8 +191,8 @@ export function Places({ d, item, readOnly }) {
               type="button"
               className={`${kit.group} ${styles.place} ${styles.free}`}
               aria-label={`Добавить нанесение: ${name}`}
-              aria-pressed={view === d.view && d.targetAreaId === area.id}
-              onClick={() => add(view, area)}
+              aria-pressed={view === d.view && d.targetAreaId === area.id && !place.preset}
+              onClick={() => addPlace(d, place)}
             >
               <Icon name="plus" />{name}
             </button>
@@ -241,10 +205,7 @@ export function Places({ d, item, readOnly }) {
             type="button"
             className={`${kit.group} ${styles.place}`}
             aria-pressed={chosen}
-            onClick={() => {
-              open(view);
-              useDesignStore.getState().select(chosen ? d.selectedKey : keys.at(-1));
-            }}
+            onClick={() => openPlace(d, place)}
           >
             {name}{keys.length > 1 && <>{' '}<small>{keys.length}</small></>}
           </button>
@@ -276,6 +237,8 @@ export function ViewControls({ d, item }) {
     </div>
   );
 }
+
+export { GarmentSpots } from './GarmentSpots';
 
 /** Файлы изделия внизу колонки шагов: мокапы для клиента и файлы для печати */
 export function ItemFiles({ d, order, item }) {
