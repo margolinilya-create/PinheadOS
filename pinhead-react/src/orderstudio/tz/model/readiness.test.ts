@@ -5,7 +5,7 @@ import { newSalesItem, newSalesLabel, newSalesOrder, newSalesPrint } from '../..
 
 const check = (id: string, patch: Partial<CheckItem> = {}): CheckItem => ({ id, ok: false, blocking: true, text: id, href: null, ...patch });
 
-/** Клиент, срок и изделие; 4 пункта изделия, по 2 на нанесение с макетом, по 1 на бирку с превью */
+/** Клиент, срок и изделие; у изделия модель, ткань с цветом, тираж, макеты и размеры нанесений, бирки */
 const order = newSalesOrder({
   items: [newSalesItem({
     key: 'a',
@@ -16,11 +16,18 @@ const order = newSalesOrder({
 
 describe('readiness — полоса готовности «Итога»', () => {
   it('пустой заказ: клиент, срок, изделие', () => {
-    expect(readiness(newSalesOrder(), [check('client'), check('due'), check('items')])).toEqual({ done: 0, total: 3 });
+    expect(readiness(newSalesOrder(), [check('client'), check('due'), check('items')])).toEqual({ done: 0, total: 3, left: 3 });
   });
 
   it('всё закрыто; «прочее» и бирка-бланк не считаются', () => {
-    expect(readiness(order, [])).toEqual({ done: 10, total: 10 });
+    expect(readiness(order, [])).toEqual({ done: 9, total: 9, left: 0 });
+  });
+
+  it('несколько пунктов одной строки — один шаг, как в списке', () => {
+    expect(readiness(order, [
+      check('fabric:a', { href: '#fabric' }), check('color:a', { href: '#fabric' }),
+      check('artwork:1:a', { href: '#prints' }), check('artwork:2:a', { href: '#prints' }),
+    ])).toEqual({ done: 7, total: 9, left: 2 });
   });
 
   it('подсказки и закрытые пункты готовность не снижают; пункт вне плана добавляется к общему числу', () => {
@@ -29,6 +36,6 @@ describe('readiness — полоса готовности «Итога»', () =>
       check('flat:a'),
       check('margin', { blocking: false }),
       check('client', { ok: true }),
-    ])).toEqual({ done: 9, total: 11 });
+    ])).toEqual({ done: 8, total: 10, left: 2 });
   });
 });

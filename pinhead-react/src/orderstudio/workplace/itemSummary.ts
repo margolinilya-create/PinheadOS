@@ -51,10 +51,10 @@ export function readySteps(item: ReadyLike): ReadyStep[] {
 export function sectionChips(
   key: SectionKey,
   item: ItemLike,
-  names: { extras: (code: string) => string; label: (label: SalesLabel) => string },
+  names: { fabric: (code: string) => string; extras: (code: string) => string; label: (label: SalesLabel) => string },
 ): string[] {
   if (key === 'fabric') {
-    const fabric = item.client_fabric ? 'Ткань клиента' : item.main_fabric.trim();
+    const fabric = item.client_fabric ? 'Ткань клиента' : names.fabric(item.fabric_code) || item.main_fabric.trim();
     return [fabric, itemColor(item)].filter(Boolean);
   }
   if (key === 'sizes') {

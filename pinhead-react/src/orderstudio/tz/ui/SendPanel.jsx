@@ -47,7 +47,7 @@ function sentText(order, user) {
 
 /**
  * Карточка «Итог» и ЕДИНСТВЕННАЯ точка отправки заказа в работу (`#send`;
- * кнопка в шапке только ведёт сюда). Сверху — готовность, внизу — кнопка,
+ * кнопка в шапке ведёт сюда, к первому незаполненному пункту). Сверху — готовность, внизу — кнопка,
  * между ними `children`: оплата и цена.
  *
  * Есть незакрытые пункты — кнопка `aria-disabled` с причиной: нажатие ведёт
@@ -69,7 +69,8 @@ export default function SendPanel({
   useEffect(() => {
     if (!focusHeading) return;
     headRef.current.closest('section').scrollIntoView({ block: 'nearest' });
-    headRef.current.focus({ preventScroll: true });
+    // Есть незаполненное — сразу к первому пункту, а не к заголовку
+    (firstRef.current ?? headRef.current).focus({ preventScroll: true });
     onFocused?.();
   }, [focusHeading, onFocused]);
   useEffect(() => { if (error) errRef.current?.focus(); }, [error]);
@@ -93,9 +94,8 @@ export default function SendPanel({
 
   // `null` — модель чек-листа ещё грузится
   const ready = Array.isArray(checklist);
-  const blocking = ready ? checklist.filter((i) => i.blocking && !i.ok).length : 0;
+  const { done, total, left: blocking } = readiness(order, checklist ?? []);
   const reason = blockReason(blocking, catalogs, catalogsFailed, ready);
-  const { done, total } = readiness(order, checklist ?? []);
 
   const send = async () => {
     if (busy) return;
@@ -130,7 +130,7 @@ export default function SendPanel({
             <i style={{ width: `${(done / total) * 100}%` }} />
           </div>
         )}
-        {catalogs && ready ? <ChecklistView items={checklist} firstRef={firstRef} /> : <p className={kit.muted} role="status">{reason}</p>}
+        {catalogs && ready ? <ChecklistView order={order} items={checklist} firstRef={firstRef} /> : <p className={kit.muted} role="status">{reason}</p>}
       </div>
       {children}
       <div className={styles.sumBox}>

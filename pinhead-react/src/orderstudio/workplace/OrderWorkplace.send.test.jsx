@@ -82,14 +82,16 @@ beforeEach(() => {
 afterEach(() => { useAuthStore.setState({ user: null }); vi.unstubAllGlobals(); });
 
 describe('OrderWorkplace — шапка отправки и оплаты', () => {
-  it('кнопка шапки с числом незакрытых пунктов ведёт на ?tab=summary#send и фокусирует заголовок «Итога»', async () => {
+  it('кнопка шапки с числом незакрытых пунктов ведёт на ?tab=summary#send и ставит фокус на первый из них; выглядит недоступной', async () => {
     renderWp(order(), SELLER, '?item=a');
     expect(await screen.findByText('Не отмечена')).toBeInTheDocument();
     // Модель чек-листа — ленивый чанк: число пунктов появляется, когда он приехал
     const button = await screen.findByRole('button', { name: /^Отправить в\s?работу.*осталось 2 пункта$/ });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    const first = (await screen.findAllByRole('link', { name: /^Нужно заполнить/ }))[0];
     fireEvent.click(button);
     expect(screen.getByTestId('location').textContent).toBe(`/sales/${ID}?item=a&tab=summary#send`);
-    await waitFor(() => expect(document.activeElement?.id).toBe('wp-send-head'));
+    await waitFor(() => expect(first).toHaveFocus());
   });
 
   it('«Отметить: заказ сдан» — только у canFinish; после подтверждения — переход done и applyServer', async () => {

@@ -13,22 +13,25 @@
 /* Нанесения — одним блоком: строки через разделитель, внизу итог */
 .lines { overflow: hidden; border: var(--hair) solid var(--line); border-radius: var(--r-lg); }
 .line { border-bottom: var(--hair) solid var(--line); }
+.lineRow { display: flex; align-items: center; gap: var(--sp-xs); padding-right: var(--sp-md); }
+.lineRow:hover { background: var(--soft); }
 .lineHead {
   display: grid;
-  grid-template-columns: var(--ctl-2xl) minmax(0, 1fr) auto auto;
+  grid-template-columns: var(--ctl-2xl) minmax(0, 1fr) auto;
+  flex: 1;
   align-items: center;
   gap: var(--sp-md);
-  width: 100%;
-  padding: var(--sp-md) var(--sp-md) var(--sp-md) var(--sp-lg);
+  min-width: 0;
+  padding: var(--sp-md) var(--sp-sm) var(--sp-md) var(--sp-lg);
   border: 0;
   background: none;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
-.lineHead:hover { background: var(--soft); }
 .lineHead:focus-visible { outline-offset: calc(-1 * var(--bar-xs)); }
-.lineHead[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.lineToggle { flex: none; background: none; }
+.lineToggle[aria-expanded='true'] > svg { transform: rotate(180deg); }
 
 .thumb {
   display: grid;
@@ -41,6 +44,8 @@
   color: var(--dim);
 }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
+/* Белый логотип на светлой подложке не виден */
+.thumb[data-light] { background: var(--side); }
 .noArt { border: var(--border-ctl) dashed var(--line-strong); background: none; }
 
 .lineText { display: grid; justify-items: start; gap: var(--sp-2xs); min-width: 0; overflow-wrap: anywhere; }
@@ -52,16 +57,27 @@
 
 .lineForm { min-width: 0; margin: 0; padding: var(--sp-sm) var(--sp-lg) var(--sp-lg); border: 0; }
 .linesTotal { margin: 0; padding: var(--sp-md) var(--sp-lg); background: var(--soft); color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.linesTotal small { display: block; font-size: var(--fs-xs); }
 .linesTotal b { color: var(--ink); white-space: nowrap; }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 
 @media (max-width: 760px) {
-  .lineHead { grid-template-columns: var(--ctl-lg) minmax(0, 1fr) auto auto; gap: var(--sp-sm); padding: var(--sp-md) var(--sp-sm-md); }
+  .lineHead { grid-template-columns: var(--ctl-lg) minmax(0, 1fr) auto; gap: var(--sp-sm); padding: var(--sp-md) 0 var(--sp-md) var(--sp-sm-md); }
+  .lineRow { padding-right: var(--sp-xs); }
   .thumb { width: var(--ctl-lg); height: var(--ctl-lg); }
   .lineForm { padding: var(--sp-sm) var(--sp-md) var(--sp-md); }
 }
-@media (prefers-reduced-motion: reduce) { .lineHead > svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lineToggle > svg { transition: none; } }
+
+/* Редкие поля под раскрытием: «Подробно для ТЗ», размеры и стикер упаковки */
+.more { border: var(--hair) solid var(--line); border-radius: var(--r-lg); }
+.more > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-md); min-height: var(--ctl-xl); padding: var(--sp-sm) var(--sp-lg); list-style: none; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary > span { display: grid; gap: var(--sp-2xs); min-width: 0; }
+.more b { font-size: var(--fs-body); font-weight: 500; }
+.more small { color: var(--mid); font-size: var(--fs-xs); text-wrap: pretty; }
+.more > div { padding: var(--sp-sm) var(--sp-lg) var(--sp-lg); }
 
 /* Особые условия изделия: кастом, фурнитура, варка, печать на пакете */
 .spec { display: flex; flex-direction: column; gap: var(--sp-md); }

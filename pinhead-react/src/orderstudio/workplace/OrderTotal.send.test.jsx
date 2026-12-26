@@ -109,7 +109,7 @@ describe('«Отправить в работу» на «ТЗ и цена»', () 
     expect(toast.success).toHaveBeenCalledWith('Заказ отправлен в работу');
     rerenderWith({ order: order({ status: 'ready_to_launch', sent_at: '2026-10-18T09:00:00Z' }) });
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
-    expect(document.activeElement).toHaveTextContent('Готов к запуску');
+    expect(document.activeElement).toHaveTextContent('К запуску');
     expect(screen.getByText(/^Отправлен в работу 18 октября\./)).toBeInTheDocument();
   });
 

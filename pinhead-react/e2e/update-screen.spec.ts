@@ -34,7 +34,7 @@ test('не загрузился другой экран: «Позже» возв
   await page.route('**/rest/v1/rpc/order_v4_save_full', async (route) => { await slow; await route.fallback(); });
   await page.goto(ORDER);
   await openSection(page, 'Крой и пошив для ТЗ');
-  const comment = page.locator('#item-sec-tz').getByLabel('Комментарий к ТЗ');
+  const comment = page.locator('#item-sec-tz').getByLabel('Особенности кроя и пошива');
   await comment.fill('Нитки в цвет ткани');
   await page.getByRole('link', { name: 'Все заказы' }).first().click();
 
@@ -75,5 +75,5 @@ test('не загрузилась часть экрана: сообщение н
   await page.screenshot({ path: `test-results/part-${test.info().project.name}.png` });
   await expect(page.getByRole('complementary', { name: 'Итог заказа' }).getByText('Цена изделия')).toBeVisible();
   await openSection(page, 'Крой и пошив для ТЗ');
-  await expect(page.locator('#item-sec-tz').getByLabel('Комментарий к ТЗ')).toBeEditable();
+  await expect(page.locator('#item-sec-tz').getByLabel('Особенности кроя и пошива')).toBeEditable();
 });

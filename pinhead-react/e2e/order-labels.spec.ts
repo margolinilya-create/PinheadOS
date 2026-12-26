@@ -15,7 +15,7 @@ test('макет бирки: загрузил — пункт готовност�
   await openSection(page, 'Бирки');
   const labels = page.locator('#item-sec-labels');
   await labels.getByRole('button', { name: /^Размерник/ }).click();
-  const missing = orderTotal(page).getByText(/Добавьте превью бирки 1/);
+  const missing = orderTotal(page).getByText(/Превью бирки\s1/);
   await expect(missing).toBeVisible();
 
   await labels.getByLabel('Макет бирки', { exact: true })
@@ -56,7 +56,7 @@ test('несколько брендовых бирок: своя схема у �
   await card(/^Сатиновая/).click();
   const first = labels.getByRole('group', { name: 'Бирка 1, силиконовая' });
   const second = labels.getByRole('group', { name: 'Бирка 2, сатиновая' });
-  await expect(orderTotal(page).getByText(/Добавьте превью бирки 2/)).toBeVisible();
+  await expect(orderTotal(page).getByText(/Превью бирки\s2/)).toBeVisible();
 
   const file = (name: string) => ({ name, mimeType: 'image/png', buffer: tzFixture('logo.png') });
   await first.getByLabel('Макет бирки', { exact: true }).setInputFiles(file('silikon.png'));
@@ -66,7 +66,7 @@ test('несколько брендовых бирок: своя схема у �
   await second.getByLabel('Файл своей схемы', { exact: true }).setInputFiles(file('shema.png'));
   await expect(second.getByText('shema.png')).toBeVisible();
   await expect(second.getByRole('button', { name: 'Левый рукав' })).toHaveCount(0);
-  await expect(orderTotal(page).getByText(/Добавьте превью бирки/)).toHaveCount(0);
+  await expect(orderTotal(page).getByText(/Превью бир/)).toHaveCount(0);
   await settled(page);
 
   await page.reload();

@@ -5,25 +5,38 @@ import { useSalesStore } from '../store/useSalesStore';
 import { confirm } from '../../store/useConfirmStore';
 import { canSetPayment, canSetPaymentOverride, isMs, isSalesLead } from '../layout/orderNav';
 import { OVERRIDE_MAX, overrideText, paymentStatusText } from './paymentText';
+import { typograph } from '../../utils/typograph';
 import { HeadIcon } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
 import styles from './payment.module.css';
 
-/** Кнопки предоплаты: подпись короткая, полное название — читалке */
-const PREPAID = { p30: 30, prepaid: 50, p70: 70 };
+/** Отметки одной строкой: подпись короткая, полное название — читалке. «Нет» — отдельно: это снятие */
+const KINDS = [
+  ['post', 'Пост', 'Отметить постоплату'],
+  ['p30', '30\u00a0%', 'Отметить предоплату 30\u00a0%'],
+  ['prepaid', '50\u00a0%', 'Отметить предоплату 50\u00a0%'],
+  ['p70', '70\u00a0%', 'Отметить предоплату 70\u00a0%'],
+  ['full', '100\u00a0%', 'Отметить полную оплату, 100\u00a0%'],
+];
+const CLEAR_LOCKED = 'Снять отметку может только руководитель';
 
-const confirmTitle = (kind) => {
-  if (kind === 'full') return 'Отметить полную оплату?';
-  return kind === 'post' ? 'Отметить постоплату?' : `Отметить предоплату ${PREPAID[kind]}\u00a0%?`;
-};
+const confirmTitle = (kind) => (kind === 'full' ? 'Отметить полную оплату?' : `${KINDS.find(([k]) => k === kind)[2]}?`);
+
+/** Что значит текущая отметка для запуска */
+function payNote(order, locked) {
+  const tail = locked ? `. ${CLEAR_LOCKED}` : '';
+  if (order.paid_kind === 'post') return typograph(`Оплата после сдачи заказа, разрешение руководителя не нужно${tail}`);
+  if (order.paid_kind) return locked ? typograph(CLEAR_LOCKED) : '';
+  return order.paid_override_reason ? '' : typograph('Запуск без оплаты — только с разрешения руководителя');
+}
 
 /**
  * Оплата заказа v4 (веха 6+7, К16) — общая для «Итога» заказа и «К запуску».
  *
- * Статус — текстом; действия — отдельными кнопками без автосмены (не
+ * Статус — текстом; отметка — одной строкой кнопок без автосмены (не
  * радиогруппа: стрелки в ней сразу меняли бы выбор и слали RPC). У МС перед
- * RPC — подтверждение: снять отметку он не сможет. «Снять отметку» и
+ * RPC — подтверждение: снять отметку он не сможет. «Нет» (снять отметку) и
  * «Разрешить запуск без оплаты» (причина до 500 знаков) — только руководство
  * продаж. Порядок: сохранить правки (`flush`) → RPC → `applyServer` (новая
  * версия строки). После успеха фокус — на заголовок, после ошибки — на текст
@@ -103,6 +116,7 @@ export default function PaymentPanel({ order, user }) {
   }
 
   const paid = !!order.paid_kind;
+  const hint = payNote(order, paid && !lead);
   return (
     <section className={styles.panel} aria-labelledby={`${uid}-head`}>
       <div className={styles.head}>
@@ -111,39 +125,31 @@ export default function PaymentPanel({ order, user }) {
         <p className={styles.status} data-kind={order.paid_kind || undefined} aria-live="polite">{paymentStatusText(order)}</p>
       </div>
       {overrideReason && <p className={kit.hint}>{overrideText(overrideReason, note)}</p>}
-      {(canMark || lead) && (
-        <div className={styles.actions}>
-          {canMark && (
-            <span className={styles.prepaid} role="group" aria-label="Отметить предоплату">
-              <span className={kit.label}>Предоплата</span>
-              {Object.entries(PREPAID).map(([kind, share]) => (
-                <button key={kind} type="button" className={kit.group} aria-pressed={order.paid_kind === kind} aria-label={`Отметить предоплату ${share}\u00a0%`} disabled={busy} onClick={() => { if (order.paid_kind !== kind) mark(kind); }}>
-                  {share}&nbsp;%
-                </button>
-              ))}
-            </span>
-          )}
-          {canMark && order.paid_kind !== 'full' && (
-            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('full')}>
-              Отметить полную оплату
+      {canMark && (
+        <div className={styles.switch} role="group" aria-label="Отметка об оплате" aria-describedby={hint ? `${uid}-note` : undefined}>
+          <button
+            type="button"
+            aria-pressed={!paid}
+            aria-label={'Нет\u00a0оплаты'}
+            aria-disabled={paid && !lead ? 'true' : undefined}
+            title={paid && !lead ? CLEAR_LOCKED : undefined}
+            disabled={busy}
+            onClick={() => { if (paid && lead) run(null); }}
+          >
+            Нет
+          </button>
+          {KINDS.map(([kind, short, name]) => (
+            <button key={kind} type="button" aria-pressed={order.paid_kind === kind} aria-label={name} disabled={busy} onClick={() => { if (order.paid_kind !== kind) mark(kind); }}>
+              {short}
             </button>
-          )}
-          {canMark && order.paid_kind !== 'post' && (
-            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => mark('post')}>
-              Отметить постоплату
-            </button>
-          )}
-          {lead && (paid || overrideReason) && (
-            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => run(null)}>
-              Снять отметку
-            </button>
-          )}
-          {lead && !overrideReason && !reasonOpen && (
-            <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={() => { setError(''); setReasonOpen(true); }}>
-              Разрешить запуск без оплаты
-            </button>
-          )}
+          ))}
         </div>
+      )}
+      {canMark && hint && <p id={`${uid}-note`} className={kit.hint}>{hint}</p>}
+      {lead && !paid && !reasonOpen && (
+        <button type="button" className={styles.quiet} disabled={busy} onClick={() => { if (overrideReason) { run(null); return; } setError(''); setReasonOpen(true); }}>
+          {overrideReason ? 'Отозвать разрешение' : 'Разрешить запуск без оплаты'}
+        </button>
       )}
       {lead && reasonOpen && (
         <form className={styles.reasonForm} onSubmit={submitOverride}>

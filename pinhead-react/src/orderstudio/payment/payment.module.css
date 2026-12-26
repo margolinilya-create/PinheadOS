@@ -9,9 +9,18 @@
 .status[data-kind='full']::before { background: var(--ok); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-xs-sm); }
 .actions button { flex: 1 1 auto; }
-/* Подпись своей строкой: рядом с ней три кнопки не помещаются в узкий «Итог» */
-.prepaid { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: var(--sp-xs-sm); }
-.prepaid > span { flex: 1 0 100%; }
-.prepaid > button { justify-content: center; }
-.panel .actions button:not([aria-pressed='true'], [type='submit'], :disabled) { background: var(--card); }
+.actions button:not([type='submit'], :disabled) { background: var(--card); }
+/* Отметка об оплате одной строкой: шесть равных кнопок */
+.switch { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: var(--sp-xs); border-radius: var(--pill); background: var(--card); }
+.switch button {
+  min-width: 0; height: var(--ctl-md); padding: 0; border: 0; border-radius: var(--pill); background: none; color: var(--mid);
+  font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: color var(--t-fast) var(--ease);
+}
+.switch button:hover { color: var(--ink); }
+.switch button[aria-pressed='true'] { background: var(--soft); box-shadow: inset 0 0 0 var(--hair) var(--line-ctl); color: var(--ink); }
+.switch button:is([aria-disabled='true'], :disabled) { color: var(--dim); cursor: not-allowed; }
+.quiet { align-self: flex-start; min-height: var(--ctl-sm); padding: 0; border: 0; background: none; color: var(--mid); font-size: var(--fs-sm); font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.quiet:hover { color: var(--ink); }
 .reasonForm { display: flex; flex-direction: column; gap: var(--sp-sm); }
+@media (pointer: coarse) { .switch button, .quiet { min-height: var(--ctl-xl); } }
+@media (prefers-reduced-motion: reduce) { .switch button { transition: none; } }

@@ -16,6 +16,7 @@ import { rulesFromPrices, useOrderPrice } from '../screens/useOrderPrice';
 import { isTerminalSaveState, useSalesStore } from '../store/useSalesStore';
 import { APP_ORIGIN } from '../tz/appOrigin';
 import { useTzCatalogs } from '../tz/tzCatalogs';
+import { blockingRows } from '../tz/model/checklistRows';
 import ReturnBanner from '../tz/ui/ReturnBanner';
 import { loadTzEngineOrNull } from '../tz/ui/tzExport';
 import { useSendChecklist } from '../tz/useSendChecklist';
@@ -135,7 +136,7 @@ export default function OrderWorkplace() {
         today={today}
         saveState={saveState}
         readOnly={readOnly || sending}
-        blocking={(checklist ?? []).filter((i) => i.blocking && !i.ok).length}
+        blocking={checklist ? blockingRows(order, checklist).length : 0}
         onGoSend={goSend}
         onOpenClient={() => go({ tab: 'client' })}
       />
