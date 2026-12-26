@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PaymentPanel from './PaymentPanel';
 import { OVERRIDE_MAX, paymentStatusText } from './paymentText';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
@@ -7,7 +7,7 @@ import { newSalesOrder } from '../model/factory';
 
 /**
  * Оплата (К16): кнопки действий без автосмены (стрелки и Tab не шлют RPC),
- * у МС — подтверждение и нет снятия отметки, у руководства — причина
+ * у МС — подтверждение и нет «Снять отметку», у руководства — причина
  * «без оплаты» до 500 знаков; в чтении — кто и почему разрешил.
  */
 const rpc = vi.hoisted(() => ({ setPayment: vi.fn() }));
@@ -76,33 +76,29 @@ describe('PaymentPanel', () => {
     expect(dlg.confirm).not.toHaveBeenCalled();
   });
 
-  it('продавцу снять отметку нельзя: «Нет» закрыто с причиной и ничего не шлёт; «без оплаты» нет', () => {
+  it('у продавца нет «Снять отметку» и «без оплаты»', () => {
     render(<PaymentPanel order={order({ paid_kind: 'prepaid', paid_at: 't' })} user={SELLER} />);
-    const none = screen.getByRole('button', { name: 'Нет\u00a0оплаты' });
-    expect(none).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText(/Снять отметку может только/)).toBeInTheDocument();
-    fireEvent.click(none);
-    expect(rpc.setPayment).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Снять отметку' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Разрешить запуск без оплаты' })).toBeNull();
   });
 
-  it('МС на «К запуску»: подтверждение перед RPC; отказ в диалоге — RPC нет; «Нет» закрыто', async () => {
+  it('МС на «К запуску»: подтверждение перед RPC; отказ в диалоге — RPC нет; нет «Снять отметку»', async () => {
     const o = order({ status: 'ready_to_launch', paid_kind: 'prepaid', paid_at: 't' });
     dlg.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     rpc.setPayment.mockResolvedValue(okAnswer({ paid_kind: 'full', status: 'ready_to_launch' }));
     render(<PaymentPanel order={o} user={MS} />);
-    expect(screen.getByRole('button', { name: 'Нет\u00a0оплаты' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: 'Снять отметку' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Разрешить запуск без оплаты' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Отметить полную оплату, 100\u00a0%' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить полную оплату' }));
     expect(dlg.confirm).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Отметить полную оплату?', message: 'Снять отметку сможет только руководитель',
     }));
     expect(rpc.setPayment).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Отметить полную оплату, 100\u00a0%' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отметить полную оплату' }));
     await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', 'full', undefined));
   });
 
-  it('постоплата — отдельной кнопкой: автору сразу, МС после подтверждения; отмеченная нажата и второй раз RPC не шлёт', async () => {
+  it('постоплата — отдельной кнопкой: автору сразу, МС после подтверждения; отмеченную второй раз не предлагаем', async () => {
     rpc.setPayment.mockResolvedValue(okAnswer({ paid_kind: 'post' }));
     const { unmount } = render(<PaymentPanel order={order()} user={SELLER} />);
     fireEvent.click(screen.getByRole('button', { name: 'Отметить постоплату' }));
@@ -115,11 +111,8 @@ describe('PaymentPanel', () => {
     expect(dlg.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Отметить постоплату?' }));
     ms.unmount();
     render(<PaymentPanel order={order({ paid_kind: 'post', paid_at: 't' })} user={SELLER} />);
-    const post = screen.getByRole('button', { name: 'Отметить постоплату' });
-    expect(post).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(post);
-    expect(rpc.setPayment).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Отметить полную оплату, 100\u00a0%' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отметить постоплату' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Отметить полную оплату' })).toBeInTheDocument();
   });
 
   it('МС в черновике и на своём заказе — только статус, без кнопок', () => {
@@ -145,23 +138,10 @@ describe('PaymentPanel', () => {
     await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', null, 'постоянный клиент'));
   });
 
-  it('руководство: «Нет» снимает отметку — шлёт null без причины; на неоплаченном ничего не шлёт', async () => {
+  it('руководство: «Снять отметку» шлёт null без причины', async () => {
     rpc.setPayment.mockResolvedValue(okAnswer({ paid_kind: null, paid_at: null }));
     render(<PaymentPanel order={order({ paid_kind: 'full', paid_at: 't' })} user={ROP} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Нет\u00a0оплаты' }));
-    await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', null, undefined));
-    cleanup();
-    rpc.setPayment.mockClear();
-    render(<PaymentPanel order={order()} user={ROP} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Нет\u00a0оплаты' }));
-    expect(rpc.setPayment).not.toHaveBeenCalled();
-  });
-
-  it('руководство отзывает разрешение запуска без оплаты', async () => {
-    rpc.setPayment.mockResolvedValue(okAnswer({ paid_kind: null, paid_at: null }));
-    render(<PaymentPanel order={order({ paid_override_reason: 'постоянный клиент' })} user={ROP} />);
-    expect(screen.queryByRole('button', { name: 'Разрешить запуск без оплаты' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Отозвать разрешение' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Снять отметку' }));
     await waitFor(() => expect(rpc.setPayment).toHaveBeenCalledWith('o-1', null, undefined));
   });
 
