@@ -125,7 +125,7 @@ pinhead-react/src/
                              # model/ (layout + layoutMark — разбор без zod, placeArtwork, offset), store/useDesignStore
                              # (выбор, вид, undo; запись — только commit → useSalesStore.edit), ui/ (DesignTab, canvas/,
                              # panel/, DesignPreview), export/ (PDF макета, сцена, шрифты),
-                             # seed/ (35 флэтов, 125 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
+                             # seed/ (37 флэтов, 133 SVG, seedFlats — только по кнопке); api/garmentFlats (бакет
                              # garment-flats), model/printMethods (профили 8 техник, DPI, TECH_TO_METHOD),
                              # admin/tabs/FlatsTab (/order-settings?tab=flats);
                              # веха 5б: design/edit/ — чистое ядро правки флэта без React и сети (flatEdit, flatSizes,
