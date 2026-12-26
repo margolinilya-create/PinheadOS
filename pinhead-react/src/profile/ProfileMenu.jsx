@@ -1,12 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import ErrorBoundary from '../components/shared/ErrorBoundary';
 import { useTheme } from '../hooks/useTheme';
+import { Dialog } from '../ui/Drawer';
 import { Icon } from '../ui/Icon';
 import { useMenu } from '../ui/useMenu';
+import kit from '../ui/kit.module.css';
 import shell from '../ui/Shell.module.css';
 import ui from '../ui/theme.module.css';
 import { askLogout, roleCaption } from './account';
-import { IssueDialog } from './IssueDialog';
 import { PasswordDialog } from './PasswordDialog';
 import styles from './ProfileMenu.module.css';
 
@@ -15,8 +17,21 @@ const THEMES = [
   { mode: 'dark', label: 'Тёмная', icon: 'moon' },
   { mode: 'auto', label: 'Как на устройстве', icon: 'monitor' },
 ];
-/** Доска задач открыта только им */
-const BOARD_ROLES = ['admin', 'director'];
+/** Окно тянет код доски и скриншотов: нужен он только по нажатию */
+const IssueDialog = lazy(() => import('./IssueDialog').then((m) => ({ default: m.IssueDialog })));
+
+/** Код окна мог не загрузиться: сообщаем в самом окне, экран под ним остаётся */
+function IssueWindow({ onClose }) {
+  const inDialog = (notice) => <Dialog title="Сообщить о&nbsp;проблеме" onClose={onClose}>{notice}</Dialog>;
+  return (
+    <ErrorBoundary
+      onLater={onClose} wrap={inDialog}
+      fallback={inDialog(<p className={`${kit.note} ${kit.noteErr}`} role="alert">Окно не&nbsp;открылось. Обновите страницу</p>)}
+    >
+      <Suspense fallback={null}><IssueDialog onClose={onClose} /></Suspense>
+    </ErrorBoundary>
+  );
+}
 
 /**
  * Карточка человека внизу меню: пароль, тема, сообщение о проблеме, выход. Одна на все разделы.
@@ -64,11 +79,9 @@ export function ProfileMenu({ user, folded = false, className = '', labelClass =
               ))}
             </div>
           </div>
-          {BOARD_ROLES.includes(user?.role) && (
-            <button type="button" role="menuitem" className={shell.item} onClick={() => start('issue')}>
-              <Icon name="message" />Сообщить о&nbsp;проблеме
-            </button>
-          )}
+          <button type="button" role="menuitem" className={shell.item} onClick={() => start('issue')}>
+            <Icon name="message" />Сообщить о&nbsp;проблеме
+          </button>
           <div className={`${shell.sep} ${styles.sep}`} role="separator" />
           <button type="button" role="menuitem" className={shell.item} onClick={() => { setOpen(false); void askLogout(); }}>
             <Icon name="power" />Выйти
@@ -88,7 +101,7 @@ export function ProfileMenu({ user, folded = false, className = '', labelClass =
         <span className={labelClass}>{name}<small>{roleCaption(user)}</small></span>
         {!folded && <Icon name={open ? 'chevronDown' : 'chevronUp'} />}
       </button>
-      {dialog && createPortal(dialog.kind === 'password' ? <PasswordDialog onClose={close} /> : <IssueDialog onClose={close} />, dialog.host)}
+      {dialog && createPortal(dialog.kind === 'password' ? <PasswordDialog onClose={close} /> : <IssueWindow onClose={close} />, dialog.host)}
     </div>
   );
 }

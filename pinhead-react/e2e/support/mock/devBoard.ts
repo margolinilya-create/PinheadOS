@@ -54,6 +54,10 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     files: new Map<string, Buffer>(),
     members: options.members ?? MEMBERS,
     offline: false,
+    /** База отвечает «слишком много сообщений» */
+    reportLimit: false,
+    /** Сообщение записано, а ответ до сайта не дошёл */
+    loseReportReply: false,
     /** Отправка комментария ждёт этого обещания */
     commentGate: Promise.resolve(),
     /** …а ответ на загрузку файла — этого */
@@ -72,6 +76,10 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     if (status === 'backlog' || status === 'in_progress') task.released_at = null;
   };
 
+  /** Файл, на который ссылается задача или комментарий, база не удаляет и второй раз не прикладывает */
+  const attached = (path: string) => state.tasks.some((t) => (t.images as string[] | undefined)?.includes(path))
+    || state.comments.some((c) => c.images.includes(path));
+
   await page.route('**/storage/v1/object/dev-board**', async (route) => {
     const request = route.request();
     if (state.offline) return route.fulfill({ status: 503, json: { message: 'offline' } });
@@ -82,7 +90,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
       return route.fulfill({ json: { Key: `dev-board/${key}` } });
     }
     if (request.method() === 'DELETE') {
-      (request.postDataJSON().prefixes as string[]).forEach((path) => state.files.delete(path));
+      (request.postDataJSON().prefixes as string[]).filter((path) => !attached(path)).forEach((path) => state.files.delete(path));
       return route.fulfill({ json: [] });
     }
     await state.downloadGate;
@@ -112,7 +120,7 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
     }
     if (name === 'dev_board_review') {
       const task = state.tasks.find((t) => t.id === body.p_id)!;
-      if (task.status !== 'review') return route.fulfill({ status: 400, json: { code: 'P0001', message: 'Этап уже изменили' } });
+      if (task.status !== 'review' || task.archived_at) return route.fulfill({ status: 400, json: { code: 'P0001', message: 'Этап уже изменили' } });
       if (!body.p_accept) {
         log(task, 'returned', null, body.p_reason);
         state.comments.push({
@@ -124,9 +132,30 @@ export async function installDevBoardMock(page: Page, options: { members?: typeo
       return route.fulfill({ status: 204 });
     }
     if (name === 'dev_board_mark_released') {
-      const waiting = state.tasks.filter((t) => body.p_ids.includes(t.id) && t.status === 'review' && !t.released_at);
+      const waiting = state.tasks.filter((t) => body.p_ids.includes(t.id) && t.status === 'review' && !t.released_at && !t.archived_at);
       waiting.forEach((task) => { task.released_at = '2026-12-22T09:00:00Z'; log(task, 'released', null, task.released_at as string); });
       return route.fulfill({ json: waiting.length });
+    }
+    if (name === 'dev_board_report') {
+      if (state.reportLimit) return route.fulfill({ status: 400, json: { code: 'P0001', message: 'Слишком много сообщений' } });
+      const repeated = state.tasks.find((t) => t.created_by === 'dev' && t.reported_screen && t.title === body.p_title
+        && t.description === body.p_details && String(t.images) === String(body.p_images));
+      if (repeated) return route.fulfill({ json: repeated.number });
+      if ((body.p_images as string[]).some((path) => attached(path) || !state.files.has(path))) {
+        return route.fulfill({ status: 400, json: { code: 'P0002', message: 'Скриншот недоступен' } });
+      }
+      const number = Math.max(0, ...state.tasks.map((t) => Number(t.number))) + 1;
+      state.tasks.push({
+        id: `task-${number}`, number, title: body.p_title, description: body.p_details, kind: body.p_kind, images: body.p_images,
+        reported_screen: body.p_screen, reported_build: body.p_build, status: 'backlog', priority: 'normal', due_on: null, project: '',
+        assignee_id: null, reviewer_id: null, released_at: null, position: number, archived_at: null, created_by: 'dev', created_at: '2026-12-21T09:00:00Z',
+      });
+      if (state.loseReportReply) return route.fulfill({ status: 503, json: { message: 'offline' } });
+      return route.fulfill({ json: number });
+    }
+    if (name === 'dev_board_my_reports') {
+      const mine = state.tasks.filter((t) => t.created_by === 'dev' && t.reported_screen).reverse();
+      return route.fulfill({ json: mine.map((t) => ({ number: t.number, title: t.title, kind: t.kind, status: t.status, archived: !!t.archived_at, created_at: t.created_at })) });
     }
     if (name === 'dev_board_events') {
       const taskId = url.searchParams.get('task_id')?.replace('eq.', '');

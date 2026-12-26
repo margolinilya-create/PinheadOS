@@ -110,6 +110,11 @@ export function TaskPanel({ task, me, opener, members, names, projects, onMove, 
   const comments = useComments(task.id);
   const unsent = !!comment.trim() || commentImages.length > 0 || commentShots.uploading;
   const unsentReason = !!reason.trim();
+  // Задача ушла с проверки мимо кнопок: поля причины больше нет, начатое — в комментарий
+  if (unsentReason && (task.status !== 'review' || task.archived_at)) {
+    setComment([comment.trim(), reason.trim()].filter(Boolean).join('\n\n'));
+    setReason('');
+  }
   const atRisk = unsent || unsentReason || shots.uploading || state !== 'saved';
   // Вопрос снимается сам, когда терять уже нечего
   const asking = question && { comment: unsent, reason: unsentReason, upload: shots.uploading, save: state === 'failed' }[question.reason] ? question : null;
@@ -214,6 +219,9 @@ export function TaskPanel({ task, me, opener, members, names, projects, onMove, 
           <p className={styles.hint}>
             {names.has(task.created_by) ? `Автор: ${names.get(task.created_by)}, ` : 'Создана '}{formatMoment(task.created_at)}
           </p>
+          {task.reported_screen && (
+            <p className={`${styles.hint} ${styles.origin}`}>Экран: {task.reported_screen}{task.reported_build && `, версия ${task.reported_build}`}</p>
+          )}
           <CommentList comments={comments} me={me} names={names} />
           <TaskHistory task={task} names={names} />
         </div>

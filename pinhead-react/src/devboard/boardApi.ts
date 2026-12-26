@@ -13,7 +13,7 @@ export async function fetchBoard(): Promise<{ members: BoardMember[]; names: Map
     supabase.rpc('dev_board_authors'),
     supabase
       .from('dev_board_tasks')
-      .select('id, number, title, description, status, priority, kind, due_on, assignee_id, reviewer_id, released_at, project, images, position, archived_at, created_by, created_at, comments:dev_board_comments(count)')
+      .select('id, number, title, description, status, priority, kind, due_on, assignee_id, reviewer_id, released_at, reported_screen, reported_build, project, images, position, archived_at, created_by, created_at, comments:dev_board_comments(count)')
       .order('position')
       .order('created_at')
       .order('id'),

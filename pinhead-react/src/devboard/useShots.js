@@ -8,7 +8,7 @@ import { MAX_SHOTS, shotProblem, shotType } from './boardModel';
  * даёт его вернуть, забирает ключ через `discard`. `frozen` — форма уходит
  * на сервер: набор файлов в ней уже не меняется. `closing` — ref закрытия окна.
  */
-export function useShots(images, setImages, { closing, discard, frozen = false }) {
+export function useShots(images, setImages, { closing, discard, frozen = false, max = MAX_SHOTS }) {
   const [uploading, setUploading] = useState(false);
   // Ещё не в хранилище: показываем прямо с устройства
   const [pending, setPending] = useState([]);
@@ -26,13 +26,13 @@ export function useShots(images, setImages, { closing, discard, frozen = false }
       return;
     }
     setUploading(true);
-    const room = MAX_SHOTS - images.length;
+    const room = max - images.length;
     const checked = await Promise.all(files.map(async (file) => {
       const type = await shotType(file).catch(() => '');
       return { file, type, problem: shotProblem(file, type) };
     }));
     const problem = checked.map((item) => item.problem).find(Boolean)
-      || (files.length > room ? `К\u00A0одной записи — не\u00A0больше ${MAX_SHOTS}\u00A0скриншотов.` : '');
+      || (files.length > room ? `К\u00A0одной записи — не\u00A0больше ${max}\u00A0скриншотов.` : '');
     setError(problem);
     const accepted = checked.filter((item) => !item.problem).slice(0, room);
     setPending(accepted.map(({ file }) => file));

@@ -9,6 +9,7 @@ import { COLUMNS, KIND_LABELS, NONE, findTask, isOverdue, isWaitingRelease, keep
 import { Icon } from '../ui/Icon';
 import { BoardSkeleton, HeadAction, PageHead, RowsSkeleton, ToolsSkeleton } from '../ui/kit';
 import { ListMenu, OptionGroup } from '../ui/ListMenu';
+import { SearchField } from '../ui/SearchField';
 import { NewTaskPanel } from './NewTaskPanel';
 import { TaskCard } from './TaskCard';
 import { TaskPanel } from './TaskPanel';
@@ -28,6 +29,7 @@ function beforeAtPointer(column, y) {
 
 /** После выкладки: отметить всех ждущих, кого сейчас видно */
 function ReleaseAll({ tasks, onDone }) {
+  const button = useRef(null);
   const [busy, setBusy] = useState(false);
   const mark = async () => {
     const ok = await confirm({
@@ -36,17 +38,20 @@ function ReleaseAll({ tasks, onDone }) {
       confirmLabel: 'Отметить',
     });
     if (!ok) return;
+    const column = button.current.closest('section');
     setBusy(true);
     try {
       const count = await markReleased(tasks.map((t) => t.id));
       await onDone();
+      // Кнопка исчезает вместе с ждущими: фокус остаётся в колонке
+      column.focus();
       toast.success(`Отмечено на\u00A0сайте: ${count}`);
     } catch {
       toast.error('Не\u00A0удалось отметить. Попробуйте ещё раз.');
     }
     setBusy(false);
   };
-  return <button type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={mark}>{busy ? 'Отмечаем…' : <>Все на&nbsp;сайте</>}</button>;
+  return <button ref={button} type="button" className={`${ui.btn} ${ui.sm}`} disabled={busy} onClick={mark}>{busy ? 'Отмечаем…' : <>Все на&nbsp;сайте</>}</button>;
 }
 
 function Columns({ tasks, names, openedId, onOpen, onChanged, move }) {
@@ -93,6 +98,7 @@ function Columns({ tasks, names, openedId, onOpen, onChanged, move }) {
               key={column.id}
               className={`${styles.column} ${over ? styles.over : ''}`}
               aria-label={column.label}
+              tabIndex={-1}
               onDragOver={(e) => {
                 if (!drag) return;
                 e.preventDefault();
@@ -282,10 +288,7 @@ export default function DevBoardApp({ user }) {
         {loading && <ToolsSkeleton />}
         {members.length > 0 && (
           <>
-            <label className={kit.search}>
-              <Icon name="search" />
-              <input type="search" placeholder="Номер или текст" aria-label="Найти задачу" value={filter.query} onChange={(e) => setParam('q', e.target.value)} />
-            </label>
+            <SearchField label="Найти задачу" placeholder="Номер или текст" value={filter.query} onChange={(q) => setParam('q', q)} />
             <button type="button" className={kit.group} aria-pressed={!!filter.mine} title="Я&nbsp;ответственный или&nbsp;проверяющий" onClick={() => setParam('mine', filter.mine ? '' : '1')}>Мои</button>
             <Filter
               name="Тип" value={filter.kind} onChange={(v) => setParam('kind', v)}

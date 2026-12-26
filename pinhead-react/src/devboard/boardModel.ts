@@ -30,6 +30,9 @@ export interface BoardTask extends TaskDraft {
   reviewer_id: string | null;
   /** Исправление уже на сайте; ставит и снимает база */
   released_at: string | null;
+  /** Откуда прислали сообщение; у карточек, заведённых на доске, пусто */
+  reported_screen: string | null;
+  reported_build: string | null;
   position: number;
   archived_at: string | null;
   created_by: string | null;
@@ -74,7 +77,9 @@ export const EMPTY_DRAFT: TaskDraft = {
 
 const NUMBER_PREFIX = 'OS-';
 
-export const taskNumber = (task: BoardTask): string => `${NUMBER_PREFIX}${task.number}`;
+export const formatNumber = (number: number): string => `${NUMBER_PREFIX}${number}`;
+
+export const taskNumber = (task: BoardTask): string => formatNumber(task.number);
 
 /** Ссылка на задачу — по номеру; прежние ссылки с `id` тоже работают */
 export function findTask(tasks: BoardTask[], key: string | null): BoardTask | undefined {
