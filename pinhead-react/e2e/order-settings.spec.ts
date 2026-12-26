@@ -255,7 +255,7 @@ test.describe('флэты и зоны: типовые флэты кнопкой'
 
     const flatUploads = calls.filter((c) => c.kind === 'storage').map((c) => c.name);
     expect(flatUploads).toHaveLength(files);
-    for (const name of flatUploads) expect(name).toMatch(/^garment-flats\/flats\/[a-z0-9-]+\/v1\/(front|back)\.svg$/);
+    for (const name of flatUploads) expect(name).toMatch(/^garment-flats\/flats\/[a-z0-9-]+\/v1\/(front|back|sleeve_left|sleeve_right)\.svg$/);
     expect(new Set(flatUploads).size).toBe(files);
 
     const puts = rpcCalls(calls, 'catalog_put');

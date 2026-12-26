@@ -33,6 +33,8 @@ export interface LayoutOpts {
   bounds: Bbox;
   /** Кнопки у макета: рамки кружков, px. Без правки их нет */
   handles: readonly Bbox[];
+  /** С какой стороны макета вести вертикальный отступ; нет — где есть место */
+  outer?: 'left' | 'right';
 }
 
 const LABEL_H = 18;
@@ -93,7 +95,7 @@ export function layoutDimensions(dims: PlacementDims, opts: LayoutOpts): Dimensi
   const fitsRight = right + gap.right + LABEL_GAP + vw <= bounds.x + bounds.w;
   const fitsLeft = art.x - gap.left - LABEL_GAP - vw >= bounds.x;
   const wantRight = aabb.x + aabb.w / 2 - axisX < -SHIFTED_MM;
-  const onRight = wantRight ? fitsRight || !fitsLeft : fitsRight && !fitsLeft;
+  const onRight = opts.outer ? opts.outer === 'right' : wantRight ? fitsRight || !fitsLeft : fitsRight && !fitsLeft;
   const lineX = onRight ? right + gap.right : art.x - gap.left;
   const tipX = lineX + (onRight ? OVERSHOOT : -OVERSHOOT);
   const nearX = onRight ? right : art.x;

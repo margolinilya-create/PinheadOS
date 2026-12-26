@@ -4,6 +4,7 @@ import { Icon } from '../../../ui/Icon';
 import ExportPdfButton from './panel/ExportPdfButton';
 import FlatNotices from './FlatNotices';
 import { hasPlacedLayout } from '../model/layoutMark';
+import { viewFor } from '../geometry/sleeveOnFront';
 import { placementOf } from '../model/layout';
 import { getPdfPick, mountPdfPickHost, subscribePdfPick } from '../assets/pdfPick';
 import { useDesignTab } from './useDesignTab';
@@ -91,12 +92,13 @@ export default function DesignTab({ order, item, price, readOnly, compact = fals
     const placed = print ? placementOf(print, flat) : null;
     if (placed && d.views.includes(placed.view)) {
       const s = useDesignStore.getState();
-      s.setView(placed.view);
+      s.setView(viewFor(flat, placed.view, 'front'));
       s.select(selectPrint);
       return;
     }
     // Ни нанесения, ни вида не просили — первый вид, где макет есть
-    const kind = startView ?? d.views.find((v) => item.prints.some((p) => placementOf(p, flat)?.view === v));
+    const first = d.views.find((v) => item.prints.some((p) => placementOf(p, flat)?.view === v));
+    const kind = startView ?? (first && viewFor(flat, first, 'front'));
     if (kind && d.views.includes(kind)) d.openView(kind);
   }, [flat, d, item.prints, selectPrint, startView]);
 
