@@ -88,6 +88,17 @@ describe('ColorPicker — группы цветов', () => {
     expect(pressed()).toHaveTextContent(last.label);
   });
 
+  it('цвет выбран через поиск — после поиска открыта его группа', () => {
+    setup();
+    const last = medastex.groups.at(-1);
+    const color = medastex.colors.find((c) => c.group === last.id);
+    const search = screen.getByLabelText('Поиск цвета');
+    fireEvent.change(search, { target: { value: color.code } });
+    fireEvent.click(swatch(`${color.name} (${color.code})`));
+    fireEvent.change(search, { target: { value: '' } });
+    expect(pressed()).toHaveTextContent(last.label);
+  });
+
   it('поиск ничего не нашёл — сразу есть куда вписать свой цвет', () => {
     setup();
     fireEvent.change(screen.getByLabelText('Поиск цвета'), { target: { value: 'нет такого' } });

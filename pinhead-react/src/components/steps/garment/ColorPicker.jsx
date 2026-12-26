@@ -166,7 +166,8 @@ export default function ColorPicker({ readOnly = false }) {
   const ownField = ownOpen || !!ownText || allColors.length === 0 || (!!q && shown.length === 0);
   const pick = (code) => {
     if (readOnly) return;
-    setPickedGroup(group);
+    // Найденный поиском цвет может быть из другой группы — откроется его
+    setPickedGroup(q ? null : group);
     selectColor(code);
   };
   const visible = grouped(supplier, shown).filter((g) => q || !group || g.id === group);
