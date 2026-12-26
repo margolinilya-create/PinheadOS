@@ -15,9 +15,9 @@
 
 /* Изделия заказа над листами: у каждого свое ТЗ */
 .docs { padding: 0 var(--sp-xl) var(--sp-md); }
-.docs > div { display: flex; gap: var(--sp-xs-sm); }
+.docs [role='group'] { display: flex; width: max-content; gap: var(--sp-xs-sm); }
 
 @media (max-width: 760px) {
-  .body { padding-inline: var(--sp-md); }
+  .body { min-height: 30dvh; padding-inline: var(--sp-md); }
   .foot > * { flex: 1 1 auto; }
 }
