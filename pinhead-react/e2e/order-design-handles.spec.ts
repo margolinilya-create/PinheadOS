@@ -91,7 +91,7 @@ test.describe('кнопки вокруг макета', () => {
     await drag(3, 60);
     await expect.poll(() => prints(calls).at(-1)?.[0].layout?.y_mm).toBeGreaterThan(250);
     const x = prints(calls).at(-1)![0].layout!.x_mm;
-    await expect(page.getByLabel('От центра, мм')).toHaveValue('0');
+    await expect(page.getByRole('textbox', { name: 'От центра, мм (+ вправо)' })).toHaveValue('0');
     expect(x).toBeCloseTo(377.6, 0);
   });
 

@@ -1,12 +1,8 @@
 import { useId } from 'react';
 import { useStore } from '../../store/useStore';
-import { getPrices } from '../../utils/pricing';
-import { EMB_DOP_LABELS, embDopOf } from '../../utils/printRules';
-import { FLEX_MAX_COLORS, SCREEN_MAX_COLORS } from '../../utils/pricingCore';
-import { METHOD_LABELS, METHOD_ORDER, SCREEN_EFFECTS, EMBROIDERY_EFFECTS, rub } from './labels';
-import BufferedInput from './BufferedInput';
+import { METHOD_LABELS, METHOD_ORDER, rub } from './labels';
+import PrintTechFields from './PrintTechFields';
 import PrintArt from './PrintArt';
-import { formatPantone, parseIntIn, parsePantone } from './fieldParse';
 import { offsetText } from '../model/printOffset';
 import { isContracted, methodSizeIssue } from '../model/printMethods';
 import { zoneIdByName } from '../catalog/tzRows';
@@ -41,8 +37,9 @@ function retiredZoneOf(zonesCatalog, zone) {
  *   иначе при `onOpenDesign` — «Поставить на изделие →»;
  * - `designViewOnly` — холст только для просмотра (≤ 760 px): у строки на
  *   холсте «Открыть на холсте», у остальных ссылки нет — действия не будет;
- * - `embedded` — строка под инспектором холста: техники, зоны, мм и кнопки
- *   удаления нет (они в инспекторе; удаление строки — только на «Изделии»).
+ * - `embedded` — под раскрытием окна нанесений: только то, чего нет в самом окне
+ *   (подложка, где наносим, привязка, ссылка, размеры). Техника с полями, зона,
+ *   мм и комментарий — в окне; удаление строки — только на «Изделии».
  *
  * Файл макета у строки без холста — `PrintArt`; на холсте файлом управляет он сам.
  *
@@ -57,12 +54,7 @@ export default function PrintRow({
   const zonesCatalog = useStore((s) => s.zonesCatalog);
   const retired = retiredZoneOf(zonesCatalog, print.zone);
   const m = print.method;
-  const prices = useStore((s) => s.prices) ?? getPrices();
-  const needsColors = m === 'silkscreen' || m === 'heat_transfer';
-  // Потолок — тот же, что у формулы: больше цветов в ТЗ, чем в цене, не уходит
-  const maxColors = m === 'heat_transfer' ? FLEX_MAX_COLORS : SCREEN_MAX_COLORS;
   const needsTextile = m === 'silkscreen' || m === 'dtg';
-  const effects = m === 'silkscreen' ? SCREEN_EFFECTS : m === 'embroidery' ? EMBROIDERY_EFFECTS : null;
   // Пределы техники (B3) — подсказка у полей Ш×В; живой регион есть всегда, чтобы читалка его заметила
   const sizeIssue = methodSizeIssue(m, print.width_mm, print.height_mm, isContracted(print));
   const sizeHint = sizeIssue ? sizeIssue.text[0].toUpperCase() + sizeIssue.text.slice(1) : '';
@@ -124,11 +116,7 @@ export default function PrintRow({
             </label>
           </>
         )}
-        {needsColors && (
-          <label className={kit.field}>Цветов
-            <BufferedInput className={kit.input} inputMode="numeric" value={print.colors} format={String} parse={parseIntIn(1, maxColors)} onCommit={(colors) => onChange({ colors })} />
-          </label>
-        )}
+        {!embedded && <PrintTechFields print={print} onChange={onChange} />}
         {needsTextile && (
           <label className={kit.field} htmlFor={`${id}-textile`}>Изделие
             <Select id={`${id}-textile`} value={print.textile} onChange={(e) => onChange({ textile: e.target.value })}>
@@ -137,41 +125,6 @@ export default function PrintRow({
             </Select>
           </label>
         )}
-        {/* Заполнение в прайсе одно на всех — в нанесении его не спрашиваем */}
-        {m === 'embroidery' && !prices.embFill && (
-          <label className={kit.field}>Заполнение, %
-            <BufferedInput className={kit.input} inputMode="numeric" value={Math.round(print.fill * 100)} format={String} parse={parseIntIn(10, 100)} onCommit={(pct) => onChange({ fill: pct / 100 })} />
-          </label>
-        )}
-        {effects && (
-          <label className={kit.field} htmlFor={`${id}-special`}>Эффект
-            <Select id={`${id}-special`} value={print.special} onChange={(e) => onChange({ special: e.target.value })}>
-              {effects.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </Select>
-          </label>
-        )}
-        {m === 'embroidery' && (
-          <label className={kit.field} htmlFor={`${id}-dop`}>Доп
-            <Select
-              id={`${id}-dop`}
-              value={embDopOf(print.effects)}
-              onChange={(e) => onChange({ effects: [...print.effects.filter((f) => !(f in EMB_DOP_LABELS)), e.target.value].filter(Boolean) })}
-            >
-              <option value="">Нет</option>
-              {Object.entries(EMB_DOP_LABELS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-            </Select>
-          </label>
-        )}
-        <label className={kit.field}>Pantone (через запятую)
-          <BufferedInput
-            className={kit.input}
-            value={print.pantone}
-            format={formatPantone}
-            parse={parsePantone}
-            onCommit={(pantone) => onChange({ pantone })}
-            placeholder="186 C, Black C"
-          />
-        </label>
         <label className={kit.field} htmlFor={`${id}-on`}>Где наносим
           <Select id={`${id}-on`} value={print.on} onChange={(e) => onChange({ on: e.target.value })}>
             <option value="finished">На готовом изделии</option>
@@ -186,7 +139,7 @@ export default function PrintRow({
         </label>
       </div>
       {!placed && !embedded && <PrintArt print={print} readOnly={readOnly} />}
-      <p id={`${id}-size`} role="status" data-size-hint className={`${kit.muted}`}>{sizeHint}</p>
+      {!embedded && <p id={`${id}-size`} role="status" data-size-hint className={`${kit.muted}`}>{sizeHint}</p>}
       {retired && !embedded && (
         <p id={`${id}-retired`} className={kit.muted}>
           Зона «{retired.name}» снята&nbsp;— новым изделиям не&nbsp;предлагается, в&nbsp;этом заказе остаётся
@@ -209,9 +162,11 @@ export default function PrintRow({
           <span className={kit.muted}>{print.sizes.length === 0 ? 'все размеры' : ''}</span>
         </div>
       )}
-      <label className={kit.field}>Комментарий
-        <input className={kit.input} value={print.comment} onChange={(e) => onChange({ comment: e.target.value })} />
-      </label>
+      {!embedded && (
+        <label className={kit.field}>Комментарий
+          <input className={kit.input} value={print.comment} onChange={(e) => onChange({ comment: e.target.value })} />
+        </label>
+      )}
     </div>
   );
 }

@@ -104,3 +104,21 @@ export function withStudioPreset(view: FlatView, area: PrintArea, pl: Geometry, 
   if (preset === 'sleeve-standard') return clampedToZone(view, area, withHorizontalOffset(view, area, withPreset(view, area, sized, 'center-zone'), 0));
   return withPreset(view, area, sized, preset);
 }
+
+/** Мм нанесения целые, а стандарт считается в долях: на округление отметку не снимаем */
+const SAME_MM = 1;
+
+/** На каком пресете стоит нанесение: стандарт с размером важнее «Центра зоны»; ни на каком — `null` */
+export function currentPreset(view: FlatView, area: PrintArea, pl: Geometry): StudioPreset | null {
+  const same = ({ key }: StudioPresetOption) => {
+    const g = withStudioPreset(view, area, pl, key);
+    return (['x_mm', 'y_mm', 'width_mm', 'height_mm'] as const).every((k) => Math.abs(g[k] - pl[k]) <= SAME_MM);
+  };
+  return studioPresets(view, area).find(same)?.key ?? null;
+}
+
+/** Подпись плитки: размер стандарта; у пресета без размера — что он сделает */
+export function presetSize(preset: StudioPresetOption): string {
+  const width = (PRESET_WIDTH_MM as Partial<Record<StudioPreset, number>>)[preset.key];
+  return width ? `${width}\u00a0мм` : preset.hint;
+}

@@ -314,6 +314,7 @@ export function EditorCanvas({
                 placement={shown(pl)}
                 view={flatView}
                 t={t}
+                zoom={vp.zoom}
                 image={images[pl.print_key]}
                 draggable={!readOnly}
                 coarse={coarse}

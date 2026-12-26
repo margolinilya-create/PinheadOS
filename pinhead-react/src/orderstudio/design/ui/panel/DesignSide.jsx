@@ -13,6 +13,8 @@ import { ISSUE_LABELS, rub } from '../../../screens/labels';
 import { printTechText } from '../../../pricing/printTech';
 import { useDesignStore } from '../../store/useDesignStore';
 import ArtworkPicker from './ArtworkPicker';
+import OrderLogos from './OrderLogos';
+import TechFields from './TechFields';
 import { SUB_METHODS } from './subMethods';
 import PreflightList from './PreflightList';
 import CopyToView from './CopyToView';
@@ -28,6 +30,8 @@ import { duplicateLayer, moveLayer, patchPrint, placeGeometry, viewPlacements } 
 import { CANVAS_LABELS } from '../canvas/canvasChange';
 import styles from '../DesignTab.module.css';
 
+const LOW_QTY_ISSUE = { silkscreen: 'screen_low_qty', embroidery: 'emb_low_qty' };
+
 /* Инспектор нужен только при выбранном нанесении — своим чанком (потолок холста 100 кБ) */
 const GeometryInspector = lazy(() => import('./GeometryInspector'));
 /* «Без холста» — тот же чанк, что у холста (`DesignTab`): список бывает редко */
@@ -38,8 +42,9 @@ const MyLayouts = lazy(() => import('./MyLayouts'));
 /**
  * Колонка шагов справа от холста и подвал панели (перенос DM `SidePanel`):
  * «Макет» (слои вида и загрузка), «Техника» и «Расположение» выбранного, его поля
- * строки (Pantone, цвета, эффект), проверка макета, «Без холста», «Силуэт»; в подвале —
- * цена изделия, файлы и «Готово». `presets`, `checks`, `files` — ленивые части сцены от панели.
+ * техники (Pantone, цвета, эффект, комментарий). Ниже шагов — то, что нужно не всегда:
+ * проверка макета, «Логотипы заказа», «Мои раскладки», файлы, «Без холста», «Силуэт».
+ * В подвале — цена изделия и «Готово». `presets`, `checks`, `files` — ленивые части сцены от панели.
  *
  * Все правки — `d.commitPrints` (история undo вкладки); только чтение —
  * без кнопок правки, выбор и просмотр остаются.
@@ -69,13 +74,16 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   const unitOf = (key) => price?.prints.find((x) => x.key === key) ?? null;
   const selectedPrice = selected ? unitOf(selected.print.key) : null;
 
+  // О малом тираже выбранной техники уже сказано под списком техник
+  const shownAbove = new Set(selected ? [LOW_QTY_ISSUE[selected.print.method]] : []);
+
   const catalogs = useStore(useShallow((s) => ({
     prices: s.prices, skuCatalog: s.skuCatalog, fabricsCatalog: s.fabricsCatalog, trimCatalog: s.trimCatalog,
     extrasCatalog: s.extrasCatalog, usdRate: s.usdRate, labelLibrary: s.labelLibrary, zonesCatalog: s.zonesCatalog,
   })));
   const pricer = useMemo(() => makeOrderPricer(catalogs), [catalogs]);
   const techPrices = selected ? techUnitPrices(pricer, order, item, selected.print.key, METHOD_ORDER) : {};
-  const destination = areaFor(ctx.flat, view, ctx.areaAllowed, d.targetAreaId);
+  const destination = areaFor(ctx.flat, view, ctx.areaAllowed, d.targetAreaId ?? selected?.pl.area_id);
   const silhouettes = useMemo(() => flatsForModel(d.flats.catalog, item, d.sku), [d.flats.catalog, item, d.sku]);
 
   useEffect(() => {
@@ -103,7 +111,11 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
       setFocusKey(next);
     }
   };
-  const onUnplace = (key) => d.onCanvasCommit({ kind: 'unplace', key, label: CANVAS_LABELS.unplace });
+  // Место без файла снимать некуда: пустая строка с ценой осталась бы в заказе — убирается целиком
+  const onUnplace = (key) => {
+    const kind = item.prints.find((p) => p.key === key)?.artwork_path ? 'unplace' : 'remove';
+    d.onCanvasCommit({ kind, key, label: CANVAS_LABELS[kind] });
+  };
   const onShow = (key) => {
     const pl = placements.find((p) => p.print_key === key);
     if (pl && pl.view !== view) useDesignStore.getState().setView(pl.view);
@@ -112,20 +124,22 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   };
 
   const copy = d.studio && !readOnly && selected ? <CopyToView d={d} entry={selected} /> : null;
+  const patchSelected = (patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`);
+  const fields = selected && <TechFields print={selected.print} readOnly={readOnly} onChange={patchSelected} />;
   const extra = selected && (
     <details className={styles.exact}>
-      <summary><span><b>Цвета, Pantone, комментарий</b></span><Icon name="chevronDown" /></summary>
+      <summary><span><b>Еще настройки</b><small>Где наносим, привязка, размеры</small></span><Icon name="chevronDown" /></summary>
       <fieldset className={styles.foldBody} disabled={readOnly}>
         <PrintRow
           print={selected.print}
           index={selected.index}
           itemSizes={item.size_grid.sizes}
           zones={[]}
-          unitPrice={unitOf(selected.print.key)?.unit ?? null}
-          qty={unitOf(selected.print.key)?.qty ?? 0}
+          unitPrice={selectedPrice?.unit ?? null}
+          qty={selectedPrice?.qty ?? 0}
           placed
           embedded
-          onChange={(patch) => d.commitPrints('Нанесение', (prints) => patchPrint(prints, selected.print.key, patch), `row:${selected.print.key}`)}
+          onChange={patchSelected}
         />
       </fieldset>
     </details>
@@ -171,7 +185,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
             />
           </section>
           {!readOnly && destination && <p className={styles.where}>Место: {zoneNameOf(destination, ctx.zonesCatalog)}</p>}
-          {!readOnly && <ArtworkPicker order={order} art={d.art} onAdded={onAdded} />}
+          {!readOnly && <ArtworkPicker art={d.art} onAdded={onAdded} more={Boolean(selected?.print.artwork_path)} />}
         </Step>
 
         {selected ? (
@@ -193,19 +207,28 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
               prices={techPrices}
               onContract={(patch) => d.commitPrints('Подряд', (prints) => patchPrint(prints, selected.print.key, patch), `contractor:${selected.print.key}`)}
               presets={presets}
+              qty={selectedPrice?.qty ?? 0}
+              catalogPrices={catalogs.prices}
               copy={copy}
+              fields={fields}
               extra={extra}
             />
           </Suspense>
         ) : empty}
 
+        {d.studio ? checks : <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
+        {!readOnly && <OrderLogos order={order} art={d.art} onAdded={onAdded} />}
         {d.studio && !readOnly && (
           <Suspense fallback={null}>
             <MyLayouts d={d} item={item} selected={selected} />
           </Suspense>
         )}
-
-        {d.studio ? checks : <PreflightList flat={ctx.flat} placements={placements} rules={d.rules} modelMismatch={d.pick.modelChanged} art={art} onShow={onShow} />}
+        {files && (
+          <section className={styles.step}>
+            <h3 className={styles.stepHead}>Файлы изделия</h3>
+            <div className={styles.stepBody}>{files}</div>
+          </section>
+        )}
         {free.length > 0 && (
           <Suspense fallback={null}>
             <UnplacedList prints={free} flatId={item.flat_id} readOnly={readOnly} onOpenItem={onOpenItem} onRelease={d.releaseLayout} />
@@ -233,10 +256,9 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
             ) : <><dt>Цена за{'\u00a0'}штуку</dt><dd>Не{'\u00a0'}посчитана: нет размеров</dd></>}
           </dl>
           {selectedPrice?.tech && <p className={styles.muted}>Нанесение {selected.index + 1} — {printTechText(selectedPrice.tech)}</p>}
-          {(price?.issues ?? []).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
+          {(price?.issues ?? []).filter((iss) => !shownAbove.has(iss)).map((iss) => <p key={iss} className={`${styles.muted} ${styles.warnText}`}>{ISSUE_LABELS[iss]}</p>)}
         </section>
         <div className={styles.footActs}>
-          {files}
           <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onClose}>Готово</button>
         </div>
       </footer>

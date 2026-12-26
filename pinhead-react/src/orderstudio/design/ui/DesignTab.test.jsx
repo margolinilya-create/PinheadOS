@@ -299,13 +299,13 @@ describe('DesignTab — правка', () => {
     expect(current().flat_id).toBe(FLAT_A.id);
   });
 
-  it('строка без вида — в «Без холста»; поля строки выбранного — под раскрытием', async () => {
+  it('строка без вида — в «Без холста»; редкие поля выбранного — под раскрытием', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed(), newSalesPrint({ zone: 'Рукав левый' })] }));
     await panelReady();
     const free = await screen.findByRole('region', { name: 'Нанесения без холста' });
     expect(within(free).getByText(/Нанесение 2, Рукав левый/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
-    expect(await screen.findByText('Цвета, Pantone, комментарий')).toBeInTheDocument();
+    expect(await screen.findByText('Еще настройки')).toBeInTheDocument();
     expect(await screen.findAllByRole('group', { name: 'Техника' })).toHaveLength(1);
   });
 });
@@ -446,6 +446,96 @@ describe('DesignTab — «Стандарты Pinhead» (веха 5в, Э2)', () 
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     expect(await screen.findByRole('group', { name: 'Положение одной кнопкой' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Стандарты Pinhead' })).toBeNull();
+  });
+});
+
+describe('DesignTab — место без макета', () => {
+  const addBack = async (it) => {
+    const utils = setup(it);
+    await panelReady();
+    fireEvent.click(await screen.findByRole('button', { name: /^Добавить нанесение: Спина/ }));
+    await screen.findByRole('group', { name: 'Техника' });
+    return utils;
+  };
+
+  it('свободное место сразу дает нанесение: выбрано, есть техника и цена, файла нет', async () => {
+    await addBack(item());
+    const [p] = current().prints;
+    expect(p.artwork_path).toBe('');
+    expect(p.width_mm).toBeGreaterThan(200);
+    expect(parseLayout(p.layout)).toMatchObject({ view: 'back' });
+    expect(current().flat_id).toBe(FLAT_A.id);
+    expect(useDesignStore.getState().selectedPrintKey).toBe(p.key);
+    const row = screen.getByRole('button', { name: /^Нанесение 1, .*: Нет макета/ });
+    expect(row).toHaveAccessibleDescription('Проверить');
+    expect(screen.getByRole('region', { name: 'Цена изделия' })).toHaveTextContent(/Это нанесение\+\d/);
+    expect(screen.getByRole('button', { name: 'Загрузить логотип' })).toBeInTheDocument();
+    expect(await screen.findByText(/макета пока нет — загрузите файл/)).toBeInTheDocument();
+    expect(screen.queryByText(/Вектор — без потери/)).toBeNull();
+    // Отметка стандарта видна сразу; PDF пустого места не скачать
+    expect(await screen.findByRole('button', { name: 'Центр спины' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Скачать PDF макета' })).toBeDisabled();
+  });
+
+  it('«Убрать место» убирает строку целиком, «Вернуть» возвращает', async () => {
+    await addBack(item());
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать место: нанесение 1' }));
+    expect(current().prints).toEqual([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Вернуть' }));
+    expect(current().prints).toHaveLength(1);
+  });
+
+  it('силуэт другой модели — место не ставится', async () => {
+    const other = { ...SKU, code: 'H-TEST', name: 'Худи (тест)', category: 'hoodies' };
+    useStore.setState({ skuCatalog: [SKU, other] });
+    h.catalog = catalog([FLAT_A, makeFlat({ id: 'hoodie-test', name: 'Худи (тест)', garment_type: 'hoodie', categories: ['hoodies'] })]);
+    const { edit } = setup(item({ sku_code: other.code, product_type: other.name, flat_id: FLAT_A.id }));
+    await panelReady();
+    fireEvent.click(await screen.findByRole('button', { name: /^Добавить нанесение: Спина/ }));
+    expect(edit).not.toHaveBeenCalled();
+  });
+});
+
+describe('DesignTab — техника и расположение на виду', () => {
+  const open = async (over) => {
+    setup(item({ flat_id: FLAT_A.id, prints: [{ ...placed(), ...over }] }));
+    await panelReady();
+    return screen.findByRole('group', { name: 'Техника' });
+  };
+
+  it('у выбранной техники — условия, поля и комментарий без раскрытия', async () => {
+    const techs = await open({ method: 'silkscreen' });
+    expect(techs.textContent.replace(/\u00a0/g, ' ')).toContain('от 50 шт, до 8 цветов, 7 рабочих дней');
+    for (const name of ['Цветов', 'Эффект', 'Pantone (через запятую)', 'Комментарий']) {
+      expect(screen.getByLabelText(name).closest('details')).toBeNull();
+    }
+    fireEvent.change(screen.getByLabelText('Комментарий'), { target: { value: 'матовая краска' } });
+    expect(current().prints[0].comment).toBe('матовая краска');
+  });
+
+  it('вышивка крупнее предела — кнопка ужимает; «Доп» пишется в нанесение', async () => {
+    await open({ method: 'embroidery', width_mm: 400, height_mm: 200 });
+    fireEvent.click(screen.getByRole('button', { name: /Уменьшить до.300.мм/ }));
+    expect(current().prints[0]).toMatchObject({ width_mm: 300, height_mm: 150 });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Доп' })).getByRole('button', { name: 'Велкро' }));
+    expect(current().prints[0].effects).toEqual(['velcro']);
+    expect(screen.getByLabelText('Нитки, Pantone (через запятую)')).toBeInTheDocument();
+  });
+
+  it('«−» и «+» у ширины — шаг 10 мм с пропорцией', async () => {
+    await open({ width_mm: 120, height_mm: 80 });
+    fireEvent.click(screen.getByRole('button', { name: 'Больше на 10: Ширина, мм' }));
+    expect(current().prints[0]).toMatchObject({ width_mm: 130, height_mm: 87 });
+    fireEvent.click(screen.getByRole('button', { name: 'Меньше на 10: Ширина, мм' }));
+    expect(current().prints[0]).toMatchObject({ width_mm: 120, height_mm: 80 });
+  });
+
+  it('только чтение — кнопок шага нет, поля закрыты', async () => {
+    setup(item({ flat_id: FLAT_A.id, prints: [placed()] }), { readOnly: true });
+    await panelReady();
+    await screen.findByRole('group', { name: 'Техника' });
+    expect(screen.queryByRole('button', { name: /Больше на/ })).toBeNull();
+    expect(screen.getByLabelText('Комментарий')).toBeDisabled();
   });
 });
 

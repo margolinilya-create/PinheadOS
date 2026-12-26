@@ -4,14 +4,17 @@ import kit from '../../../../ui/kit.module.css';
 import { Seg } from '../../../../ui/kit';
 import { SUB_METHODS } from './subMethods';
 import { rub } from '../../../screens/labels';
-import { METHOD_LABELS, METHOD_ORDER, allowedMethods, isContracted, maxSizeOf, printMethodProfile } from '../../../model/printMethods';
+import { METHOD_LABELS, METHOD_ORDER, allowedMethods, isContracted, printMethodProfile } from '../../../model/printMethods';
+import { offsetText } from '../../../model/printOffset';
 import { printQuality } from '../../catalog/dpi';
 import MmField from './MmField';
+import { techFacts, techLimit, techNotes } from './techFacts';
 import Step from './Step';
 import {
   horizontalOffset, presetsFor, resized, rotated, sideField, verticalField, whereOf,
   withHorizontalOffset, withPreset,
 } from './panelOps';
+import ui from '../../../../ui/theme.module.css';
 import a11y from '../../../ui/a11y.module.css';
 import styles from '../DesignTab.module.css';
 
@@ -29,22 +32,21 @@ function qualityText(pl, profile) {
   return null;
 }
 
+/** Шаг кнопок «−» и «+»: мм размера, мм отступа, градусы */
+const STEP_SIZE = 10;
+const STEP_OFFSET = 5;
+const STEP_TURN = 5;
+
 const PLACES_OF_WORK = [{ value: false, label: 'У нас' }, { value: true, label: 'На подряде' }];
 
 const frame = ({ maxW, maxH }) => `${maxW}\u00a0×\u00a0${maxH}\u00a0мм`;
 
-/** Предел размера техники под её названием; предела нет или его снял подряд — ничего */
-function sizeNote(print) {
-  const size = maxSizeOf(print.method, isContracted(print));
-  return size && `до\u00a0${frame(size)}`;
-}
-
-/** Что подряд делает с пределом размера; у техники своего предела нет — ничего */
+/** Как снять предел размера подрядом; уже снят (видно в условиях техники) или своего предела нет — ничего */
 function limitNote(print) {
   const { size, ownLimit } = printMethodProfile(print.method);
   if (!size || !ownLimit) return null;
   return isContracted(print)
-    ? `Предел ${frame(size)} не\u00a0действует: делает подрядчик.`
+    ? null
     : `Укажите подрядчика или срок\u00a0— тогда предел ${frame(size)} снимется.`;
 }
 
@@ -100,13 +102,14 @@ function WhereMade({ print, readOnly, onContract }) {
 
 /**
  * Инспектор выбранного нанесения (перенос DM `PlacementInspector`, геометрия) —
- * шаги «Техника» и «Расположение»: техника списком (недопустимая в зоне — с пометкой), пресеты,
+ * шаги «Техника» и «Расположение»: техника списком (у выбранной — условия, у остальных — чем не
+ * подходят), предупреждения, «Где делаем», поля техники (`fields`), пресеты,
  * Ш × В со связью пропорцией (замок), отступы от опоры и от центра, поворот,
  * отражение, качество макета. Правка — `onGeometry(geometry, label, key?)`
  * и `onMethod(method)`; запись и история — у вкладки.
  */
 export default function GeometryInspector({
-  entry, ctx, rules, readOnly, autoFocus, onFocused, onGeometry, onMethod, onContract, prices = {}, presets = null, copy = null, extra = null, studio = false,
+  entry, ctx, rules, readOnly, autoFocus, onFocused, onGeometry, onMethod, onContract, prices = {}, qty = 0, catalogPrices = null, presets = null, copy = null, fields = null, extra = null, studio = false,
 }) {
   const widthRef = useRef(null);
   const [locked, setLocked] = useState(true);
@@ -124,7 +127,8 @@ export default function GeometryInspector({
   const { view, area } = where;
   const allowed = allowedMethods(area, rules);
   const profile = printMethodProfile(print.method);
-  const quality = qualityText(pl, profile);
+  const quality = print.artwork_path ? qualityText(pl, profile) : null;
+  const notes = techNotes(print, qty, catalogPrices);
   const geo = (g, label, key) => onGeometry(g, label, key);
   const off = !readOnly;
   const vertical = verticalField(view, area, pl, ctx);
@@ -141,20 +145,33 @@ export default function GeometryInspector({
               <span className={styles.techName}>
                 <b>{METHOD_LABELS[m]}</b>
                 {!allowed.includes(m) && <span className={styles.techOff}>не для этой зоны</span>}
-                {print.method === m && sizeNote(print) && <span className={styles.techOff}>{sizeNote(print)}</span>}
+                {print.method === m
+                  ? techFacts(print, catalogPrices).map((f) => <span key={f} className={styles.techOff}>{f}</span>)
+                  : allowed.includes(m) && techLimit(m, print, qty, catalogPrices) && <span className={styles.techOff}>{techLimit(m, print, qty, catalogPrices)}</span>}
               </span>
               {(allowed.includes(m) || print.method === m) && prices[m] != null && <small>+{rub(prices[m])}</small>}
             </label>
           ))}
         </fieldset>
+        {notes.map((note) => (
+          <p key={note.id} className={`${styles.notice} ${styles.warn}`}>
+            {note.text}
+            {note.fitWidth && off && (
+              <button type="button" className={`${ui.btn} ${ui.sm}`} onClick={() => geo(resized(pl, { width: note.fitWidth }, true), 'Размер')}>
+                Уменьшить до{'\u00a0'}{note.fitWidth}{'\u00a0'}мм
+              </button>
+            )}
+          </p>
+        ))}
         {SUB_METHODS.includes(print.method) && <WhereMade print={print} readOnly={readOnly} onContract={onContract} />}
         {!allowed.includes(print.method) && (
           <p className={`${styles.notice} ${styles.warn}`}>Техника «{profile.label}» не&nbsp;для&nbsp;зоны «{area.name}»&nbsp;— проверьте с{'\u00a0'}производством.</p>
         )}
+        {fields}
         {extra}
       </Step>
 
-      <Step n={3} title="Расположение" done={!pl.asset.size_estimated && quality?.level !== 'serious'}>
+      <Step n={3} title="Расположение" done={Boolean(print.artwork_path) && !pl.asset.size_estimated && quality?.level !== 'serious'}>
         <p className={styles.where}>Нанесение {index + 1}, {area.name}</p>
         {presets}
         {/* Без «Дизайна» 2.0 пресеты здесь: с ним — «Стандарты Pinhead» (одна точка входа) */}
@@ -174,28 +191,26 @@ export default function GeometryInspector({
             {quality.text}
           </p>
         )}
-        {copy}
-
         <details className={styles.exact}>
           <summary>
-            <span><b>Точные размеры</b><small>{Math.round(pl.width_mm)} × {Math.round(pl.height_mm)}{'\u00a0'}мм{Math.round(pl.rotation_deg) ? `, поворот ${Math.round(pl.rotation_deg)}°` : ''}</small></span>
+            <span><b>Точные размеры</b><small>{Math.round(pl.width_mm)} × {Math.round(pl.height_mm)}{'\u00a0'}мм{Math.round(pl.rotation_deg) ? `, поворот ${Math.round(pl.rotation_deg)}°` : ''}{offsetText(print) ? `, ${offsetText(print)}` : ''}</small></span>
             <Icon name="chevronDown" />
           </summary>
           <div className={styles.foldBody}>
             <div className={styles.grid2}>
-              <MmField ref={widthRef} label="Ширина, мм" value={pl.width_mm} min={1} readOnly={readOnly}
+              <MmField ref={widthRef} label="Ширина, мм" step={STEP_SIZE} value={pl.width_mm} min={1} readOnly={readOnly}
                 onCommit={(v) => geo(resized(pl, { width: v }, locked), 'Размер', `size:${print.key}`)} />
-              <MmField label="Высота, мм" value={pl.height_mm} min={1} readOnly={readOnly}
+              <MmField label="Высота, мм" step={STEP_SIZE} value={pl.height_mm} min={1} readOnly={readOnly}
                 onCommit={(v) => geo(resized(pl, { height: v }, locked), 'Размер', `size:${print.key}`)} />
-              <MmField label={vertical.label} value={vertical.value} readOnly={readOnly}
+              <MmField label={vertical.label} step={STEP_OFFSET} value={vertical.value} readOnly={readOnly}
                 onCommit={(v) => geo(vertical.place(v), 'Отступ', `off:${print.key}`)} />
               {side && (
-                <MmField label={side.label} value={side.value} readOnly={readOnly}
+                <MmField label={side.label} step={STEP_OFFSET} value={side.value} readOnly={readOnly}
                   onCommit={(v) => geo(side.place(v), 'Отступ', `off:${print.key}`)} />
               )}
-              <MmField label="От центра, мм (+ вправо)" value={horizontalOffset(view, area, pl)} readOnly={readOnly}
+              <MmField label="От центра, мм (+ вправо)" step={STEP_OFFSET} value={horizontalOffset(view, area, pl)} readOnly={readOnly}
                 onCommit={(v) => geo(withHorizontalOffset(view, area, pl, v), 'Отступ', `off:${print.key}`)} />
-              <MmField label="Поворот, °" value={pl.rotation_deg} digits={1} readOnly={readOnly}
+              <MmField label="Поворот, °" step={STEP_TURN} value={pl.rotation_deg} digits={1} readOnly={readOnly}
                 onCommit={(v) => geo(rotated({ ...pl, rotation_deg: 0 }, v), 'Поворот', `rot:${print.key}`)} />
             </div>
 
@@ -221,6 +236,7 @@ export default function GeometryInspector({
             )}
           </div>
         </details>
+        {copy}
       </Step>
     </section>
   );
