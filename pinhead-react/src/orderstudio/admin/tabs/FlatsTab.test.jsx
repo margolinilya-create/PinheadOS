@@ -74,7 +74,7 @@ describe('FlatsTab — список', () => {
   it('флэтов нет: пустое состояние с числом моделей сида и кнопкой', async () => {
     renderTab('admin');
     expect(await screen.findByText('Флэтов пока нет — загрузите типовые или создайте свой из SVG')).toBeInTheDocument();
-    expect(screen.getByText(/типовые силуэты дизайн-мейкера \(35 моделей\)/)).toBeInTheDocument();
+    expect(screen.getByText(/типовые силуэты дизайн-мейкера \(37 моделей\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: BUTTON })).toBeEnabled();
     expect(fetchMock).toHaveBeenCalledWith('app_config', 'garmentFlats');
   });

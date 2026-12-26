@@ -27,5 +27,7 @@
  "bomber-basic": {"dx":660.4,"y":581.3,"deg":-54.4},
  "olympic-freefit": {"dx":558,"y":602.8,"deg":-40.2},
  "polo-regular": {"dx":325.2,"y":321.7,"deg":-45.8},
- "polo-oversize": {"dx":387.5,"y":321.2,"deg":-52.1}
+ "polo-oversize": {"dx":387.5,"y":321.2,"deg":-52.1},
+ "rugby-regular": {"dx":570.1,"y":520.9,"deg":-46.2},
+ "rugby-oversize": {"dx":602.3,"y":518.3,"deg":-46.8}
 }

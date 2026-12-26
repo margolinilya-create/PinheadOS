@@ -28,12 +28,12 @@ const FIT_WORDS: Record<string, string> = { freefit: 'free', oversize: 'oversize
 const zoneById = new Map(ZONES_CATALOG_DEFAULT.map((z) => [z.id, z]));
 
 describe('сид флэтов — справочник', () => {
-  it('проходит схему справочника целиком, 35 моделей', () => {
+  it('проходит схему справочника целиком, 37 моделей', () => {
     const r = parseFlatsCatalog(seed);
     expect(r.issues).toEqual([]);
     expect(r.ok).toBe(true);
     expect(r.catalog.flats).toHaveLength(SEED_FLATS_COUNT);
-    expect(SEED_FLATS_COUNT).toBe(35);
+    expect(SEED_FLATS_COUNT).toBe(37);
   });
 
   it('влезает в лимит записи справочника (1 МБ)', () => {
@@ -163,7 +163,7 @@ describe('сид флэтов — файлы SVG', () => {
     const expected = flats.flatMap((f) => f.views.map((v) => fileOf(f.id, v.kind))).sort();
     expect(Object.keys(FILES).sort()).toEqual(expected);
     expect(expected).toHaveLength(SEED_FILES_COUNT);
-    expect(SEED_FILES_COUNT).toBe(125);
+    expect(SEED_FILES_COUNT).toBe(133);
   });
 
   it('все SVG проходят санитайзер без единой правки, в каждом — группа перекраски', () => {
@@ -195,7 +195,7 @@ describe('сид флэтов — подбор силуэта для модел�
     'H-001': 'hoodie-classic', 'H-002': 'hoodie-regular', 'H-003': 'hoodie-freefit', 'H-004': 'hoodie-oversize', 'H-005': 'hoodie-reglan',
     'ZH-001': 'zip-hoodie-regular', 'ZH-002': 'zip-hoodie-freefit', 'ZH-003': 'zip-hoodie-oversize',
     'ZH-004': 'zip-hoodie-regular', 'ZH-005': 'zip-hoodie-freefit', 'ZH-006': 'zip-hoodie-oversize',
-    'PL-001': 'polo-regular', 'PL-002': 'polo-oversize', 'RG-001': 'polo-regular', 'RG-002': 'polo-oversize',
+    'PL-001': 'polo-regular', 'PL-002': 'polo-oversize', 'RG-001': 'rugby-regular', 'RG-002': 'rugby-oversize',
     'OL-001': 'olympic-freefit',
     'BM-001': 'bomber-basic', 'BM-002': 'bomber-zip',
     'P-001': 'pants-women', 'P-002': 'pants-women', 'P-003': 'pants-regular',

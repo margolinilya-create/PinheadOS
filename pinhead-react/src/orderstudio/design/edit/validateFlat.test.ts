@@ -16,9 +16,9 @@ const ctx = (patch: Partial<FlatCheckCtx> = {}): FlatCheckCtx => ({
 const texts = (xs: { text: string }[]) => xs.map((x) => x.text);
 
 describe('validateFlat', () => {
-  it('все 35 флэтов сида со справочником зон по умолчанию — без ошибок', () => {
+  it('все 37 флэтов сида со справочником зон по умолчанию — без ошибок', () => {
     const flats = (seed as unknown as { flats: GarmentFlat[] }).flats;
-    expect(flats).toHaveLength(35);
+    expect(flats).toHaveLength(37);
     for (const f of flats) {
       const r = validateFlat(f, ctx({ base: f, activeFlats: flats, skuCodes: new Set(f.sku_codes) }));
       expect(r.errors, f.id).toEqual([]);
