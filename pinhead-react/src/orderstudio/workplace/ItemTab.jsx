@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { Section } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
@@ -79,14 +79,24 @@ export default function ItemTab({ item, price, readOnly, compact = false, onChan
   const bufferable = canLoadIntoBuffer(item);
   const packOptions = usePackagingOptions();
   useItemBuffer(item.key, bufferable, readOnly);
-  // Разделы идут по порядку: заполнили обязательный — сам раскрывается следующий, открытые не закрываются
+  // Разделы идут по порядку: заполнили обязательный — сам раскрывается следующий, открытые не закрываются.
+  // Кроме первого выбора модели: каталог сворачивается, и ткань сразу под рукой (прототип)
   const todo = firstTodo(item);
   const [open, setOpen] = useState(() => new Set(todo ? [todo] : []));
   const [seenTodo, setSeenTodo] = useState(todo);
   if (todo !== seenTodo) {
     setSeenTodo(todo);
-    if (todo) setOpen((prev) => new Set(prev).add(todo));
+    if (todo) setOpen((prev) => new Set([...prev].filter((k) => k !== 'model' || seenTodo !== 'model')).add(todo));
   }
+  const lastTodo = useRef(todo);
+  useEffect(() => {
+    const from = lastTodo.current;
+    lastTodo.current = todo;
+    if (from !== 'model' || !todo) return;
+    const next = document.getElementById(sectionId(todo));
+    next?.querySelector('summary')?.focus({ preventScroll: true });
+    next?.scrollIntoView?.({ block: 'start' });
+  }, [todo]);
   const [seenAsked, setSeenAsked] = useState(null);
   if (asked !== seenAsked) {
     setSeenAsked(asked);

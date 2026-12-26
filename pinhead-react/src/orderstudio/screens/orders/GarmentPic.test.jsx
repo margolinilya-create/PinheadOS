@@ -27,6 +27,13 @@ describe('GarmentPic — картинка изделия на ленте и до
     expect(src(container)).not.toContain('blob:');
   });
 
+  it('own: чертежа нет — запасная подпись, а не общий рисунок', async () => {
+    flat.flatPicture.mockResolvedValue(null);
+    const { container } = render(<GarmentPic item={item} catalogs={catalogs} own fallback={<i />} />);
+    await waitFor(() => expect(container.querySelector('i')).not.toBeNull());
+    expect(src(container)).toBeUndefined();
+  });
+
   it('модели нет — запасной значок, чертёж не ищем', () => {
     const { container } = render(<GarmentPic item={{ ...item, sku_code: '' }} catalogs={catalogs} fallback={<i data-testid="none" />} />);
     expect(container.querySelector('i')).not.toBeNull();

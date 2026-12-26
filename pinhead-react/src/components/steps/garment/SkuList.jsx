@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useDeferredValue } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { skuDescription } from '../../../utils/skuDescription';
 import { typograph } from '../../../utils/typograph';
 import { useStore } from '../../../store/useStore';
@@ -10,28 +10,41 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { overlayClick } from '../../../utils/overlayClick';
 import { Icon } from '../../../ui/Icon';
 import { Drawer } from '../../../ui/Drawer';
-import { Seg } from '../../../ui/kit';
 import kit from '../../../ui/kit.module.css';
 import ui from '../../../ui/theme.module.css';
-import { mockupSrc } from './garmentMockup';
+import { getSkuFromPrice } from '../../../utils/pricing';
+import { rub } from '../../../orderstudio/screens/labels';
+import GarmentPic from '../../../orderstudio/screens/orders/GarmentPic';
 import panel from './panel.module.css';
 import styles from './SkuList.module.css';
 
-const FIT_OPTIONS = [
-  { key: 'all', label: 'Все фиты' },
-  { key: 'classic', label: 'Classic' },
-  { key: 'regular', label: 'Regular' },
-  { key: 'free', label: 'Free' },
-  { key: 'oversize', label: 'Oversize' },
-];
+const NO_FLAT = <span className={styles.noFlat}>Нет силуэта</span>;
 
-/** Фото модели, иначе силуэт картинкой, иначе значок «нет фото» */
-function SkuPhoto({ s }) {
+/** Картинку берём, когда плитка подошла к экрану: в каталоге десятки чертежей */
+function useNearScreen() {
+  const ref = useRef(null);
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (near) return undefined;
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNear(true);
+    }, { rootMargin: '200px' });
+    watch.observe(ref.current);
+    return () => watch.disconnect();
+  }, [near]);
+  return [ref, near];
+}
+
+/** Фото модели из каталога, иначе её чертёж; чертежа нет — так и написано */
+function SkuPhoto({ s, catalogs }) {
+  const [ref, near] = useNearScreen();
   const photo = s.photos?.[0];
-  if (photo) return <img src={photo} alt={s.name} className={styles.cover} />;
-  const src = mockupSrc(s.mockupType, '#d9d9d9');
-  if (src) return <img src={src} alt="" className={styles.mockup} />;
-  return <span className={styles.placeholder}><Icon name="image" /></span>;
+  if (photo) return <img src={photo} alt="" className={styles.cover} loading="lazy" />;
+  return (
+    <span ref={ref} className={styles.drawing}>
+      {near && <GarmentPic item={{ sku_code: s.code, fit: s.fit, size_grid: { sizes: [], rows: [] } }} catalogs={catalogs} own fallback={NO_FLAT} />}
+    </span>
+  );
 }
 
 function PhotoLightbox({ photos, startIdx, onClose }) {
@@ -67,15 +80,12 @@ function PhotoLightbox({ photos, startIdx, onClose }) {
   );
 }
 
-/** Галерея раскрытой карточки: фото кнопками (открывают просмотр), иначе силуэт */
-function ExpandPhotos({ s, photos, onOpen }) {
+/** Галерея подробностей: фото кнопками (открывают просмотр), иначе чертёж */
+function ExpandPhotos({ s, photos, catalogs, onOpen }) {
   if (photos.length === 0) {
-    const src = mockupSrc(s.mockupType, '#d9d9d9');
     return (
       <div className={styles.photos}>
-        <div className={`${styles.photoBtn} ${styles.photoMain}`}>
-          {src ? <img src={src} alt="" className={styles.mockup} /> : <span className={styles.placeholder}><Icon name="image" /></span>}
-        </div>
+        <div className={`${styles.photoBtn} ${styles.photoMain}`}><SkuPhoto s={s} catalogs={catalogs} /></div>
       </div>
     );
   }
@@ -96,15 +106,15 @@ function ExpandPhotos({ s, photos, onOpen }) {
   );
 }
 
-function ExpandPanel({ s, fabricsCatalog, onSelect, fabricCode, readOnly }) {
+function ExpandPanel({ s, catalogs, fabricCode }) {
   // Состав, плотность и поставщик — из ткани, а не зашитым текстом (правка 13.10)
-  const desc = skuDescription(s, fabricCode, fabricsCatalog);
+  const desc = skuDescription(s, fabricCode, catalogs.fabricsCatalog);
   const photos = s.photos || [];
   const [lightbox, setLightbox] = useState(null);
 
   return (
     <div className={styles.expand}>
-      <ExpandPhotos s={s} photos={photos} onOpen={setLightbox} />
+      <ExpandPhotos s={s} photos={photos} catalogs={catalogs} onOpen={setLightbox} />
       <p className={kit.muted}>{[s.code, s.fit && `${s.fit} fit`].filter(Boolean).join(', ')}</p>
       {desc && <p className={styles.desc}>{desc}</p>}
       {s.sizeChart && (
@@ -130,11 +140,6 @@ function ExpandPanel({ s, fabricsCatalog, onSelect, fabricCode, readOnly }) {
           </div>
         </>
       )}
-      {!readOnly && (
-        <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={() => onSelect(s)}>
-          Выбрать модель
-        </button>
-      )}
       {lightbox !== null && photos.length > 0 && (
         <PhotoLightbox photos={photos} startIdx={lightbox} onClose={() => setLightbox(null)} />
       )}
@@ -142,53 +147,17 @@ function ExpandPanel({ s, fabricsCatalog, onSelect, fabricCode, readOnly }) {
   );
 }
 
-/** Плитка модели: клик выбирает, «глаз» открывает подробности */
-function SkuTile({ s, isSelected, readOnly, onSelect, onInfo }) {
+/** Плитка модели: вся целиком — кнопка выбора */
+function SkuTile({ s, isSelected, price, catalogs, onSelect }) {
   return (
-    <div className={styles.tileWrap}>
-      <button
-        type="button"
-        className={`${kit.tile} ${styles.tile}`}
-        aria-pressed={isSelected}
-        aria-disabled={readOnly || undefined}
-        onClick={() => onSelect(s)}
-      >
-        <span className={`${kit.pic} ${styles.tilePhoto}`}>
-          <SkuPhoto s={s} />
-          {isSelected && <span className={kit.picked} aria-hidden="true"><Icon name="check" /></span>}
-        </span>
-        <b>{s.name}</b>
-        <small>{s.fit || '—'}, {s.code}</small>
-      </button>
-      <button type="button" className={`${kit.iconBtn} ${styles.tileInfo}`} onClick={() => onInfo(s)} aria-label={`Подробнее: ${s.name}`}>
-        <Icon name="eye" />
-      </button>
-    </div>
-  );
-}
-
-/** Поиск и фит */
-function Filters({ fitFilter, setFitFilter, skuSearch, setSkuSearch }) {
-  return (
-    <div className={styles.filters}>
-      <Seg label="Фит" value={fitFilter} options={FIT_OPTIONS.map((f) => ({ value: f.key, label: f.label }))} onChange={setFitFilter} />
-      <div className={panel.search}>
-        <Icon name="search" />
-        <input
-          type="text"
-          className={kit.input}
-          placeholder="Поиск: футболка, худи, артикул..."
-          aria-label="Поиск модели"
-          value={skuSearch}
-          onChange={e => setSkuSearch(e.target.value)}
-        />
-        {skuSearch && (
-          <button type="button" className={kit.iconBtn} onClick={() => setSkuSearch('')} aria-label="Очистить поиск">
-            <Icon name="x" />
-          </button>
-        )}
-      </div>
-    </div>
+    <button type="button" className={`${kit.tile} ${styles.tile}`} aria-pressed={isSelected} onClick={() => onSelect(s)}>
+      <span className={`${kit.pic} ${styles.tilePhoto}`}>
+        <SkuPhoto s={s} catalogs={catalogs} />
+        {isSelected && <span className={kit.picked} aria-hidden="true"><Icon name="check" /></span>}
+      </span>
+      <b>{typograph(s.name)}</b>
+      <small>{s.code}{price > 0 && <>, от&nbsp;{rub(price)}</>}</small>
+    </button>
   );
 }
 
@@ -198,137 +167,92 @@ const SHELVES = GARMENT_LAYERS.flatMap((l) => l.categories);
 const shelfOrder = (id) => (SHELVES.includes(id) ? SHELVES.indexOf(id) : SHELVES.length);
 
 /**
- * Выбранная модель одной строкой (08.12): после выбора каталог сворачивается,
- * чтобы ткань и цвет были сразу под моделью; «Сменить модель» открывает его снова.
- */
-function ChosenSku({ s, desc, readOnly, onChange }) {
-  return (
-    <div className={styles.chosen} data-testid="sku-chosen">
-      <div className={styles.photo}><SkuPhoto s={s} /></div>
-      <div className={styles.info}>
-        <span className={styles.name}>{s.name}</span>
-        <span className={styles.meta}>{s.code}, {categoryName(shelfOf(s))}</span>
-        {desc && <span className={styles.meta}>{typograph(desc)}</span>}
-      </div>
-      {!readOnly && (
-        <button type="button" className={`${ui.btn} ${ui.sm} ${styles.change}`} onClick={onChange}>Сменить модель</button>
-      )}
-    </div>
-  );
-}
-
-/**
- * Список моделей. `readOnly` — выбор закрыт (заказ не черновик): строки
- * раскрываются для просмотра, но модель не меняется. Порядок каталога
- * правит админка, а не менеджер: перетаскивание строк с записью каталога
- * в `app_config` целиком (мимо `catalog_put`, без сверки с базой) убрано
- * в вехе 4 — оно было выключено в единственном месте использования.
+ * Модель изделия, как в прототипе: сразу каталог с отметкой на выбранной, замена — в один клик.
+ * Группа открыта та, где лежит выбранная модель. `readOnly` (заказ не черновик) — модель строкой.
+ *
+ * «от N ₽» — нижняя цена продажи (`getSkuFromPrice`) по рабочему прайсу. Порядок каталога
+ * правит админка, а не менеджер.
  */
 export default function SkuList({ readOnly = false }) {
-  const { skuCatalog, selectSku, sku, fabric, fabricsCatalog } = useStore(
+  const { skuCatalog, selectSku, sku, fabric, fabricsCatalog, trimCatalog, suppliers, usdRate, prices } = useStore(
     useShallow(s => ({ skuCatalog: s.skuCatalog, selectSku: s.selectSku, sku: s.sku, fabric: s.fabric,
-      fabricsCatalog: s.fabricsCatalog }))
+      fabricsCatalog: s.fabricsCatalog, trimCatalog: s.trimCatalog, suppliers: s.suppliers, usdRate: s.usdRate, prices: s.prices }))
   );
-  const [fitFilter, setFitFilter] = useState('all');
-  const [skuSearch, setSkuSearch] = useState('');
-  const [detailsCode, setDetailsCode] = useState(null);
-  const [pickedCat, setPickedCat] = useState('');
-  const [picking, setPicking] = useState(false);
-  // После выбора каталог сворачивается, и прокрутка осталась бы внизу длинного списка —
-  // экран возвращается к выбранной модели, под ней ткань
-  const scrollToChosen = useRef(false);
-  const chosenRef = useRef(null);
-  useEffect(() => {
-    if (!scrollToChosen.current || !chosenRef.current) return;
-    scrollToChosen.current = false;
-    chosenRef.current.scrollIntoView({ block: 'start' });
-  });
-  const deferredSearch = useDeferredValue(skuSearch);
+  const catalogs = useMemo(() => ({ skuCatalog, suppliers, fabricsCatalog }), [skuCatalog, suppliers, fabricsCatalog]);
+  // `prices` — в зависимостях: `getSkuFromPrice` читает прайс из стора сам
+  const fromPrices = useMemo(
+    () => new Map(skuCatalog.map((s) => [s.code, getSkuFromPrice(s, null, fabricsCatalog, trimCatalog, usdRate)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [skuCatalog, fabricsCatalog, trimCatalog, usdRate, prices],
+  );
+  const [details, setDetails] = useState(false);
+  // `null` — группу ещё не трогали: открыта группа выбранной модели
+  const [pickedCat, setPickedCat] = useState(null);
 
-  let filtered = skuCatalog;
-  if (fitFilter !== 'all') {
-    filtered = filtered.filter(s => s.fit === fitFilter);
-  }
-  const totalBeforeSearch = filtered.length;
-  if (deferredSearch.trim()) {
-    const q = deferredSearch.toLowerCase();
-    filtered = filtered.filter(s =>
-      s.name?.toLowerCase().includes(q) ||
-      s.code?.toLowerCase().includes(q) ||
-      s.category?.toLowerCase().includes(q)
-    );
-  }
+  const more = sku && (
+    <button type="button" className={`${ui.btn} ${ui.sm} ${styles.more}`} onClick={() => setDetails(true)}>
+      Табель мер и&nbsp;зоны
+    </button>
+  );
+  const drawer = sku && details && (
+    <Drawer title={`Подробности: ${sku.name}`} onClose={() => setDetails(false)} narrow>
+      <ExpandPanel s={sku} catalogs={catalogs} fabricCode={fabric} />
+    </Drawer>
+  );
 
-  const groups = {};
-  filtered.forEach(s => { (groups[shelfOf(s)] ||= []).push(s); });
-  const orderedCats = Object.keys(groups).sort((a, b) => shelfOrder(a) - shelfOrder(b));
-  const cat = groups[pickedCat] ? pickedCat : '';
-  const known = GARMENT_LAYERS.map((l) => ({ ...l, categories: l.categories.filter((id) => groups[id]) }));
-  const rest = orderedCats.filter((id) => !SHELVES.includes(id));
-  const sections = cat
-    ? [{ id: cat, name: categoryName(cat), categories: [cat] }]
-    : [...known, { id: 'rest', name: 'Остальное', categories: rest }].filter((l) => l.categories.length > 0);
-  const detailsSku = skuCatalog.find(s => s.code === detailsCode);
-
-  const handleSelect = (s) => {
-    if (readOnly) return;
-    selectSku(s);
-    setDetailsCode(null);
-    setPicking(false);
-    scrollToChosen.current = true;
-  };
-
-  if (sku && !picking) {
+  if (readOnly) {
     return (
-      <section ref={chosenRef} className={panel.section} aria-labelledby="garment-sku-title">
-        <span className={panel.srOnly} id="garment-sku-title">Изделие</span>
-        <ChosenSku s={sku} desc={skuDescription(sku, fabric, fabricsCatalog)} readOnly={readOnly} onChange={() => setPicking(true)} />
+      <section className={panel.section} aria-label="Изделие">
+        {sku ? (
+          <div className={styles.chosen} data-testid="sku-chosen">
+            <div className={styles.photo}><SkuPhoto s={sku} catalogs={catalogs} /></div>
+            <div className={styles.info}>
+              <span className={styles.name}>{typograph(sku.name)}</span>
+              <span className={styles.meta}>{sku.code}, {categoryName(shelfOf(sku))}</span>
+            </div>
+          </div>
+        ) : <p className={styles.empty}>Модель не&nbsp;выбрана.</p>}
+        {more}
+        {drawer}
       </section>
     );
   }
 
+  const groups = {};
+  skuCatalog.forEach(s => { (groups[shelfOf(s)] ||= []).push(s); });
+  const orderedCats = Object.keys(groups).sort((a, b) => shelfOrder(a) - shelfOrder(b));
+  const wanted = pickedCat ?? (sku ? shelfOf(sku) : '');
+  const cat = groups[wanted] ? wanted : '';
+  const known = GARMENT_LAYERS.map((l) => ({ ...l, categories: l.categories.filter((id) => groups[id]) }));
+  const rest = orderedCats.filter((id) => !SHELVES.includes(id));
+  const sections = cat
+    ? [{ id: cat, name: '', categories: [cat] }]
+    : [...known, { id: 'rest', name: 'Остальное', categories: rest }].filter((l) => l.categories.length > 0);
+  // Замена в один клик не должна терять ткань и обработки, если они подходят и новой модели
+  const pick = (s) => { if (s.code !== sku?.code) selectSku(s, { sameShelf: !!sku && shelfOf(sku) === shelfOf(s) }); };
+
   return (
-    <section className={panel.section} aria-labelledby="garment-sku-title">
-      <span className={panel.srOnly} id="garment-sku-title">Изделие</span>
-      <Filters fitFilter={fitFilter} setFitFilter={setFitFilter} skuSearch={skuSearch} setSkuSearch={setSkuSearch} />
-      {skuSearch.trim() && (
-        <p className={kit.muted}>Найдено: {filtered.length} из&nbsp;{totalBeforeSearch}</p>
-      )}
-      {orderedCats.length === 0 ? (
-        <p className={styles.empty}>Моделей не&nbsp;найдено. Измените поиск или&nbsp;фит.</p>
-      ) : (
-        <>
-          <div className={kit.groups} role="group" aria-label="Группы изделий">
-            {[['', 'Все', filtered.length], ...orderedCats.map((id) => [id, categoryName(id), groups[id].length])].map(([id, name, n]) => (
-              <button key={id || 'all'} type="button" className={kit.group} aria-pressed={cat === id} onClick={() => setPickedCat(id)}>
-                {name}
-                <small>{n}</small>
-              </button>
+    <section className={panel.section} aria-label="Изделие">
+      <div className={kit.groups} role="group" aria-label="Группы изделий">
+        {[['', 'Все', skuCatalog.length], ...orderedCats.map((id) => [id, categoryName(id), groups[id].length])].map(([id, name, n]) => (
+          <button key={id || 'all'} type="button" className={kit.group} aria-pressed={cat === id} onClick={() => setPickedCat(id)}>
+            {name}
+            <small>{n}</small>
+          </button>
+        ))}
+      </div>
+      {sections.map(({ id, name, categories }) => (
+        <div key={id} className={styles.group}>
+          {name && <h3 className={styles.groupTitle}>{name}</h3>}
+          <div className={kit.tiles}>
+            {categories.flatMap(catId => groups[catId]).map(s => (
+              <SkuTile key={s.code} s={s} isSelected={sku?.code === s.code} price={fromPrices.get(s.code)} catalogs={catalogs} onSelect={pick} />
             ))}
           </div>
-          {sections.map(({ id, name, categories }) => (
-            <section key={id} className={styles.group} aria-labelledby={`sku-group-${id}`}>
-              <h3 id={`sku-group-${id}`} className={styles.groupTitle}>{name}</h3>
-              <div className={kit.tiles}>
-                {categories.flatMap(catId => groups[catId]).map(s => (
-                  <SkuTile key={s.code} s={s} isSelected={sku?.code === s.code} readOnly={readOnly} onSelect={handleSelect} onInfo={x => setDetailsCode(x.code)} />
-                ))}
-              </div>
-            </section>
-          ))}
-        </>
-      )}
-      {detailsSku && (
-        <Drawer title={`Подробности: ${detailsSku.name}`} onClose={() => setDetailsCode(null)} narrow>
-          <ExpandPanel
-            s={detailsSku}
-            fabricsCatalog={fabricsCatalog}
-            fabricCode={sku?.code === detailsSku.code ? fabric : null}
-            readOnly={readOnly}
-            onSelect={handleSelect}
-          />
-        </Drawer>
-      )}
+        </div>
+      ))}
+      {more}
+      {drawer}
     </section>
   );
 }

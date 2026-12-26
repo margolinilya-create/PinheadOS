@@ -124,7 +124,7 @@ test.describe('рабочее место заказа', () => {
     await expect(page).toHaveURL(/\/sales\/mock-sales-1\?item=/);
 
     // Модель → ткань → цвет → размеры 10 + 5 → обработка
-    await page.getByRole('button', { name: /^Худи Regular regular/ }).click();
+    await page.getByRole('button', { name: /^Худи Regular H-/ }).click();
     await page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб/ }).first().click();
     await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
     await setSize(page, 'M', 10);
@@ -485,15 +485,16 @@ test.describe('панели изделия на 375 px с тачем', () => {
     }));
     expect(scroll).toEqual({ overflowY: 'visible', maxHeight: 'none', clipped: false });
 
-    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, обработки; модель выбрана —
-    // каталог свёрнут в строку с «Сменить модель», у ткани — ступени плотности (08.12)
+    // Тач-цели панелей: образцы, «−»/«+», поле размера, поиск, обработки, группы
+    // и подробности модели, ступени плотности у ткани
     const targets = [
       palette.getByRole('button').first(),
       main.getByRole('button', { name: /^Увеличить/ }).first(),
       main.getByRole('button', { name: /^Уменьшить/ }).first(),
       main.getByRole('spinbutton').first(),
       main.getByLabel('Поиск цвета'),
-      main.getByRole('button', { name: 'Сменить модель' }),
+      main.getByRole('group', { name: 'Группы изделий' }).getByRole('button').first(),
+      main.getByRole('button', { name: /^Табель мер/ }),
       main.getByRole('group', { name: 'Плотность ткани' }).getByRole('button').first(),
       main.locator('#item-sec-extras').getByRole('checkbox').first(),
     ];
