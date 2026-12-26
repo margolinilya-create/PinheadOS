@@ -16,7 +16,7 @@ const DOPS = [{ value: '', label: 'Нет' }, ...Object.entries(EMB_DOP_LABELS).
  * Одни и те же в строке нанесения (`PrintRow`) и в окне нанесений (`TechFields`).
  * `pantoneLabel` — у вышивки в окне это цвета ниток: своего поля ниток в заказе нет.
  */
-export default function PrintTechFields({ print, onChange, pantone = true, pantoneLabel = 'Pantone (через запятую)' }) {
+export default function PrintTechFields({ print, onChange, pantone = true, pantoneLabel }) {
   const id = useId();
   const m = print.method;
   const prices = useStore((s) => s.prices) ?? getPrices();
@@ -56,7 +56,7 @@ export default function PrintTechFields({ print, onChange, pantone = true, panto
         </label>
       )}
       {pantone && (
-        <label className={kit.field}>{pantoneLabel}
+        <label className={`${kit.field}${pantoneLabel ? ` ${kit.wide}` : ''}`}>{pantoneLabel ?? 'Pantone (через запятую)'}
           <BufferedInput
             className={kit.input}
             value={print.pantone}

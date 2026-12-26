@@ -76,7 +76,7 @@ export function Presets({ d, item }) {
             <PresetPic preset={p.key} view={t.view.kind} garment={d.flat.garment_type} />
             <span className={styles.tplText}>
               <b>{p.label}</b>
-              <small aria-hidden="true">{presetSize(p)}</small>
+              <small aria-hidden="true">{presetSize(p, t.view, t.area, t.entry?.pl ?? null)}</small>
               <span id={`${id}-${p.key}`} className={a11y.srOnly}>{p.hint}</span>
             </span>
           </button>

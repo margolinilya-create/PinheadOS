@@ -165,7 +165,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
           </p>
         )}
 
-        <Step n={1} title="Макет" done={entries.length > 0}>
+        <Step n={1} title="Макет" done={entries.length > 0 && (selected ? [selected] : entries).every((e) => e.print.artwork_path)}>
           <section className={styles.stack} aria-label="Нанесения вида">
             <LayerList
               entries={entries}

@@ -117,8 +117,9 @@ export function currentPreset(view: FlatView, area: PrintArea, pl: Geometry): St
   return studioPresets(view, area).find(same)?.key ?? null;
 }
 
-/** Подпись плитки: размер стандарта; у пресета без размера — что он сделает */
-export function presetSize(preset: StudioPresetOption): string {
+/** Подпись плитки: ширина, которая выйдет у этого нанесения (узкая зона ужимает стандарт); без размера — что пресет сделает */
+export function presetSize(preset: StudioPresetOption, view: FlatView, area: PrintArea, pl: Geometry | null): string {
   const width = (PRESET_WIDTH_MM as Partial<Record<StudioPreset, number>>)[preset.key];
-  return width ? `${width}\u00a0мм` : preset.hint;
+  if (!width) return preset.hint;
+  return `${Math.round(pl ? boxOf(scaledTo(view, area, pl, width)).w : width)}\u00a0мм`;
 }
