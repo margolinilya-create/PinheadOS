@@ -1,4 +1,4 @@
-/** «Отметить: заказ сдан» — одно действие у шапки заказа, итога запуска и меню карточки на доске */
+/** «Отметить: заказ сдан» — одно действие у итога запуска и меню карточки на доске */
 import { confirm } from '../../store/useConfirmStore';
 import { toast } from '../../store/useToastStore';
 import { transitionOrder } from '../api/salesTransitions';

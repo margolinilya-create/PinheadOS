@@ -28,7 +28,9 @@ function DraftProgress({ ready, loading }) {
         <b>{!ready ? 'Готовность' : ready.left ? <>Готово {ready.done} из&nbsp;{ready.total}</> : 'Можно отправлять'}</b>
         {ready && <small>{ready.left ? `осталось ${ready.left}` : 'всё заполнено'}</small>}
       </span>
-      <span className={styles.bar} aria-hidden="true"><i style={{ width: `${ready ? (ready.done / ready.total) * 100 : 0}%` }} /></span>
+      <span className={styles.steps} aria-hidden="true">
+        {Array.from({ length: ready?.total ?? 1 }, (_, i) => <i key={i} data-done={(ready && i < ready.done) || undefined} />)}
+      </span>
     </span>
   );
 }
