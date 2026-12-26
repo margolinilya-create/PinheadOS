@@ -2,14 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import SalesList from './SalesList';
+import { NewOrderHost } from './NewOrderHost';
+import { closeNewOrder } from './newOrder';
 import { useSalesStore, __resetSalesStoreForTests } from '../store/useSalesStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { fetchSalesOrders, findOwnEmptyDraft, saveSalesOrder } from '../api/salesOrders';
+import { fetchSalesOrders, saveSalesOrder } from '../api/salesOrders';
 
 vi.mock('../api/salesOrders', async (orig) => ({
   ...(await orig()),
   fetchSalesOrders: vi.fn(),
-  findOwnEmptyDraft: vi.fn(),
   saveSalesOrder: vi.fn(),
 }));
 
@@ -35,6 +36,7 @@ function renderList(user, path = '/sales') {
         <Route path="/sales/:id" element={<Where />} />
         <Route path="/sales/:id/launch" element={<Where />} />
       </Routes>
+      <NewOrderHost />
     </MemoryRouter>,
   );
 }
@@ -51,9 +53,9 @@ const tableOrders = () => [...screen.getByRole('table').querySelectorAll('[data-
 
 beforeEach(() => {
   localStorage.clear();
+  closeNewOrder();
   __resetSalesStoreForTests();
   vi.mocked(fetchSalesOrders).mockReset().mockResolvedValue(ROWS.map((r) => ({ ...r })));
-  vi.mocked(findOwnEmptyDraft).mockReset();
   vi.mocked(saveSalesOrder).mockReset();
 });
 
@@ -161,33 +163,53 @@ describe('SalesList — фильтры', () => {
 });
 
 describe('SalesList — «Новый заказ»', () => {
-  it('свой пустой черновик есть — открывается он, второй не создаётся', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: true, id: 'o-empty' });
+  /** Окно из списка: до «Создать и выбрать изделие» в базе ничего нет */
+  async function openWindow() {
     renderList(SELLER);
     await screen.findByText('PH-0101');
     fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/sales/o-empty?tab=item'));
-    expect(findOwnEmptyDraft).toHaveBeenCalledWith(ME);
+    return screen.findByRole('dialog', { name: 'Новый заказ' });
+  }
+  const create = () => fireEvent.click(screen.getByRole('button', { name: 'Создать и выбрать изделие' }));
+
+  it('«Отмена» закрывает окно, черновик не появляется', async () => {
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(saveSalesOrder).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('where')).toBeNull();
+  });
+
+  it('без клиента — ошибка у поля и фокус в нем, заказа нет', async () => {
+    await openWindow();
+    create();
+    const field = screen.getByLabelText(/^Клиент/);
+    expect(field).toHaveAccessibleDescription('Укажите клиента');
+    expect(field).toHaveFocus();
     expect(saveSalesOrder).not.toHaveBeenCalled();
   });
 
-  it('пустого черновика нет — создаётся новый', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: true, id: null });
+  it('двойное нажатие — один заказ, открыт выбор модели', async () => {
     vi.mocked(saveSalesOrder).mockResolvedValue({ ok: true, saved: { id: 'o-new', order_number: 'PH-0200', updated_at: 'now' } });
-    renderList(SELLER);
-    await screen.findByText('PH-0101');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/sales/o-new?tab=item'));
-    expect(useSalesStore.getState().current?.id).toBe('o-new');
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    fireEvent.change(screen.getByLabelText('Контактное лицо'), { target: { value: 'Анна' } });
+    create();
+    fireEvent.submit(screen.getByLabelText(/^Клиент/).closest('form'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/^\/sales\/o-new\?tab=item&item=.+&sec=model$/));
+    expect(saveSalesOrder).toHaveBeenCalledTimes(1);
+    expect(useSalesStore.getState().current).toMatchObject({ id: 'o-new', customer: 'Ромашка', contact: 'Анна' });
+    expect(useSalesStore.getState().current.items).toHaveLength(1);
   });
 
-  it('поиск черновика упал — новый не создаётся', async () => {
-    vi.mocked(findOwnEmptyDraft).mockResolvedValue({ ok: false });
-    renderList(SELLER);
-    await screen.findByText('PH-0101');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Новый заказ' })[0]);
-    await waitFor(() => expect(findOwnEmptyDraft).toHaveBeenCalled());
-    expect(saveSalesOrder).not.toHaveBeenCalled();
+  it('сбой сохранения — окно и введенное остаются', async () => {
+    vi.mocked(saveSalesOrder).mockResolvedValue({ ok: false, reason: 'network' });
+    await openWindow();
+    fireEvent.change(screen.getByLabelText(/^Клиент/), { target: { value: 'Ромашка' } });
+    create();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Заказ не создан');
+    expect(screen.getByLabelText(/^Клиент/)).toHaveValue('Ромашка');
     expect(screen.queryByTestId('where')).toBeNull();
   });
 });

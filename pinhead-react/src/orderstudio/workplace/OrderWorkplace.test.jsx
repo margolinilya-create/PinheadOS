@@ -59,7 +59,7 @@ vi.mock('../tz/tzCatalogs', async () => {
 
 /* Ленивые части экрана: первая сборка модуля дольше, чем ждёт `findBy*` */
 beforeAll(() => Promise.all([
-  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzGroupsPanel'),
+  import('./ClientPanel'), import('../tz/ui/TzSummary'), import('../tz/ui/TzDialog'),
 ]), 60000);
 
 const SKU = SKU_CATALOG_DEFAULT[2];
@@ -285,10 +285,10 @@ describe('OrderWorkplace — панели и адрес', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('«Открыть ТЗ» — панель «ТЗ заказа» с предпросмотром', async () => {
+  it('«Открыть ТЗ» — сразу ТЗ выбранного изделия', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть ТЗ' }));
-    expect(await within(await dialog('ТЗ заказа')).findByRole('button', { name: 'Предпросмотр ТЗ' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('dialog', { name: /^ТЗ: / })).getByRole('button', { name: 'Скачать PDF' })).toBeInTheDocument();
   });
 });
 

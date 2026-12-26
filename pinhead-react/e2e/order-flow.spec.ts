@@ -8,7 +8,7 @@ import {
   FLAT, MS, MS2, NEW_ORDER, artworkObject, flowMock, pdfInfo, rpcCalls, settled, smallTargets, storageUploads,
 } from './support/orderFlowFx';
 import {
-  CUSTOMER, TITLE, buildOrder, buildOrderUntilDesign, closePanel, doneClient, expectSent, expectedPages, launchButton, markPrepaid, openClient,
+  CUSTOMER, TITLE, buildOrder, buildOrderUntilDesign, doneClient, expectSent, expectedPages, launchButton, markPrepaid, openClient, openClientMore,
   openLaunchAsMs, sendButton, sendToWork, sentOrder, tzPathOf, uploadLogo,
 } from './support/orderFlowUi';
 
@@ -37,11 +37,12 @@ test('поток заказа: продавец собирает и отправ
   await markPrepaid(page);
   expect(rpcCalls(calls, 'order_v4_set_payment').at(-1)!.body).toMatchObject({ p_id: NEW_ORDER, p_kind: 'prepaid' });
 
-  // Предпросмотр: PDF в память, ссылкой в новой вкладке; в бакет ничего не уходит
+  // «Открыть ТЗ» сразу показывает документ: PDF в память; в бакет ничего не уходит
   const before = storageUploads(calls, 'order-artworks').length;
   await page.getByRole('button', { name: 'Открыть ТЗ', exact: true }).click();
-  await page.getByRole('button', { name: 'Предпросмотр ТЗ' }).click();
-  const open = page.getByRole('link', { name: /^Открыть ТЗ 1 из 1 \(PDF, / });
+  const tz = page.getByRole('dialog', { name: 'ТЗ: Футболка Free Fit' });
+  await expect(tz.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+  const open = tz.getByRole('link', { name: 'Открыть в новой вкладке' });
   await expect(open).toHaveAttribute('target', '_blank');
   const href = await open.getAttribute('href');
   const popup = context.waitForEvent('page');
@@ -52,7 +53,8 @@ test('поток заказа: продавец собирает и отправ
   const head = await page.evaluate(async (u) => new Uint8Array(await (await fetch(u!)).arrayBuffer()).slice(0, 5).join(','), href);
   expect(String.fromCharCode(...head.split(',').map(Number))).toBe('%PDF-');
   expect(storageUploads(calls, 'order-artworks')).toHaveLength(before);
-  await closePanel(page, 'ТЗ заказа');
+  await tz.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(tz).toHaveCount(0);
 
   await sendToWork(page);
   const send = rpcCalls(calls, 'order_v4_transition').at(-1)!.body;
@@ -205,6 +207,7 @@ test.describe('отказы потока', () => {
     await buildOrder(page, extra);
     await markPrepaid(page);
     await openClient(page);
+    await openClientMore(page);
     await page.getByLabel('Название заказа').fill('Футболки для Алматы қ');
     await settled(page);
     await doneClient(page);
@@ -223,6 +226,9 @@ test.describe('отказы потока', () => {
     await expect(fix).toBeFocused();
     expect(rpcCalls(calls, 'order_v4_transition')).toHaveLength(0);
     expect(storageUploads(calls, 'order-artworks').filter((p) => p.includes('/tz/'))).toHaveLength(0);
+    // Поле лежит в «Дополнительно»: ссылка раскрывает его
+    await fix.click();
+    await expect(page.getByLabel('Название заказа')).toBeVisible();
   });
 
   test('МС без прав производства (флаг мока) — причина сервера, заказ ERP не создаётся', async ({ page }) => {

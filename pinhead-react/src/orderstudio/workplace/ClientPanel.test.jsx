@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { newSalesOrder } from '../model/factory';
+import { newSalesItem, newSalesOrder } from '../model/factory';
 import { useSalesStore } from '../store/useSalesStore';
 import ClientPanel from './ClientPanel';
 
@@ -67,5 +67,41 @@ describe('ClientPanel — комментарий для цехов', () => {
     useSalesStore.setState({ serverHasNotes: true });
     setup({ notes: 'текст', readOnly: true });
     expect(field()).toBeDisabled();
+  });
+});
+
+describe('ClientPanel — основное на виду, остальное в «Дополнительно»', () => {
+  const show = (patch = {}) => render(<ClientPanel order={newSalesOrder(patch)} readOnly={false} onChange={() => {}} onClose={() => {}} />);
+  const more = () => screen.getByText('Дополнительно').closest('details');
+
+  it('поля прототипа видны сразу, добавленные позже свернуты', () => {
+    show({ manager: 'Анна' });
+    expect(more()).not.toHaveAttribute('open');
+    for (const label of ['Компания или имя', 'Контактное лицо', 'Телефон', 'Почта', 'ИНН', 'Срок сдачи', 'Адрес']) {
+      expect(more()).not.toContainElement(screen.getByLabelText(label));
+    }
+    for (const label of ['Название заказа', 'Сделка Bitrix', 'Менеджер', 'Срочный пошив', 'Упаковка', 'Описание упаковки', 'Без «Честного знака»']) {
+      expect(more()).toContainElement(screen.getByLabelText(label));
+    }
+    expect(more().querySelector('summary').textContent).toBe('Дополнительно');
+  });
+
+  it('заполненное внутри названо рядом с заголовком', () => {
+    show({ title: 'Мерч', bitrix_id: '[1]', no_chestny_znak: true, discount: { mode: 'pct', value: 10 } });
+    expect(more().querySelector('summary')).toHaveTextContent('Заполнено: название, сделка Bitrix, скидка 10 %, без «Честного знака»');
+  });
+
+  it('знак вне шрифта ТЗ в названии — поле раскрыто', () => {
+    show({ title: 'Мерч ☕' });
+    expect(more()).toHaveAttribute('open');
+  });
+
+  it('подсказка о сроке — по самой долгой технике заказа; без нанесений ее нет', () => {
+    const { unmount } = show({ items: [newSalesItem()] });
+    expect(screen.queryByText(/Ориентировочный срок/)).toBeNull();
+    unmount();
+    const item = newSalesItem();
+    show({ items: [{ ...item, prints: [{ id: 'p1', method: 'embroidery' }, { id: 'p2', method: 'dtf' }] }] });
+    expect(screen.getByLabelText('Срок сдачи')).toHaveAccessibleDescription(/^Ориентировочный срок по\sтехнике нанесения\s— до\s\d+\sрабочих дней$/);
   });
 });

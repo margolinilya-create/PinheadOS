@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock, type MockCall } from '../support/mockSupabase';
 import { NOW, flowMock, newOrderGetsUuid, rpcCalls, settled } from '../support/orderFlowFx';
 import {
-  CUSTOMER, addTee, doneClient, fillClient, markPrepaid, panel, placeLogo, sendToWork, viewTiles,
+  CUSTOMER, createOrder, doneClient, fillClient, fillTee, markPrepaid, panel, placeLogo, sendToWork, viewTiles,
 } from '../support/orderFlowUi';
 import { asProfile, callerOf, enterOrders, inOrderSection, ORDER_NAV, walkLog } from './walkFx';
 
@@ -33,22 +33,21 @@ async function sellerBuildsOrder(page: Page, calls: MockCall[]) {
   await expect(newOrder).toBeVisible();
   await shot('vhod');
 
-  // 2. Новый заказ → рабочее место, следующее действие — «Добавить изделие»
-  await newOrder.click();
+  // 2. Новый заказ: окно с клиентом → рабочее место, следующее действие — модель изделия
+  await createOrder(page);
   await expect(page).toHaveURL(/\/sales\/[^/?]+/);
-  await expect(page.getByRole('button', { name: 'Добавить изделие' })).toBeVisible();
   await shot('novyi-zakaz');
 
   // 3. Изделие, цвет, размеры — следующее действие: нанесение в превью
-  await addTee(page);
+  await fillTee(page);
   await expect(viewTiles(page).first()).toBeVisible();
   await shot('izdelie');
 
-  // 4. «Итог» до клиента: чек-лист называет пропуск и ведёт в «Заказ и клиент»
+  // 4. «Итог» до срока: чек-лист называет пропуск и ведёт в «Заказ и клиент»
   const checklist = page.getByRole('list', { name: 'Чек-лист отправки' });
   await expect(checklist).toBeVisible();
   await shot('chek-list-propuski');
-  await checklist.getByRole('link', { name: /Укажите клиента/ }).click();
+  await checklist.getByRole('link', { name: /Укажите срок сдачи/ }).click();
   await expect(page).toHaveURL(/tab=client/);
   await expect(panel(page, 'Заказ и клиент').getByLabel('Компания или имя')).toBeVisible();
   await doneClient(page);

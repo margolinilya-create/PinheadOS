@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { installSupabaseMock } from './support/mockSupabase';
 import { newOrderGetsUuid } from './support/orderFlowFx';
+import { createOrder } from './support/orderFlowUi';
 
 /** Правки изделия глазами менеджера: один размер у шопера, сетка до 6XL, отмена удаления, макет на пакете */
 
@@ -11,8 +12,7 @@ async function openCatalog(page: Page) {
   await installSupabaseMock(page, { storageObjects: {} });
   await newOrderGetsUuid(page);
   await page.goto('/sales?studio=1');
-  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-  await page.getByRole('button', { name: 'Добавить изделие' }).click();
+  await createOrder(page);
 }
 
 async function openSection(page: Page, key: string) {

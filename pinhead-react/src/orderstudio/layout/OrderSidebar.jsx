@@ -4,7 +4,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { ProfileMenu } from '../../profile/ProfileMenu';
 import { Icon } from '../../ui/Icon';
 import shell from '../../ui/Shell.module.css';
-import { useNewOrder } from '../screens/useNewOrder';
+import { openNewOrder } from '../screens/newOrder';
 import { useSalesStore } from '../store/useSalesStore';
 import { switchToProduction } from '../switchToProduction';
 import { LAUNCH_QUEUE_PATH, NEW_ORDER, canUseSales, navFor } from './orderNav';
@@ -30,7 +30,6 @@ function presetMatches(to, loc) {
 export function OrderSidebar({ user, open, onClose, folded, onFold }) {
   // Ловушка фокуса только пока меню открыто поверх страницы
   const trapRef = useFocusTrap(open, onClose);
-  const { start: startNewOrder, busy } = useNewOrder();
   const loc = useLocation();
   const total = useSalesStore((s) => s.list.length);
   const waiting = useSalesStore((s) => s.list.filter((o) => o.status === 'ready_to_launch').length);
@@ -68,8 +67,8 @@ export function OrderSidebar({ user, open, onClose, folded, onFold }) {
               </>
             )}
             {g.items.map((n) => (n.action === NEW_ORDER ? (
-              /* «Новый заказ» — действие: свой пустой черновик либо новый заказ */
-              <button key={n.action} type="button" className={`${shell.item} ${styles.item}`} title={tip(n.label)} disabled={busy} onClick={() => { onClose(); startNewOrder(); }}>
+              /* «Новый заказ» — действие: окно с клиентом */
+              <button key={n.action} type="button" className={`${shell.item} ${styles.item}`} title={tip(n.label)} onClick={() => { onClose(); openNewOrder(); }}>
                 <Icon name={n.icon} /><span className={styles.label}>{n.label}</span>
               </button>
             ) : (

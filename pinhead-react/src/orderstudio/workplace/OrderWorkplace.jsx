@@ -5,7 +5,7 @@ import ErrorBoundary from '../../components/shared/ErrorBoundary';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStore } from '../../store/useStore';
-import { Drawer } from '../../ui/Drawer';
+import { Dialog, Drawer } from '../../ui/Drawer';
 import { Empty, PageSkeleton } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import ui from '../../ui/theme.module.css';
@@ -32,7 +32,7 @@ import styles from './Order.module.css';
 const DesignTab = lazy(() => import('../design/ui/DesignTab'));
 /** Панели и окна открывают по нажатию — первому показу их код не нужен */
 const ClientPanel = lazy(() => import('./ClientPanel'));
-const TzGroupsPanel = lazy(() => import('../tz/ui/TzGroupsPanel'));
+const TzDialog = lazy(() => import('../tz/ui/TzDialog'));
 
 /**
  * Заказ одним экраном `/sales/:id`: шапка с клиентом и сроками, лента изделий,
@@ -118,6 +118,7 @@ export default function OrderWorkplace() {
   const today = factoryDate(new Date());
   const set = (patch) => edit((o) => ({ ...o, ...patch }));
   const closePanel = () => go({ tab: null });
+  const closeTz = () => setTzOpen(false);
   const openDesign = (at = {}) => { setDesignAt(at); go({ tab: 'design' }); };
 
   const goSend = () => {
@@ -246,14 +247,20 @@ export default function OrderWorkplace() {
           </ErrorBoundary>}
         </Drawer>
       )}
-      {tzOpen && (
-        <Drawer title="ТЗ заказа" auto narrow onClose={() => setTzOpen(false)}>
-          <ErrorBoundary onLater={() => setTzOpen(false)} wrap={(notice) => notice} fallback={<p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ&nbsp;не&nbsp;загрузилось. Обновите страницу</p>}>
-            <Suspense fallback={<p className={kit.muted} role="status">Загружаем ТЗ…</p>}>
-              <TzGroupsPanel order={order} catalogs={catalogs} today={today} appOrigin={APP_ORIGIN} loadEngine={loadTzEngineOrNull} />
-            </Suspense>
-          </ErrorBoundary>
-        </Drawer>
+      {tzOpen && selected && (
+        <ErrorBoundary
+          onLater={closeTz}
+          wrap={(notice) => <Dialog title="ТЗ заказа" onClose={closeTz}>{notice}</Dialog>}
+          fallback={(
+            <Dialog title="ТЗ заказа" onClose={closeTz}>
+              <p className={`${kit.note} ${kit.noteErr}`} role="alert">ТЗ&nbsp;не&nbsp;открылось. Обновите страницу</p>
+            </Dialog>
+          )}
+        >
+          <Suspense fallback={null}>
+            <TzDialog order={order} itemKey={selected.key} catalogs={catalogs} catalogsFailed={catalogsFailed} today={today} appOrigin={APP_ORIGIN} loadEngine={loadTzEngineOrNull} onClose={closeTz} />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );
