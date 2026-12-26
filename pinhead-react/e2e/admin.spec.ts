@@ -275,7 +275,9 @@ test('меню профиля: тема, пароль, сообщение о п�
   await expect(card).toBeFocused();
   await card.click();
   await page.getByRole('menuitem', { name: /Сообщить/ }).click();
+  await expect(panel(page, 'Сообщить о проблеме')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(card).toBeFocused();
   await card.click();
   await page.getByRole('menuitem', { name: 'Выйти' }).click();
   await expect(panel(page, 'Выйти из системы?')).toBeVisible();
