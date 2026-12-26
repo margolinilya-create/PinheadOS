@@ -39,9 +39,6 @@ vi.mock('../konva', () => {
       if (props.name) h.nodes.set(props.name, props);
       return <div data-konva="Image" data-name={props.name ?? ''} data-draggable={String(Boolean(props.draggable))} />;
     },
-    Transformer: function Transformer() {
-      return <div data-konva="Transformer" />;
-    },
   };
 });
 
@@ -157,22 +154,7 @@ describe('EditorCanvas — правка', () => {
     expect(change.geometry.width_mm).toBe(pl.width_mm);
   });
 
-  it('конец трансформации → «Размер и поворот»: мм из масштаба узла, отражение из знака', () => {
-    const { props, front } = setup();
-    const pl = placementOf(front, FLAT);
-    const node = fakeNode({
-      x: T.px(pl.x_mm + pl.width_mm / 2), y: T.py(pl.y_mm + pl.height_mm / 2),
-      width: T.s(pl.width_mm), height: T.s(pl.height_mm), rotation: 15, scaleX: -1.5, scaleY: 1.5,
-    });
-    act(() => h.nodes.get(front.key).onTransformEnd({ target: node }));
-    const change = props.onCommit.mock.calls[0][0];
-    expect(change).toMatchObject({ kind: 'place', label: 'Размер и поворот' });
-    expect(change.geometry).toMatchObject({ rotation_deg: 15, flip_h: true, flip_v: false });
-    expect(change.geometry.width_mm).toBeCloseTo(180, 6);
-    expect(change.geometry.height_mm).toBeCloseTo(120, 6);
-  });
-
-  it('клавиши на области холста: стрелка — сдвиг, Delete — снять с изделия, Esc — снять выбор, Ctrl+Z — отмена', () => {
+  it('клавиши на области холста: стрелка — сдвиг, Delete — удалить, Esc — снять выбор, Ctrl+Z — отмена', () => {
     const front = placed('front');
     const { props, canvas } = setup({ prints: [front], selectedKey: front.key });
     fireEvent.keyDown(canvas, { key: 'ArrowDown', shiftKey: true });
@@ -180,7 +162,7 @@ describe('EditorCanvas — правка', () => {
       kind: 'nudge', key: front.key, dx_mm: 0, dy_mm: 10, label: 'Сдвиг', coalesceKey: `nudge:${front.key}`,
     });
     fireEvent.keyDown(canvas, { key: 'Delete' });
-    expect(props.onCommit).toHaveBeenLastCalledWith({ kind: 'unplace', key: front.key, label: 'Снять с изделия' });
+    expect(props.onCommit).toHaveBeenLastCalledWith({ kind: 'remove', key: front.key, label: 'Удалить нанесение' });
     fireEvent.keyDown(canvas, { key: 'Escape' });
     expect(props.onSelect).toHaveBeenLastCalledWith(null);
     fireEvent.keyDown(canvas, { key: 'z', code: 'KeyZ', ctrlKey: true });
@@ -210,8 +192,108 @@ describe('EditorCanvas — правка', () => {
   });
 });
 
+describe('EditorCanvas — кнопки у макета', () => {
+  const handle = (name) => screen.getByRole('button', { name });
+  const one = (over = {}) => {
+    const front = { ...placed('front'), ...over.print };
+    const r = setup({ prints: [front], selectedKey: front.key, copyMenu: (key, close) => <button type="button" role="menuitem" onClick={close}>Спина {key === front.key ? '' : '?'}</button>, ...over.props });
+    return { ...r, front, pl: placementOf(front, FLAT) };
+  };
+  /** Протянуть кнопку на `dx`, `dy` мм; без `up` — рука еще держит */
+  const pull = (el, dx, dy, { up = true } = {}) => {
+    const send = (type, x, y) => fireEvent(el, new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+    send('pointerdown', 100, 100);
+    send('pointermove', 100 + T.s(dx), 100 + T.s(dy));
+    if (up) send('pointerup', 100 + T.s(dx), 100 + T.s(dy));
+  };
+
+  it('у выбранного — все пять, как в прототипе; без выбора и в «только чтение» — ни одной', () => {
+    const { unmount, front } = one();
+    const group = screen.getByRole('group', { name: 'Действия с макетом' });
+    expect([...group.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))
+      .toEqual(['Повернуть', 'Копия на другое место', 'Удалить нанесение', 'Отразить по горизонтали', 'Изменить размер']);
+    unmount();
+    const none = setup({ prints: [front] });
+    expect(screen.queryByRole('group', { name: 'Действия с макетом' })).toBeNull();
+    none.unmount();
+    setup({ prints: [front], selectedKey: front.key, readOnly: true });
+    expect(screen.queryByRole('group', { name: 'Действия с макетом' })).toBeNull();
+  });
+
+  it('размер: пока тянут — подписи новые и записи нет, отпустили — одна правка, левый верхний угол на месте', () => {
+    const { props, pl } = one();
+    pull(handle('Изменить размер'), 60, 40, { up: false });
+    expect(screen.getByText('180×120 мм')).toBeInTheDocument();
+    expect(props.onCommit).not.toHaveBeenCalled();
+    fireEvent(handle('Изменить размер'), new MouseEvent('pointerup', { bubbles: true }));
+    expect(props.onCommit).toHaveBeenCalledTimes(1);
+    const { geometry, ...change } = props.onCommit.mock.calls[0][0];
+    expect(change).toMatchObject({ kind: 'place', key: pl.print_key, label: 'Размер и поворот' });
+    expect(geometry.x_mm).toBeCloseTo(pl.x_mm, 6);
+    expect(geometry.y_mm).toBeCloseTo(pl.y_mm, 6);
+    expect(geometry).toMatchObject({ width_mm: 180, height_mm: 120 });
+  });
+
+  it('жест прерван системой — в заказ ничего, размер прежний', () => {
+    const { props } = one();
+    pull(handle('Изменить размер'), 60, 40, { up: false });
+    fireEvent(handle('Изменить размер'), new MouseEvent('pointercancel', { bubbles: true }));
+    expect(props.onCommit).not.toHaveBeenCalled();
+    expect(screen.getByText('120×80 мм')).toBeInTheDocument();
+  });
+
+  it('поворот нажатием — на 90°; за протяжкой щелчок браузера второй раз не поворачивает', () => {
+    const { props } = one();
+    fireEvent.click(handle('Повернуть'));
+    expect(props.onCommit.mock.calls[0][0].geometry.rotation_deg).toBe(90);
+    props.onCommit.mockClear();
+    pull(handle('Повернуть'), 40, 10);
+    fireEvent.click(handle('Повернуть'));
+    expect(props.onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('стрелки на кнопке размера меняют ширину на 10 мм и макет не двигают; на других кнопках — двигают макет', () => {
+    const { props } = one();
+    fireEvent.keyDown(handle('Изменить размер'), { key: 'ArrowRight' });
+    expect(props.onCommit).toHaveBeenCalledTimes(1);
+    expect(props.onCommit.mock.calls[0][0].geometry.width_mm).toBe(130);
+    fireEvent.keyDown(handle('Повернуть'), { key: 'ArrowRight' });
+    expect(props.onCommit.mock.calls[1][0]).toMatchObject({ kind: 'nudge', dx_mm: 1 });
+  });
+
+  it('отражение и корзина — своими правками', () => {
+    const { props, front } = one();
+    fireEvent.click(handle('Отразить по горизонтали'));
+    expect(props.onCommit.mock.calls[0][0]).toMatchObject({ label: 'Отражение', geometry: { flip_h: true, flip_v: false } });
+    fireEvent.click(handle('Удалить нанесение'));
+    expect(props.onCommit.mock.calls[1][0]).toEqual({ kind: 'remove', key: front.key, label: 'Удалить нанесение' });
+  });
+
+  it('меню копии: Escape закрывает меню, а выбор остается; пункт закрывает меню, фокус — на холсте', () => {
+    const { props, canvas } = one();
+    fireEvent.click(handle('Копия на другое место'));
+    fireEvent.keyDown(screen.getByRole('menuitem'), { key: 'ArrowDown' });
+    expect(props.onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('menuitem'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(props.onSelect).not.toHaveBeenCalled();
+    fireEvent.click(handle('Копия на другое место'));
+    fireEvent.click(screen.getByRole('menuitem'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(canvas).toHaveFocus();
+  });
+
+  it('Escape на кнопке снимает выбор, фокус — на холсте', () => {
+    const { props, canvas } = one();
+    handle('Повернуть').focus();
+    fireEvent.keyDown(handle('Повернуть'), { key: 'Escape' });
+    expect(props.onSelect).toHaveBeenCalledWith(null);
+    expect(canvas).toHaveFocus();
+  });
+});
+
 describe('EditorCanvas — размеры идут за рукой', () => {
-  it('пока макет тянут или растягивают, подписи новые, а в заказ ничего не пишется', () => {
+  it('пока макет тянут, подписи новые, а в заказ ничего не пишется', () => {
     const front = placed('front');
     const { props } = setup({ prints: [front], selectedKey: front.key });
     const pl = placementOf(front, FLAT);
@@ -219,8 +301,6 @@ describe('EditorCanvas — размеры идут за рукой', () => {
     expect(screen.getByText(`${front.offset_mm} мм от горловины`)).toBeInTheDocument();
     act(() => h.nodes.get(front.key).onDragMove({ target: fakeNode(at) }));
     expect(screen.getByText(`${front.offset_mm + 30} мм от горловины`)).toBeInTheDocument();
-    act(() => h.nodes.get(front.key).onTransform({ target: fakeNode({ ...at, scaleX: 1.5, scaleY: 1.5 }) }));
-    expect(screen.getByText('180×120 мм')).toBeInTheDocument();
     expect(props.onCommit).not.toHaveBeenCalled();
   });
 });
@@ -259,11 +339,11 @@ describe('EditorCanvas — файл на холст', () => {
 });
 
 describe('EditorCanvas — только чтение', () => {
-  it('без перетаскивания, трансформера и клавиш правки; выбор и подсказка «Только просмотр»', () => {
+  it('без перетаскивания, кнопок у макета и клавиш правки; выбор и подсказка «Только просмотр»', () => {
     const front = placed('front');
-    const { props, canvas, container } = setup({ prints: [front], selectedKey: front.key, readOnly: true });
+    const { props, canvas } = setup({ prints: [front], selectedKey: front.key, readOnly: true });
     expect(h.nodes.get(front.key).draggable).toBe(false);
-    expect(container.querySelector('[data-konva="Transformer"]')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Действия с макетом' })).toBeNull();
     expect(canvas).toHaveAccessibleDescription(/^Только просмотр/);
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
     fireEvent.keyDown(canvas, { key: 'Delete' });
@@ -285,11 +365,13 @@ describe('EditorCanvas — только чтение', () => {
 });
 
 describe('EditorCanvas — «Как на изделии» (веха 5в, Э2)', () => {
-  it('без разметки: нет подписи зоны и строки размера зоны; выбор работает; режим — в имени холста', () => {
-    const { canvas, props, container } = setup({ display: 'garment', selectedKey: null });
+  it('без разметки: нет подписи зоны и строки размера зоны; кнопки у макета на месте; режим — в имени холста', () => {
+    const front = placed('front');
+    const { canvas, props } = setup({ display: 'garment', prints: [front], selectedKey: front.key });
     expect(canvas).toHaveAccessibleName(/, как на изделии$/);
     expect(screen.queryByText(/: \d+ × \d+ мм$/)).toBeNull();
-    expect(container.querySelector('[data-konva="Transformer"]')).not.toBeNull();
+    expect(screen.queryByText(/мм от горловины/)).toBeNull();
+    expect(screen.getByRole('group', { name: 'Действия с макетом' })).toBeInTheDocument();
     expect(props.onCommit).not.toHaveBeenCalled();
   });
   it('разметка (по умолчанию) — строка размера зоны есть', () => {

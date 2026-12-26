@@ -3,7 +3,7 @@ import { flat, CENTER_X, NECKLINE_Y } from '../../fixtures.testutil';
 import type { Placement } from '../../types';
 import {
   FLAT_MM_FALLBACK, areaAt, arrowHead, clampZoom, clientToMm, fromNode, isDarkHex, isOutOfZone, makeTransform,
-  nudged, snapCenter, snapTargets, toNode, zoomAround,
+  nudged, snapCenter, snapMmAt, snapTargets, toNode, zoomAround,
 } from './canvasMath';
 
 const FRONT = flat().views[0];
@@ -61,7 +61,7 @@ describe('мм → узел → мм (поворот, отражение)', () =
     expect(n.offsetX).toBeCloseTo(n.width / 2, 6);
   });
 
-  it('растяжение трансформером: мм из ширины × масштаба, знак масштаба — отражение', () => {
+  it('растянутый узел: мм из ширины × масштаба, знак масштаба — отражение', () => {
     const n = toNode(placement(), t);
     const out = fromNode({ ...n, scaleX: -2, scaleY: 1.5 }, t);
     expect(out.width_mm).toBeCloseTo(240, 6);
@@ -86,6 +86,12 @@ describe('привязка при перетаскивании', () => {
     expect(snapCenter(303, 200, targets)).toEqual({ cx: 300, cy: 200, guideX: 300, guideY: undefined });
     expect(snapCenter(310, 200, targets)).toEqual({ cx: 310, cy: 200, guideX: undefined, guideY: undefined });
     expect(snapCenter(310, 337, targets)).toEqual({ cx: 310, cy: 340, guideX: undefined, guideY: 340 });
+  });
+
+  it('порог — не меньше 6 px экрана: на мелком масштабе магнит ловится рукой, на крупном — прежние 5 мм', () => {
+    expect(snapMmAt(0.5)).toBe(12);
+    expect(snapMmAt(3)).toBe(5);
+    expect(snapCenter(310, 200, targets, snapMmAt(0.5)).cx).toBe(300);
   });
 
   it('именованные оси тоже притягивают', () => {

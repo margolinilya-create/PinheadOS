@@ -11,7 +11,7 @@ describe('подписи холста', () => {
 
   it('подсказка: правка — клавиши; только чтение — сказано прямо, без клавиш правки', () => {
     expect(canvasHint(false)).toMatch(/Стрелки — сдвиг на 1 мм, с Shift — на 10 мм/);
-    expect(canvasHint(false)).toMatch(/Delete — снять с изделия/);
+    expect(canvasHint(false)).toMatch(/Delete — удалить нанесение/);
     expect(canvasHint(true)).toMatch(/^Только просмотр/);
     expect(canvasHint(true)).not.toMatch(/Delete/);
     for (const hint of [canvasHint(true), canvasHint(false)]) {

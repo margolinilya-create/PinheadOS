@@ -119,8 +119,10 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     await expect(page.getByRole('region', { name: 'Проверка макета' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Цена изделия' })).toContainText('Итог за');
 
-    // Пресет: без выбора — недоступен; с выбором — ширина стандарта
+    // Пресет: макет выбран сразу; без выбора — недоступен; с выбором — ширина стандарта
     const chest = page.getByRole('group', { name: 'Стандарты Pinhead' }).getByRole('button', { name: 'Центр груди' });
+    await expect(chest).not.toHaveAttribute('aria-disabled', 'true');
+    await canvas(page).press('Escape');
     await expect(chest).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: /^Нанесение 1, / }).click();
     await expect(chest).not.toHaveAttribute('aria-disabled', 'true');

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { keyAction, ROTATION_SNAPS, SHIFT_ROTATION_SNAPS, useCanvasKeys, useRotationSnap, type KeyLike } from './useCanvasKeys';
+import { keyAction, useCanvasKeys, type KeyLike } from './useCanvasKeys';
 
 const k = (key: string, extra: Partial<KeyLike> = {}): KeyLike => ({
   key, code: '', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...extra,
@@ -32,9 +32,9 @@ describe('keyAction', () => {
     expect(keyAction(k('н', { ctrlKey: true, code: 'KeyY' }), EDIT)).toEqual({ type: 'redo' });
   });
 
-  it('Delete и Backspace — «Снять с изделия» выбранного', () => {
-    expect(keyAction(k('Delete'), EDIT)).toEqual({ type: 'unplace' });
-    expect(keyAction(k('Backspace'), EDIT)).toEqual({ type: 'unplace' });
+  it('Delete и Backspace — удалить выбранное', () => {
+    expect(keyAction(k('Delete'), EDIT)).toEqual({ type: 'remove' });
+    expect(keyAction(k('Backspace'), EDIT)).toEqual({ type: 'remove' });
     expect(keyAction(k('Delete'), { ...EDIT, hasSelection: false })).toBeNull();
   });
 
@@ -77,10 +77,10 @@ describe('useCanvasKeys', () => {
     expect(handlers.onCommit).toHaveBeenCalledWith({ kind: 'nudge', key: 'p1', dx_mm: 10, dy_mm: 0, label: 'Сдвиг', coalesceKey: 'nudge:p1' });
   });
 
-  it('Delete → «Снять с изделия»; Esc → снять выбор; Ctrl+Z → отмена', () => {
+  it('Delete → удалить; Esc → снять выбор; Ctrl+Z → отмена', () => {
     const { handlers, press } = setup();
     press('Delete');
-    expect(handlers.onCommit).toHaveBeenCalledWith({ kind: 'unplace', key: 'p1', label: 'Снять с изделия' });
+    expect(handlers.onCommit).toHaveBeenCalledWith({ kind: 'remove', key: 'p1', label: 'Удалить нанесение' });
     press('Escape');
     expect(handlers.onSelect).toHaveBeenCalledWith(null);
     press('z', { ctrlKey: true });
@@ -95,22 +95,5 @@ describe('useCanvasKeys', () => {
     expect(handlers.onCommit).not.toHaveBeenCalled();
     expect(handlers.onUndo).not.toHaveBeenCalled();
     expect(press('q').preventDefault).not.toHaveBeenCalled();
-  });
-});
-
-describe('useRotationSnap — Shift: поворот шагом 15°', () => {
-  it('Shift зажат — шаг 15°, отпущен — прежние углы', () => {
-    const tr = { rotationSnaps: vi.fn(), rotationSnapTolerance: vi.fn() };
-    const ref = { current: tr };
-    const { unmount } = renderHook(() => useRotationSnap(ref));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
-    expect(tr.rotationSnaps).toHaveBeenLastCalledWith(SHIFT_ROTATION_SNAPS);
-    expect(SHIFT_ROTATION_SNAPS).toContain(15);
-    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
-    expect(tr.rotationSnaps).toHaveBeenLastCalledWith(ROTATION_SNAPS);
-    unmount();
-    tr.rotationSnaps.mockClear();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
-    expect(tr.rotationSnaps).not.toHaveBeenCalled();
   });
 });

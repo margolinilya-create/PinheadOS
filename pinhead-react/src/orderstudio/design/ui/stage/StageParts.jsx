@@ -232,14 +232,13 @@ export function Places({ d, item, readOnly }) {
 /** Поверх холста: вид изделия, режим и цвет ткани — только показ; «Выкройка» — только с лекалами */
 export function ViewControls({ d, item }) {
   const setDisplay = useDesignStore((s) => s.setDisplay);
-  const setView = useDesignStore((s) => s.setView);
   if (!d.flat) return null;
   return (
     <div className={styles.overlay}>
       <div className={styles.switches}>
         {d.views.length > 1 && (
           <div className={styles.plate}>
-            <ViewTabs flat={d.flat} views={d.views} prints={item.prints} view={d.view} onView={setView} />
+            <ViewTabs flat={d.flat} views={d.views} prints={item.prints} view={d.view} onView={d.openView} />
           </div>
         )}
         {d.studio && (

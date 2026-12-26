@@ -27,7 +27,6 @@ vi.mock('./konva', () => {
     Stage: box('Stage'), Layer: box('Layer'), Group: box('Group'), Rect: box('Rect'), Line: box('Line'),
     Text: function Text({ text }) { return <span>{text}</span>; },
     Image: function KImage() { return <div data-konva="Image" />; },
-    Transformer: function Transformer() { return <div data-konva="Transformer" />; },
   };
 });
 vi.mock('../assets/useFlatImage', () => ({
@@ -190,6 +189,26 @@ describe('DesignTab — открытие на нанесении и виде', (
     expect(useDesignStore.getState().selectedPrintKey).toBeNull();
   });
 
+  it('макет выбран сразу: верхний на виде, а вид — первый, где макет есть; в заказ ничего не пишется', async () => {
+    const [a, b] = [placed(FLAT_A, 'back'), placed(FLAT_A, 'back')];
+    const { edit } = setup(item({ flat_id: FLAT_A.id, prints: [a, b] }));
+    await panelReady();
+    expect(useDesignStore.getState()).toMatchObject({ view: 'back', selectedPrintKey: b.key });
+    expect(screen.getByRole('group', { name: 'Действия с макетом' })).toBeInTheDocument();
+    expect(edit).not.toHaveBeenCalled();
+  });
+
+  it('переключили вид — выбран его макет; строка выбранного второй раз выбор не снимает', async () => {
+    const [front, back] = [placed(), placed(FLAT_A, 'back')];
+    setup(item({ flat_id: FLAT_A.id, prints: [front, back] }), { startView: 'front' });
+    await panelReady();
+    expect(useDesignStore.getState().selectedPrintKey).toBe(front.key);
+    fireEvent.click(await screen.findByRole('tab', { name: /^Спина/ }));
+    expect(useDesignStore.getState()).toMatchObject({ view: 'back', selectedPrintKey: back.key });
+    fireEvent.click(screen.getByRole('button', { name: /^Нанесение 2, / }));
+    expect(useDesignStore.getState().selectedPrintKey).toBe(back.key);
+  });
+
   it('Escape на холсте снимает выделение и не уходит панели', async () => {
     both();
     await panelReady();
@@ -222,6 +241,7 @@ describe('DesignTab — правка', () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
     const section = screen.getByRole('region', { name: 'Цена изделия' });
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'Escape' });
     expect(section.textContent).not.toMatch(/Плёнка/);
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     await waitFor(() => expect(section.textContent).toMatch(/Нанесение 1 — Плёнка: 1 м на \d+ шт \(\d+ в ряд\)/));
@@ -232,6 +252,7 @@ describe('DesignTab — правка', () => {
     setup(item({ flat_id: FLAT_A.id, prints: [p] }));
     await panelReady();
     // Действия — только у выбранной строки
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'Escape' });
     expect(screen.queryByRole('button', { name: 'Снять с изделия нанесение 1' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     fireEvent.click(screen.getByRole('button', { name: 'Снять с изделия нанесение 1' }));
@@ -241,6 +262,22 @@ describe('DesignTab — правка', () => {
     await waitFor(() => expect(back).toHaveFocus());
     fireEvent.click(back);
     expect(parseLayout(current().prints[0].layout)).not.toBeNull();
+  });
+
+  it('корзина у макета удаляет нанесение целиком и выбирает соседнее; «Вернуть» возвращает его выбранным', async () => {
+    const [a, b] = [placed(), placed()];
+    setup(item({ flat_id: FLAT_A.id, prints: [a, b] }), { selectPrint: b.key });
+    await panelReady();
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить нанесение' }));
+    expect(current().prints.map((p) => p.key)).toEqual([a.key]);
+    expect(useDesignStore.getState().selectedPrintKey).toBe(a.key);
+    expect(screen.getByText('Нанесение удалено.')).toBeInTheDocument();
+    const back = screen.getByRole('button', { name: 'Вернуть' });
+    await waitFor(() => expect(back).toHaveFocus());
+    fireEvent.click(back);
+    expect(current().prints.map((p) => p.key)).toEqual([a.key, b.key]);
+    expect(useDesignStore.getState().selectedPrintKey).toBe(b.key);
+    expect(screen.queryByText('Нанесение удалено.')).toBeNull();
   });
 
   it('смена силуэта: подтверждение и перенос, flat_id новый', async () => {
@@ -372,6 +409,8 @@ describe('DesignTab — «Стандарты Pinhead» (веха 5в, Э2)', () 
 
   it('без выбора — чипы видны, недоступны с причиной; подсказка размера — описанием, не именем', async () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
+    await panelReady();
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'Escape' });
     const group = await screen.findByRole('group', { name: 'Стандарты Pinhead' });
     const chest = within(group).getByRole('button', { name: 'Центр груди' });
     expect(chest).toHaveAttribute('aria-disabled', 'true');
@@ -499,6 +538,7 @@ describe('DesignTab — подвал панели', () => {
     setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
     await panelReady();
     const foot = screen.getByRole('region', { name: 'Цена изделия' });
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'Escape' });
     expect(foot.textContent).toMatch(/^Цена за\sштуку[\d\s]+₽Итог за\sтираж, \d+\sшт[\d\s]+₽$/);
     fireEvent.click(screen.getByRole('button', { name: /^Нанесение 1, / }));
     await waitFor(() => expect(foot.textContent).toMatch(/^Это нанесение\+[\d\s]+₽ за\sштуку/));
@@ -528,6 +568,20 @@ describe('DesignTab — копия на другой вид и Ctrl+D (веха 
     expect(s.view).toBe('back');
     expect(s.selectedPrintKey).toBe(prints[1].key);
     expect(s.past.map((x) => x.label)).toEqual(['Копия на вид']);
+  });
+
+  it('«Копия на другое место» у макета: спина и «Рядом»', async () => {
+    setup(item({ flat_id: FLAT_A.id, prints: [placed()] }));
+    await panelReady();
+    fireEvent.click(screen.getByRole('button', { name: 'Копия на другое место' }));
+    const back = await screen.findByRole('menuitem', { name: 'Спина' });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
+    expect(parseLayout(current().prints[1].layout)?.view).toBe('back');
+    expect(useDesignStore.getState()).toMatchObject({ view: 'back', selectedPrintKey: current().prints[1].key });
+    fireEvent.click(screen.getByRole('button', { name: 'Копия на другое место' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Рядом' }));
+    await waitFor(() => expect(current().prints).toHaveLength(3));
   });
 
   it('Ctrl+D на холсте — дубль и выбор копии', async () => {

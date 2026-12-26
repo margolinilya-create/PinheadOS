@@ -33,7 +33,7 @@ export default function LayerRow({
         aria-pressed={selected}
         aria-label={`Нанесение ${n}, ${print.zone || 'без зоны'}: ${file}, ${detail}`}
         aria-describedby={st ? statusId : undefined}
-        onClick={() => onSelect(selected ? null : print.key)}
+        onClick={() => onSelect(print.key)}
       >
         <span className={styles.thumb} style={{ background: colorHex }}>
           {img && <img src={img.src} alt="" />}
