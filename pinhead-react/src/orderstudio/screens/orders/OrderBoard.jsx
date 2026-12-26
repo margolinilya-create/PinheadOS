@@ -3,7 +3,9 @@ import { Icon } from '../../../ui/Icon';
 import ui from '../../../ui/theme.module.css';
 import { STATUS_LABELS, rub } from '../labels';
 import { PAY_LABELS, STAGES, payState, sortSalesList, stageOf } from '../salesListFilter';
-import { draftSteps, dueText, itemsText, orderQty, shortName } from './orderFacts';
+import { dueText, itemsText, orderQty, shortName } from './orderFacts';
+import { MoveMenu } from './MoveMenu';
+import { orderMoves } from './orderMoves';
 import { OrderPics } from './OrderPics';
 import styles from './Orders.module.css';
 
@@ -17,28 +19,28 @@ const EMPTY = {
 };
 const PAY_TONE = { none: styles.payWarn, p30: styles.payInfo, prepaid: styles.payInfo, p70: styles.payInfo, full: styles.payOk, post: styles.payInfo, override: '' };
 
-/** Сколько обязательного заполнено в черновике: подпись и полоска по шагам */
-function DraftProgress({ row }) {
-  const steps = draftSteps(row);
-  const todo = steps.filter((s) => !s.done);
-  const done = steps.length - todo.length;
+/** Готовность черновика — те же пункты, что в «Итоге» заказа */
+function DraftProgress({ ready, loading }) {
+  if (!ready && !loading) return null;
   return (
-    <span className={styles.progress} title={todo.length ? `Осталось: ${todo.map((s) => s.label.toLowerCase()).join(', ')}` : undefined}>
+    <span className={styles.progress}>
       <span className={styles.progressText}>
-        <b>{todo.length ? <>Готово {done} из&nbsp;{steps.length}</> : 'Основное заполнено'}</b>
-        {todo.length > 0 && <small>осталось {todo.length}</small>}
+        <b>{!ready ? 'Готовность' : ready.left ? <>Готово {ready.done} из&nbsp;{ready.total}</> : 'Можно отправлять'}</b>
+        {ready && <small>{ready.left ? `осталось ${ready.left}` : 'всё заполнено'}</small>}
       </span>
-      <span className={styles.bar} aria-hidden="true">{steps.map((s) => <i key={s.label} data-done={s.done || undefined} />)}</span>
+      <span className={styles.bar} aria-hidden="true"><i style={{ width: `${ready ? (ready.done / ready.total) * 100 : 0}%` }} /></span>
     </span>
   );
 }
 
-function OrderCard({ row, path, catalogs, showManager }) {
+function OrderCard({ row, path, catalogs, showManager, user, readiness, onMove }) {
   const due = dueText(row);
   const pay = payState(row);
+  const ready = readiness.byId.get(row.id);
+  const moves = orderMoves(user, row, ready);
   const isPlainStage = stageOf(row.status) === row.status;
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-moves={moves.length > 0 || undefined}>
       {/* Ссылка одна на карточку и растянута на неё целиком: имя — клиент и номер */}
       <h3><Link to={path} className={styles.cardLink} data-order={row.order_number}>{row.customer || 'Без клиента'}<span className={styles.srOnly}>, {row.order_number || 'без номера'}</span></Link></h3>
       <span className={styles.meta}>
@@ -50,11 +52,12 @@ function OrderCard({ row, path, catalogs, showManager }) {
         <OrderPics row={row} catalogs={catalogs} />
         <span className={styles.qty}><b>{orderQty(row).toLocaleString('ru-RU')}&nbsp;шт</b><small>{itemsText(row.order_items.length)}</small></span>
       </span>
-      {row.status === 'draft' && <DraftProgress row={row} />}
+      {row.status === 'draft' && <DraftProgress ready={ready} loading={readiness.loading} />}
       <span className={styles.foot}>
         <span className={styles.money}><b>{row.price_total ? rub(row.price_total) : '—'}</b><small className={PAY_TONE[pay]}>{PAY_LABELS[pay]}</small></span>
         {showManager && row.manager_name && <span className={styles.manager} title={row.manager_name}>{shortName(row.manager_name)}</span>}
       </span>
+      {moves.length > 0 && <MoveMenu number={row.order_number || 'заказ без номера'} moves={moves} onRun={(run) => onMove(row, run)} />}
     </article>
   );
 }
@@ -87,7 +90,7 @@ function Column({ stage, rows, limit, filtered, onNewOrder, allDonePath, cardPro
 }
 
 /** Доска заказов: колонка на этап. Этап выбран в адресе — одна колонка на всю ширину */
-export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, catalogs, showManager, rowPath }) {
+export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, rowPath, ...cardProps }) {
   const stages = stage ? STAGES.filter((s) => s.key === stage) : STAGES;
   return (
     <div className={`${styles.board} ${stage ? styles.one : ''}`}>
@@ -100,7 +103,7 @@ export function OrderBoard({ rows, stage, filtered, allDonePath, onNewOrder, cat
           filtered={filtered}
           onNewOrder={s.key === 'draft' ? onNewOrder : undefined}
           allDonePath={allDonePath}
-          cardProps={{ catalogs, showManager }}
+          cardProps={cardProps}
           rowPath={rowPath}
         />
       ))}

@@ -1,15 +1,15 @@
 /** Факты заказа для карточки доски и строки списка — только из строки списка и справочников */
 import { mockupSrc } from '../../../components/steps/garment/garmentMockup';
 import type { SkuItem } from '../../../types/catalog';
-import { parseDateLocal } from '../../../utils/date';
 import { pluralize } from '../../../utils/i18n';
 import { skuGarmentType } from '../../../utils/garmentType';
 import { sanitizeHex } from '../../../utils/sanitizeHex';
 import type { SalesListItem, SalesOrderListRow } from '../../api/salesOrders';
 import { dueDay } from '../../model/dueDate';
 import { paletteHex, type TextileCatalogs } from '../../model/garmentTextile';
-import { itemColor, itemQty, readySteps } from '../../workplace/itemSummary';
+import { itemColor, itemQty } from '../../workplace/itemSummary';
 import { daysLeft, stageOf } from '../salesListFilter';
+import type { Readiness } from './useDraftReadiness';
 
 export interface OrderCatalogs extends TextileCatalogs {
   skuCatalog: readonly SkuItem[];
@@ -31,20 +31,6 @@ export function itemPicture(item: Pick<SalesListItem, 'sku_code' | 'fabric_code'
 
 export const orderQty = (row: SalesOrderListRow): number => row.order_items.reduce((sum, it) => sum + itemQty(it), 0);
 
-/** Готовность черновика по строке списка; полный чек-лист — в «Итоге» заказа */
-export function draftSteps(row: SalesOrderListRow): { label: string; done: boolean }[] {
-  const items = row.order_items.map((it) => readySteps({ ...it, product_type: it.product_type ?? '', main_fabric: it.main_fabric ?? '' }));
-  const all = (i: number) => items.length > 0 && items.every((steps) => steps[i].done);
-  return [
-    { label: 'Клиент', done: !!row.customer?.trim() },
-    { label: 'Модель', done: all(0) },
-    { label: 'Ткань и\u00a0цвет', done: all(1) },
-    { label: 'Размеры и\u00a0тираж', done: all(2) },
-    { label: 'Срок сдачи', done: !!row.due_date },
-    { label: 'Оплата', done: !!row.paid_kind || !!row.paid_override_reason },
-  ];
-}
-
 /** «Мария Константинова» → «Мария К.» — в узкой карточке; полное имя — в подсказке */
 export function shortName(name: string): string {
   const [first, second] = name.trim().split(/\s+/);
@@ -53,7 +39,22 @@ export function shortName(name: string): string {
 
 export const itemsText = (n: number): string => `${n}\u00a0${pluralize(n, 'изделие', 'изделия', 'изделий')}`;
 
-export const fmtDay = (d: string | null): string => parseDateLocal(d)?.toLocaleDateString('ru-RU') ?? '—';
+/** «17 окт»; год — только у далекого дня */
+export const fmtDay = (d: string | null): string => (d && dueDay(d, 'short')) || '—';
+
+export interface ReadyCell { pct: number; text: string }
+
+/**
+ * Готовность строки списка: черновик — чек-лист «Итога», отправленный его уже прошел, сданный закончен.
+ * В производстве — `null`: готовность там считают цеха, а раздел скрыт.
+ */
+export function readyCell(row: Pick<SalesOrderListRow, 'status'>, ready: Readiness | undefined): ReadyCell | null {
+  if (row.status === 'done') return { pct: 100, text: 'заказ сдан' };
+  if (row.status === 'ready_to_launch') return { pct: 100, text: 'все заполнено, ждет запуска' };
+  if (row.status !== 'draft' || !ready) return null;
+  // Вниз: 100 % — только когда не осталось ни одного пункта
+  return { pct: Math.floor((ready.done / ready.total) * 100), text: `готово ${ready.done} из ${ready.total}` };
+}
 
 export interface DueText { text: string; tone: '' | 'late' | 'over' }
 

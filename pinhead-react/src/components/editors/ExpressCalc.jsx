@@ -1,19 +1,21 @@
 import { lazy, Suspense, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHead, PageSkeleton, Seg } from '../../ui/kit';
-import ItemMode from './express/ItemMode';
+import PrintMode from './express/PrintMode';
 import { INITIAL_ITEM, INITIAL_PRINT } from './express/expressModel';
 
-const PrintMode = lazy(() => import('./express/PrintMode'));
+const ItemMode = lazy(() => import('./express/ItemMode'));
 const WorksMode = lazy(() => import('./express/WorksMode'));
 const FabricMode = lazy(() => import('./express/FabricMode'));
 
 const MODES = [
-  { value: 'item', label: 'Изделие' },
   { value: 'print', label: 'Нанесение' },
   { value: 'works', label: 'Обработки' },
   { value: 'fabric', label: 'Ткань на тираж' },
+  { value: 'item', label: 'Изделие' },
 ];
+/** С него открывается экран: цена видна сразу, без выбора модели */
+const FIRST = MODES[0].value;
 const INITIAL = {
   item: INITIAL_ITEM,
   print: INITIAL_PRINT,
@@ -31,12 +33,12 @@ export default function ExpressCalc() {
   const [search, setSearch] = useSearchParams();
   const [forms, setForms] = useState(INITIAL);
   const asked = search.get('t');
-  const mode = MODES.some((m) => m.value === asked) ? asked : 'item';
+  const mode = MODES.some((m) => m.value === asked) ? asked : FIRST;
   const Screen = SCREENS[mode];
 
   const changeMode = (next) => setSearch((prev) => {
     const params = new URLSearchParams(prev);
-    if (next === 'item') params.delete('t');
+    if (next === FIRST) params.delete('t');
     else params.set('t', next);
     return params;
   });
