@@ -14,7 +14,7 @@ const trim = (s: string | null | undefined): string => (s ?? '').trim();
 
 function labelsSig(item: SalesItem): string {
   return JSON.stringify(item.labels.map((l) => [
-    l.label_type, l.variant_id, trim(l.place), trim(l.size), trim(l.comment), l.blank, trim(l.attach_scheme),
+    l.label_type, l.variant_id, trim(l.place), trim(l.size), trim(l.comment), l.blank, trim(l.attach_scheme), !!l.attach_image_path,
   ]));
 }
 

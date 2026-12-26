@@ -17,6 +17,7 @@ import {
   patchKind, patchVariant, patchMaterial, patchScheme, addVariant, addMaterial, addScheme,
   parsePrice, parseDelta, formatNumber, labelLibraryProblems,
 } from '../../catalog/labels';
+import { attachSchemes } from '../../catalog/attachSchemes';
 import { useCatalogEditor } from '../useCatalogEditor';
 import CatalogNotice from '../CatalogNotice';
 import kit from '../../../ui/kit.module.css';
@@ -189,7 +190,7 @@ export default function LabelsTab({ readOnly }) {
           <fieldset className={`${shared.plain} ${shared.stack}`} disabled={readOnly || editor.state === 'saving'}>
             <legend className={kit.srOnly}>{NAME}</legend>
             {lib.kinds.map((k) => <KindSection key={k.type} kind={k} edit={editor.setValue} />)}
-            <SchemesSection schemes={lib.schemes} edit={editor.setValue} />
+            <SchemesSection schemes={attachSchemes(lib)} edit={editor.setValue} />
           </fieldset>
           {!readOnly && problems.length > 0 && (
             <ul className={`${kit.note} ${kit.noteErr} ${shared.list}`} role="status">

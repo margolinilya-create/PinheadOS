@@ -23,6 +23,7 @@ function row(label, lib = LABEL_LIBRARY_SEED) {
 }
 
 const select = (name) => screen.getByRole('combobox', { name });
+const scheme = () => within(screen.getByRole('group', { name: 'Схема притачивания' }));
 const optionTexts = (name) => within(select(name)).getAllByRole('option').map((o) => o.textContent);
 
 beforeEach(() => useStore.setState({ labelLibrary: LABEL_LIBRARY_SEED }));
@@ -74,8 +75,7 @@ describe('LabelRow — снятое с продажи', () => {
     expect(optionTexts('Вариант')).toContain('Своя (дизайн клиента) (снят с продажи)');
     expect(select('Материал')).toHaveValue('canvas');
     expect(optionTexts('Материал')).toContain('Хлопковый канвас (снят с продажи)');
-    expect(select('Схема притачивания')).toHaveValue('inseam');
-    expect(optionTexts('Схема притачивания')).toContain('Петля вшивная (шов) (снят с продажи)');
+    expect(scheme().getByText('Петля вшивная (шов) (снят с продажи)')).toBeInTheDocument();
     expect(screen.getByText(/Бирка 1, 55/)).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -84,13 +84,14 @@ describe('LabelRow — снятое с продажи', () => {
     row({ label_type: 'brand', variant_id: 'standard' }, RETIRED);
     expect(optionTexts('Вариант')).toEqual(['Стандартная', 'Бирка клиента — пришлёт сам']);
     expect(optionTexts('Материал')).toEqual(['Тканая', 'Полиэстер']);
-    expect(optionTexts('Схема притачивания')).toEqual(['—', 'На воротнике (спина)']);
+    expect(scheme().getAllByRole('button').map((b) => b.textContent.replaceAll('\u00a0', ' '))).toEqual([
+      'На воротнике (спина)', 'Левый нижний срез', 'Правый нижний срез', 'Левый рукав', 'Правый рукав', 'Пояс слева', 'Пояс худи или низ футболки',
+    ]);
   });
 
   it('прежний свободный текст схемы показан как есть', () => {
     row({ label_type: 'size', attach_scheme: 'Под ярлыком' });
-    expect(select('Схема притачивания')).toHaveValue('Под ярлыком');
-    expect(optionTexts('Схема притачивания')).toContain('Под ярлыком (нет в справочнике)');
+    expect(scheme().getByText('Под ярлыком (нет в справочнике)')).toBeInTheDocument();
   });
 });
 
@@ -110,8 +111,8 @@ describe('LabelRow — бланк и схема пишутся в позицию
 
   it('схема притачивания — id схемы библиотеки', () => {
     const onChange = row({ label_type: 'brand' });
-    fireEvent.change(select('Схема притачивания'), { target: { value: 'neck' } });
-    expect(onChange).toHaveBeenCalledWith({ attach_scheme: 'neck' });
+    fireEvent.click(scheme().getByRole('button', { name: 'Левый рукав' }));
+    expect(onChange).toHaveBeenCalledWith({ attach_scheme: 'left-sleeve' });
   });
 
   it('смена вида сбрасывает вариант', () => {

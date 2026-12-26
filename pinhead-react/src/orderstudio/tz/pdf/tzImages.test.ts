@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fixtureCatalogs, loadFixture } from '../../fixtures/loadFixture.testutil';
 import type { TzBox, TzLayout } from '../model/layoutPager';
+import { DRAWN_SCHEMES } from '../../catalog/attachSchemes';
+import { SCHEME_PICTURES } from '../../catalog/schemePictures';
 import { photoPx, prepareVisuals, type TzImageDeps } from './tzImages';
 import { TzPdfError } from './tzPdfError';
 import { JPEG_1PX, LOGO_SVG, PNG_1PX } from './tzPdf.testutil';
@@ -60,6 +62,15 @@ describe('tzImages — фото, превью макета, мокапы', () =>
     const d = deps({ 'a/s.jpg': JPEG_1PX });
     await prepareVisuals(layoutOf(img('a/s.jpg', 'label'), img('a/s.jpg', 'scheme')), ctx(), d);
     expect(d.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('чертёж стандартной схемы притачивания — из кода, без загрузки; у каждой схемы он есть', async () => {
+    const d = deps({});
+    const v = await prepareVisuals(layoutOf(...DRAWN_SCHEMES.map((s) => img(`scheme:${s.id}`, 'scheme'))), ctx(), d);
+    expect(d.download).not.toHaveBeenCalled();
+    expect(new Set([...v.values()].map((x) => (x as { markup: string }).markup)).size).toBe(6);
+    expect(Object.keys(SCHEME_PICTURES).sort()).toEqual(DRAWN_SCHEMES.map((s) => s.id).sort());
+    await expect(prepareVisuals(layoutOf(img('scheme:nope', 'scheme')), ctx(), d)).rejects.toThrow(TzPdfError);
   });
 
   it('SVG-фото — только очищенным вектором', async () => {

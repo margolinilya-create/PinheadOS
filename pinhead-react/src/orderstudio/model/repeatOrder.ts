@@ -169,7 +169,7 @@ export function previewSources(src: SalesOrder): Set<string> {
       if (p.artwork_path && asset?.has_preview === true) out.add(p.artwork_path);
     }
     for (const f of specFiles(it)) if (/\.pdf$/i.test(f.path)) out.add(f.path);
-    for (const l of it.labels) for (const path of l.preview_paths) if (/\.pdf$/i.test(path)) out.add(path);
+    for (const l of it.labels) for (const path of [...l.preview_paths, l.attach_image_path]) if (/\.pdf$/i.test(path)) out.add(path);
   }
   return out;
 }

@@ -9,6 +9,8 @@ import type { OrderPrice } from '../../pricing/priceOrder';
 import { METHOD_LABELS, leadDaysOf } from '../../model/printMethods';
 import { gridQty } from '../../model/factory';
 import { itemTitle } from '../../model/itemOps';
+import { isManualLabel, isUnpricedLabel, labelTitle } from '../../catalog/labels';
+import type { LabelLibrary } from '../../catalog/types';
 import { customsText, extraText } from '../../model/itemSpec';
 
 export interface KpLine {
@@ -30,6 +32,8 @@ export interface KpItem {
   lines: KpLine[];
   /** Кастом, обработки и варка — строкой под нанесениями; нечего назвать — поля нет */
   works?: string;
+  /** Бирки строкой; бирок нет — поля нет */
+  labels?: string;
   leadDays: number | null;
 }
 
@@ -66,7 +70,16 @@ function worksOf(it: SalesItem, extras: readonly ExtraName[]): string {
   ].filter(Boolean).join(', ');
 }
 
-export function kpDocument(order: SalesOrder, price: OrderPrice, today: string, extras: readonly ExtraName[] = []): KpDoc {
+function labelsOf(it: SalesItem, library: LabelLibrary | null): string {
+  return it.labels.map((l) => {
+    const noPrice = it.manual_unit_price == null && (isUnpricedLabel(library, l) || (isManualLabel(library, l) && !it.spec.brand_price));
+    return `${labelTitle(library, l)}${noPrice ? ' (цена уточняется)' : ''}`;
+  }).join('; ');
+}
+
+export function kpDocument(
+  order: SalesOrder, price: OrderPrice, today: string, extras: readonly ExtraName[] = [], library: LabelLibrary | null = null,
+): KpDoc {
   const byKey = new Map(price.items.map((p) => [p.key, p]));
   const items = order.items.map((it): KpItem => {
     const p = byKey.get(it.key);
@@ -86,6 +99,7 @@ export function kpDocument(order: SalesOrder, price: OrderPrice, today: string, 
         unit: unitOf.get(pr.key) ?? null,
       })),
       ...(worksOf(it, extras) ? { works: worksOf(it, extras) } : {}),
+      ...(it.labels.length ? { labels: labelsOf(it, library) } : {}),
       leadDays: leadDaysOf(it.prints.map((pr) => pr.method)),
     };
   });

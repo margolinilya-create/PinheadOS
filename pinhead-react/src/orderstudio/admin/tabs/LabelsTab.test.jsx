@@ -84,7 +84,7 @@ describe('LabelsTab — редактор библиотеки', () => {
     expect(screen.getByText('Брендовая бирка: у варианта 4 нет названия')).toBeInTheDocument();
     fireEvent.change(within(brandSection()).getByRole('textbox', { name: 'Название: Брендовая бирка, вариант 4' }), { target: { value: 'Сатин' } });
     fireEvent.change(within(brandSection()).getByRole('textbox', { name: 'Название: Брендовая бирка, материал 4' }), { target: { value: 'Атлас' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Название: схема 3' }), { target: { value: 'Под ярлык' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Название: схема 9' }), { target: { value: 'Под ярлык' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() => expect(putMock).toHaveBeenCalled());
@@ -92,7 +92,9 @@ describe('LabelsTab — редактор библиотеки', () => {
     const brand = value.kinds.find((k) => k.type === 'brand');
     expect(brand.variants.at(-1)).toEqual({ id: 'v-4', name: 'Сатин', price: 0, withMaterial: false, active: true });
     expect(brand.materials.at(-1)).toEqual({ key: 'm-4', name: 'Атлас', priceDelta: 0, active: true });
-    expect(value.schemes.at(-1)).toEqual({ id: 's-3', name: 'Под ярлык', active: true });
+    // Стандартные схемы записываются вместе с правкой: дальше их названия и продажу держит база
+    expect(value.schemes.map((s) => s.id)).toEqual(['neck', 'inseam', 'left-hem', 'right-hem', 'left-sleeve', 'right-sleeve', 'waist-left', 'waist', 's-9']);
+    expect(value.schemes.at(-1)).toEqual({ id: 's-9', name: 'Под ярлык', active: true });
   });
 
   it('конфликт: правки на экране, сохранение закрыто до свежей версии', async () => {

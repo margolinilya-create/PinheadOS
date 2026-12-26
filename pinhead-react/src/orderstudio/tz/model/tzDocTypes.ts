@@ -70,7 +70,7 @@ export interface TzLabel {
   previews: string[];
   /** Схема притачивания названием; неизвестная — «<id> (нет в справочнике)» */
   scheme: string;
-  /** Картинка схемы — только `attach_image_path` бирки (решение 23) */
+  /** Картинка схемы: файл `attach_image_path` бирки, иначе чертёж стандартной схемы `scheme:<id>` */
   schemeImage: string | null;
 }
 
