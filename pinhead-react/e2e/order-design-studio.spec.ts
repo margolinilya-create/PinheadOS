@@ -167,13 +167,18 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     expect(text).toContain('\x89PNG');
   });
 
-  test('«Скачать КП» в шапке заказа — PDF с мокапом (Э6)', async ({ page }) => {
+  test('«Скачать КП» в шапке заказа — просмотр, затем PDF с мокапом (Э6)', async ({ page }) => {
     await installSupabaseMock(page, mock([]));
     await page.goto(`/sales/${ORDER_ID}?tab=summary&studio=1`);
     const btn = page.getByRole('button', { name: 'Скачать КП', exact: true });
     await expect(btn).toBeVisible();
-    const download = page.waitForEvent('download');
     await btn.click();
+    const dialog = page.getByRole('dialog', { name: 'Коммерческое предложение' });
+    // Лист нарисован, а не пустое место под него
+    await expect(dialog.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByText(/Страница 1 из \d+\. .*PH-9150/)).toBeAttached();
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Скачать PDF' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('PH-9150-KP.pdf');
     const bytes = readFileSync(await file.path());

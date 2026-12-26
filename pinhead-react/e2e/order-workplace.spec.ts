@@ -4,7 +4,7 @@ import { installSupabaseMock, FX_CREATED, type MockCall } from './support/mockSu
 import { hoodieItem, orderCatalogs } from './support/orderCatalogFx';
 import { seedFlatObjects, seedFlatsCatalog } from './support/flatsFixture';
 import {
-  clientFacts, closePanel, doneClient, openBreakdown, openClient, openSection, orderTotal, panel,
+  clientFacts, closePanel, createOrder, doneClient, openBreakdown, openClient, openSection, orderTotal, panel,
 } from './support/orderFlowUi';
 
 /**
@@ -120,9 +120,8 @@ test.describe('рабочее место заказа', () => {
     await installSupabaseMock(page, { calls });
     await page.goto('/sales?studio=1');
 
-    await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-    await expect(page).toHaveURL(/\/sales\/mock-sales-1\?tab=item$/);
-    await page.getByRole('button', { name: 'Добавить изделие' }).click();
+    await createOrder(page);
+    await expect(page).toHaveURL(/\/sales\/mock-sales-1\?item=/);
 
     // Модель → ткань → цвет → размеры 10 + 5 → обработка
     await page.getByRole('button', { name: /^Худи Regular regular/ }).click();

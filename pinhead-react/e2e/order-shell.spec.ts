@@ -101,7 +101,7 @@ test('счётчик в меню не закрывает название раз
   expect(gap).toBeGreaterThanOrEqual(0);
 });
 
-test('«Новый заказ» создаёт черновик и открывает его', async ({ page }) => {
+test('«Новый заказ»: до подтверждения окна черновика нет, двойное нажатие — один заказ', async ({ page }) => {
   const calls: MockCall[] = [];
   await installSupabaseMock(page, { salesOrders: [SALES_ROW], calls });
   await page.goto('/sales?studio=1');
@@ -109,9 +109,30 @@ test('«Новый заказ» создаёт черновик и открыв�
 
   // Кнопка в шапке списка: на телефоне меню свёрнуто, кнопку меню проверяет OrderLayout.test
   await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
-  // Dev-вход (`dev`, не uuid) своих черновиков в базе не имеет — создаётся новый
-  await expect(page).toHaveURL(/\/sales\/mock-sales-1\?tab=item$/);
-  expect(calls.filter((c) => c.kind === 'rpc' && c.name === 'order_v4_save_full')).toHaveLength(1);
+  const dialog = page.getByRole('dialog', { name: 'Новый заказ' });
+  const saves = () => calls.filter((c) => c.kind === 'rpc' && c.name === 'order_v4_save_full');
+  await expect(dialog.getByLabel('Клиент')).toBeFocused();
+  await dialog.getByLabel('Клиент').fill('ООО Ромашка');
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sales\?/);
+  expect(saves()).toHaveLength(0);
+
+  await page.getByRole('main').getByRole('button', { name: 'Новый заказ' }).first().click();
+  // Прошлый ввод не остался; без клиента заказа нет
+  await expect(dialog.getByLabel('Клиент')).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Создать и выбрать изделие' }).click();
+  await expect(dialog.getByText('Укажите клиента')).toBeVisible();
+  expect(saves()).toHaveLength(0);
+
+  await dialog.getByLabel('Клиент').fill('ООО Ромашка');
+  await dialog.getByLabel('Контактное лицо').fill('Анна');
+  await dialog.getByRole('button', { name: 'Создать и выбрать изделие' }).dblclick();
+  // Сразу выбор модели первого изделия
+  await expect(page).toHaveURL(/\/sales\/mock-sales-1\?.*item=/);
+  await expect(page.locator('#item-sec-model')).toHaveAttribute('open', '');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('ООО Ромашка');
+  expect(saves()).toHaveLength(1);
 });
 
 test('мок пишет журнал RPC и Storage', async ({ page }) => {

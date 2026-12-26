@@ -17,7 +17,7 @@ import { OrderTable } from './orders/OrderTable';
 import styles from './orders/Orders.module.css';
 import { DUE_LABELS, PAY_LABELS, STAGES, filterFromParams, filterSalesList, stageOf } from './salesListFilter';
 import { readSalesView, saveSalesView } from './salesView';
-import { useNewOrder } from './useNewOrder';
+import { openNewOrder } from './newOrder';
 
 const VIEWS = [['board', 'Доска'], ['list', 'Список']];
 const SORTS = [{ value: 'updated', label: 'Недавно изменённые' }, { value: 'due', label: 'По\u00a0сроку сдачи' }];
@@ -41,7 +41,6 @@ export default function SalesList() {
   const catalogs = useStore(useShallow((s) => ({
     skuCatalog: s.skuCatalog, suppliers: s.suppliers ?? [], fabricsCatalog: s.fabricsCatalog,
   })));
-  const { start: onCreate, busy: creating } = useNewOrder();
 
   useEffect(() => { loadList(); }, [loadList]);
 
@@ -104,7 +103,7 @@ export default function SalesList() {
           <>
             <HeadAction icon="calculator" label="Экспресс-расчёт" to="/express" />
             <HeadAction icon="swatch" label={'Ткани и\u00a0поставщики'} to="/fabrics" />
-            {canCreate && <HeadAction primary icon="plus" label={creating ? 'Открываем…' : 'Новый заказ'} onClick={onCreate} disabled={creating} />}
+            {canCreate && <HeadAction primary icon="plus" label="Новый заказ" onClick={openNewOrder} />}
           </>
         )}
       >
@@ -177,8 +176,7 @@ export default function SalesList() {
             stage={stage}
             filtered={narrowed}
             allDonePath={pathWith({ status: 'done' })}
-            onNewOrder={canCreate ? onCreate : undefined}
-            creating={creating}
+            onNewOrder={canCreate ? openNewOrder : undefined}
             catalogs={catalogs}
             showManager={lead}
             rowPath={rowPath}

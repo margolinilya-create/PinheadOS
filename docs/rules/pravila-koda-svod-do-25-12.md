@@ -157,7 +157,7 @@
 - Стейт: Zustand слайсы, useShallow обязателен для объектных селекторов
 - Тесты рядом с файлами: `Component.test.jsx`, `util.test.ts`
 - Lazy loading: ExpressCalc, AdminPanel, SkuEditor, SalesList, OrderWorkplace, SalesStaff, OrderSettings;
-  экран заказа (23.12) — ClientPanel, TzGroupsPanel, ColorCopyDialog, FlatViews;
+  экран заказа (23.12) — ClientPanel, TzDialog, ColorCopyDialog, FlatViews;
   веха 5а — DesignTab (холст), DesignSide, DesignPreview, exportPdf, loadPdf, seedFlats, FlatsTab, схема флэтов;
   веха 5б — FlatEditor (редактор флэта с холстом konva), FlatPreview (телефон, без konva);
   веха 6+7 — TzSummary (готовность и отправка в «Итоге»), модель чек-листа (`useSendChecklist`), движок `tzPdf`
