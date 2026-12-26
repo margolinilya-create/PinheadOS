@@ -19,7 +19,6 @@ import { applyPlacement, parseLayout, placementOf, remapToFlat, type PlaceCtx } 
 import { toast } from '../../../../store/useToastStore';
 import { useDesignStore } from '../../store/useDesignStore';
 import { MSG_ADD_BLOCKED_MISMATCH } from '../useArtworkActions';
-import { shownOn } from '../../geometry/sleeveOnFront';
 import { viewZone } from '../../geometry/view';
 import { SWAP_ZONE } from '../../catalog/sleeveZones';
 import {
@@ -97,7 +96,7 @@ export function pasteLayer(
 ): { prints: SalesPrint[]; key: string } | null {
   const pl = placementOf(copied, ctx.flat);
   let next: SalesPrint | null = null;
-  if (pl && shownOn(ctx.flat, pl.view, view)) {
+  if (pl && pl.view === view) {
     const copy = { ...copied, key: newSalesPrint().key };
     const shifted = { ...pl, print_key: copy.key, x_mm: pl.x_mm + DUPLICATE_SHIFT_MM, y_mm: pl.y_mm + DUPLICATE_SHIFT_MM };
     const placed = applyPlacement(copy, shifted, ctx);

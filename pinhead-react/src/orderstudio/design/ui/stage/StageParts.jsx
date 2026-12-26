@@ -1,13 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { pluralize } from '../../../../utils/i18n';
-import { viewFor } from '../../geometry/sleeveOnFront';
 import { defaultAreaId } from '../../geometry/view';
 import { placementOf } from '../../model/layout';
 import ViewTabs from '../panel/ViewTabs';
 import { Icon } from '../../../../ui/Icon';
 import { garmentHexOf } from '../../assets/garmentHex';
 import { useDesignStore } from '../../store/useDesignStore';
-import { placeGeometry, shownPlacements, whereOf } from '../panel/panelOps';
+import { placeGeometry, viewPlacements, whereOf } from '../panel/panelOps';
 import { LEVEL_LABELS, artContextOf, preflightIssues } from '../panel/preflightIssues';
 import { useArtStats } from '../panel/useArtStats';
 import { isLightFabric } from '../../assets/artStats';
@@ -31,7 +30,7 @@ export const MSG_PICK_PRINT = 'Выберите нанесение на холс
 
 /** Выбранное нанесение текущего вида и его зона; без выбора — зона по умолчанию вида */
 function targetOf(d, item) {
-  const entry = shownPlacements(item.prints, d.ctx, d.view).find((e) => e.print.key === d.selectedKey) ?? null;
+  const entry = viewPlacements(item.prints, d.ctx, d.view).find((e) => e.print.key === d.selectedKey) ?? null;
   if (entry) {
     const where = whereOf(entry.pl, d.ctx);
     return where ? { entry, ...where } : null;
@@ -146,8 +145,7 @@ function Checks({ d, item }) {
     const pl = placements.find((p) => p.print_key === key);
     const s = useDesignStore.getState();
     // `setView` снимает выбор — сначала вид, потом выбор
-    const next = pl && viewFor(ctx.flat, pl.view, d.view);
-    if (next && next !== d.view) s.setView(next);
+    if (pl && pl.view !== d.view) s.setView(pl.view);
     s.select(key);
   };
   return (

@@ -11,7 +11,6 @@ import type { getEffectiveRules } from '../../../../utils/skuRules';
 import type { DesignView, FlatView, GarmentFlat, Placement, PrintArea } from '../../types';
 import { VIEW_LABELS } from '../../catalog/flatLabels';
 import { rotatedAabb } from '../../geometry/coords';
-import { viewFor } from '../../geometry/sleeveOnFront';
 import { placementOf, zoneNameOf, type PlaceCtx } from '../../model/layout';
 import { defaultMethod } from '../../../model/printMethods';
 import { useDesignStore } from '../../store/useDesignStore';
@@ -85,7 +84,7 @@ export function placesOf(d: Pick<PlacesTab, 'flat' | 'ctx' | 'views'>, item: { p
 export function addPlace(d: PlacesTab, place: Place): void {
   const s = useDesignStore.getState();
   // `setView` снимает выбор и место — сначала вид
-  s.setView(viewFor(d.flat, place.view, d.view));
+  s.setView(place.view);
   let key: string | null = null;
   if (!d.addBlocked) {
     s.commit('Место нанесения', (it: SalesItem) => {
@@ -97,19 +96,13 @@ export function addPlace(d: PlacesTab, place: Place): void {
       return res && { prints: res.prints, flat_id: d.flat.id };
     });
   }
-  if (key) {
-    s.select(key);
-    return;
-  }
-  // Заглушки нет — файл ждет зона, а она на своем виде
-  s.setView(place.view);
-  s.setTargetArea(place.area.id);
+  if (key) s.select(key);
+  else s.setTargetArea(place.area.id);
 }
 
 /** Занятое место: его вид и верхнее нанесение; уже выбранное остается выбранным */
 export function openPlace(d: PlacesTab, place: Place): void {
   const s = useDesignStore.getState();
-  const view = viewFor(d.flat, place.view, d.view);
-  if (view !== d.view) s.setView(view);
+  if (place.view !== d.view) s.setView(place.view);
   s.select(d.selectedKey && place.keys.includes(d.selectedKey) ? d.selectedKey : place.keys.at(-1) ?? null);
 }

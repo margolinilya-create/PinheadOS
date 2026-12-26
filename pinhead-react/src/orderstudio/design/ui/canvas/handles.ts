@@ -101,15 +101,6 @@ export function resizedBy(g: Geometry, dx: number, dy: number): Geometry {
   return { ...g, x_mm: cx - nextW / 2, y_mm: cy - nextH / 2, width_mm: nextW, height_mm: nextH };
 }
 
-/** Новый размер вокруг середины — у рукава на переде, как в прототипе: макет не съезжает с оси рукава */
-export function recentred(from: Geometry, next: Geometry): Geometry {
-  return {
-    ...next,
-    x_mm: from.x_mm + (from.width_mm - next.width_mm) / 2,
-    y_mm: from.y_mm + (from.height_mm - next.height_mm) / 2,
-  };
-}
-
 /** Ширина на `delta` мм больше или меньше — стрелками с клавиатуры */
 export function widthBy(g: Geometry, delta: number): Geometry {
   const k = delta / g.width_mm;
