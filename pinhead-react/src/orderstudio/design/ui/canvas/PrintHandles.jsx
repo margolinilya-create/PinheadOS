@@ -3,7 +3,7 @@ import { Icon } from '../../../../ui/Icon';
 import ui from '../../../../ui/theme.module.css';
 import { useMenu } from '../../../../ui/useMenu';
 import { CANVAS_LABELS } from './canvasChange';
-import { HANDLE_SIZE, nextFlip, resizedBy, rotatedBy, snapAngle, widthBy } from './handles';
+import { HANDLE_SIZE, nextFlip, recentred, resizedBy, rotatedBy, snapAngle, widthBy } from './handles';
 import styles from './EditorCanvas.module.css';
 
 /** Нажатие с дрожью руки — нажатие, а не поворот, px */
@@ -26,9 +26,10 @@ function ResizeIcon() {
  *
  * Поворот и размер тянут: пока тянут, геометрия идет в `onLive` (в заказ не пишется), отпустили — одна
  * правка `onCommit`. С клавиатуры и простым нажатием поворот — на 90°, размер — стрелками по 10 мм.
+ * `centred` — размер меняется вокруг середины (рукав на переде), а не от левого верхнего угла.
  * `copyMenu(print, close)` — пункты «Копия на другое место»: их считает панель, холст о видах не знает.
  */
-export function PrintHandles({ spots, placement: pl, geometry, coarse, toMm, onLive, onCommit, onRefocus, copyMenu, size }) {
+export function PrintHandles({ spots, placement: pl, geometry, coarse, toMm, onLive, onCommit, onRefocus, copyMenu, size, centred = false }) {
   const layer = useRef(null);
   const drag = useRef(null);
   /** За жестом браузер присылает `click` — это не нажатие «на 90°» */
@@ -54,6 +55,9 @@ export function PrintHandles({ spots, placement: pl, geometry, coarse, toMm, onL
   const place = (next, label = CANVAS_LABELS.transform, coalesceKey) => onCommit({ kind: 'place', key, label, geometry: next, coalesceKey });
   const quarter = () => place({ ...geometry, rotation_deg: snapAngle(geometry.rotation_deg + 90, false) });
 
+  // Вокруг середины угол уходит вдвое медленнее руки — сдвиг удваивается
+  const resized = (g, dx, dy) => (centred ? recentred(g, resizedBy(g, 2 * dx, 2 * dy)) : resizedBy(g, dx, dy));
+
   const start = (mode) => (e) => {
     if (e.button > 0 || drag.current) return;
     const from = toMm(e.clientX, e.clientY);
@@ -68,7 +72,7 @@ export function PrintHandles({ spots, placement: pl, geometry, coarse, toMm, onL
     const at = toMm(e.clientX, e.clientY);
     if (!at) return;
     d.next = d.mode === 'resize'
-      ? resizedBy(d.base, at.x_mm - d.from.x_mm, at.y_mm - d.from.y_mm)
+      ? resized(d.base, at.x_mm - d.from.x_mm, at.y_mm - d.from.y_mm)
       : rotatedBy(d.base, { x: d.from.x_mm, y: d.from.y_mm }, { x: at.x_mm, y: at.y_mm }, e.shiftKey);
     onLive({ key, geometry: d.next });
   };
@@ -89,7 +93,8 @@ export function PrintHandles({ spots, placement: pl, geometry, coarse, toMm, onL
     if (!dir || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     e.stopPropagation();
-    place(widthBy(geometry, dir * KEY_STEP_MM), CANVAS_LABELS.transform, `size:${key}`);
+    const next = widthBy(geometry, dir * KEY_STEP_MM);
+    place(centred ? recentred(geometry, next) : next, CANVAS_LABELS.transform, `size:${key}`);
   };
 
   const flip = nextFlip(geometry);

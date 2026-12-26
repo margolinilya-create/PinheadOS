@@ -65,6 +65,8 @@ export interface ArtworkTarget {
 }
 
 export interface AddArtworkOpts extends PlaceArtworkOpts {
+  /** Вид, на зону которого бросили файл; нет — вид холста или выбранного макета */
+  view?: DesignView;
   /** Зона флэта; нет или не на этом виде — зона по умолчанию */
   areaId?: string;
 }
@@ -241,7 +243,8 @@ function withTargetArea(opts: AddArtworkOpts, t: ArtworkTarget): AddArtworkOpts 
 }
 
 /** Файл с диска → бакет → нанесение. Ключ нанесения либо `null` (причина — тостом) */
-export async function addArtworkFile(file: File, t: ArtworkTarget, opts: AddArtworkOpts = {}): Promise<string | null> {
+export async function addArtworkFile(file: File, target: ArtworkTarget, opts: AddArtworkOpts = {}): Promise<string | null> {
+  const t = opts.view ? { ...target, view: opts.view } : target;
   // Место читается ДО загрузки: пока файл идёт, выбор могли сменить
   const at = withTargetArea(opts, t);
   if (!precheck(t, at, MSG_OTHER_ITEM)) return null;

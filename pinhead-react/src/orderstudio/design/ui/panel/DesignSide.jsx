@@ -5,6 +5,7 @@ import { makeOrderPricer } from '../../../screens/useOrderPrice';
 import { techUnitPrices } from '../../../pricing/techPrices';
 import { METHOD_ORDER } from '../../../model/printMethods';
 import { flatsForModel } from '../../catalog/pickFlat';
+import { viewFor } from '../../geometry/sleeveOnFront';
 import { areaFor } from '../../model/areaFor';
 import { placementOf, zoneNameOf } from '../../model/layout';
 import FlatPicker from './FlatPicker';
@@ -26,7 +27,7 @@ import LayerList from './LayerList';
 import Step from './Step';
 import { Icon } from '../../../../ui/Icon';
 import ui from '../../../../ui/theme.module.css';
-import { duplicateLayer, moveLayer, patchPrint, placeGeometry, viewPlacements } from './panelOps';
+import { duplicateLayer, moveLayer, patchPrint, placeGeometry, shownPlacements } from './panelOps';
 import { CANVAS_LABELS } from '../canvas/canvasChange';
 import styles from '../DesignTab.module.css';
 
@@ -56,7 +57,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   const undoRef = useRef(null);
   const select = useDesignStore((s) => s.select);
 
-  const entries = useMemo(() => viewPlacements(item.prints, ctx, view), [item.prints, ctx, view]);
+  const entries = useMemo(() => shownPlacements(item.prints, ctx, view), [item.prints, ctx, view]);
   const placements = useMemo(() => item.prints.map((p) => placementOf(p, ctx.flat)).filter(Boolean), [item.prints, ctx]);
   const free = useMemo(
     () => item.prints.map((print, index) => ({ print, index })).filter(({ print }) => !placementOf(print, ctx.flat)),
@@ -83,7 +84,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   })));
   const pricer = useMemo(() => makeOrderPricer(catalogs), [catalogs]);
   const techPrices = selected ? techUnitPrices(pricer, order, item, selected.print.key, METHOD_ORDER) : {};
-  const destination = areaFor(ctx.flat, view, ctx.areaAllowed, d.targetAreaId ?? selected?.pl.area_id);
+  const destination = areaFor(ctx.flat, d.workView, ctx.areaAllowed, d.targetAreaId ?? selected?.pl.area_id);
   const silhouettes = useMemo(() => flatsForModel(d.flats.catalog, item, d.sku), [d.flats.catalog, item, d.sku]);
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
     setFocusWidth(key);
   };
   const onMove = (key, dir) => {
-    if (d.commitPrints('Порядок', (prints) => moveLayer(prints, key, dir, ctx))) setFocusKey(key);
+    if (d.commitPrints('Порядок', (prints) => moveLayer(prints, key, dir, ctx, view))) setFocusKey(key);
   };
   const onDuplicate = (key) => {
     let next = null;
@@ -118,7 +119,8 @@ export default function DesignSide({ d, order, item, price, readOnly, onOpenItem
   };
   const onShow = (key) => {
     const pl = placements.find((p) => p.print_key === key);
-    if (pl && pl.view !== view) useDesignStore.getState().setView(pl.view);
+    const next = pl && viewFor(ctx.flat, pl.view, view);
+    if (next && next !== view) useDesignStore.getState().setView(next);
     select(key);
     setFocusKey(key);
   };

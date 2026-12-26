@@ -65,13 +65,18 @@ describe('места изделия', () => {
     expect(place(tab(), 'Левая грудь').keys).toHaveLength(1);
   });
 
-  it('рукав: нанесение на своем виде, отступ от низа рукава; занятое место открывает вид', () => {
+  it('рукав: нанесение на своем виде, отступ от низа рукава; на переде место открывается здесь же, со спины — на переде', () => {
     addPlace(tab(), place(tab(), 'Правый рукав'));
     expect(prints[0]).toMatchObject({ width_mm: 70, zone: 'Правый рукав', offset_from: 'part_seam' });
     expect(placementOf(prints[0], FLAT)?.view).toBe('sleeve_right');
     useDesignStore.getState().setView('front');
     openPlace(tab(), place(tab(), 'Правый рукав'));
-    expect(useDesignStore.getState()).toMatchObject({ view: 'sleeve_right', selectedPrintKey: prints[0].key });
+    expect(useDesignStore.getState()).toMatchObject({ view: 'front', selectedPrintKey: prints[0].key });
+    openPlace(tab(FLAT, { view: 'back' }), place(tab(), 'Правый рукав'));
+    expect(useDesignStore.getState().view).toBe('front');
+    const own = { ...FLAT, id: 'svoy-siluet' };
+    openPlace(tab(own), { ...place(tab(), 'Правый рукав') });
+    expect(useDesignStore.getState().view).toBe('sleeve_right');
   });
 });
 

@@ -101,7 +101,7 @@ async function open(page: Page) {
 test.describe('вкладка «Дизайн» 2.0', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне — превью без холста');
 
-  test('места на изделии: рукав и левая грудь ставятся с холста, макет рукава виден на переде', async ({ page }) => {
+  test('места на изделии: рукав и левая грудь ставятся с холста, рукав правится прямо на переде', async ({ page }) => {
     const calls: MockCall[] = [];
     await installSupabaseMock(page, mock(calls));
     await open(page);
@@ -111,15 +111,37 @@ test.describe('вкладка «Дизайн» 2.0', () => {
     await expect(row.getByRole('button')).toHaveText([/Грудь \(перед\)/, /Левая грудь/, /Правый рукав/, /Левый рукав/, /Спина/, /Этикетка/]);
 
     await spots.getByRole('button', { name: 'Правый рукав: добавить на изделии' }).click();
-    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+    await expect(canvas(page)).toHaveAccessibleName(/вид перед$/);
     await expect.poll(() => saves(calls).at(-1)?.items[0].prints.map((p) => [p.width_mm, p.layout?.view]), { timeout: 10_000 })
       .toEqual([[200, 'front'], [70, 'sleeve_right']]);
 
-    await page.getByRole('tablist', { name: 'Вид изделия' }).getByRole('tab', { name: /^Перед/ }).click();
+    // Тянем за середину макета вбок-вниз: он идет вдоль рукава, середина остается на оси
+    const sleeve = () => saves(calls).at(-1)?.items[0].prints[1] as { width_mm: number; layout: { x_mm: number; y_mm: number; rotation_deg: number } };
+    const before = sleeve();
+    const mid = async () => {
+      const boxes = await Promise.all(['Копия на другое место', 'Изменить размер'].map((name) => page.getByRole('button', { name, exact: true }).boundingBox()));
+      const [a, b] = boxes.map((r) => ({ x: r!.x + r!.width / 2, y: r!.y + r!.height / 2 }));
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+    const from = await mid();
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 10, from.y + 5, { steps: 4 });
+    await page.mouse.move(from.x - 20, from.y + 10, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => sleeve().layout.y_mm, { timeout: 10_000 }).toBeGreaterThan(before.layout.y_mm + 5);
+    expect(sleeve().layout.x_mm).toBeCloseTo(before.layout.x_mm, 0);
+    await page.getByRole('button', { name: 'Изменить размер' }).press('ArrowRight');
+    await expect.poll(() => sleeve().width_mm, { timeout: 10_000 }).toBe(80);
+    expect(sleeve().layout.x_mm).toBeCloseTo(before.layout.x_mm - 5, 0);
+    await page.getByRole('button', { name: 'Повернуть' }).press('Enter');
+    await expect.poll(() => sleeve().layout.rotation_deg, { timeout: 10_000 }).toBe(90);
+
     await row.getByRole('button', { name: /Левая грудь/ }).click();
     await expect.poll(() => saves(calls).at(-1)?.items[0].prints.length, { timeout: 10_000 }).toBe(3);
-    await spots.getByRole('button', { name: 'Правый рукав: открыть нанесение' }).click();
-    await expect(canvas(page)).toHaveAccessibleName(/правый рукав/i);
+    await row.getByRole('button', { name: /Правый рукав/ }).click();
+    await expect(canvas(page)).toHaveAccessibleName(/вид перед$/);
+    await expect(row.getByRole('button', { name: /Правый рукав/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('вид холста и цвет ткани ничего не пишут; пресет и копия на вид — пишут', async ({ page }) => {

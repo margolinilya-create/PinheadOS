@@ -12,7 +12,7 @@ import { textileOfItem } from '../../model/garmentTextile';
 import { placementOf, remapToFlat } from '../model/layout';
 import { useDesignStore } from '../store/useDesignStore';
 import { applyCanvasChange } from './canvas/canvasChange';
-import { patchPrint, viewPlacements } from './panel/printList';
+import { patchPrint, shownPlacements, viewPlacements } from './panel/printList';
 import { MSG_ADD_BLOCKED_MISMATCH, useArtworkActions } from './useArtworkActions';
 import { transferToCurrent, useItemFlat } from './useItemFlat';
 import { measureFlat, useFlatSeams } from './useFlatSeams';
@@ -109,11 +109,17 @@ export function useDesignTab({ order, item, readOnly }) {
     if (view !== ds.view) useDesignStore.getState().setView(view);
   }, [view, ds.view]);
 
+  /** Вид, где живет выбранный макет: рукав правится и на переде, а его зона и место для файла — на виде рукава */
+  const workView = useMemo(
+    () => (flat && shownPlacements(item.prints, { flat }, view).find((x) => x.print.key === ds.selectedKey)?.pl.view) || view,
+    [item.prints, flat, view, ds.selectedKey],
+  );
+
   // Силуэт не от модели (B1): новый логотип встал бы на чужой силуэт — сначала перенос
   const addBlocked = !readOnly && pick.modelChanged;
   const target = useMemo(() => (ctx && !readOnly && !addBlocked ? {
-    orderId: order.id, itemKey: item.key, flat, view, zonesCatalog, category, rules, areaAllowed: itemFlat.areaAllowed, textile,
-  } : null), [ctx, readOnly, addBlocked, order.id, item.key, flat, view, zonesCatalog, category, rules, itemFlat.areaAllowed, textile]);
+    orderId: order.id, itemKey: item.key, flat, view: workView, zonesCatalog, category, rules, areaAllowed: itemFlat.areaAllowed, textile,
+  } : null), [ctx, readOnly, addBlocked, order.id, item.key, flat, workView, zonesCatalog, category, rules, itemFlat.areaAllowed, textile]);
   const art = useArtworkActions(target, addBlocked ? MSG_ADD_BLOCKED_MISMATCH : '');
 
   /** Правка нанесений через историю; `fn(prints) → prints | null` */
@@ -139,7 +145,7 @@ export function useDesignTab({ order, item, readOnly }) {
     setGone({ step: s.past.at(-1) ?? null, kind: change.kind, key: change.key });
     // Удалили выбранное — выбран следующий макет вида, как в прототипе
     if (change.kind === 'remove') {
-      const left = viewPlacements(item.prints, ctx, view).filter((x) => x.print.key !== change.key);
+      const left = shownPlacements(item.prints, ctx, view).filter((x) => x.print.key !== change.key);
       s.select(left.at(-1)?.print.key ?? null);
     }
   }, [ctx, commitPrints, item.prints, view]);
@@ -155,7 +161,8 @@ export function useDesignTab({ order, item, readOnly }) {
     const s = useDesignStore.getState();
     if (kind === view && s.selectedPrintKey) return;
     s.setView(kind);
-    s.select(viewPlacements(item.prints, { flat }, kind).at(-1)?.print.key ?? null);
+    const top = viewPlacements(item.prints, { flat }, kind).at(-1) ?? shownPlacements(item.prints, { flat }, kind).at(-1);
+    s.select(top?.print.key ?? null);
   }, [flat, item.prints, view]);
 
   /** Ctrl+C слоя: строка — в буфер стора, метка «заказ:строка» — в буфер обмена */
@@ -222,7 +229,7 @@ export function useDesignTab({ order, item, readOnly }) {
 
   return {
     orderId: order.id, studio, display, hasPattern, fabricColor: shownColor, suppliers: cat.suppliers,
-    flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, textile, views, view,
+    flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, textile, views, view, workView,
     selectedKey: ds.selectedKey, targetAreaId: ds.targetAreaId, undoLabel: ds.undoLabel, redoLabel: ds.redoLabel,
     art, commitPrints, releaseLayout, onCanvasCommit, switchFlat, switchNote, addBlocked, layerOp, copyLayer,
     gone: gone !== null && gone.step === ds.top ? gone.kind : null,

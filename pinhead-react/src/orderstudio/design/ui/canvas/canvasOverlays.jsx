@@ -66,24 +66,33 @@ function Measure({ points, color, halo }) {
   );
 }
 
+/** Как в прототипе: у рукава на переде одно число, без «от низа рукава» — стрелка сама упирается в низ, а за краем холста текст обрезался бы */
+const alongSleeve = (dims) => ({ ...dims, side: null, vertical: { ...dims.vertical, text: dims.vertical.text.replace(/ (от|за) низ.*/, '') } });
+const ANYWHERE = { x: -1e6, y: -1e6, w: 2e6, h: 2e6 };
 const boxOf = (p) => ({ x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm });
 
 /**
  * Размеры выбранного нанесения: отступ по вертикали и отступ вбок — с опорой в подписи, как в панели и ТЗ, —
  * и плашка Ш×В сбоку. Край зоны виден, только когда макет за него вышел или стоит ближе безопасного отступа.
+ * `tilted` — рукав на переде: виден только отступ вдоль рукава, снаружи от него, а подписи стоят ровно.
  * `others` — остальные нанесения вида, `handles` — кнопки у макета: подписи не закрывают и их
  */
-export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, bounds, handles, colors, darkFabric }) {
+export function DimensionOverlay({ view, garment, placement: p, others, t, zoom, bounds, handles, colors, darkFabric, tilted = null }) {
   const area = findPrintArea(view, p.area_id);
   const x = (mm) => t.px(mm) * zoom;
   const y = (mm) => t.py(mm) * zoom;
-  const marks = layoutDimensions(placementDims(view, area, p, garment), {
-    x, y, bounds, handles,
+  const dims = placementDims(view, area, p, garment);
+  const marks = layoutDimensions(tilted ? alongSleeve(dims) : dims, {
+    x, y, handles,
+    // Края экрана в наклонных координатах не прямые: прижимать к ним подписи нечем
+    bounds: tilted ? ANYWHERE : bounds,
+    outer: tilted?.outer,
     others: others.map((o) => rotatedAabb(boxOf(o), o.rotation_deg)),
   });
   const ink = inkOnFabric(darkFabric, colors.accent);
   const colorOf = { dim: ink.line, danger: colors.danger, warn: colors.guide };
   const { plate } = marks;
+  const upright = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, offsetX: b.w / 2, offsetY: b.h / 2, rotation: tilted ? -tilted.deg : 0 });
   return (
     <Group scaleX={1 / zoom} scaleY={1 / zoom}>
       {marks.edges.map(({ points, tone }) => (
@@ -97,12 +106,12 @@ export function DimensionOverlay({ view, garment, placement: p, others, t, zoom,
       ))}
       {marks.measures.map(({ points, tone }, i) => <Measure key={i} points={points} color={colorOf[tone]} halo={ink.halo} />)}
       {marks.labels.map(({ key, box: b, text, tone }) => (
-        <Group key={key} x={b.x} y={b.y}>
+        <Group key={key} {...upright(b)}>
           <Rect width={b.w} height={b.h} cornerRadius={4} fill={colors.halo} opacity={0.92} />
           <Text y={3} width={b.w} align="center" wrap="none" text={text} fontSize={12} fill={tone === 'dim' ? colors.text : colorOf[tone]} />
         </Group>
       ))}
-      <Group x={plate.box.x} y={plate.box.y}>
+      <Group {...upright(plate.box)}>
         <Rect width={plate.box.w} height={plate.box.h} cornerRadius={4} fill={colors.accent} />
         <Text y={3} width={plate.box.w} align="center" wrap="none" text={plate.text} fontSize={12} fontStyle="bold" fill={colors.onAccent} />
       </Group>

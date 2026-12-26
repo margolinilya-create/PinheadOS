@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Stage, Layer, Image as KImage, Line, Rect } from '../konva';
+import { Stage, Layer, Group, Image as KImage, Line, Rect } from '../konva';
 import { Icon } from '../../../../ui/Icon';
 import { placementOf } from '../../model/layout';
 import { defaultAreaId } from '../../geometry/view';
 import { polygonToZone, rotatedAabb } from '../../geometry/coords';
+import { frameOnFront, shownOn, sleeveOnFront, toSleeve } from '../../geometry/sleeveOnFront';
 import { NEUTRAL_GARMENT_HEX } from '../../assets/garmentHex';
 import { useFlatImage } from '../../assets/useFlatImage';
 import { toast } from '../../../../store/useToastStore';
@@ -32,7 +33,7 @@ import styles from './EditorCanvas.module.css';
  * - `flat` — флэт позиции (`GarmentFlat`, не null: без флэта холст не
  *   монтируется — плашка панели); `view` — 'front' | 'back';
  * - `prints` — нанесения позиции (`item.prints`); на холсте — те, у кого
- *   раскладка на этом флэте и виде (`placementOf`). Порядок слоёв = порядок
+ *   раскладка на этом флэте и виде (`placementOf`), а на переде — и макеты рукавов. Порядок слоёв = порядок
  *   `prints` (номер в ТЗ): первое рисуется ниже всех;
  * - `selectedKey` / `onSelect(key | null)` — выбор (стор дизайна `select`);
  * - `readOnly` — без перетаскивания, кнопок у макета и клавиш правки; выбор,
@@ -41,7 +42,7 @@ import styles from './EditorCanvas.module.css';
  *   `remove`); применяет панель через `applyCanvasChange` внутри
  *   `useDesignStore.commit(change.label, …, change.coalesceKey)`. Холст сам
  *   ничего не пишет, а открытие и перерисовка правок не порождают;
- * - `onDropFile(file, { at, areaId })` — файл брошен на холст или вставлен
+ * - `onDropFile(file, { at, areaId, view })` — файл брошен на холст или вставлен
  *   Ctrl+V (тогда без `at`): форма = `AddArtworkOpts`, можно отдать прямо
  *   `useAddArtwork(...).addFile`;
  * - `orderId` — заказ (картинки логотипов из его бакета); `colorHex` — цвет
@@ -59,6 +60,14 @@ import styles from './EditorCanvas.module.css';
  * Состояние готовности для эталонного снимка — `data-ready="true"` у области
  * холста: флэт и все картинки вида решились (пришли или не вышло).
  */
+
+/**
+ * Рукав на переде: группа konva кладет вид рукава на рисунок переда. Внутри нее — обычные координаты вида рукава,
+ * поэтому макет, магнит, размеры и запись в заказ те же, что на своем виде
+ */
+const tilt = (at, t) => (at ? {
+  x: t.px(at.to.x), y: t.py(at.to.y), offsetX: t.px(at.from.x), offsetY: t.py(at.from.y), rotation: at.deg,
+} : {});
 
 /** Полосы кнопок поверх холста сверху и снизу: под ними ни подписи, ни кнопки макета не видно */
 const BARS_PX = 56;
@@ -87,6 +96,16 @@ function spotsOf(pl, t, zoom, bounds, coarse) {
 function handleBoxes({ at }, coarse) {
   const { r } = HANDLE_SIZE[coarse ? 'coarse' : 'fine'];
   return Object.values(at).map((p) => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r }));
+}
+
+/** Рамки кнопок в координатах группы рукава, экранные px */
+function tiltedBoxes(boxes, at, t, zoom) {
+  if (!at) return boxes;
+  const mm = (px, zero) => (px / zoom - zero) / t.pxPerMM;
+  return boxes.map((b) => {
+    const c = toSleeve(at, { x: mm(b.x + b.w / 2, t.px(0)), y: mm(b.y + b.h / 2, t.py(0)) });
+    return { ...b, x: t.px(c.x) * zoom - b.w / 2, y: t.py(c.y) * zoom - b.h / 2 };
+  });
 }
 
 const shifted = (at, pan) => Object.fromEntries(Object.entries(at).map(([id, p]) => [id, { x: p.x + pan.x, y: p.y + pan.y }]));
@@ -119,7 +138,12 @@ export function EditorCanvas({
   const items = useMemo(
     () => prints
       .map((print, index) => ({ print, index, pl: placementOf(print, flat) }))
-      .filter((x) => x.pl && x.pl.view === view),
+      .filter((x) => x.pl && shownOn(flat, x.pl.view, view))
+      .map((x) => ({
+        ...x,
+        home: flat.views.find((v) => v.kind === x.pl.view) ?? null,
+        at: x.pl.view === view ? null : sleeveOnFront(flat, x.pl.view),
+      })),
     [prints, flat, view],
   );
   /** Геометрия на экране: у макета, который сейчас тянут, — та, что под рукой */
@@ -131,8 +155,12 @@ export function EditorCanvas({
   const { images, settled } = usePlacementImages(orderId, refs);
   const selected = items.find((x) => x.pl.print_key === selectedKey) ?? null;
 
+  // Макет на рукаве переда ходит только вдоль рукава, как в прототипе: и рукой, и любой стрелкой
+  const commitKey = (change) => onCommit(change.kind === 'nudge' && selected?.at
+    ? { ...change, dx_mm: 0, dy_mm: change.dx_mm + change.dy_mm }
+    : change);
   const onKeyDown = useCanvasKeys({
-    readOnly, selectedKey: selected ? selected.pl.print_key : null, onSelect, onCommit, onUndo, onRedo, onDuplicate, zoomBy: vp.zoomBy, fit: vp.fit,
+    readOnly, selectedKey: selected ? selected.pl.print_key : null, onSelect, onCommit: commitKey, onUndo, onRedo, onDuplicate, zoomBy: vp.zoomBy, fit: vp.fit,
   });
 
   /** Узел konva нанесения по ключу — сверяется с пропсами после правки */
@@ -148,7 +176,7 @@ export function EditorCanvas({
   }, [settleRev, items, t]);
 
   // Пересказ выбранного — с паузой
-  const liveText = selected && flatView ? announcePrint(selected.index, selected.print, isOutOfZone(flatView, selected.pl)) : '';
+  const liveText = selected?.home ? announcePrint(selected.index, selected.print, isOutOfZone(selected.home, selected.pl)) : '';
   const [spoken, setSpoken] = useState('');
   useEffect(() => {
     const id = setTimeout(() => setSpoken(liveText), ANNOUNCE_DELAY_MS);
@@ -157,10 +185,17 @@ export function EditorCanvas({
 
   const centerOf = (node) => ({ cx: (node.x() - t.px(0)) / t.pxPerMM, cy: (node.y() - t.py(0)) / t.pxPerMM });
 
-  const onDragMove = (pl, node) => {
-    if (!flatView) return;
+  /** Куда встает середина макета: магнит к осям и середине зоны; у рукава на переде ось одна — вдоль рукава */
+  const snapped = (pl, { home, at }, node) => {
     const { cx, cy } = centerOf(node);
-    const s = snapCenter(cx, cy, snapTargets(flatView, pl.area_id), snapMmAt(t.pxPerMM * vp.zoom));
+    const s = snapCenter(cx, cy, snapTargets(home, pl.area_id), snapMmAt(t.pxPerMM * vp.zoom));
+    return at ? { ...s, cx: pl.x_mm + pl.width_mm / 2, guideX: undefined, guideY: undefined } : s;
+  };
+
+  const onDragMove = (pl, node) => {
+    const own = items.find((x) => x.pl.print_key === pl.print_key);
+    if (!own?.home) return;
+    const s = snapped(pl, own, node);
     node.position({ x: t.px(s.cx), y: t.py(s.cy) });
     const next = s.guideX === undefined && s.guideY === undefined ? null : { x: s.guideX, y: s.guideY };
     setGuides((g) => (g?.x === next?.x && g?.y === next?.y ? g : next));
@@ -170,9 +205,9 @@ export function EditorCanvas({
   const onDragEnd = (pl, node) => {
     setGuides(null);
     setLive(null);
-    if (!flatView || readOnly) return;
-    const { cx, cy } = centerOf(node);
-    const s = snapCenter(cx, cy, snapTargets(flatView, pl.area_id), snapMmAt(t.pxPerMM * vp.zoom));
+    const own = items.find((x) => x.pl.print_key === pl.print_key);
+    if (!own?.home || readOnly) return;
+    const s = snapped(pl, own, node);
     onCommit({
       kind: 'place', key: pl.print_key, label: CANVAS_LABELS.move,
       geometry: { ...geometryOf(pl), x_mm: s.cx - pl.width_mm / 2, y_mm: s.cy - pl.height_mm / 2 },
@@ -214,9 +249,21 @@ export function EditorCanvas({
     e.preventDefault();
     const files = Array.from(e.dataTransfer.files ?? []);
     if (!files.length) return;
-    const at = vp.toMm(e.clientX, e.clientY);
-    const hit = at && Number.isFinite(at.x_mm) && Number.isFinite(at.y_mm);
-    dropFiles(files, hit ? { at, areaId: flatView ? areaAt(flatView, at.x_mm, at.y_mm) : undefined } : {});
+    dropFiles(files, dropAt(vp.toMm(e.clientX, e.clientY)));
+  };
+  /** Куда бросили файл: зона вида, зона рукава на переде или мимо зон */
+  const dropAt = (at) => {
+    if (!at || !Number.isFinite(at.x_mm) || !Number.isFinite(at.y_mm)) return {};
+    const areaId = flatView ? areaAt(flatView, at.x_mm, at.y_mm) : undefined;
+    if (areaId) return { at, areaId, view };
+    for (const v of view === 'front' ? flat.views : []) {
+      const on = sleeveOnFront(flat, v.kind);
+      const p = on && toSleeve(on, { x: at.x_mm, y: at.y_mm });
+      const zone = p && areaAt(v, p.x, p.y);
+      if (zone) return { at: { x_mm: p.x, y_mm: p.y }, areaId: zone, view: v.kind };
+    }
+    // Мимо зон файл ждет выбранный макет; если он на рукаве, точка переда ему ни о чем не говорит
+    return selected?.at ? {} : { at, areaId: undefined };
   };
   const onPaste = (e) => {
     const files = Array.from(e.clipboardData?.files ?? []);
@@ -239,7 +286,7 @@ export function EditorCanvas({
   };
 
   const statusAreaId = selected?.pl.area_id ?? targetAreaId ?? defaultAreaId(flat, view);
-  const statusArea = flatView?.print_areas.find((a) => a.id === statusAreaId) ?? null;
+  const statusArea = (selected?.home ?? flatView)?.print_areas.find((a) => a.id === statusAreaId) ?? null;
   const statusZone = statusArea ? polygonToZone(statusArea.polygon_mm) : null;
   const ready = flatImg.status !== 'loading' && settled;
 
@@ -250,9 +297,17 @@ export function EditorCanvas({
   const empty = flatView && items.length === 0;
 
   const picked = selected && shown(selected.pl);
+  const pickedAt = selected?.at ?? null;
   // Экранные px без панорамы — в них стоят размеры; кнопкам панорама прибавляется
   const bounds = { x: -vp.pan.x, y: -vp.pan.y + BARS_PX, w: vp.size.width, h: Math.max(0, vp.size.height - 2 * BARS_PX) };
-  const spots = picked && !readOnly ? spotsOf(picked, t, vp.zoom, bounds, coarse) : null;
+  const spots = picked && !readOnly ? spotsOf(pickedAt ? frameOnFront(pickedAt, picked) : picked, t, vp.zoom, bounds, coarse) : null;
+  // Кнопки считают в мм вида, где макет живет
+  const toOwnMm = (x, y) => {
+    const p = vp.toMm(x, y);
+    if (!p || !pickedAt) return p;
+    const own = toSleeve(pickedAt, { x: p.x_mm, y: p.y_mm });
+    return { x_mm: own.x, y_mm: own.y };
+  };
   const ink = inkOnFabric(darkFabric, colors.accent);
   const focusCanvas = () => containerRef.current?.focus({ preventScroll: true });
   const menuOpen = () => !!containerRef.current?.querySelector('[aria-haspopup][aria-expanded="true"]');
@@ -309,43 +364,50 @@ export function EditorCanvas({
             {markup && flatView && <NamedAxes view={flatView} t={t} zoom={vp.zoom} flatH={flatMm.h} colors={colors} />}
           </Layer>
           <Layer>
-            {flatView && items.map(({ pl }) => (
-              <PlacementNode
-                key={pl.print_key}
-                placement={shown(pl)}
-                view={flatView}
-                t={t}
-                zoom={vp.zoom}
-                image={images[pl.print_key]}
-                draggable={!readOnly}
-                coarse={coarse}
-                colors={colors}
-                onSelect={onSelect}
-                registerRef={registerRef}
-                onDragMove={onDragMove}
-                onDragEnd={onDragEnd}
-                sidesMarked={markup && pl.print_key === selectedKey}
-              />
+            {items.map(({ pl, home, at }) => home && (
+              <Group key={pl.print_key} {...tilt(at, t)}>
+                <PlacementNode
+                  placement={shown(pl)}
+                  view={home}
+                  t={t}
+                  zoom={vp.zoom}
+                  image={images[pl.print_key]}
+                  draggable={!readOnly}
+                  coarse={coarse}
+                  colors={colors}
+                  onSelect={onSelect}
+                  registerRef={registerRef}
+                  onDragMove={onDragMove}
+                  onDragEnd={onDragEnd}
+                  sidesMarked={markup && pl.print_key === selectedKey}
+                />
+              </Group>
             ))}
           </Layer>
           <Layer listening={false}>
-            {picked && <Rect {...toNode(picked, t)} stroke={ink.line} strokeWidth={1} strokeScaleEnabled={false} dash={[4, 3]} />}
             {spots?.stem && (
               <Line points={spots.stem.flatMap((p) => [p.x / vp.zoom, p.y / vp.zoom])} stroke={ink.line} strokeWidth={1.5} strokeScaleEnabled={false} />
             )}
-            {markup && selected && flatView && (
-              <DimensionOverlay
-                view={flatView}
-                garment={flat.garment_type}
-                placement={picked}
-                others={items.filter((x) => x !== selected).map((x) => x.pl)}
-                t={t}
-                zoom={vp.zoom}
-                bounds={bounds}
-                handles={spots ? handleBoxes(spots, coarse) : NO_BOXES}
-                colors={colors}
-                darkFabric={darkFabric}
-              />
+            {picked && (
+              <Group {...tilt(pickedAt, t)}>
+                {markup && pickedAt && <ZoneShapes view={selected.home} t={t} colors={colors} darkFabric={darkFabric} />}
+                <Rect {...toNode(picked, t)} stroke={ink.line} strokeWidth={1} strokeScaleEnabled={false} dash={[4, 3]} />
+                {markup && selected.home && (
+                  <DimensionOverlay
+                    view={selected.home}
+                    garment={flat.garment_type}
+                    placement={picked}
+                    others={items.filter((x) => x !== selected && x.pl.view === selected.pl.view).map((x) => x.pl)}
+                    t={t}
+                    zoom={vp.zoom}
+                    bounds={bounds}
+                    handles={spots ? tiltedBoxes(handleBoxes(spots, coarse), pickedAt, t, vp.zoom) : NO_BOXES}
+                    colors={colors}
+                    darkFabric={darkFabric}
+                    tilted={pickedAt}
+                  />
+                )}
+              </Group>
             )}
             {markup && <SnapGuides guides={guides} t={t} flatMm={flatMm} colors={colors} />}
           </Layer>
@@ -359,7 +421,8 @@ export function EditorCanvas({
             geometry={geometryOf(picked)}
             coarse={coarse}
             size={vp.size}
-            toMm={vp.toMm}
+            toMm={toOwnMm}
+            centred={!!pickedAt}
             onLive={setLive}
             onCommit={onCommit}
             onRefocus={focusCanvas}
