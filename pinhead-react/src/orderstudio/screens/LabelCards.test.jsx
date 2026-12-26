@@ -62,12 +62,57 @@ describe('LabelCards', () => {
   });
 
   it('другой вариант того же вида меняет бирку, а не добавляет вторую; поля и материал остаются', () => {
+    show([{ label_type: 'hangtag', variant_id: 'standard', place: 'Шов' }]);
+    fireEvent.click(kind('Хэнгтег').getByRole('button', { name: /^Свой/ }));
+    expect(labels()).toMatchObject([{ label_type: 'hangtag', variant_id: 'custom', place: 'Шов' }]);
+    expect(labels()).toHaveLength(1);
+  });
+
+  it('брендовых бирок несколько сразу: у каждой свои поля; сняли одну — другая на месте, вернули — с полями', () => {
     show([{ label_type: 'brand', variant_id: 'standard:canvas', place: 'Шов' }]);
-    fireEvent.click(kind('Брендовая бирка').getByRole('button', { name: /^Своя/ }));
-    expect(labels()).toMatchObject([{ label_type: 'brand', variant_id: 'custom:canvas', place: 'Шов' }]);
-    // Бирку присылает клиент — материала у неё нет
-    fireEvent.click(kind('Брендовая бирка').getByRole('button', { name: /^Бирка клиента/ }));
-    expect(labels()).toMatchObject([{ variant_id: 'send-own' }]);
+    const own = () => kind('Брендовая бирка').getByRole('button', { name: /^Своя/ });
+    fireEvent.click(own());
+    expect(labels()).toMatchObject([{ variant_id: 'standard:canvas', place: 'Шов' }, { variant_id: 'custom', place: '' }]);
+    expect(own()).toHaveAttribute('aria-pressed', 'true');
+    const second = () => within(screen.getByRole('group', { name: 'Бирка 2, своя (дизайн клиента)' }));
+    fireEvent.change(second().getByRole('textbox', { name: 'Где' }), { target: { value: 'Рукав' } });
+    fireEvent.change(second().getByRole('combobox', { name: 'Материал' }), { target: { value: 'polyester' } });
+    fireEvent.click(own());
+    expect(labels()).toMatchObject([{ variant_id: 'standard:canvas', place: 'Шов' }]);
+    fireEvent.click(own());
+    expect(labels()).toMatchObject([{ place: 'Шов' }, { variant_id: 'custom:polyester', place: 'Рукав' }]);
+  });
+
+  it('старый заказ: брендовая без варианта — карточка «Стандартная»; вторая того же варианта — строкой', () => {
+    show([{ label_type: 'brand' }, { label_type: 'brand', variant_id: 'standard:canvas' }]);
+    expect(kind('Брендовая бирка').getAllByRole('button', { pressed: true })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Удалить' })).toBeInTheDocument();
+    expect(screen.getByText('0', { selector: 'output' })).toBeInTheDocument();
+  });
+
+  it('схема: выбрали плиткой, сменили, убрали; фокус не теряется', () => {
+    show([{ label_type: 'size' }]);
+    const scheme = within(screen.getByRole('group', { name: 'Схема притачивания' }));
+    fireEvent.click(scheme.getByRole('button', { name: 'Левый рукав' }));
+    expect(labels()[0].attach_scheme).toBe('left-sleeve');
+    expect(scheme.queryByRole('button', { name: 'Правый рукав' })).toBeNull();
+    expect(scheme.getByRole('button', { name: 'Сменить схему' })).toHaveFocus();
+    fireEvent.click(scheme.getByRole('button', { name: 'Сменить схему' }));
+    fireEvent.click(scheme.getByRole('button', { name: 'Правый рукав' }));
+    expect(labels()[0].attach_scheme).toBe('right-sleeve');
+    fireEvent.click(scheme.getByRole('button', { name: 'Убрать схему' }));
+    expect(labels()[0].attach_scheme).toBe('');
+  });
+
+  it('своя схема файлом: путь — в бирку, выбранная схема снимается; убрали — снова плитки', async () => {
+    storeFile.mockResolvedValue({ path: ART });
+    show([{ label_type: 'size', attach_scheme: 'waist' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Сменить схему' }));
+    fireEvent.change(screen.getByLabelText('Файл своей схемы'), { target: { files: [file('birka.png')] } });
+    await waitFor(() => expect(labels()[0]).toMatchObject({ attach_image_path: ART, attach_scheme: '', preview_paths: [] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать файл своей схемы' }));
+    expect(labels()[0].attach_image_path).toBe('');
+    expect(screen.getByRole('button', { name: 'Левый рукав' })).toBeInTheDocument();
   });
 
   it('показ ничего не пишет; снятый вид не предлагается, но в заказе остаётся', () => {

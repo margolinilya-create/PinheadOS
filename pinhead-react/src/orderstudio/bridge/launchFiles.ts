@@ -109,7 +109,7 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
     const title = itemTitle(item, itemIndex);
     const groupId = randomId();
     tz.push({ itemKey: item.key, itemIndex, source: item.tz_pdf_path, groupId, key: erpTzKey(attemptId, groupId), name: erpFileName([...prefix, title, 'TZ'], 'pdf') });
-    const addFile = (kind: ErpAttachmentKind, source: string, what: string, owner: { printKey?: string; labelKey?: string }, optional = false) => {
+    const addFile = (kind: ErpAttachmentKind, source: string, what: string, owner: { printKey?: string; labelKey?: string }, optional = false, part = kind === 'print' ? 'nanesenie' : 'birka') => {
       const declared = declaredOf(source);
       const uid = randomId();
       const ext = declared === 'raster' ? 'png' : declared === 'other' ? 'bin' : declared;
@@ -118,7 +118,7 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
       att.push({
         itemKey: item.key, itemIndex, ...owner, source, uid, kind, declared, what, ...(optional ? { optional } : {}),
         key: erpAttachmentKey(attemptId, kind, uid, ext),
-        name: erpFileName([...prefix, title, kind === 'print' ? 'nanesenie' : 'birka', ...(page ? [`str-${page}`] : [])], ext),
+        name: erpFileName([...prefix, title, part, ...(page ? [`str-${page}`] : [])], ext),
       });
     };
     d.prints.forEach((dp, n) => {
@@ -131,6 +131,7 @@ export function planLaunchFiles(order: SalesOrder, draftItems: readonly DraftIte
     d.labels.forEach((dl, n) => {
       const l = item.labels.find((x) => x.key === dl.key);
       for (const path of l?.preview_paths.filter(Boolean) ?? []) addFile('label', path, `превью бирки ${n + 1} «${title}»`, { labelKey: dl.key });
+      if (l?.attach_image_path) addFile('label', l.attach_image_path, `схемы притачивания бирки ${n + 1} «${title}»`, { labelKey: dl.key }, false, 'shema-birki');
     });
     // Файлы особых условий: своего вида у ERP нет — вложение изделия без нанесения
     for (const f of specFiles(item)) addFile('print', f.path, `«${f.title}» изделия «${title}»`, {});

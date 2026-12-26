@@ -110,7 +110,7 @@ pinhead-react/src/
                              # store/useSalesStore (автосохранение, состояния сохранения, сброс при выходе),
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
                              # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
-                             # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки, PrintArt — файл нанесения без холста), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
+                             # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки, SchemePicker — схема притачивания (чертежи — catalog/schemes), PrintArt — файл нанесения без холста), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
                              # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы
                              # + GarmentPanel + QtyScale (шкала тиража), OrderTotal — «Итог» справа, ClientPanel — панель клиента, SaveIndicator,
                              # screens/orders/orderFacts — подписи и силуэты, itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),

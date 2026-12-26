@@ -35,6 +35,7 @@ import type { SalesItem, SalesPrint } from '../../model/types';
 import type { TzBox, TzLayout } from '../model/layoutPager';
 import type { TzCatalogs, TzMockupRef } from '../model/tzDocTypes';
 import type { TzVisual } from './drawBoxes';
+import { schemeOfPicture } from '../../catalog/attachSchemes';
 import { TzPdfError } from './tzPdfError';
 
 /** Плотность фото в ТЗ, точек на дюйм ячейки */
@@ -131,7 +132,17 @@ async function rasterPhoto(bytes: Uint8Array, path: string, box: TzBox, deps: Tz
   return { kind: 'raster', bytes: out, type, alias: `${path}#${px.w}x${px.h}`, w: px.w, h: px.h };
 }
 
+/** Чертёж стандартной схемы притачивания: разметка в своём чанке, он нужен только ТЗ с такой схемой */
+async function drawnScheme(id: string, box: TzBox): Promise<TzVisual> {
+  const { SCHEME_MARKUP } = await import('./schemeMarkup');
+  const clean = sanitizeSvg(SCHEME_MARKUP[id] ?? '');
+  if (!clean.ok) throw new TzPdfError(`схема притачивания «${id}»: ${clean.error}`);
+  return { kind: 'svg', markup: wrapImage(svgToDataUrl(clean.svg), box.w, box.h, null) };
+}
+
 async function photoVisual(path: string, box: TzBox, read: Reader, deps: TzImageDeps): Promise<TzVisual> {
+  const scheme = schemeOfPicture(path);
+  if (scheme !== null) return drawnScheme(scheme, box);
   const what = `${ROLE_LABEL[box.role ?? 'note']} «${fileOf(path)}»`;
   const fail = (why: string) => new TzPdfError(why ? `${what}: ${why}` : `${what} — файл не загрузился`);
   const bytes = await read(path);

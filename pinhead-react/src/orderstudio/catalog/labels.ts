@@ -17,6 +17,7 @@
  *     показывается как есть, с пометкой «нет в справочнике»).
  */
 import type { AttachScheme, LabelKind, LabelLibrary, LabelMaterial, LabelVariant } from './types';
+import { attachSchemes } from './attachSchemes';
 
 /** Пометка снятого значения, которое уже стоит в бирке */
 export const RETIRED_MARK = 'снят с продажи';
@@ -57,6 +58,10 @@ export function shownVariantId(kind: LabelKind | undefined, variant: string): st
   if (kind.variants.some((v) => v.id === DEFAULT_VARIANT)) return DEFAULT_VARIANT;
   return (kind.variants.find((v) => v.active) ?? kind.variants[0]).id;
 }
+
+/** Виды, у которых в одном изделии бывает несколько вариантов сразу: силиконовая и сатиновая бирка */
+const MULTI_VARIANT_KINDS: readonly string[] = ['brand'];
+export const takesManyVariants = (kind: Pick<LabelKind, 'type'>): boolean => MULTI_VARIANT_KINDS.includes(kind.type);
 
 /** Нужен ли выбор материала у варианта */
 export function variantTakesMaterial(kind: LabelKind | undefined, variantId: string): boolean {
@@ -108,6 +113,10 @@ export const isManualLabel = (lib: LabelLibrary | null | undefined, label: { lab
 export const isUnpricedLabel = (lib: LabelLibrary | null | undefined, label: { label_type: string; variant_id: string }): boolean =>
   !!chosenVariant(lib, label)?.unpriced;
 
+/** Название варианта бирки; варианта или вида в библиотеке нет — пусто */
+export const labelVariantName = (lib: LabelLibrary | null | undefined, label: { label_type: string; variant_id: string }): string =>
+  chosenVariant(lib, label)?.name ?? '';
+
 /** Бирка одной строкой: «Составник, с логотипом»; вида нет в библиотеке — его код */
 export function labelTitle(
   lib: LabelLibrary | null | undefined,
@@ -115,8 +124,7 @@ export function labelTitle(
 ): string {
   const kind = findLabelKind(lib, label.label_type);
   if (!kind) return label.label_type || 'Бирка';
-  const shown = shownVariantId(kind, parseLabelVariant(label.variant_id).variant);
-  const variant = kind.variants.find((v) => v.id === shown)?.name;
+  const variant = labelVariantName(lib, label);
   return variant ? `${kind.name}, ${variant[0].toLowerCase()}${variant.slice(1)}` : kind.name;
 }
 
@@ -130,19 +138,20 @@ export interface LabelOption {
 interface Entry { id: string; name: string; active: boolean }
 
 /**
- * Пункты выбора: действующие + текущее значение, даже если оно снято
- * (с пометкой) или его нет в библиотеке (с пометкой). Текущее не теряется.
+ * Пункты выбора: действующие + текущие значения, даже если они сняты
+ * (с пометкой) или их нет в библиотеке (с пометкой). Текущее не теряется.
  */
-function optionsOf(entries: Entry[], current: string): LabelOption[] {
+function optionsOf(entries: Entry[], current: string | readonly string[]): LabelOption[] {
+  const chosen = new Set(typeof current === 'string' ? [current] : current);
   const out: LabelOption[] = entries
-    .filter((e) => e.active || e.id === current)
+    .filter((e) => e.active || chosen.has(e.id))
     .map((e) => ({
       value: e.id,
       label: e.active ? e.name : `${e.name} (${RETIRED_MARK})`,
       marked: !e.active,
     }));
-  if (current && !entries.some((e) => e.id === current)) {
-    out.push({ value: current, label: `${current} (${UNKNOWN_MARK})`, marked: true });
+  for (const id of chosen) {
+    if (id && !entries.some((e) => e.id === id)) out.push({ value: id, label: `${id} (${UNKNOWN_MARK})`, marked: true });
   }
   return out;
 }
@@ -152,7 +161,7 @@ export function labelKindOptions(lib: LabelLibrary | null | undefined, current: 
   return optionsOf(kinds, current);
 }
 
-export function labelVariantOptions(kind: LabelKind | undefined, current: string): LabelOption[] {
+export function labelVariantOptions(kind: LabelKind | undefined, current: string | readonly string[]): LabelOption[] {
   return optionsOf((kind?.variants ?? []).map((v: LabelVariant) => ({ id: v.id, name: v.name, active: v.active })), current);
 }
 
@@ -161,7 +170,7 @@ export function labelMaterialOptions(kind: LabelKind | undefined, current: strin
 }
 
 export function attachSchemeOptions(lib: LabelLibrary | null | undefined, current: string): LabelOption[] {
-  return optionsOf((lib?.schemes ?? []).map((s: AttachScheme) => ({ id: s.id, name: s.name, active: s.active })), current);
+  return optionsOf(attachSchemes(lib).map((s: AttachScheme) => ({ id: s.id, name: s.name, active: s.active })), current);
 }
 
 // ── редактор библиотеки ───────────────────────────────────────────────────
@@ -242,7 +251,7 @@ export function patchMaterial(
 }
 
 export function patchScheme(lib: LabelLibrary, id: string, patch: Partial<Omit<AttachScheme, 'id'>>): LabelLibrary {
-  return { ...lib, schemes: lib.schemes.map((s) => (s.id === id ? { ...s, ...patch } : s)) };
+  return { ...lib, schemes: attachSchemes(lib).map((s) => (s.id === id ? { ...s, ...patch } : s)) };
 }
 
 /** Новый вариант вида: без названия, 0 ₽, без материала, в продаже */
@@ -267,8 +276,6 @@ export function addMaterial(lib: LabelLibrary, type: string): LabelLibrary {
 
 /** Новая схема притачивания: без названия, в продаже */
 export function addScheme(lib: LabelLibrary): LabelLibrary {
-  return {
-    ...lib,
-    schemes: [...lib.schemes, { id: nextLibraryId('s', lib.schemes.map((s) => s.id)), name: '', active: true }],
-  };
+  const schemes = attachSchemes(lib);
+  return { ...lib, schemes: [...schemes, { id: nextLibraryId('s', schemes.map((s) => s.id)), name: '', active: true }] };
 }

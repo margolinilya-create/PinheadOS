@@ -47,6 +47,17 @@ describe('layoutTz — геометрия', () => {
     expect(texts(l).flatMap(unsupportedChars)).toEqual([]);
   });
 
+  it('шесть бирок с местом, размером и схемой — на одной странице, карточки не налезают друг на друга', () => {
+    const doc = docOf('63886');
+    const label = { ...doc.labels.items[0], place: 'Левый боковой шов', size: '30×60 мм', scheme: 'Левый рукав', schemeImage: 'scheme:left-sleeve', previews: ['a.png'] };
+    const l = layoutTz({ ...doc, labels: { ...doc.labels, none: false, items: Array.from({ length: 6 }, () => label) } }, mono);
+    expect(pagesTitled(l, 'Параметры бирок')).toHaveLength(1);
+    const [page] = pagesTitled(l, 'Параметры бирок');
+    const column = l.boxes.filter((b) => b.page === page && b.x === MARGIN && b.w < 70 && b.y > TITLE_Y + 15 && b.y < BOTTOM).sort((a, b) => a.y - b.y);
+    column.slice(1).forEach((b, i) => expect(b.y).toBeGreaterThanOrEqual(column[i].y + column[i].h));
+    expect(texts(l, page).join(' ')).toContain('Где: Левый боковой шов');
+  });
+
   it('каждая страница: подвал с текстом справочника, «ТЗ k из m · стр. i/n» и ссылкой', () => {
     const l = layoutTz(docOf('68180-sweat'), mono);
     for (let page = 1; page <= l.pages; page += 1) {

@@ -47,7 +47,7 @@ export default function LabelRow({ label, index, readOnly, onChange, onRemove })
             </Select>
           </label>
         )}
-        <LabelFields label={label} lib={lib} kind={kind} onChange={onChange} />
+        <LabelFields label={label} lib={lib} kind={kind} readOnly={readOnly} onChange={onChange} />
       </div>
     </div>
   );

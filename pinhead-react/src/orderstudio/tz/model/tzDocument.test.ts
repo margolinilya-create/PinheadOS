@@ -41,6 +41,17 @@ describe('tzDocument — граничные случаи', () => {
     expect(doc.labels.items[1]).toMatchObject({ kind: 'mystery', scheme: '', variant: '' });
   });
 
+  it('картинка схемы: чертёж стандартной; свой файл важнее; у прежних схем её нет — хэш прежних ТЗ не меняется', () => {
+    const doc = docOf([item({ labels: [
+      newSalesLabel({ label_type: 'brand', attach_scheme: 'left-sleeve' }),
+      newSalesLabel({ label_type: 'brand', attach_image_path: 'orders/o/label/s.png' }),
+      newSalesLabel({ label_type: 'brand', attach_scheme: 'neck' }),
+    ] })]);
+    expect(doc.labels.items.map((l) => [l.scheme, l.schemeImage])).toEqual([
+      ['Левый рукав', 'scheme:left-sleeve'], ['', 'orders/o/label/s.png'], [expect.any(String), null],
+    ]);
+  });
+
   it('разный tz_comment печатается по цветам, одинаковый — один раз', () => {
     const a = item({ tz_comment: 'Вышивка в цвет' });
     const b = { ...duplicateInColor(a, 'Белый', NO_CAT), tz_comment: 'Вышивка тёмно-синяя' };

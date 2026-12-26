@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useStore } from '../../store/useStore';
 import { typograph } from '../../utils/typograph';
 import {
-  RETIRED_MARK, isManualLabel, isUnpricedLabel, joinLabelVariant, labelVariantOptions, libraryLabelPrice, parseLabelVariant, shownVariantId, variantTakesMaterial,
+  RETIRED_MARK, isManualLabel, isUnpricedLabel, joinLabelVariant, labelVariantName, labelVariantOptions, libraryLabelPrice, parseLabelVariant, shownVariantId, takesManyVariants, variantTakesMaterial,
 } from '../catalog/labels';
 import { newSalesLabel } from '../model/factory';
 import BufferedInput from './BufferedInput';
@@ -40,74 +40,97 @@ function LabelPrice({ lib, label, brandPrice, onBrandPrice }) {
 
 /**
  * Бирки позиции карточками по библиотеке: нажали — добавили, нажали ещё раз — убрали.
- * Вторая бирка того же вида и вид, которого в библиотеке нет, — строкой ниже.
+ * У брендовой бирки вариантов бывает несколько сразу: у каждого своя карточка и свои поля.
+ * Вторая бирка того же вида (у брендовой — того же варианта) и вид, которого
+ * в библиотеке нет, — строкой ниже.
  */
 export default function LabelCards({ labels, readOnly, onChange, brandPrice = null, onBrandPrice }) {
   const lib = useStore((s) => s.labelLibrary);
   // Убрали по ошибке — повторное нажатие вернёт бирку вместе с полями и макетом
   const removed = useRef(new Map());
-  const cardLabel = (type) => labels.find((l) => l.label_type === type);
+  const variantOf = (kind, label) => shownVariantId(kind, parseLabelVariant(label.variant_id).variant);
+  /** Бирки вида, у которых есть карточка: одна на вид, у брендовой — одна на вариант */
+  const cardLabels = (kind) => {
+    const own = labels.filter((l) => l.label_type === kind.type);
+    if (!takesManyVariants(kind)) return own.slice(0, 1);
+    return own.filter((l, i) => own.findIndex((x) => variantOf(kind, x) === variantOf(kind, l)) === i);
+  };
   // Брендовая — первой: порядок прототипа
   const kinds = (lib?.kinds ?? [])
-    .filter((k) => cardLabel(k.type) || (k.active && !readOnly))
+    .filter((k) => cardLabels(k).length > 0 || (k.active && !readOnly))
     .sort((a, b) => (b.type === 'brand') - (a.type === 'brand'));
-  const rows = labels.filter((l) => !kinds.some((k) => cardLabel(k.type) === l));
+  const carded = new Set(kinds.flatMap(cardLabels));
+  const rows = labels.filter((l) => !carded.has(l));
   const patch = (key, next) => onChange(labels.map((l) => (l.key === key ? { ...l, ...next } : l)));
   const remove = (label) => onChange(labels.filter((l) => l !== label));
 
+  /** «Бирка 2»; у брендовых — ещё и вариант: их под карточками несколько */
+  const cardTitle = (kind, label) => {
+    const variant = takesManyVariants(kind) ? labelVariantName(lib, label) : '';
+    return [`Бирка ${labels.indexOf(label) + 1}`, variant.toLowerCase()].filter(Boolean).join(', ');
+  };
+
   const pick = (kind, variant) => {
-    const cur = cardLabel(kind.type);
-    if (cur && shownVariantId(kind, parseLabelVariant(cur.variant_id).variant) === variant) {
-      removed.current.set(kind.type, cur);
-      remove(cur);
+    const many = takesManyVariants(kind);
+    const memo = many ? `${kind.type}:${variant}` : kind.type;
+    const chosen = cardLabels(kind);
+    const same = chosen.find((l) => variantOf(kind, l) === variant);
+    if (same) {
+      removed.current.set(memo, same);
+      remove(same);
       return;
     }
-    const base = cur ?? removed.current.get(kind.type);
+    const cur = many ? undefined : chosen[0];
+    const base = cur ?? removed.current.get(memo);
     const material = variantTakesMaterial(kind, variant) ? parseLabelVariant(base?.variant_id).material : '';
     const variant_id = joinLabelVariant(variant, material);
     if (cur) patch(cur.key, { variant_id });
     else onChange([...labels, newSalesLabel({ ...base, label_type: kind.type, variant_id })]);
   };
 
-  const card = (kind, variant, name, on) => (
-    <button key={variant} type="button" className={kit.opt} aria-pressed={on} onClick={() => pick(kind, variant)}>
-      {variant ? <span className={kit.radio} aria-hidden="true" /> : <span className={kit.box} aria-hidden="true">{on && <Icon name="check" />}</span>}
-      <span>
-        <b>{typograph(name)}</b>
-        <small>{cardNote(lib, { label_type: kind.type, variant_id: on ? cardLabel(kind.type).variant_id : variant })}</small>
-      </span>
-    </button>
-  );
+  const card = (kind, variant, name, on) => {
+    const label = on ? cardLabels(kind).find((l) => variantOf(kind, l) === variant) : { label_type: kind.type, variant_id: variant };
+    const single = variant && !takesManyVariants(kind);
+    return (
+      <button key={variant} type="button" className={kit.opt} aria-pressed={on} onClick={() => pick(kind, variant)}>
+        {single ? <span className={kit.radio} aria-hidden="true" /> : <span className={kit.box} aria-hidden="true">{on && <Icon name="check" />}</span>}
+        <span>
+          <b>{typograph(name)}</b>
+          <small>{cardNote(lib, label)}</small>
+        </span>
+      </button>
+    );
+  };
 
   if (readOnly && labels.length === 0) return <p className={kit.muted}>Без&nbsp;бирок.</p>;
   return (
     <fieldset className={styles.kinds} disabled={readOnly}>
       {kinds.map((kind) => {
-        const cur = cardLabel(kind.type);
-        const shown = cur ? shownVariantId(kind, parseLabelVariant(cur.variant_id).variant) : '';
+        const chosen = cardLabels(kind);
+        const shown = chosen.map((l) => variantOf(kind, l));
         const name = kind.active ? kind.name : `${kind.name} (${RETIRED_MARK})`;
         return (
           <div key={kind.type} className={styles.kind}>
-            {kind.variants.length === 0 ? card(kind, '', name, !!cur) : (
+            {kind.variants.length === 0 ? card(kind, '', name, chosen.length > 0) : (
               <>
                 <p className={kit.label}>{name}</p>
                 <div className={kit.opts} role="group" aria-label={kind.name}>
                   {labelVariantOptions(kind, shown)
-                    .filter((o) => !readOnly || o.value === shown)
-                    .map((o) => card(kind, o.value, o.label, o.value === shown))}
+                    .filter((o) => !readOnly || shown.includes(o.value))
+                    .map((o) => card(kind, o.value, o.label, shown.includes(o.value)))}
                 </div>
               </>
             )}
-            {cur && (
-              <div className={styles.details}>
-                <p className={kit.label}>Бирка {labels.indexOf(cur) + 1}</p>
+            {chosen.map((cur) => (
+              <div key={cur.key} className={styles.details} role="group" aria-label={cardTitle(kind, cur)}>
+                <p className={kit.label}>{typograph(cardTitle(kind, cur))}</p>
                 <LabelPrice lib={lib} label={cur} brandPrice={brandPrice} onBrandPrice={onBrandPrice} />
                 {!cur.blank && <LabelArt label={cur} readOnly={readOnly} />}
                 <div className={kit.fields}>
-                  <LabelFields label={cur} lib={lib} kind={kind} onChange={(next) => patch(cur.key, next)} />
+                  <LabelFields label={cur} lib={lib} kind={kind} readOnly={readOnly} onChange={(next) => patch(cur.key, next)} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
         );
       })}
