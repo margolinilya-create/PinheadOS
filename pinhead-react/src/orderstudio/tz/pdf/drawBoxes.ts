@@ -24,7 +24,9 @@ import { isSafeHttpUrl } from '../model/safeUrl';
 import { TzPdfError } from './tzPdfError';
 
 /** Отступ текста от рамки ячейки, мм */
-const CELL_PAD = 0.6;
+const CELL_PAD = 1;
+/** Текст ячейки — по середине высоты; в высоких строках — не ниже этого отступа, чтобы подпись и значение шли вровень */
+const CELL_TOP_MAX = 1.6;
 const INK = 20;
 const RULE = 160;
 const LINE_W = 0.25;
@@ -68,11 +70,12 @@ function drawText(pdf: PdfDoc, b: TzBox): void {
   if (lines.length === 0 || !b.pt) return;
   const pad = b.kind === 'cell' ? CELL_PAD : 0;
   const lh = lineHeightMm(b.pt, LINE_GAP);
+  const top = b.kind === 'cell' ? Math.max(0, Math.min(CELL_TOP_MAX, (b.h - lines.length * lh) / 2)) : 0;
   pdf.setFont(PDF_FONT_FAMILY, b.bold ? 'bold' : 'normal');
   pdf.setFontSize(b.pt);
   pdf.setTextColor(INK);
   lines.forEach((line, i) => {
-    const y = b.y + (b.kind === 'cell' ? CELL_PAD / 2 : 0) + i * lh;
+    const y = b.y + top + i * lh;
     const url = b.link && isSafeHttpUrl(b.link) ? b.link : null;
     if (url) pdf.textWithLink(line, b.x + pad, y, { url, baseline: 'top' });
     else pdf.text(line, b.x + pad, y, { baseline: 'top' });

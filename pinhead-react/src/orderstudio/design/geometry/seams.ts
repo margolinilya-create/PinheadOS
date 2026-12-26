@@ -13,6 +13,8 @@ export interface ViewSeams {
   sides: [number, number][];
   /** Полочки на молнии: по оси вида идёт длинная узкая планка */
   zip: boolean;
+  /** Планка по оси вида: молния во всю длину, короткая молния, застёжка поло; нет — `null` */
+  placket: Bbox | null;
 }
 
 /** Залитая деталь рисунка; точки контура снимаются только у корпуса — это дорого */
@@ -33,6 +35,9 @@ const BAND_MM = 3;
 /** Корпус — детали от 40 % высоты рисунка; у́же 10 % ширины — планка молнии, а не корпус */
 const BODY_H = 0.4;
 const BODY_W = 0.1;
+/** Планка застёжки: от пятой части высоты рисунка (короткая молния) и не у́же 5 мм (шов — не планка) */
+const PLACKET_H = 0.2;
+const PLACKET_MIN_MM = 5;
 const NEAR_AXIS = 0.03;
 /** Ось дальше от середины корпуса — рисунок и якорь справочника разошлись */
 const MAX_AXIS_SHIFT = 0.02;
@@ -48,13 +53,15 @@ export function seamsFrom(shapes: OutlineShape[], ref: SeamRef): ViewSeams | nul
 
   const tall = shapes.filter(({ box: b }) => b.h > h * BODY_H);
   const zip = tall.some(({ box: b }) => b.w < w * BODY_W && b.x <= axisX && right(b) >= axisX);
+  const strips = crossing.map(({ box }) => box).filter((b) => b.h > h * PLACKET_H && b.w < w * BODY_W && b.w >= PLACKET_MIN_MM);
+  const placket = strips.reduce<Bbox | null>((best, b) => (best && best.w * best.h >= b.w * b.h ? best : b), null);
   const nearAxis = (b: Bbox) => (b.x < axisX && right(b) > axisX)
     || Math.min(Math.abs(b.x - axisX), Math.abs(right(b) - axisX)) < w * NEAR_AXIS;
   const body = tall.filter(({ box: b }) => b.w >= w * BODY_W && nearAxis(b));
   const left = Math.min(...body.map(({ box: b }) => b.x));
   const end = Math.max(...body.map(({ box: b }) => right(b)));
   const centered = body.length > 0 && Math.abs((left + end) / 2 - axisX) <= (end - left) * MAX_AXIS_SHIFT;
-  return { hemY, zip, sides: centered ? body.flatMap((s) => s.points()) : [] };
+  return { hemY, zip, placket, sides: centered ? body.flatMap((s) => s.points()) : [] };
 }
 
 /** От оси до бокового шва на высоте `y`; корпуса на этой высоте нет — `null` */

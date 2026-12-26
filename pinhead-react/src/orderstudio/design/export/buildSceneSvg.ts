@@ -26,12 +26,15 @@
  *   ровно настолько, чтобы в PDF выйти не мельче 7 pt, линии — не тоньше 0,25 мм;
  * - `highlight` — `print_key` текущего нанесения: отступ и плашка Ш×В только
  *   у него, рисунки — у всех нанесений вида;
+ * - подписи мокапа стоят рядом с макетами (`geometry/labelPlace`): на уменьшенном листе они крупнее мелкого макета;
  * - по умолчанию (`outputScale` = 1, без `highlight`) лист макета 5а побайтно
  *   прежний — sha-256 эталона закреплён в тесте.
  */
 import type { FlatView, Placement, ProfileOf } from '../types';
 import { sanitizeSvg } from '../assets/sanitizeSvg';
 import { buildDimensionLines, type DimensionScene } from '../geometry/dimensionLines';
+import { rotatedAabb, type Bbox } from '../geometry/coords';
+import { placeBeside, placeLabel } from '../geometry/labelPlace';
 import { recolorGarment } from './flatMarkup';
 import { clipRect, placementImage } from './placementSvg';
 import { esc, escAttr, innerSvg, num } from './svgText';
@@ -101,16 +104,15 @@ export function mockupSceneMm(flatMm: { w: number; h: number }): { w: number; h:
   return { w: PAD + flatMm.w + PAD, h: PAD + flatMm.h + PAD };
 }
 
-/** Размеры разметки: `k` — множитель подписей, `line` — толщина линии в единицах сцены */
+/** Размеры разметки мокапа: `k` — множитель подписей, `line` — толщина линии в единицах сцены */
 interface MarkSize { k: number; line: (v: number) => number }
-
-const SIZE_1_1: MarkSize = { k: 1, line: (v) => v };
 
 /** Вверх до тысячной — `num` округляет до 0,001, и порог не должен уйти вниз */
 const ceil3 = (v: number) => Math.ceil(v * 1000 - 1e-9) / 1000;
 
-function markSize(outputScale: number): MarkSize {
-  if (outputScale === 1) return SIZE_1_1;
+/** Лист 1:1 — `null`: у него своя разметка, побайтно прежняя */
+function markSize(outputScale: number): MarkSize | null {
+  if (outputScale === 1) return null;
   const font = ceil3(Math.max(MARK_FONT, MIN_LABEL_MM / outputScale));
   return { k: font / MARK_FONT, line: (v) => ceil3(Math.max(v, MIN_LINE_MM / outputScale)) };
 }
@@ -134,32 +136,83 @@ function calibrationBar(x: number, y: number): string {
     + `<text x="${num(x + 100)}" y="${num(y + 9)}" font-size="9" fill="${C.body}" text-anchor="end">100 мм</text></g>`;
 }
 
-/** Красная линия отступа от опоры (горловина, пояс, верх зоны, низ изделия) с числом */
-function offsetMarkup(scene: DimensionScene, sz: MarkSize, fromHem: boolean): string {
+/** Лист 1:1: красная линия отступа от опоры (горловина, пояс, верх зоны, низ изделия) с числом */
+function offsetMarkup(scene: DimensionScene, fromHem: boolean): string {
   const v = scene.lines.find((l) => l.kind === 'vertical-anchor')!;
   const { aabb } = scene;
   const [centerX, anchorY] = fromHem ? [v.from.x, v.from.y] : [scene.centerX, scene.anchorY];
-  const { k } = sz;
   const label = String(Math.round(v.value));
-  const w = (label.length * 3.5 + 6) * k;
-  const ly = fromHem ? (v.from.y + v.to.y) / 2 + 4 * k : anchorY + Math.max(9 * k, (aabb.y - anchorY) / 2);
-  const dash = k === 1 ? '5 4' : `${num(5 * k)} ${num(4 * k)}`;
-  return `<line x1="${num(v.from.x)}" y1="${num(v.from.y)}" x2="${num(v.to.x)}" y2="${num(v.to.y)}" stroke="${C.anchor}" stroke-width="${num(sz.line(1))}" stroke-dasharray="${dash}"/>`
-    + `<rect x="${num(centerX - 5 * k - w)}" y="${num(ly - 9 * k)}" width="${num(w)}" height="${num(12 * k)}" rx="${num(2 * k)}" fill="${C.halo}" fill-opacity="0.85"/>`
-    + `<text x="${num(centerX - 8 * k)}" y="${num(ly)}" font-size="${num(MARK_FONT * k)}" fill="${C.anchor}" text-anchor="end">${esc(label)}</text>`
-    + `<circle cx="${num(centerX)}" cy="${num(anchorY)}" r="${num(3 * k)}" fill="${C.anchor}"/>`;
+  const w = label.length * 3.5 + 6;
+  const ly = fromHem ? (v.from.y + v.to.y) / 2 + 4 : anchorY + Math.max(9, (aabb.y - anchorY) / 2);
+  return `<line x1="${num(v.from.x)}" y1="${num(v.from.y)}" x2="${num(v.to.x)}" y2="${num(v.to.y)}" stroke="${C.anchor}" stroke-width="1" stroke-dasharray="5 4"/>`
+    + `<rect x="${num(centerX - 5 - w)}" y="${num(ly - 9)}" width="${num(w)}" height="12" rx="2" fill="${C.halo}" fill-opacity="0.85"/>`
+    + `<text x="${num(centerX - 8)}" y="${num(ly)}" font-size="${MARK_FONT}" fill="${C.anchor}" text-anchor="end">${esc(label)}</text>`
+    + `<circle cx="${num(centerX)}" cy="${num(anchorY)}" r="3" fill="${C.anchor}"/>`;
 }
 
-/** Синяя плашка «Ш×В мм» у верха нанесения; с легендой — «N · Ш×В мм» */
-function sizePlate(scene: DimensionScene, sz: MarkSize, n?: number): string {
+const boxMarkup = (b: Bbox, k: number, fill: string, opacity = '') =>
+  `<rect x="${num(b.x)}" y="${num(b.y)}" width="${num(b.w)}" height="${num(b.h)}" rx="${num(2 * k)}" fill="${fill}"${opacity}/>`;
+
+const plateSize = (text: string, k: number) => ({ w: (text.length * 7.2 + 6) * k, h: 16 * k });
+
+const boxOf = (p: Placement): Bbox => ({ x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm });
+
+const sizeText = ({ aabb }: DimensionScene, n?: number) => {
+  const size = `${Math.round(aabb.w)}×${Math.round(aabb.h)} мм`;
+  return n === undefined ? size : `${n} · ${size}`;
+};
+
+/** Отступ на мокапе ТЗ: линия — от опоры до края макета, число — мимо макетов. Занятое место дописывается в `taken` */
+function mockupOffset(scene: DimensionScene, sz: MarkSize, taken: Bbox[], bounds: Bbox): string {
+  const v = scene.lines.find((l) => l.kind === 'vertical-anchor')!;
   const { aabb } = scene;
   const { k } = sz;
+  const { x, y: from } = v.from;
+  const bottom = aabb.y + aabb.h;
+  const to = from <= aabb.y ? aabb.y : from >= bottom ? bottom : v.to.y;
+  const label = String(Math.round(v.value));
+  const w = (label.length * 3.5 + 6) * k;
+  const h = 12 * k;
+  const box = placeLabel({ x: x - 5 * k - w, y: (from + to - h) / 2, w, h }, ['left', from > aabb.y ? 'down' : 'up'], { obstacles: taken, gap: 2 * k, bounds });
+  taken.push(box);
+  const r = Math.min(3 * k, Math.max(k, Math.abs(to - from)));
+  return `<line x1="${num(x)}" y1="${num(from)}" x2="${num(x)}" y2="${num(to)}" stroke="${C.anchor}" stroke-width="${num(sz.line(1))}" stroke-dasharray="${num(5 * k)} ${num(4 * k)}"/>`
+    + boxMarkup(box, k, C.halo, ' fill-opacity="0.85"')
+    + `<text x="${num(box.x + w - 3 * k)}" y="${num(box.y + 9.5 * k)}" font-size="${num(MARK_FONT * k)}" fill="${C.anchor}" text-anchor="end">${esc(label)}</text>`
+    + `<circle cx="${num(x)}" cy="${num(from)}" r="${num(r)}" fill="${C.anchor}"/>`;
+}
+
+/** Плашка «Ш×В мм» мокапа ТЗ — сбоку от макета */
+function mockupPlate(scene: DimensionScene, k: number, taken: Bbox[], bounds: Bbox, n?: number): string {
+  const text = sizeText(scene, n);
+  const box = placeBeside(plateSize(text, k), scene.aabb, { obstacles: taken, gap: 4 * k, bounds });
+  taken.push(box);
+  return boxMarkup(box, k, C.zone)
+    + `<text x="${num(box.x + box.w / 2)}" y="${num(box.y + 11.5 * k)}" font-size="${num(MARK_FONT * k)}" font-weight="bold" fill="#ffffff" text-anchor="middle">${esc(text)}</text>`;
+}
+
+/** Разметка мокапа ТЗ: сначала отступы, затем плашки — каждая мимо всех макетов вида и прежних подписей */
+function mockupMarks(input: SceneInput, scenes: { key: string; scene: DimensionScene }[], sz: MarkSize, numberOf: Map<string, number>): string {
+  const taken = input.placements.map((p) => rotatedAabb(boxOf(p), p.rotation_deg));
+  const { w, h } = mockupSceneMm(input.flatMm);
+  const bounds = { x: -PAD, y: -PAD, w, h };
+  // Макеты на одной высоте — одна линия отступа, а не одинаковые числа друг под другом
+  const offsets = new Map(scenes.map(({ scene }) => {
+    const v = scene.lines.find((l) => l.kind === 'vertical-anchor')!;
+    return [`${num(v.from.x)}|${num(v.from.y)}|${Math.round(v.value)}|${v.from.y > scene.aabb.y}`, scene] as const;
+  }));
+  return [...offsets.values()].map((scene) => mockupOffset(scene, sz, taken, bounds)).join('')
+    + scenes.map(({ key, scene }) => mockupPlate(scene, sz.k, taken, bounds, numberOf.get(key))).join('');
+}
+
+/** Лист 1:1: синяя плашка «Ш×В мм» у верха нанесения; с легендой — «N · Ш×В мм» */
+function sizePlate(scene: DimensionScene, n?: number): string {
+  const { aabb } = scene;
   const midX = aabb.x + aabb.w / 2;
-  const size = `${Math.round(aabb.w)}×${Math.round(aabb.h)} мм`;
-  const text = n === undefined ? size : `${n} · ${size}`;
-  const half = (text.length * 3.6 + 3) * k;
-  return `<rect x="${num(midX - half)}" y="${num(aabb.y + 3 * k)}" width="${num(half * 2)}" height="${num(16 * k)}" rx="${num(2 * k)}" fill="${C.zone}"/>`
-    + `<text x="${num(midX)}" y="${num(aabb.y + 14 * k)}" font-size="${num(MARK_FONT * k)}" font-weight="bold" fill="#ffffff" text-anchor="middle">${esc(text)}</text>`;
+  const text = sizeText(scene, n);
+  const half = text.length * 3.6 + 3;
+  return `<rect x="${num(midX - half)}" y="${num(aabb.y + 3)}" width="${num(half * 2)}" height="16" rx="2" fill="${C.zone}"/>`
+    + `<text x="${num(midX)}" y="${num(aabb.y + 14)}" font-size="${MARK_FONT}" font-weight="bold" fill="#ffffff" text-anchor="middle">${esc(text)}</text>`;
 }
 
 /** Шапка: вордмарк, клиент · № заказа · дата, позиция, статус, пометка типового силуэта */
@@ -205,16 +258,19 @@ function layerAttrs(p: Placement, profileOf?: ProfileOf): string {
 }
 
 /** Разметка нанесений: отступ от опоры и плашка Ш×В; с выделением — только у него */
-function marksMarkup(input: SceneInput, sz: MarkSize, numberOf: Map<string, number>): string {
+function marksMarkup(input: SceneInput, sz: MarkSize | null, numberOf: Map<string, number>): string {
   const own = input.highlight === undefined ? input.placements : input.placements.filter((p) => p.print_key === input.highlight);
-  return own.map((p) => {
-    const scene = buildDimensionLines(input.view, { x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }, p.rotation_deg, undefined, p.area_id, p.offsets);
-    return offsetMarkup(scene, sz, p.offsets?.v.from === 'hem') + sizePlate(scene, sz, numberOf.get(p.print_key));
-  }).join('');
+  const scenes = own.map((p) => ({
+    key: p.print_key,
+    hem: p.offsets?.v.from === 'hem',
+    scene: buildDimensionLines(input.view, boxOf(p), p.rotation_deg, undefined, p.area_id, p.offsets),
+  }));
+  if (sz) return mockupMarks(input, scenes, sz, numberOf);
+  return scenes.map(({ key, hem, scene }) => offsetMarkup(scene, hem) + sizePlate(scene, numberOf.get(key))).join('');
 }
 
 /** Рисунок вида: флэт в цвете ткани, нанесения, разметка; `top` — отступ сверху */
-function drawing(input: SceneInput, top: number, sz: MarkSize, numberOf: Map<string, number>): string {
+function drawing(input: SceneInput, top: number, sz: MarkSize | null, numberOf: Map<string, number>): string {
   const { view, placements, images } = input;
   const clips = placements.map((p, i) => clipRect(view, p, `clip-${i}`)).join('');
   const art = placements.map((p, i) => placementImage(p, images[p.print_key], `clip-${i}`, layerAttrs(p, input.profileOf))).join('');

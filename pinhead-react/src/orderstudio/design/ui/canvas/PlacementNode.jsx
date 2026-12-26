@@ -64,6 +64,7 @@ export function PlacementNode({
           height={t.s(zone.zh)}
           stroke={colors.danger}
           strokeWidth={2}
+          strokeScaleEnabled={false}
           dash={[6, 4]}
           listening={false}
         />

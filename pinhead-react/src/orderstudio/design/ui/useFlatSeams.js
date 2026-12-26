@@ -15,14 +15,16 @@ export async function measureFlat(flat) {
 
 /**
  * Швы флэта позиции — в кэш `geometry/seams`: его читают холст, инспектор и
- * запись размещения. Измерено новое — перерисовка. Заказ при этом не меняется.
+ * запись размещения. Измерено новое — перерисовка; возвращает номер измерения,
+ * чтобы пересчитать то, что мемоизировано (проверка макета). Заказ при этом не меняется.
  */
 export function useFlatSeams(flat) {
-  const [, refresh] = useReducer((n) => n + 1, 0);
+  const [rev, refresh] = useReducer((n) => n + 1, 0);
   useEffect(() => {
     if (!flat) return undefined;
     let active = true;
     measureFlat(flat).then((fresh) => { if (active && fresh) refresh(); });
     return () => { active = false; };
   }, [flat]);
+  return rev;
 }
