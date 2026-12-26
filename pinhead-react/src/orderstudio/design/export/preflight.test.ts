@@ -25,7 +25,7 @@ const goodPng: AssetMeta = {
 };
 const pl = (patch: Partial<Placement> = {}): Placement => ({
   print_key: 'p1', view: 'front', area_id: 'chest', x_mm: 200, y_mm: 200, width_mm: 100, height_mm: 100,
-  rotation_deg: 0, flip_h: false, flip_v: false, method: 'dtf', asset: goodPng, artwork_path: '', stale: false,
+  rotation_deg: 0, flip_h: false, flip_v: false, method: 'dtf', asset: goodPng, artwork_path: 'a.png', stale: false,
   ...patch,
 });
 const withArea = (patch: Partial<PrintArea>): GarmentFlat => flat({ views: [frontView({ print_areas: [area(patch)] })] });

@@ -222,7 +222,7 @@ export function useDesignTab({ order, item, readOnly }) {
 
   return {
     orderId: order.id, studio, display, hasPattern, fabricColor: shownColor, suppliers: cat.suppliers,
-    flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, views, view,
+    flats, sku, pick, flat, ctx, itemFlat, transferVersion, rules, category, colorHex, textile, views, view,
     selectedKey: ds.selectedKey, targetAreaId: ds.targetAreaId, undoLabel: ds.undoLabel, redoLabel: ds.redoLabel,
     art, commitPrints, releaseLayout, onCanvasCommit, switchFlat, switchNote, addBlocked, layerOp, copyLayer,
     gone: gone !== null && gone.step === ds.top ? gone.kind : null,

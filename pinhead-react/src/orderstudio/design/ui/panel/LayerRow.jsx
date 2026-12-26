@@ -8,7 +8,7 @@ import styles from '../DesignTab.module.css';
 /**
  * Строка макета (перенос DM `LayerRow`): миниатюра на цвете изделия, имя файла,
  * техника и размер. Действия — только у выбранной: заменить файл, выше, ниже,
- * дубль, «Снять с изделия»; у каждой `aria-label` с номером нанесения (номер в
+ * дубль, «Снять с изделия» (у места без файла — «Загрузить файл» и «Убрать место»); у каждой `aria-label` с номером нанесения (номер в
  * ТЗ), тач-цель ≥ 44 px. Удаления строки здесь нет — только в разделе
  * «Нанесения» (проверка скиллами).
  */
@@ -21,7 +21,10 @@ export default function LayerRow({
   const img = useArtworkImage(orderId, print.artwork_path, pl.asset.has_preview);
   const st = status ? PRINT_STATUS_TEXT[status] : null;
   const n = index + 1;
-  const file = pl.asset.source_file || 'Макет';
+  const stub = !print.artwork_path;
+  const file = stub ? 'Нет макета' : pl.asset.source_file || 'Макет';
+  const replaceText = stub ? 'Загрузить файл' : 'Заменить файл';
+  const offText = stub ? 'Убрать место' : 'Снять с изделия';
   const size = print.width_mm && print.height_mm ? `${print.width_mm} × ${print.height_mm} мм` : 'без размера';
   const detail = `${printMethodProfile(print.method).short}, ${size}${pl.stale ? ', силуэт обновлён' : ''}`;
   return (
@@ -37,6 +40,7 @@ export default function LayerRow({
       >
         <span className={styles.thumb} style={{ background: colorHex }}>
           {img && <img src={img.src} alt="" />}
+          {stub && <span className={styles.thumbStub}><Icon name="image" /></span>}
         </span>
         <span className={styles.layerText}>
           <b>{file}</b>
@@ -51,8 +55,8 @@ export default function LayerRow({
       )}
       {selected && !readOnly && (
         <span className={styles.rowActs}>
-          <button type="button" className={styles.rowBtn} onClick={onReplace} disabled={busy} aria-label={`Заменить файл: нанесение ${n}`} title="Заменить файл">
-            <Icon name="refresh" />
+          <button type="button" className={styles.rowBtn} onClick={onReplace} disabled={busy} aria-label={`${replaceText}: нанесение ${n}`} title={replaceText}>
+            <Icon name={stub ? 'upload' : 'refresh'} />
           </button>
           <button type="button" className={styles.rowBtn} onClick={onUp} disabled={last} aria-label={`Выше: нанесение ${n}`} title="Выше">
             <Icon name="chevronUp" />
@@ -63,7 +67,7 @@ export default function LayerRow({
           <button type="button" className={styles.rowBtn} onClick={onDuplicate} aria-label={`Дублировать нанесение ${n}`} title="Дублировать">
             <Icon name="copy" />
           </button>
-          <button type="button" className={styles.rowBtn} onClick={onUnplace} aria-label={`Снять с изделия нанесение ${n}`} title="Снять с изделия">
+          <button type="button" className={styles.rowBtn} onClick={onUnplace} aria-label={stub ? `${offText}: нанесение ${n}` : `${offText} нанесение ${n}`} title={offText}>
             <Icon name="x" />
           </button>
         </span>

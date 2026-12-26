@@ -58,10 +58,12 @@ function checkPlacement(p: Placement, input: PreflightInput): PreflightIssue[] {
   const add = (level: PreflightLevel, text: string) => out.push({ level, printKey: p.print_key, message: `«${area.name}»: ${text}` });
   const profile = input.profileOf(p.method);
 
-  const { quality, dpi } = printQuality(p.asset, p.width_mm, profile);
+  // Место без файла: проверять в макете нечего. «Прочее / подряд» отправляют и без макета
+  if (!p.artwork_path) add(p.method === 'other' ? 'info' : 'warn', 'макета пока нет — загрузите файл.');
+  const { quality, dpi } = p.artwork_path ? printQuality(p.asset, p.width_mm, profile) : { quality: null, dpi: null };
   if (quality === 'low') add('serious', `разрешение ${Math.round(dpi ?? 0)} DPI для «${profile.label}» — печать будет размытой.`);
   if (quality === 'mid') add('warn', `разрешение ${Math.round(dpi ?? 0)} DPI для «${profile.label}» — лучше от ${profile.dpi?.good ?? 300}.`);
-  if (profile.detail) {
+  if (profile.detail && p.artwork_path) {
     add('info', `вышивка: линии тоньше ${profile.detail.minLineMm} мм и текст меньше ${profile.detail.minTextMm} мм не прошьются.`);
   }
   if (p.asset.size_estimated) add('warn', 'размер файла оценочный — проверьте Ш×В.');

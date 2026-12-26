@@ -277,7 +277,7 @@ test.describe('вкладка «Дизайн»: холст пишет в зак�
 test.describe('панель «Нанесения»: места, цены техник, замена файла', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 1280) <= 760, 'На телефоне холст только для просмотра');
 
-  test('свободное место принимает макет; цены у техник, подрядчик и «Заменить файл» пишут в то же нанесение', async ({ page }) => {
+  test('свободное место — сразу заглушка, макет ложится в нее; цены у техник, подрядчик и «Заменить файл» пишут в то же нанесение', async ({ page }) => {
     const calls: MockCall[] = [];
     await installSupabaseMock(page, designMock(calls));
     await openDesign(page);
@@ -286,14 +286,19 @@ test.describe('панель «Нанесения»: места, цены тех�
     await places.getByRole('button', { name: 'Добавить нанесение: Этикетка' }).click();
     await expect(viewTab(page, 'Спина')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Место: Этикетка')).toBeVisible();
-    await page.waitForTimeout(1200);
-    expect(saves(calls)).toEqual([]);
+    // Заглушка: нанесение с техникой и ценой уже есть, файла нет
+    await expect(layers(page).first().getByRole('button', { name: /Нет макета/ })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Техника' })).toBeVisible();
+    await settled(page);
+    const stub = saves(calls).at(-1)!.items[0].prints[0];
+    expect(stub).toMatchObject({ artwork_path: '', layout: { view: 'back', area_id: 'label' } });
 
     await uploadLogo(page, 'logo-300dpi.png', 'image/png');
     await expect(layers(page)).toHaveCount(1);
     await settled(page);
     const first = saves(calls).at(-1)!.items[0].prints[0];
     expect(first.layout).toMatchObject({ view: 'back', area_id: 'label' });
+    expect(first).toMatchObject({ key: stub.key, method: stub.method, width_mm: stub.width_mm });
     await expect(places.getByRole('button', { name: 'Этикетка', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
     const techs = page.getByRole('group', { name: 'Техника' });

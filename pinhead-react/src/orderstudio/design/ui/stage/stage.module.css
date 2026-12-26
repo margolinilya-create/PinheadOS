@@ -59,13 +59,14 @@
 .groupTitle { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
 .tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr)); gap: var(--sp-xs); }
 
+/* Плитка места: картинка слева, название и размер справа */
 .tpl {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-2xs);
+  align-items: center;
+  gap: var(--sp-sm);
   min-width: 0;
   min-height: var(--ctl-row);
-  padding: var(--sp-xs-sm) var(--sp-sm-md);
+  padding: var(--sp-xs-sm) var(--sp-sm);
   border: var(--hair) solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--card);
@@ -74,9 +75,18 @@
   cursor: pointer;
 }
 
+.tplPic { flex: none; width: var(--ctl-md); height: var(--ctl-md); padding: var(--bar-xs); border-radius: var(--r-sm); background: var(--soft); color: var(--mid); }
+.tplOutline { fill: var(--card); stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
+.tplMark { fill: var(--accent); }
+.tplAxis { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1.6 1.6; }
+.tplText { position: relative; display: flex; flex-direction: column; min-width: 0; }
+
 .tpl:hover { border-color: var(--mid); }
-.tpl b { font-size: var(--fs-sm); font-weight: 600; }
+.tpl b { font-size: var(--fs-sm); font-weight: 600; text-wrap: balance; }
 .tpl small { color: var(--mid); font-size: var(--fs-xs); text-wrap: balance; }
+.tpl[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 var(--hair) var(--accent); }
+.tpl[aria-pressed='true'] b { color: var(--accent); }
+.tpl[aria-pressed='true'] .tplPic { background: var(--card); color: var(--accent); }
 .tpl[aria-disabled='true'] { border-color: var(--line); opacity: var(--o-muted); cursor: default; }
 
 .hint {
@@ -127,7 +137,7 @@
 .serious { color: var(--err); font-weight: 600; }
 .warn { color: var(--warn); }
 
-/* Файлы изделия — в подвале панели */
+/* Файлы изделия — внизу колонки шагов */
 .files { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
 
 /* Лист «Выкройка» (веха 5в, Э2б): натуральная величина, прокрутка по ширине; сверху — место под переключатель */

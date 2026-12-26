@@ -44,10 +44,10 @@ export async function loadMaketTools(): Promise<typeof import('./maketTools') | 
 }
 
 /**
- * Есть ли что скачать: хоть одно нанесение стоит на этом флэте. Равно
+ * Есть ли что скачать: хоть одно нанесение с макетом стоит на этом флэте. Равно
  * `maketPages(item, flat).length > 0` (`placementOf` отдаёт только вид
  * «перед»/«спина», который есть у флэта; тест-эталон рядом) — без загрузки листов.
  */
 export function hasMaketPages(item: Pick<SalesItem, 'prints'>, flat: GarmentFlat | null): boolean {
-  return Boolean(flat) && item.prints.some((p) => placementOf(p, flat as GarmentFlat));
+  return Boolean(flat) && item.prints.some((p) => p.artwork_path && placementOf(p, flat as GarmentFlat));
 }

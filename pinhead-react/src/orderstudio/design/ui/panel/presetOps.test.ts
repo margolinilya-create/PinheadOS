@@ -4,7 +4,7 @@ import { flat as makeFlat, CENTER_X, NECKLINE_Y } from '../../fixtures.testutil'
 import { newPlacedPrint, placementOf } from '../../model/layout';
 import { SLEEVE_CENTER_X, sleevedFlat } from '../../fixtures5b.testutil';
 import { whereOf } from './panelOps';
-import { PRESET_WIDTH_MM, studioPresets, withStudioPreset } from './presetOps';
+import { PRESET_WIDTH_MM, currentPreset, presetSize, studioPresets, withStudioPreset } from './presetOps';
 
 const ORDER = '0b6c1f0e-1d2a-4c3b-8e4f-5a6b7c8d9e0f';
 const ASSET = { type: 'png' as const, source_file: 'logo.png', intrinsic_w_mm: 120, intrinsic_h_mm: 80, size_estimated: false, has_preview: false };
@@ -74,5 +74,29 @@ describe('пресеты «Стандарты Pinhead» — место и раз
       ['Левая грудь', '90 мм, 60 мм от горловины'],
       ['Центр зоны', 'размер прежний'],
     ]);
+  });
+});
+
+describe('currentPreset — отметка нынешнего места', () => {
+  it('каждый пресет узнает себя, целые мм отметку не снимают; сдвиг снимает', () => {
+    const { pl, view, area } = setup();
+    for (const { key } of studioPresets(view, area)) {
+      const g = { ...pl, ...withStudioPreset(view, area, pl, key) };
+      const whole = { ...g, width_mm: Math.round(g.width_mm), height_mm: Math.round(g.height_mm) };
+      expect(currentPreset(view, area, whole), key).toBe(key);
+    }
+    const chest = withStudioPreset(view, area, pl, 'chest-standard');
+    expect(currentPreset(view, area, { ...chest, y_mm: chest.y_mm + 7 })).toBeNull();
+  });
+});
+
+describe('presetSize — подпись плитки', () => {
+  it('широкая зона — стандарт, узкая — сколько выйдет на деле, без размера — подсказка', () => {
+    const { pl, view, area } = setup();
+    const [chest, , center] = studioPresets(view, area);
+    expect(presetSize(chest, view, area, pl)).toBe('250\u00a0мм');
+    const narrow = { ...area, polygon_mm: [[200, 140], [400, 140], [400, 540], [200, 540]] as [number, number][] };
+    expect(presetSize(chest, { ...view, print_areas: [narrow] }, narrow, pl)).toBe(`${200 - 2 * area.safe_inset_mm}\u00a0мм`);
+    expect(presetSize(center, view, area, null)).toBe('размер прежний');
   });
 });
