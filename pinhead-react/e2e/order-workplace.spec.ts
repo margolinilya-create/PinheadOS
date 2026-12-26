@@ -408,8 +408,8 @@ test.describe('рабочее место заказа', () => {
     });
     await page.goto(`/sales/${id}?tab=item&item=${itemId}&studio=1`);
     await openSection(page, 'Нанесения');
-    // Нанесение — свёрнутая строка: нажатие раскрывает поля
-    await page.locator('#item-sec-prints').getByRole('button', { name: /^Грудь \(перед\)/ }).click();
+    // Нажатие на строку ведёт в редактор, поля раскрывает стрелка
+    await page.locator('#item-sec-prints').getByRole('button', { name: 'Параметры нанесения: Грудь (перед)' }).click();
     await expect(page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте:\s+отступ/)).toBeVisible();
     const row = page.getByText(/^Зона,\sразмер\sи\sотступ\sзаданы\sна\sхолсте/).locator('..');
     await expect(row.getByLabel('Зона', { exact: true })).toHaveAttribute('readonly', '');

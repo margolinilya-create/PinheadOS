@@ -79,6 +79,9 @@ export interface SalesListItem {
   kind: SalesItem['kind'];
   sku_code: string;
   product_type: string;
+  /** Чертеж и посадка — для картинки изделия на карточке */
+  flat_id: string;
+  fit: string;
   fabric_code: string;
   client_fabric: boolean;
   main_fabric: string;
@@ -87,7 +90,7 @@ export interface SalesListItem {
 
 /** Литерал целиком: по нему supabase-js выводит тип строки (склейка дала бы `GenericStringError`) */
 export const LIST_COLUMNS = 'id, order_number, title, customer, status, price_total, due_date, updated_at, created_by, manager_name, paid_kind, paid_override_reason, sent_at, erp_order_id';
-const LIST_SELECT = `${LIST_COLUMNS}, order_items!order_items_order_id_fkey(id, sort_order, kind, sku_code, product_type, fabric_code, client_fabric, main_fabric, size_grid)` as const;
+const LIST_SELECT = `${LIST_COLUMNS}, order_items!order_items_order_id_fkey(id, sort_order, kind, sku_code, product_type, flat_id, fit, fabric_code, client_fabric, main_fabric, size_grid)` as const;
 /** Больше строк список не берёт — экран говорит об этом */
 export const LIST_LIMIT = 200;
 /**

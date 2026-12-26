@@ -36,20 +36,24 @@ export function fail(context: string, message: string): null {
   return null;
 }
 
-/** Текст SVG вида флэта либо `null` (путь не флэта, ошибка, больше лимита) */
-export async function downloadFlatSvg(path: string): Promise<string | null> {
+/**
+ * Текст SVG вида флэта либо `null` (путь не флэта, ошибка, больше лимита).
+ * `quiet` — картинка-украшение (лента, доска): отказ без уведомления, экран показывает рисунок попроще
+ */
+export async function downloadFlatSvg(path: string, { quiet = false } = {}): Promise<string | null> {
   const context = 'Флэт не загружен с сервера';
-  if (!isFlatPath(path)) return fail(context, 'неверный путь в справочнике');
+  const refuse = (message: string) => (quiet ? null : fail(context, message));
+  if (!isFlatPath(path)) return refuse('неверный путь в справочнике');
   try {
     const { data, error } = await supabase.storage.from(FLATS_BUCKET).download(path);
     if (error || !data) {
       console.error('downloadFlatSvg', error);
-      return fail(context, error ? translateSupabaseError(error.message) : 'пустой ответ');
+      return refuse(error ? translateSupabaseError(error.message) : 'пустой ответ');
     }
-    if (data.size > FLAT_MAX_BYTES) return fail(context, 'файл больше 1 МБ');
+    if (data.size > FLAT_MAX_BYTES) return refuse('файл больше 1 МБ');
     return await data.text();
   } catch (e) {
     console.error('downloadFlatSvg', e);
-    return fail(context, networkFailureMessage(e));
+    return refuse(networkFailureMessage(e));
   }
 }

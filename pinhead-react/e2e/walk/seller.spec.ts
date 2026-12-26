@@ -89,7 +89,7 @@ test('@walk продавец: от входа до отправки в рабо�
   await expect(page).toHaveURL(url);
   await inOrderSection(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(CUSTOMER);
-  await expect(page.getByRole('heading', { level: 2, name: 'Готов к запуску', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'К запуску', exact: true })).toBeVisible();
   await shot('f5');
 
   // 9. В меню один раздел; «Производство» скрыто, его адрес ведёт в заказы

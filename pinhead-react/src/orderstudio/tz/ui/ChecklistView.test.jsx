@@ -6,7 +6,7 @@ import ChecklistView from './ChecklistView';
 const it_ = (id, blocking, text, href = null) => ({ id, ok: false, blocking, text, href });
 
 describe('ChecklistView', () => {
-  const show = (items, ref) => render(<MemoryRouter><ChecklistView items={items} firstRef={ref} /></MemoryRouter>);
+  const show = (items, ref) => render(<MemoryRouter><ChecklistView order={{ items: [] }} items={items} firstRef={ref} /></MemoryRouter>);
 
   it('только незакрытые, обязательные сверху; пункт со ссылкой ведёт на место правки, первый принимает фокус', () => {
     const ref = { current: null };

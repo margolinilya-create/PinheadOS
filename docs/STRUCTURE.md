@@ -111,9 +111,10 @@ pinhead-react/src/
                              # model/editable (правка только в draft), model/itemOps (копия в другом цвете,
                              # разнесение по цветам, удаление), screens/ (SalesList /sales — доска и список, части в screens/orders/, newOrder, строки
                              # PrintRow/LabelRow, LabelCards — бирки карточками, LabelArt — макет бирки, SchemePicker — схема притачивания (чертежи — catalog/schemes), PrintArt — файл нанесения без холста), workplace/ (экран заказа /sales/:id без вкладок, 23.12: OrderWorkplace,
-                             # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы
+                             # OrderHead — шапка и плитки, ItemList — лента, ItemPreview — перед/спина, ItemTab — разделы,
+                             # PrintLine — строка нанесения, TzFields и PackFields — «Крой» и «Упаковка» (редкие поля — MoreFields)
                              # + GarmentPanel + QtyScale (шкала тиража), OrderTotal — «Итог» справа, ClientPanel — панель клиента, SaveIndicator,
-                             # screens/orders/orderFacts — подписи и силуэты, itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
+                             # screens/orders/orderFacts — подписи и силуэты, GarmentPic — изделие по чертежу (ленивый flatPicture), itemBuffer — буфер позиции), wizard/wizardAdapter (salesItemToWizard, garmentPatch),
                              # admin/SalesStaff (/sales-staff), api/salesStaff, leaveGuard, switchToProduction;
                              # веха 4: catalog/ (типы и сиды справочников, suppliers — палитры, labels — бирки),
                              # api/catalogAdmin (catalog_put/prices_patch — единственный писатель справочников),
@@ -136,7 +137,7 @@ pinhead-react/src/
                              # иконки — общие `src/ui/Icon`); api/garmentFlatsRead (чтение бакета для холста);
                              # веха 6+7: tz/ — ТЗ в PDF (model/ — группы tzGroups, документ tzDocument, раскладка
                              # layoutTz/layoutTzPrints/layoutPager, fitText, глифы, хэш tzHash, имя tzFileName,
-                             # чек-лист sendChecklist, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только
+                             # чек-лист sendChecklist, checklistRows — его строки для показа, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только
                              # import() из ui/tzExport; ui/ — внутри «Итога»: TzSummary (ленивый), SendPanel, ChecklistView,
                              # TzGroupsPanel («ТЗ заказа»), TzPreviewButton, ReturnBanner; sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
                              # справочников для хэша); design/export/pdfCore (единственный файл с jsPDF/svg2pdf);

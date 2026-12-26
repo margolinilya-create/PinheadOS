@@ -11,16 +11,20 @@ test('ТЗ: лекало клиента, описание модели и ком
   await page.goto(URL);
   await openSection(page, 'Крой и пошив для ТЗ');
   const tz = page.locator('#item-sec-tz');
+  await tz.getByText('Подробно для ТЗ').click();
   await tz.getByLabel('Лекало клиента').fill('Лекало клиента № 12');
   await tz.getByLabel('Описание модели').fill('Свободный крой, спущенное плечо');
-  await tz.getByLabel('Комментарий к ТЗ').fill('Нитки в цвет ткани');
+  await tz.getByLabel('Особенности кроя и пошива').fill('Нитки в цвет ткани');
   await settled(page);
 
   await page.reload();
   await openSection(page, 'Крой и пошив для ТЗ');
+  // Свёрнутое не прячет данные молча
+  await expect(tz.getByText(/^Заполнено:.*лекало клиента, описание модели/)).toBeVisible();
+  await tz.getByText('Подробно для ТЗ').click();
   await expect(tz.getByLabel('Лекало клиента')).toHaveValue('Лекало клиента № 12');
   await expect(tz.getByLabel('Описание модели')).toHaveValue('Свободный крой, спущенное плечо');
-  await expect(tz.getByLabel('Комментарий к ТЗ')).toHaveValue('Нитки в цвет ткани');
+  await expect(tz.getByLabel('Особенности кроя и пошива')).toHaveValue('Нитки в цвет ткани');
 });
 
 test('нанесение без холста: файл макета загружен — заказ больше его не просит, файл переживает перезагрузку', async ({ page }) => {
@@ -34,7 +38,7 @@ test('нанесение без холста: файл макета загруж
   await form.getByLabel('Зона', { exact: true }).fill('Левый рукав');
   await form.getByLabel('Ширина, мм').fill('80');
   await form.getByLabel('Высота, мм').fill('60');
-  const missing = orderTotal(page).getByText(/Добавьте\sмакет\sк\sнанесению\s2/);
+  const missing = orderTotal(page).getByText(/Макет нанесения\s2/);
   await expect(missing).toBeVisible();
 
   await form.getByLabel('Файл макета', { exact: true })
@@ -46,6 +50,6 @@ test('нанесение без холста: файл макета загруж
 
   await page.reload();
   await openSection(page, 'Нанесения');
-  await prints.getByRole('button', { name: /^Левый рукав/ }).click();
+  await prints.getByRole('button', { name: 'Параметры нанесения: Левый рукав' }).click();
   await expect(form.getByText('rukav.png')).toBeVisible();
 });

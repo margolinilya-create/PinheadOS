@@ -43,6 +43,9 @@ vi.mock('../design/ui/DesignTab', () => ({
   },
 }));
 
+/** Чертежи ленты изделий тоже читают `app_config` — здесь их нет (своя проверка — `GarmentPic.test.jsx`) */
+vi.mock('../screens/orders/GarmentPic', () => ({ default: () => null }));
+
 /**
  * Справочники ТЗ (веха 6+7): без сети — образцы фикстур. Иначе справочник
  * флэтов читал бы `app_config`, и сторож «не пишет в app_config» (он считает
@@ -326,7 +329,7 @@ describe('OrderWorkplace — панель «Нанесения» (веха 5а)'
   it('строка на холсте — мм только чтение, «Изменить на холсте» открывает панель; из неё — назад к строкам', async () => {
     const a = itemA({ flat_id: 'tshirt-test', prints: [newSalesPrint({ zone: 'Грудь', width_mm: 120, height_mm: 80, layout })] });
     renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?item=${a.key}`);
-    fireEvent.click(screen.getByRole('button', { name: /^Грудь/, expanded: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Параметры нанесения: Грудь', expanded: false }));
     // Первое «Ширина, мм» — у нанесения
     expect(screen.getAllByLabelText('Ширина, мм')[0]).toHaveAttribute('readonly');
     fireEvent.click(screen.getByRole('button', { name: 'Изменить на холсте' }));
@@ -336,6 +339,22 @@ describe('OrderWorkplace — панель «Нанесения» (веха 5а)'
     fireEvent.click(screen.getByRole('button', { name: 'Открыть нанесения' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(location()).not.toContain('tab=');
+  });
+
+  it('нажатие на строку нанесения сразу открывает редактор', async () => {
+    const a = itemA({ prints: [newSalesPrint({ zone: 'Грудь' })] });
+    renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?item=${a.key}`);
+    fireEvent.click(screen.getByRole('button', { name: /^Грудь/ }));
+    await waitFor(() => expect(location()).toContain('tab=design'));
+  });
+
+  it('≤ 760: нанесение, которого нет на изделии, раскрывает свои поля', () => {
+    stubMedia(true);
+    const a = itemA({ prints: [newSalesPrint({ zone: 'Рукав' })] });
+    renderWp(newSalesOrder({ id: 'o-1', items: [a] }), `?item=${a.key}`);
+    fireEvent.click(screen.getByRole('button', { name: /^Рукав/, expanded: false }));
+    expect(location()).not.toContain('tab=');
+    expect(screen.getByRole('button', { name: 'Параметры нанесения: Рукав' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('заказ не черновик — холст только для чтения', async () => {

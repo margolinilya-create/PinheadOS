@@ -19,7 +19,8 @@ async function open(page: Page) {
   const calls: MockCall[] = [];
   await installSupabaseMock(page, { ...designExtras(), calls });
   await page.goto(`/sales/${FLATS_ORDER}?tab=design&item=${FLATS_ITEM}&studio=1`);
-  await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
+  // Первый заход собирает чанк холста на dev-сервере: на холодном это дольше обычных 5 с
+  await expect(canvas(page)).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   return calls;
 }
 
@@ -61,6 +62,18 @@ test.describe('кнопки вокруг макета', () => {
 
     await handle(page, 'Отразить по горизонтали').click();
     await expect.poll(() => prints(calls).at(-1)?.[0].layout?.flip_h).toBe(true);
+  });
+
+  test('строка нанесения в заказе открывает редактор, макет в нем уже выбран', async ({ page }) => {
+    const calls: MockCall[] = [];
+    await installSupabaseMock(page, { ...designExtras(), calls });
+    await page.goto(`/sales/${FLATS_ORDER}?item=${FLATS_ITEM}&studio=1`);
+    const section = page.locator('#item-sec-prints');
+    await section.locator('> summary').click();
+    await section.getByTitle('Открыть в редакторе').first().click();
+    await expect(canvas(page)).toHaveAttribute('data-ready', 'true');
+    await expect(handle(page, 'Повернуть')).toBeVisible();
+    expect(prints(calls)).toEqual([]);
   });
 
   test('у центра макет прилипает к оси изделия', async ({ page }) => {
