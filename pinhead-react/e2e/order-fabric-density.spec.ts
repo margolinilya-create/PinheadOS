@@ -4,7 +4,7 @@ import { createOrder } from './support/orderFlowUi';
 import { SUPPLIERS_SEED } from '../src/orderstudio/catalog/seeds';
 
 /**
- * Конструктор изделия, ткань по плотности (08.12): модель после выбора — одной строкой; ступени «Стандарт / Плотнее»
+ * Конструктор изделия, ткань по плотности (08.12): после выбора модели каталог сворачивается; ступени «Стандарт / Плотнее»
  * фильтруют ткани модели, цены за метр в выборе нет, цвет палитры с плотностями
  * в чужой плотности бледный и не выбирается — причина в имени образца.
  */
@@ -27,9 +27,10 @@ test('ткань по ступеням плотности, цвет гаснет
   await page.goto('/sales?studio=1');
   await createOrder(page);
   await page.getByRole('button', { name: /^Худи Free Fit/ }).first().click();
-  // Каталог свёрнут в строку выбранной модели — ткань сразу под ней
-  await expect(page.getByTestId('sku-chosen')).toContainText('Худи Free Fit');
-  await expect(page.getByRole('button', { name: /^Худи Regular/ })).toHaveCount(0);
+  // Раздел модели свернулся, ткань сразу под ним
+  await expect(page.locator('#item-sec-model > summary')).toContainText('Худи Free Fit');
+  await expect(page.locator('#item-sec-model')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#item-sec-fabric > summary')).toBeFocused();
 
   const tiers = page.getByRole('group', { name: 'Плотность ткани' });
   await expect(tiers.getByRole('button')).toHaveText(['Стандарт320–350 г/м²', 'Плотнее380–500 г/м²']);

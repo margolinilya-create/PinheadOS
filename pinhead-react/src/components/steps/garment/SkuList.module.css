@@ -1,25 +1,22 @@
-/* Список моделей: фит и поиск, группы пилюлями, плитки (`kit.tile`), выбранная строкой, подробности */
-
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm) var(--sp-md); }
-.filters > :last-child { flex: 1 1 var(--w-field); max-width: var(--w-drawer); }
+/* Список моделей: группы пилюлями, плитки (`kit.tile`), в отправленном заказе — модель строкой, подробности */
 
 .groupTitle { margin: 0; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; text-wrap: balance; }
 .group { display: flex; flex-direction: column; gap: var(--sp-sm); min-width: 0; }
 .empty { margin: 0; color: var(--dim); text-wrap: pretty; }
 
-.tileWrap { position: relative; display: flex; }
-.tileWrap > button:first-child { flex: 1; }
-.tile[aria-disabled='true'] { cursor: default; }
-.tilePhoto { width: 100%; }
-/* Слева: в правом углу плитки стоит галочка выбранной */
-.tileInfo { position: absolute; top: var(--sp-sm); left: var(--sp-sm); }
+.tilePhoto { position: relative; width: 100%; }
+.tile[aria-pressed='true'] .tilePhoto { background: var(--card); }
 
 .cover { width: 100%; height: 100%; object-fit: cover; }
-.mockup { width: 86%; height: 86%; object-fit: contain; }
-.placeholder { display: flex; color: var(--dim); }
+/* Вне потока и с заданным рядом: иначе высокий чертёж растягивает ячейку и обрезается снизу */
+.drawing { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+.drawing img { width: 86%; height: 86%; object-fit: contain; }
+.noFlat { padding: var(--sp-xs); color: var(--mid); font-size: var(--fs-sm); text-align: center; }
+.more { align-self: flex-start; }
 
 .chosen { display: flex; align-items: center; gap: var(--sp-lg); padding: var(--sp-md); border-radius: var(--r-lg); background: var(--soft); }
 .photo {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -32,12 +29,12 @@
 .info { display: flex; flex: 1; flex-direction: column; gap: var(--sp-2xs); min-width: 0; }
 .name { font-size: var(--fs-section); font-weight: 600; text-wrap: balance; }
 .meta { color: var(--mid); font-size: var(--fs-sm); text-wrap: balance; }
-.change { flex: none; }
 
 /* Подробности модели — в панели */
 .expand { display: flex; flex-direction: column; gap: var(--sp-lg); }
 .photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-sm); }
 .photoBtn {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -88,11 +85,9 @@ button.photoMain { cursor: zoom-in; }
 }
 
 @media (max-width: 760px) {
-  .chosen { flex-wrap: wrap; gap: var(--sp-md); }
-  .info { flex-basis: calc(100% - var(--thumb-lg) - var(--sp-md)); }
-  .change { width: 100%; }
+  .chosen { gap: var(--sp-md); }
 }
 
 @media (pointer: coarse) {
-  .tileInfo { width: var(--ctl-xl); height: var(--ctl-xl); }
+  .more { min-height: var(--ctl-xl); }
 }

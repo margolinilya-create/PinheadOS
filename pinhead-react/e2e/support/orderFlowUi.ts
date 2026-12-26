@@ -30,7 +30,7 @@ export async function createOrder(page: Page, customer = CUSTOMER) {
 
 /** Первое изделие нового заказа: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
 export async function fillTee(page: Page) {
-  await page.getByRole('button', { name: /^Футболка Free Fit free/ }).click();
+  await page.getByRole('button', { name: /^Футболка Free Fit T-/ }).click();
   await page.getByRole('button', { name: /^Кулирка 100% хб · 180 г\/м²/ }).first().click();
   await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
   for (const [size, n] of [['M', 20], ['L', 10]] as const) {

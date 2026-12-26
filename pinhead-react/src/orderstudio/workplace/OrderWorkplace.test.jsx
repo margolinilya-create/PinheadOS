@@ -506,8 +506,6 @@ describe('OrderWorkplace — сохранение и только чтение',
 
   it('рабочее место не пишет в app_config (перетаскивание моделей выключено)', async () => {
     renderWp(newSalesOrder({ id: 'o-1', items: [itemA()] }));
-    // Выбранная модель свёрнута в строку (08.12) — каталог открывает «Сменить модель»
-    fireEvent.click(screen.getByRole('button', { name: 'Сменить модель' }));
     // Плитки сетки моделей (10.12): кнопки с aria-pressed, ни одна не перетаскивается
     const rows = [...document.querySelectorAll('button[aria-pressed]')].filter((el) => SMALL_SKU_CATALOG.some((s) => el.textContent.includes(s.name) && el.textContent.includes(s.code)));
     expect(rows.length).toBeGreaterThan(1);
