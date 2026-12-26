@@ -7,12 +7,15 @@ import { SKU_CATALOG_DEFAULT } from '../../data';
 
 const DEFAULT_SKUS = SKU_CATALOG_DEFAULT;
 
-function renderExpress() {
-  return render(
-    <MemoryRouter>
+/** Режим «Изделие»: он последний и грузится отдельным чанком */
+async function renderExpress() {
+  const view = render(
+    <MemoryRouter initialEntries={['/express?t=item']}>
       <ExpressCalc />
     </MemoryRouter>,
   );
+  await screen.findByLabelText('Изделие');
+  return view;
 }
 
 const pick = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -25,36 +28,36 @@ beforeEach(() => {
 });
 
 describe('ExpressCalc — шапка и поля', () => {
-  it('заголовок страницы — «Экспресс-расчёт», без логотипа и «EXPRESS»', () => {
-    renderExpress();
+  it('заголовок страницы — «Экспресс-расчёт», без логотипа и «EXPRESS»', async () => {
+    await renderExpress();
     expect(screen.getByRole('heading', { level: 1, name: 'Экспресс-расчёт' })).toBeInTheDocument();
     expect(screen.queryByText(/EXPRESS/)).not.toBeInTheDocument();
     expect(document.querySelector('svg.logo-mark, .logo')).toBeNull();
   });
 
-  it('поля подписаны и связаны с контролом; тираж по умолчанию 100', () => {
-    renderExpress();
+  it('поля подписаны и связаны с контролом; тираж по умолчанию 100', async () => {
+    await renderExpress();
     expect(screen.getByLabelText('Изделие').tagName).toBe('SELECT');
     expect(screen.getByLabelText('Ткань').tagName).toBe('SELECT');
     expect(screen.getByLabelText('Тираж, шт')).toHaveValue(100);
   });
 
-  it('пустое состояние до выбора изделия', () => {
-    renderExpress();
+  it('пустое состояние до выбора изделия', async () => {
+    await renderExpress();
     expect(screen.getByText('Выберите изделие')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('инлайн-стилей в разметке нет', () => {
-    const { container } = renderExpress();
+  it('инлайн-стилей в разметке нет', async () => {
+    const { container } = await renderExpress();
     pick('Изделие', 'T-003');
     expect(container.querySelectorAll('[style]')).toHaveLength(0);
   });
 });
 
 describe('ExpressCalc — суммы старого экрана, цена за штуку вверх до 5 ₽ (обход, M-3)', () => {
-  it('футболка, кулирка, спина DTF A3, две обработки, 40 шт → 84 200 ₽', () => {
-    renderExpress();
+  it('футболка, кулирка, спина DTF A3, две обработки, 40 шт → 84 200 ₽', async () => {
+    await renderExpress();
     pick('Изделие', 'T-003');
     pick('Ткань', 'medas-kulirnaya-100-160');
     expect(within(total()).getByText('127 000 ₽')).toBeInTheDocument();
@@ -77,8 +80,8 @@ describe('ExpressCalc — суммы старого экрана, цена за 
 });
 
 describe('ExpressCalc — доступный выбор параметров', () => {
-  it('выбранный вариант — aria-checked; стрелки двигают выбор и фокус', () => {
-    renderExpress();
+  it('выбранный вариант — aria-checked; стрелки двигают выбор и фокус', async () => {
+    await renderExpress();
     pick('Изделие', 'T-003');
     const front = zone('Лицевая сторона|Грудь');
     const a4 = radio(front, 'Формат', 'A4');
@@ -95,8 +98,8 @@ describe('ExpressCalc — доступный выбор параметров', (
     expect(radio(front, 'Формат', 'Max')).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('техника — радиогруппа; вышивка спрашивает размер в мм', () => {
-    renderExpress();
+  it('техника — радиогруппа; вышивка спрашивает размер в мм', async () => {
+    await renderExpress();
     pick('Изделие', 'T-003');
     const front = zone('Лицевая сторона|Грудь');
     fireEvent.click(radio(front, 'Техника', 'Вышивка'));
@@ -108,8 +111,8 @@ describe('ExpressCalc — доступный выбор параметров', (
     expect(within(front).queryByRole('radiogroup', { name: 'Формат' })).not.toBeInTheDocument();
   });
 
-  it('обработка — кнопка с aria-pressed, выбирается с клавиатуры; цена «+15 ₽/шт»', () => {
-    renderExpress();
+  it('обработка — кнопка с aria-pressed, выбирается с клавиатуры; цена «+15 ₽/шт»', async () => {
+    await renderExpress();
     pick('Изделие', 'T-003');
     const btn = within(screen.getByRole('group', { name: 'Обработки' })).getByRole('button', { name: /Петля для\sвешалки/ });
     expect(btn.tagName).toBe('BUTTON');
@@ -120,8 +123,8 @@ describe('ExpressCalc — доступный выбор параметров', (
     expect(btn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('последнюю включённую зону не выключить', () => {
-    renderExpress();
+  it('последнюю включённую зону не выключить', async () => {
+    await renderExpress();
     pick('Изделие', 'T-003');
     const zones = screen.getByRole('group', { name: 'Зоны нанесения' });
     const on = within(zones).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
@@ -129,11 +132,11 @@ describe('ExpressCalc — доступный выбор параметров', (
     expect(on[0]).toBeDisabled();
   });
 
-  it('склонение: «Нанесение × 5 зон»', () => {
+  it('склонение: «Нанесение × 5 зон»', async () => {
     useStore.setState({
       skuCatalog: [{ ...DEFAULT_SKUS[2], code: 'Z-5', zones: ['front', 'back', 'sleeve-l', 'sleeve-r', 'chest'] }],
     });
-    renderExpress();
+    await renderExpress();
     pick('Изделие', 'Z-5');
     const zones = screen.getByRole('group', { name: 'Зоны нанесения' });
     for (const name of ['Спина', 'Лев. рукав', 'Прав. рукав', 'Грудь']) {

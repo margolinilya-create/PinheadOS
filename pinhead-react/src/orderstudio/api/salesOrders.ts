@@ -385,6 +385,24 @@ export async function fetchSalesOrders(): Promise<SalesOrderListRow[] | null> {
   })) as SalesOrderListRow[];
 }
 
+/** Черновики целиком — для готовности в списке: чек-лист судит по макетам и биркам, их в строке списка нет */
+export async function fetchDraftOrders(): Promise<SalesOrder[] | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select(CARD_SELECT)
+    .eq('schema_version', 4)
+    .eq('status', 'draft')
+    .is('archived_at', null)
+    .order('updated_at', { ascending: false })
+    .limit(LIST_LIMIT);
+  if (error) {
+    console.error('fetchDraftOrders', error);
+    toast.error('Не удалось посчитать готовность заказов');
+    return null;
+  }
+  return ((data ?? []) as Row[]).map(rowToSalesOrder);
+}
+
 export async function fetchSalesOrder(id: string): Promise<SalesOrder | null> {
   const { data, error } = await supabase
     .from('orders')

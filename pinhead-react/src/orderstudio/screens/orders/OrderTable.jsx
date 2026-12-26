@@ -2,15 +2,25 @@ import { Link } from 'react-router-dom';
 import ui from '../../../ui/theme.module.css';
 import { STATUS_LABELS, rub } from '../labels';
 import { PAY_LABELS, payState, stageOf } from '../salesListFilter';
-import { dueText, fmtDay, itemsText, orderQty } from './orderFacts';
+import { dueText, fmtDay, itemsText, orderQty, readyCell } from './orderFacts';
 import { OrderPics } from './OrderPics';
 import styles from './Orders.module.css';
 
 const STAGE_TONE = { draft: '', ready_to_launch: ui.violet, production: ui.info, done: ui.ok };
 const PAY_TONE = { none: ui.warn, p30: ui.info, prepaid: ui.info, p70: ui.info, full: ui.ok, post: ui.info, override: '' };
 
+function ReadyBar({ cell }) {
+  if (!cell) return '—';
+  return (
+    <span className={styles.ready} title={cell.text}>
+      <span className={styles.bar} aria-hidden="true"><i style={{ width: `${cell.pct}%` }} /></span>
+      {cell.pct}&nbsp;%<span className={styles.srOnly}>, {cell.text}</span>
+    </span>
+  );
+}
+
 /** Заказы строками; до 700 px строка — клиент, номер, статус и сумма */
-export function OrderTable({ rows, catalogs, showManager, rowPath }) {
+export function OrderTable({ rows, catalogs, showManager, rowPath, readiness }) {
   return (
     <div className={`${ui.surface} ${styles.tableWrap}`}>
       <table className={styles.table}>
@@ -22,6 +32,7 @@ export function OrderTable({ rows, catalogs, showManager, rowPath }) {
             <th className={`${styles.wide} ${styles.hideSecond}`}>Отправлен</th>
             <th className={styles.wide}>Срок</th>
             <th className={`${styles.wide} ${styles.right}`}>Тираж</th>
+            <th className={styles.wide}>Готовность</th>
             <th className={styles.right}>Сумма</th>
           </tr>
         </thead>
@@ -51,6 +62,7 @@ export function OrderTable({ rows, catalogs, showManager, rowPath }) {
                   {due.tone === 'over' && <small className={styles.overText}>{due.text}</small>}
                 </td>
                 <td className={`${styles.wide} ${styles.right} ${styles.num}`}>{orderQty(r).toLocaleString('ru-RU')}&nbsp;шт<small>{itemsText(r.order_items.length)}</small></td>
+                <td className={`${styles.wide} ${styles.num}`}><ReadyBar cell={readyCell(r, readiness.byId.get(r.id))} /></td>
                 <td className={`${styles.right} ${styles.num}`}><b>{r.price_total ? rub(r.price_total) : '—'}</b></td>
               </tr>
             );
