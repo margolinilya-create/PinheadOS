@@ -5,8 +5,9 @@ import { itemPicture } from './orderFacts';
 /**
  * Изделие по чертежу своей модели в цвете ткани. Пока чертеж грузится — пусто, чтобы
  * силуэт не подменялся на глазах; чертежа нет или он не открылся — общий рисунок вида изделия.
+ * `own` — только свой чертёж: в каталоге общий рисунок выдавал бы разные модели за одну.
  */
-export default function GarmentPic({ item, catalogs, fallback = null }) {
+export default function GarmentPic({ item, catalogs, own = false, fallback = null }) {
   const { skuCatalog, suppliers } = catalogs;
   // Перерисовка — только когда меняется сама картинка, а не любое поле изделия
   const key = JSON.stringify([item.sku_code, item.flat_id, item.fit, itemColor(item), item.prints?.length ?? 0]);
@@ -27,6 +28,6 @@ export default function GarmentPic({ item, catalogs, fallback = null }) {
   }, [key, has, sku, suppliers]);
 
   if (has && drawn.key !== key) return drawn.src ? <img src={drawn.src} alt="" /> : null;
-  const src = (has && drawn.src) || itemPicture(item, catalogs);
+  const src = (has && drawn.src) || (own ? '' : itemPicture(item, catalogs));
   return src ? <img src={src} alt="" /> : fallback;
 }

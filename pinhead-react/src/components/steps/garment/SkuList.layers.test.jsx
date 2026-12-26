@@ -1,10 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import SkuList from './SkuList';
 import FabricGrid from './FabricGrid';
 import { useStore } from '../../../store/useStore';
+import { extrasForSku } from '../../../utils/skuRules';
+import { getSkuFromPrice } from '../../../utils/pricing';
 import { SKU_CATALOG_DEFAULT } from '../../../data/skuCatalog';
 import { FABRICS_CATALOG_DEFAULT } from '../../../data/fabricsCatalog';
+
+// Сама картинка проверена в GarmentPic.test.jsx; здесь — какую модель и как её просят нарисовать
+vi.mock('../../../orderstudio/screens/orders/GarmentPic', () => ({
+  default: ({ item, own, fallback }) => (own && item.sku_code.startsWith('SH-') ? fallback : <img src={`flat:${item.sku_code}`} alt="" />),
+}));
 
 beforeEach(() => {
   useStore.getState().resetItemFields();
@@ -14,9 +21,11 @@ beforeEach(() => {
 describe('просмотр фото модели', () => {
   const openPhoto = () => {
     const [first, ...rest] = SKU_CATALOG_DEFAULT;
-    useStore.setState({ skuCatalog: [{ ...first, photos: ['a.jpg', 'b.jpg'] }, ...rest] });
+    const withPhotos = { ...first, photos: ['a.jpg', 'b.jpg'] };
+    useStore.setState({ skuCatalog: [withPhotos, ...rest] });
+    useStore.getState().selectSku(withPhotos);
     render(<SkuList />);
-    fireEvent.click(screen.getByRole('button', { name: `Подробнее: ${first.name}` }));
+    fireEvent.click(screen.getByRole('button', { name: /^Табель мер/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть фото 1' }));
   };
 
@@ -35,6 +44,61 @@ describe('просмотр фото модели', () => {
     within(box).getByRole('button', { name: 'Закрыть фото' }).focus();
     fireEvent.keyDown(document.activeElement, { key: 'Tab' });
     expect(box).toContainElement(document.activeElement);
+  });
+});
+
+describe('плитка модели', () => {
+  const tile = (code) => [...document.querySelectorAll('button')].find((b) => b.querySelector('small')?.textContent.startsWith(`${code},`));
+  const pic = (code) => tile(code).querySelector('img')?.getAttribute('src');
+
+  it('чертёж своей модели, у шорт — «Нет силуэта», и выбрать их можно', () => {
+    render(<SkuList />);
+    for (const code of ['P-001', 'P-005', 'BM-001']) expect(pic(code)).toBe(`flat:${code}`);
+    expect(tile('SH-001')).toHaveTextContent('Нет силуэта');
+    fireEvent.click(tile('SH-001'));
+    expect(useStore.getState().sku.code).toBe('SH-001');
+  });
+
+  it('фото из каталога важнее чертежа', () => {
+    useStore.setState({ skuCatalog: SKU_CATALOG_DEFAULT.map((s) => (s.code === 'P-001' ? { ...s, photos: ['p.jpg'] } : s)) });
+    render(<SkuList />);
+    expect(pic('P-001')).toBe('p.jpg');
+  });
+
+  it('цена «от» — из рабочего расчёта; кнопок-глаз нет', () => {
+    render(<SkuList />);
+    const s = SKU_CATALOG_DEFAULT.find((x) => x.code === 'P-001');
+    const { trimCatalog, usdRate } = useStore.getState();
+    const price = getSkuFromPrice(s, null, FABRICS_CATALOG_DEFAULT, trimCatalog, usdRate);
+    expect(price).toBeGreaterThan(0);
+    expect(tile('P-001').textContent).toContain(price.toLocaleString('ru-RU'));
+    expect(screen.queryByRole('button', { name: /Подробнее/ })).toBeNull();
+  });
+
+  it('модель выбрана — открыта её группа, выбранная отмечена', () => {
+    useStore.getState().selectSku(SKU_CATALOG_DEFAULT.find((s) => s.code === 'P-001'));
+    render(<SkuList />);
+    expect(tile('P-001')).toHaveAttribute('aria-pressed', 'true');
+    expect(tile('BM-001')).toBeUndefined();
+  });
+
+  it('замена на модель той же группы оставляет ткань, цвет и подходящие обработки', () => {
+    const [a, b] = SKU_CATALOG_DEFAULT.filter((s) => s.category === 'hoodies');
+    useStore.getState().selectSku(a);
+    const fabric = FABRICS_CATALOG_DEFAULT.find((f) => f.forCategories.includes('hoodies')).code;
+    const { extrasCatalog } = useStore.getState();
+    const extra = extrasForSku(b, extrasForSku(a, extrasCatalog))[0].code;
+    useStore.setState({ fabric, color: '40-01', extras: [extra, 'нет-такой'] });
+    render(<SkuList />);
+    fireEvent.click(tile(b.code));
+    expect(useStore.getState()).toMatchObject({ sku: { code: b.code }, fabric, color: '40-01', extras: [extra] });
+  });
+
+  it('заказ отправлен — модель строкой, каталога нет', () => {
+    useStore.getState().selectSku(SKU_CATALOG_DEFAULT.find((s) => s.code === 'P-001'));
+    render(<SkuList readOnly />);
+    expect(screen.getByTestId('sku-chosen')).toHaveTextContent('P-001');
+    expect(screen.queryByRole('group', { name: 'Группы изделий' })).toBeNull();
   });
 });
 
