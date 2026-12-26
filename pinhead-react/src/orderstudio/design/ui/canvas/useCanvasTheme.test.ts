@@ -13,7 +13,6 @@ describe('цвета холста из токенов', () => {
     document.body.appendChild(el);
     const c = readCanvasColors(el);
     expect(c.accent).toBe('#123456');
-    expect(c.safe).toBe(DEFAULT_COLORS.safe);
     el.remove();
   });
 

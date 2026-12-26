@@ -17,8 +17,6 @@ import { useEffect, useState, type RefObject } from 'react';
 export interface CanvasColors {
   /** Выбор, обводка зоны на светлой ткани, плашка размера */
   accent: string;
-  /** Безопасная зона */
-  safe: string;
   /** Выход за зону, отрицательный отступ */
   danger: string;
   /** Гайды привязки */
@@ -37,7 +35,6 @@ export interface CanvasColors {
 
 const TOKENS: Record<keyof CanvasColors, string> = {
   accent: '--accent',
-  safe: '--ok',
   danger: '--err',
   guide: '--warn',
   dim: '--mid',
@@ -49,7 +46,6 @@ const TOKENS: Record<keyof CanvasColors, string> = {
 
 export const DEFAULT_COLORS: CanvasColors = {
   accent: '#2B2BF0',
-  safe: '#06a77d',
   danger: '#e63946',
   guide: '#c87137',
   dim: '#555555',

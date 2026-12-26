@@ -210,6 +210,21 @@ describe('EditorCanvas — правка', () => {
   });
 });
 
+describe('EditorCanvas — размеры идут за рукой', () => {
+  it('пока макет тянут или растягивают, подписи новые, а в заказ ничего не пишется', () => {
+    const front = placed('front');
+    const { props } = setup({ prints: [front], selectedKey: front.key });
+    const pl = placementOf(front, FLAT);
+    const at = { x: T.px(CENTER_X), y: T.py(pl.y_mm + pl.height_mm / 2 + 30), width: T.s(pl.width_mm), height: T.s(pl.height_mm) };
+    expect(screen.getByText(`${front.offset_mm} мм от горловины`)).toBeInTheDocument();
+    act(() => h.nodes.get(front.key).onDragMove({ target: fakeNode(at) }));
+    expect(screen.getByText(`${front.offset_mm + 30} мм от горловины`)).toBeInTheDocument();
+    act(() => h.nodes.get(front.key).onTransform({ target: fakeNode({ ...at, scaleX: 1.5, scaleY: 1.5 }) }));
+    expect(screen.getByText('180×120 мм')).toBeInTheDocument();
+    expect(props.onCommit).not.toHaveBeenCalled();
+  });
+});
+
 describe('EditorCanvas — файл на холст', () => {
   const file = () => new File(['x'], 'logo.png', { type: 'image/png' });
 

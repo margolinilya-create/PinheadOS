@@ -7,14 +7,14 @@ import { polygonToZone } from '../../geometry/coords';
 import { NEUTRAL_GARMENT_HEX } from '../../assets/garmentHex';
 import { useFlatImage } from '../../assets/useFlatImage';
 import { toast } from '../../../../store/useToastStore';
-import { FLAT_MM_FALLBACK, areaAt, fromNode, isDarkHex, isOutOfZone, snapCenter, snapTargets, toNode } from './canvasMath';
+import { FLAT_MM_FALLBACK, ROTATE_OFFSET, areaAt, fromNode, isDarkHex, isOutOfZone, snapCenter, snapTargets, toNode } from './canvasMath';
 import { CANVAS_LABELS } from './canvasChange';
 import { ANNOUNCE_DELAY_MS, VIEW_NAMES, announcePrint, canvasHint, canvasLabel } from './canvasText';
 import { useCanvasViewport } from './useCanvasViewport';
 import { useCanvasKeys, useRotationSnap, LAYER_MIME, ROTATION_SNAPS } from './useCanvasKeys';
 import { useCanvasTheme } from './useCanvasTheme';
 import { usePlacementImages } from './usePlacementImages';
-import { GridLines, ZoneShapes, NamedAxes, DimensionOverlay, SnapGuides } from './canvasOverlays';
+import { ZoneShapes, NamedAxes, DimensionOverlay, SnapGuides } from './canvasOverlays';
 import { PlacementNode } from './PlacementNode';
 import styles from './EditorCanvas.module.css';
 
@@ -72,13 +72,15 @@ export function EditorCanvas({
   orderId, colorHex = NEUTRAL_GARMENT_HEX, onUndo, onRedo, display = 'markup',
   onDuplicate, onCopyLayer, onPasteLayer,
 }) {
-  // «Как на изделии» (веха 5в, Э2): без зон, осей, сетки, выноски и гайдов — правка та же
+  // «Как на изделии» (веха 5в, Э2): без зон, осей, размеров и гайдов — правка та же
   const markup = display !== 'garment';
   const containerRef = useRef(null);
   const trRef = useRef(null);
   const nodeRefs = useRef(new Map());
   const hintId = useId();
   const [guides, setGuides] = useState(null);
+  // Рамка макета, пока его тянут или растягивают: размеры на холсте идут за рукой, в заказ это не пишется
+  const [live, setLive] = useState(null);
   const [dropActive, setDropActive] = useState(false);
   // Счётчик концов перетаскивания: после правки узлы сверяются с пропсами (правка не прошла — откат)
   const [settleRev, bumpSettle] = useReducer((n) => n + 1, 0);
@@ -132,9 +134,9 @@ export function EditorCanvas({
 
   // Пересказ выбранного — с паузой
   const liveText = selected && flatView ? announcePrint(selected.index, selected.print, isOutOfZone(flatView, selected.pl)) : '';
-  const [live, setLive] = useState('');
+  const [spoken, setSpoken] = useState('');
   useEffect(() => {
-    const id = setTimeout(() => setLive(liveText), ANNOUNCE_DELAY_MS);
+    const id = setTimeout(() => setSpoken(liveText), ANNOUNCE_DELAY_MS);
     return () => clearTimeout(id);
   }, [liveText]);
 
@@ -147,10 +149,12 @@ export function EditorCanvas({
     node.position({ x: t.px(s.cx), y: t.py(s.cy) });
     const next = s.guideX === undefined && s.guideY === undefined ? null : { x: s.guideX, y: s.guideY };
     setGuides((g) => (g?.x === next?.x && g?.y === next?.y ? g : next));
+    setLive({ key: pl.print_key, geometry: fromNode(nodeAttrs(node), t) });
   };
 
   const onDragEnd = (pl, node) => {
     setGuides(null);
+    setLive(null);
     if (!flatView || readOnly) return;
     const { cx, cy } = centerOf(node);
     const s = snapCenter(cx, cy, snapTargets(flatView, pl.area_id));
@@ -161,7 +165,10 @@ export function EditorCanvas({
     bumpSettle();
   };
 
+  const onTransform = (pl, node) => setLive({ key: pl.print_key, geometry: fromNode(nodeAttrs(node), t) });
+
   const onTransformEnd = (pl, node) => {
+    setLive(null);
     if (readOnly) return;
     onCommit({ kind: 'place', key: pl.print_key, label: CANVAS_LABELS.transform, geometry: fromNode(nodeAttrs(node), t) });
     bumpSettle();
@@ -225,9 +232,9 @@ export function EditorCanvas({
     e.preventDefault();
   };
 
-  const gridAreaId = selected?.pl.area_id ?? targetAreaId ?? defaultAreaId(flat, view);
-  const gridArea = flatView?.print_areas.find((a) => a.id === gridAreaId) ?? null;
-  const gridZone = gridArea ? polygonToZone(gridArea.polygon_mm) : null;
+  const statusAreaId = selected?.pl.area_id ?? targetAreaId ?? defaultAreaId(flat, view);
+  const statusArea = flatView?.print_areas.find((a) => a.id === statusAreaId) ?? null;
+  const statusZone = statusArea ? polygonToZone(statusArea.polygon_mm) : null;
   const ready = flatImg.status !== 'loading' && settled;
 
   let notice = null;
@@ -280,7 +287,6 @@ export function EditorCanvas({
             {flatImg.image && (
               <KImage image={flatImg.image} x={t.px(0)} y={t.py(0)} width={t.s(flatMm.w)} height={t.s(flatMm.h)} />
             )}
-            {markup && gridArea && <GridLines area={gridArea} t={t} darkFabric={darkFabric} />}
             {markup && flatView && <ZoneShapes view={flatView} t={t} colors={colors} darkFabric={darkFabric} />}
             {markup && flatView && <NamedAxes view={flatView} t={t} zoom={vp.zoom} flatH={flatMm.h} colors={colors} />}
           </Layer>
@@ -300,7 +306,9 @@ export function EditorCanvas({
                 registerRef={registerRef}
                 onDragMove={onDragMove}
                 onDragEnd={onDragEnd}
+                onTransform={onTransform}
                 onTransformEnd={onTransformEnd}
+                sidesMarked={markup && pl.print_key === selectedKey}
               />
             ))}
             {!readOnly && (
@@ -310,7 +318,7 @@ export function EditorCanvas({
                 rotationSnaps={ROTATION_SNAPS}
                 enabledAnchors={CORNERS}
                 anchorSize={coarse ? 24 : 10}
-                rotateAnchorOffset={coarse ? 36 : 24}
+                rotateAnchorOffset={coarse ? ROTATE_OFFSET.coarse : ROTATE_OFFSET.fine}
                 borderStroke={colors.accent}
                 anchorStroke={colors.accent}
                 anchorFill={colors.halo}
@@ -324,13 +332,15 @@ export function EditorCanvas({
               <DimensionOverlay
                 view={flatView}
                 garment={flat.garment_type}
-                placement={selected.pl}
+                placement={live?.key === selected.pl.print_key ? { ...selected.pl, ...live.geometry } : selected.pl}
                 others={items.filter((x) => x !== selected).map((x) => x.pl)}
                 t={t}
                 zoom={vp.zoom}
                 pan={vp.pan}
                 size={vp.size}
                 colors={colors}
+                coarse={coarse}
+                readOnly={readOnly}
               />
             )}
             {markup && <SnapGuides guides={guides} t={t} flatMm={flatMm} colors={colors} />}
@@ -344,9 +354,9 @@ export function EditorCanvas({
           </p>
         )}
         {dropActive && <p className={styles.drop}>Отпустите, чтобы поставить логотип на&nbsp;изделие</p>}
-        {markup && gridArea && gridZone && (
+        {markup && statusArea && statusZone && (
           <p className={styles.status}>
-            {gridArea.name}: {Math.round(gridZone.zw)} × {Math.round(gridZone.zh)} мм
+            {statusArea.name}: {Math.round(statusZone.zw)} × {Math.round(statusZone.zh)} мм
           </p>
         )}
       </div>
@@ -366,7 +376,7 @@ export function EditorCanvas({
       </div>
 
       <p id={hintId} className={styles.srOnly}>{canvasHint(readOnly)}</p>
-      <p className={styles.srOnly} aria-live="polite">{live}</p>
+      <p className={styles.srOnly} aria-live="polite">{spoken}</p>
     </div>
   );
 }

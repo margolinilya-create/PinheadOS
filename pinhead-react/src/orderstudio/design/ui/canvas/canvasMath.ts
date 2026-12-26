@@ -23,6 +23,8 @@ export const FLAT_MM_FALLBACK = { w: 600, h: 760 } as const;
 export const CANVAS_PAD = 48;
 /** Порог магнита при перетаскивании, мм */
 export const SNAP_MM = 5;
+/** Вынос ручки поворота над макетом, px: мышь и палец */
+export const ROTATE_OFFSET = { fine: 24, coarse: 36 } as const;
 
 export interface Size { width: number; height: number }
 export interface Point { x: number; y: number }
