@@ -140,7 +140,7 @@ pinhead-react/src/
                              # чек-лист sendChecklist, checklistRows — его строки для показа, safeUrl; pdf/ — движок tzPdf + drawBoxes + tzImages, только
                              # import() из ui/tzExport; ui/ — внутри «Итога»: TzSummary (ленивый), SendPanel, ChecklistView,
                              # ReturnBanner; окна TzDialog и KpDialog на общем PdfDialog
-                             # (PdfPages + pdfPages — листы картинками через pdfjs); sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
+                             # (PdfPages + openPdf — листы картинками через pdfjs); sendToWork — цепочка отправки; tzCatalogs — ОДНА сборка
                              # справочников для хэша); design/export/pdfCore (единственный файл с jsPDF/svg2pdf);
                              # payment/ (PaymentPanel — оплата и «без оплаты»); api/salesEvents (возврат, «без оплаты»),
                              # api/erpFiles (единственный писатель erp-attachments вне ERP); bridge/launch (шаги
