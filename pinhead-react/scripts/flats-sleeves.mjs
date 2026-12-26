@@ -23,6 +23,8 @@ import { ZONES_CATALOG_DEFAULT } from '../src/data/constants.js';
 
 const SEED_DIR = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'src/orderstudio/design/seed');
 const NO_SLEEVES = new Set(['pants', 'shopper']);
+/** Рукава из фирменной визуалки: чертеж и зона готовые, отсюда — только место на переде */
+const OWN_SLEEVES = new Set(['polo-regular', 'polo-oversize']);
 
 /** Поле вокруг рисунка, чтобы линия контура не обрезалась */
 const PAD = 2;
@@ -33,8 +35,6 @@ const CUFF_GAP = 10;
 const STITCH_GAP = 5;
 const SAFE_INSET = 5;
 const RIB_STEP = 5.5;
-/** Манжета уже рукава; у короткого поло они близки по ширине */
-const CUFF_MAX = 0.75;
 /** Рукав короче — короткий */
 const SHORT_MM = 350;
 /**
@@ -121,7 +121,7 @@ function sleeveParts(svg, id) {
   const outer = shapes.filter(({ box: b }) => b.x > W * 0.52);
   const sleeve = outer.filter(({ box: b, filled }) => filled && b.x + b.w > W * 0.9 && b.h > H * 0.2).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)[0];
   if (!sleeve) throw new Error(`${id}: рукав на переде не найден`);
-  const cuff = outer.find(({ box: b, filled, colored }) => filled && !colored && b.x + b.w > sleeve.box.x + sleeve.box.w && b.w > 60 && b.h > 60 && b.w < sleeve.box.w * CUFF_MAX) ?? null;
+  const cuff = outer.find(({ box: b, filled, colored }) => filled && !colored && b.x + b.w > sleeve.box.x + sleeve.box.w && b.w > 60 && b.h > 60 && b.w < sleeve.box.w * 0.6) ?? null;
   const stitches = cuff ? [] : outer.filter(({ box: b, dash }) => dash && b.x + b.w > W * 0.95 && b.w > 50);
   if (!cuff && !stitches.length) throw new Error(`${id}: ни манжеты, ни подгибки`);
   return { sleeve: sleeve.pts, cuff: cuff?.pts ?? null, stitches };
@@ -215,7 +215,7 @@ export function buildSleeve(frontSvg, id, axisX) {
     if (zoneBottom - top < 20) break;
     const w = Math.min(...body.filter(([y]) => y >= top && y <= zoneBottom).map((p) => p[1])) - SIDE_GAP;
     // У короткого рукава ширина важнее высоты: логотип лежит поперек
-    const area = w ** (len > SHORT_MM ? 1 : 1.6) * (zoneBottom - top);
+    const area = w ** (cuff || len > SHORT_MM ? 1 : 1.6) * (zoneBottom - top);
     if (area > zone.area) zone = { area, w, top };
   }
   const w = Math.floor(zone.w);
@@ -244,6 +244,7 @@ function main() {
     if (NO_SLEEVES.has(flat.garment_type)) continue;
     const s = buildSleeve(readFileSync(join(SEED_DIR, `flats/${flat.id}-front.svg`), 'utf8'), flat.id, flat.views.find((v) => v.kind === 'front').anchors.center_axis_x);
     spots[flat.id] = { ...s.spot, dx: SPOT_DX[flat.id] ?? s.spot.dx };
+    if (OWN_SLEEVES.has(flat.id)) continue;
     flat.views = flat.views.filter((v) => !v.kind.startsWith('sleeve_'));
     for (const [kind, zone] of SIDES) {
       writeFileSync(join(SEED_DIR, `flats/${flat.id}-${kind}.svg`), s.svg);
