@@ -7,7 +7,6 @@ import { shelfOf } from '../../../utils/garmentLayers';
 import { searchFabrics } from '../../../utils/materialSearch';
 import { SKU_CATEGORIES } from '../../../data/skuCatalog';
 import { colorSupplierOf } from '../../../utils/colorSupplier';
-import { offeredColors, supplierForFabric } from '../../../orderstudio/catalog/suppliers';
 import { TIER_LABELS, densityTier, groupByDensity } from '../../../orderstudio/catalog/fabricDensity';
 import { Icon } from '../../../ui/Icon';
 import kit from '../../../ui/kit.module.css';
@@ -15,12 +14,14 @@ import panel from './panel.module.css';
 import styles from './FabricGrid.module.css';
 
 const SEARCH_FROM = 6;
+/** Поле открыли кнопкой — печатать можно сразу */
+const focusOnce = (el) => el?.focus();
 
 /**
  * Ткань позиции. У модели с категорией ткани делятся на ступени плотности
  * «Легче / Стандарт / Плотнее» (`fabricDensity`, 08.12): ступень — фильтр списка,
  * открыта ступень выбранной ткани, иначе стандарт. Поиск ищет по всему каталогу
- * и ступени не учитывает. Цены ткани за метр здесь нет — это себестоимость.
+ * и ступени не учитывает; поле спрятано за кнопкой под плитками. Цены ткани за метр здесь нет — это себестоимость.
  *
  * `readOnly` — ткани видны, выбор закрыт (`aria-disabled`).
  */
@@ -31,6 +32,7 @@ export default function FabricGrid({ readOnly = false }) {
       suppliers: s.suppliers }))
   );
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
   const [pickedTier, setPickedTier] = useState(null);
   // Аксессуар без модели — ткани нет; шопперу по модели ткань выбирается (правка 13.10)
   if (isAccessory(type) && !sku?.category) return null;
@@ -83,17 +85,13 @@ export default function FabricGrid({ readOnly = false }) {
     }
   };
 
-  // Сколько цветов предложит ColorPicker: активные цвета палитры ткани
-  const fabricEntry = fabricsCatalog.find(f => f.code === fabric);
-  const colorCount = offeredColors(fabricEntry ? supplierForFabric(fabricEntry, suppliers) : null).length;
-
   return (
     <section className={panel.section} aria-labelledby="garment-fabric-title">
       <span className={panel.srOnly} id="garment-fabric-title">Ткань</span>
-      {(fabrics.length >= SEARCH_FROM || query) && (
+      {searching && (
         <div className={panel.search}>
           <Icon name="search" />
-          <input className={kit.input} value={query} onChange={e => setQuery(e.target.value)}
+          <input ref={focusOnce} className={kit.input} value={query} onChange={e => setQuery(e.target.value)}
             placeholder="Поставщик, ткань, плотность: «тонитекс футер 380»" aria-label="Поиск ткани" />
         </div>
       )}
@@ -138,7 +136,9 @@ export default function FabricGrid({ readOnly = false }) {
           </button>
         ))}
       </div>
-      {fabric && fabricEntry && <p className={styles.colorCount}>Доступные цвета: {colorCount}</p>}
+      {!searching && !readOnly && fabrics.length >= SEARCH_FROM && (
+        <button type="button" className={panel.add} onClick={() => setSearching(true)}><Icon name="search" />Найти другую ткань</button>
+      )}
     </section>
   );
 }

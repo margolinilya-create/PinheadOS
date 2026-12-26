@@ -28,11 +28,18 @@ export async function createOrder(page: Page, customer = CUSTOMER) {
   await expect(page.locator('#item-sec-model')).toHaveAttribute('open', '');
 }
 
+/** Образец палитры: на виду одна группа цветов, поэтому ищем по коду */
+export async function pickColor(page: Page, name: string, code: string) {
+  await page.getByLabel('Поиск цвета').fill(code);
+  await page.getByRole('button', { name: `${name} (${code})`, exact: true }).click();
+  await page.getByLabel('Поиск цвета').fill('');
+}
+
 /** Первое изделие нового заказа: футболка Free Fit, кулирка, чёрный, M 20 + L 10 */
 export async function fillTee(page: Page) {
   await page.getByRole('button', { name: /^Футболка Free Fit T-/ }).click();
   await page.getByRole('button', { name: /^Кулирка 100% хб · 180 г\/м²/ }).first().click();
-  await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
+  await pickColor(page, 'Чёрный', '40-01');
   for (const [size, n] of [['M', 20], ['L', 10]] as const) {
     const input = page.getByRole('spinbutton', { name: `Размер ${size}`, exact: true });
     await input.fill(String(n));

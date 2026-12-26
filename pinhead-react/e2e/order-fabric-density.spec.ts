@@ -39,6 +39,8 @@ test('ткань по ступеням плотности, цвет гаснет
   await expect(page.locator('section[aria-labelledby="garment-fabric-title"]')).not.toContainText('₽/м');
 
   await page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб \/ 35% ПЭ · 320/ }).click();
+  // На виду одна группа цветов: образец ищем по коду
+  await page.getByLabel('Поиск цвета').fill(BLACK);
   await expect(page.getByRole('button', { name: `Чёрный (${BLACK})`, exact: true })).not.toHaveAttribute('aria-disabled', 'true');
 
   await tiers.getByRole('button', { name: /^Плотнее/ }).click();
@@ -47,5 +49,5 @@ test('ткань по ступеням плотности, цвет гаснет
 
   const black = page.getByRole('button', { name: `Чёрный (${BLACK}) — нет в 400 г/м², есть в 320 г/м²` });
   await expect(black).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByText(/^1\sиз\s\d+\sцветов\sнет\sв\s400\sг\/м²/)).toBeVisible();
+  await expect(page.getByText(/^Нет\sв\s400\sг\/м²: Чёрный/)).toBeVisible();
 });

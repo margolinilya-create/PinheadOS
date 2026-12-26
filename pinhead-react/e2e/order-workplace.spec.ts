@@ -5,6 +5,7 @@ import { hoodieItem, orderCatalogs } from './support/orderCatalogFx';
 import { seedFlatObjects, seedFlatsCatalog } from './support/flatsFixture';
 import {
   clientFacts, closePanel, createOrder, doneClient, openBreakdown, openClient, openSection, orderTotal, panel,
+  pickColor,
 } from './support/orderFlowUi';
 
 /**
@@ -126,7 +127,7 @@ test.describe('рабочее место заказа', () => {
     // Модель → ткань → цвет → размеры 10 + 5 → обработка
     await page.getByRole('button', { name: /^Худи Regular H-/ }).click();
     await page.getByRole('button', { name: /^Футер 3-х нитка петля 65% хб/ }).first().click();
-    await page.getByRole('button', { name: 'Чёрный (40-01)', exact: true }).click();
+    await pickColor(page, 'Чёрный', '40-01');
     await setSize(page, 'M', 10);
     await setSize(page, 'L', 5);
     await openSection(page, 'Обработки');

@@ -1,7 +1,7 @@
 import { useStore } from '../../store/useStore';
 import { toast } from '../../store/useToastStore';
 import { Icon } from '../../ui/Icon';
-import { Seg, Select } from '../../ui/kit';
+import { Seg } from '../../ui/kit';
 import kit from '../../ui/kit.module.css';
 import { GROMMET_COLORS, ITEM_CUSTOMS, ZIP_GAP, patchSpec, zipArea } from '../model/itemSpec';
 import { useSalesStore } from '../store/useSalesStore';
@@ -50,7 +50,7 @@ export function HardwareFields({ item, readOnly, onSpec }) {
   if (!lace && !grommet) return null;
   const color = item.spec.grommet ?? 'black';
   return (
-    <fieldset className={`${kit.fieldset} ${styles.spec}`} disabled={readOnly}>
+    <fieldset className={`${kit.fieldset} ${styles.spec} ${styles.sub}`} disabled={readOnly}>
       {lace && (
         <>
           <label className={kit.field}>Описание шнура
@@ -61,19 +61,16 @@ export function HardwareFields({ item, readOnly, onSpec }) {
         </>
       )}
       {grommet && (
-        <div className={kit.fields}>
-          <label className={kit.field}>{grommet.name}: только круглые, цвет
-            <Select value={color} onChange={(e) => onSpec({ grommet: e.target.value, grommet_other: null })}>
-              {GROMMET_COLORS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </label>
+        <>
+          <p className={kit.label}>{grommet.name}: только круглые, цвет</p>
+          <Seg label="Цвет люверсов на выбор" value={color} options={GROMMET_COLORS.map((c) => ({ value: c.id, label: c.name }))} disabled={readOnly} onChange={(v) => onSpec({ grommet: v, grommet_other: null })} />
           {color === 'other' && (
             <label className={kit.field}>Цвет люверсов
               <input className={kit.input} value={item.spec.grommet_other ?? ''} placeholder="Например, под цвет изделия" onChange={(e) => onSpec({ grommet_other: e.target.value })} />
               <span className={kit.hint}>Люверсы заказывают с&nbsp;покраской в&nbsp;нужный цвет.</span>
             </label>
           )}
-        </div>
+        </>
       )}
     </fieldset>
   );
@@ -105,15 +102,27 @@ export function CustomsFields({ item, readOnly, onSpec }) {
   );
 }
 
-/** Пакет в масштабе: клапан сверху, пунктир — поле печати, в нём макет: вписан целиком */
-function ZipScheme({ width, height, area, art }) {
+/** Без размера пакет рисуем в условной пропорции */
+const ZIP_SAMPLE = { w: 200, h: 260 };
+
+/** Пакет в масштабе: клапан сверху, пунктир — поле печати с отступами, в нём макет: вписан целиком */
+function ZipScheme({ width, height, area, art, sample = false }) {
   const thumb = useArtworkThumb(art);
+  const font = Math.max(width, height) / 22;
+  const middle = ZIP_GAP.flap + area.h / 2;
+  const text = (x, y, value, turn) => (
+    <text className={styles.zipSize} x={x} y={y} dy={font * 0.35} fontSize={font} textAnchor="middle" transform={turn ? `rotate(${turn} ${x} ${y})` : undefined}>{value}</text>
+  );
   return (
-    <svg className={styles.zip} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Пакет ${width} × ${height} мм, поле печати ${area.w} × ${area.h} мм`}>
+    <svg className={styles.zip} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={sample ? 'Шаблон пакета: поле печати с отступами' : `Пакет ${width} × ${height} мм, поле печати ${area.w} × ${area.h} мм`}>
       <rect className={styles.zipBag} x="0" y="0" width={width} height={height} />
       <line className={styles.zipFlap} x1="0" x2={width} y1={ZIP_GAP.flap / 2} y2={ZIP_GAP.flap / 2} />
       <rect className={styles.zipArea} x={ZIP_GAP.side} y={ZIP_GAP.flap} width={area.w} height={area.h} />
       {thumb && <image href={thumb} x={ZIP_GAP.side} y={ZIP_GAP.flap} width={area.w} height={area.h} preserveAspectRatio="xMidYMid meet" />}
+      {text(width / 2, ZIP_GAP.flap * 0.75, `${ZIP_GAP.flap / 10}\u00a0см от\u00a0клапана`)}
+      {text(ZIP_GAP.side / 2, middle, `${ZIP_GAP.side / 10}\u00a0см`, -90)}
+      {text(width - ZIP_GAP.side / 2, middle, `${ZIP_GAP.side / 10}\u00a0см`, 90)}
+      {text(width / 2, height - ZIP_GAP.bottom / 2, `${ZIP_GAP.bottom / 10}\u00a0см`)}
     </svg>
   );
 }
@@ -132,6 +141,7 @@ export function PackPrint({ item, readOnly }) {
   return (
     <div className={styles.spec}>
       {fits && <ZipScheme width={width} height={height} area={area} art={item.spec.pack_art ?? ''} />}
+      {!area && <ZipScheme width={ZIP_SAMPLE.w} height={ZIP_SAMPLE.h} area={zipArea(ZIP_SAMPLE.w, ZIP_SAMPLE.h)} art="" sample />}
       <p className={fits || !area ? kit.hint : `${kit.note} ${kit.noteWarn}`} role="status">
         {!area && <>Укажите размер пакета: посчитаем, какой макет поместится.</>}
         {area && !fits && <>Пакет меньше отступов: поле печати пустое. Проверьте размер.</>}

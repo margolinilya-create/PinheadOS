@@ -2,21 +2,17 @@
    (≥ 3:1 к фону в обеих темах), выбранный — рамка всей карточки `--accent`
    (`garmentCss.test.ts`). Поверх цвета значков нет: они закрывают оттенок. */
 
-.title { margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
+.title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-xs) var(--sp-md); margin: 0; color: var(--mid); font-size: var(--fs-sm); text-wrap: pretty; }
 .title b { color: var(--ink); font-weight: 600; }
+.from { color: var(--dim); font-size: var(--fs-xs); }
 .search { max-width: var(--w-drawer); }
 
-/* Палитра: на компьютере — своя прокрутка (палитры по 150+ цветов),
-   на телефоне — без неё, иначе вложенная прокрутка «ловит» палец */
+/* Палитра без своей прокрутки: открыта одна группа, а вложенная прокрутка «ловит» палец */
 .swatches {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--w-tile), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--w-tile) + var(--ctl-lg)), 1fr));
   gap: var(--sp-xs);
-  max-height: calc(var(--h-col) * 1.5);
-  padding: var(--sp-xs);
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
 .groupLabel { grid-column: 1 / -1; padding-top: var(--sp-sm); color: var(--dim); font-size: var(--fs-xs); font-weight: 600; }
 
@@ -97,5 +93,7 @@
 
 /* Цвета нет в плотности ткани: образец бледный и пунктиром, подпись — приглушённая */
 .missing { cursor: not-allowed; }
-.missing .circle { opacity: var(--o-disabled); border-style: dashed; }
+.missing .circle { opacity: var(--o-disabled); }
+/* Перечёркнут, как в прототипе */
+.missing .circle::after { content: ''; position: absolute; top: 50%; left: -15%; width: 130%; height: var(--bar-2xs); border-radius: var(--pill); background: var(--ink); transform: rotate(-45deg); }
 .missing .label { color: var(--dim); }

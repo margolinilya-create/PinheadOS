@@ -61,7 +61,8 @@ describe('ColorPicker — палитра поставщика ткани', () =>
     fireEvent.click(swatch('Молочный (01-02)'));
     expect(useStore.getState().color).toBe('');
     expect(swatch('Молочный (01-02)')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByLabelText('Свой цвет')).toBeDisabled();
+    // Впись своего цвета — только правкой
+    expect(screen.queryByRole('button', { name: 'Свой цвет' })).toBeNull();
   });
 
   it('поиск по названию и коду', () => {
@@ -69,6 +70,28 @@ describe('ColorPicker — палитра поставщика ткани', () =>
     fireEvent.change(screen.getByLabelText('Поиск цвета'), { target: { value: '01-02' } });
     expect(swatch('Молочный (01-02)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Белый (01-01)' })).toBeNull();
+  });
+});
+
+describe('ColorPicker — группы цветов', () => {
+  const pressed = () => within(screen.getByRole('group', { name: 'Группы цветов' })).getByRole('button', { pressed: true });
+  const medastex = SUPPLIERS_SEED.find((s) => s.id === 'medastex').palette;
+
+  it('цвет не выбран — открыта первая группа, а не вся палитра', () => {
+    setup();
+    expect(pressed()).toHaveTextContent(medastex.groups[0].label);
+  });
+
+  it('открыта группа выбранного цвета', () => {
+    const last = medastex.groups.at(-1);
+    setup({ color: medastex.colors.find((c) => c.group === last.id).code });
+    expect(pressed()).toHaveTextContent(last.label);
+  });
+
+  it('поиск ничего не нашёл — сразу есть куда вписать свой цвет', () => {
+    setup();
+    fireEvent.change(screen.getByLabelText('Поиск цвета'), { target: { value: 'нет такого' } });
+    expect(screen.getByLabelText('Свой цвет')).toBeInTheDocument();
   });
 });
 
@@ -148,6 +171,7 @@ describe('ColorPicker — свой цвет текстом', () => {
 
   it('вписанный цвет уходит в буфер по Enter и по уходу с поля', () => {
     setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Свой цвет' }));
     const input = screen.getByLabelText('Свой цвет');
     fireEvent.change(input, { target: { value: '  розовый  ' } });
     expect(useStore.getState().color).toBe('');

@@ -1,6 +1,6 @@
 /* Размеры и тираж: клетки с «−/+», свой размер — та же клетка с названием и крестиком */
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-shot), 1fr)); gap: var(--sp-sm); }
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-sm); }
 
 .cell {
   position: relative;
