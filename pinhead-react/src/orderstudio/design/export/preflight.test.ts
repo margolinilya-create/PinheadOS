@@ -1,11 +1,13 @@
 import type { ArtStats } from '../assets/artStats';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { preflight, type PreflightInput } from './preflight';
 import { area, flat, frontView } from '../fixtures.testutil';
 import seed from '../seed/garmentFlats.seed.json';
 import { ZONES_CATALOG_DEFAULT } from '../../../data/constants';
 import type { ZoneDefinition } from '../../../types/catalog';
 import { newPlacedPrint, placementOf } from '../model/layout';
+import { forgetSeams } from '../geometry/seams';
+import { rememberTestSeams } from '../seams.testutil';
 import type { AssetMeta, GarmentFlat, Placement, PrintArea, ProfileOf } from '../types';
 import type { SalesPrintMethod } from '../../model/types';
 
@@ -30,6 +32,32 @@ const withArea = (patch: Partial<PrintArea>): GarmentFlat => flat({ views: [fron
 const run = (patch: Partial<PreflightInput> = {}) =>
   preflight({ flat: flat(), placements: [pl()], profileOf, methodAllowed: anyMethod, ...patch });
 const has = (issues: ReturnType<typeof preflight>, text: string) => issues.some((i) => i.message.includes(text));
+
+describe('preflight — макет на молнии', () => {
+  afterEach(forgetSeams);
+  const zip = { x: 290, y: 100, w: 20, h: 600 };
+
+  it('перед с молнией — предупреждение, а не серьёзное; рядом с молнией — тихо', () => {
+    const f = flat({ garment_type: 'zip_hoodie' });
+    rememberTestSeams(f, { zip: true, placket: zip });
+    const over = run({ flat: f, placements: [pl({ x_mm: 250 })] });
+    expect(over).toEqual([{ level: 'warn', printKey: 'p1', message: '«Грудь»: макет ложится на молнию — согласуйте с производством или сдвиньте его.' }]);
+    expect(run({ flat: f, placements: [pl({ x_mm: 185 })] })).toEqual([]);
+  });
+
+  it('короткая молния: на ней — предупреждение, ниже — нет; планка поло — не молния', () => {
+    const short = { ...zip, h: 150 };
+    const half = flat({ garment_type: 'half_zip' });
+    rememberTestSeams(half, { placket: short });
+    expect(has(run({ flat: half, placements: [pl({ x_mm: 250 })] }), 'на молнию')).toBe(true);
+    expect(run({ flat: half, placements: [pl({ x_mm: 250, y_mm: 260 })] })).toEqual([]);
+    expect(run({ flat: flat({ garment_type: 'polo' }), placements: [pl({ x_mm: 250 })] })).toEqual([]);
+  });
+
+  it('швы не измерены — молчит', () => {
+    expect(run({ flat: flat({ garment_type: 'zip_hoodie' }), placements: [pl({ x_mm: 250 })] })).toEqual([]);
+  });
+});
 
 describe('preflight', () => {
   it('нет нанесений — серьёзное, но не блок', () => {

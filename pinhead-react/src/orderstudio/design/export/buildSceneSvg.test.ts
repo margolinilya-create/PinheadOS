@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { buildSceneSvg, mockupSceneMm, PDF_FONT_FAMILY, TYPICAL_FLAT_NOTE, type SceneInput } from './buildSceneSvg';
-import { goldenScene } from './sceneGolden.testutil';
+import { goldenPlacement, goldenScene } from './sceneGolden.testutil';
 import { sanitizeSvg } from '../assets/sanitizeSvg';
 import { frontView } from '../fixtures.testutil';
 import type { Placement, ProfileOf } from '../types';
@@ -253,6 +253,27 @@ describe('buildSceneSvg — мокап ТЗ: outputScale и выделение (
     expect((svg.match(/<image /g) ?? []).length).toBe(2);
     expect((markupLayer(svg).match(/100×80 мм/g) ?? []).length).toBe(1);
     expect(svg).toContain('data-highlight="b"');
+  });
+
+  it('подписи мокапа стоят мимо макетов вида и друг друга, внутри листа', () => {
+    const small = [
+      { ...goldenPlacement('a', 94), x_mm: 278, width_mm: 43, height_mm: 32 },
+      { ...goldenPlacement('b', 300), x_mm: 200, width_mm: 200, height_mm: 250 },
+    ];
+    const rects = (svg: string) => [...markupLayer(svg).matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/g)]
+      .map((m) => ({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] }));
+    const arts = small.map((p) => ({ x: p.x_mm, y: p.y_mm, w: p.width_mm, h: p.height_mm }));
+    for (const highlight of [undefined, 'a']) {
+      const labels = rects(goldenScene({ outputScale: 0.13, legend: [], placements: small, highlight }));
+      expect(labels).toHaveLength(highlight ? 2 : 4);
+      labels.forEach((l, i) => {
+        for (const o of [...arts, ...labels.slice(i + 1)]) {
+          expect(l.x < o.x + o.w && o.x < l.x + l.w && l.y < o.y + o.h && o.y < l.y + l.h).toBe(false);
+        }
+        expect(l.x).toBeGreaterThanOrEqual(-14);
+        expect(l.x + l.w).toBeLessThanOrEqual(614);
+      });
+    }
   });
 
   it('мокап проходит санитайзер без потерь', () => {

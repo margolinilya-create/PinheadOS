@@ -282,7 +282,7 @@ export function EditorCanvas({
             )}
             {markup && gridArea && <GridLines area={gridArea} t={t} darkFabric={darkFabric} />}
             {markup && flatView && <ZoneShapes view={flatView} t={t} colors={colors} darkFabric={darkFabric} />}
-            {markup && flatView && <NamedAxes view={flatView} t={t} flatH={flatMm.h} colors={colors} />}
+            {markup && flatView && <NamedAxes view={flatView} t={t} zoom={vp.zoom} flatH={flatMm.h} colors={colors} />}
           </Layer>
           <Layer>
             {flatView && items.map(({ pl }) => (
@@ -320,7 +320,19 @@ export function EditorCanvas({
             )}
           </Layer>
           <Layer listening={false}>
-            {markup && selected && flatView && <DimensionOverlay view={flatView} garment={flat.garment_type} placement={selected.pl} t={t} colors={colors} />}
+            {markup && selected && flatView && (
+              <DimensionOverlay
+                view={flatView}
+                garment={flat.garment_type}
+                placement={selected.pl}
+                others={items.filter((x) => x !== selected).map((x) => x.pl)}
+                t={t}
+                zoom={vp.zoom}
+                pan={vp.pan}
+                size={vp.size}
+                colors={colors}
+              />
+            )}
             {markup && <SnapGuides guides={guides} t={t} flatMm={flatMm} colors={colors} />}
           </Layer>
         </Stage>

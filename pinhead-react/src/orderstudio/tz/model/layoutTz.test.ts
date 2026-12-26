@@ -123,6 +123,23 @@ describe('layoutTz — страницы', () => {
     expect(texts(l, contPage)).toEqual(expect.arrayContaining(['Цвет 5', 'Цвет 6', 'Итого']));
   });
 
+  it('длинное название цвета и длинный размер — целиком в своей ячейке, без листа продолжения', () => {
+    const doc = docOf('68180-tee');
+    const color = 'Глубокий чёрный меланж с эффектом варки (40-02)';
+    const long = (g: TzDoc['fabric']['grid']) => ({
+      ...g, sizes: g.sizes.map((s, i) => (i === 0 ? 'на рост 110-116' : s)), rows: g.rows.map((r) => ({ ...r, color })),
+    });
+    const l = layoutTz({ ...doc, fabric: { ...doc.fabric, grid: long(doc.fabric.grid) }, prints: doc.prints.map((p) => ({ ...p, grid: long(p.grid) })) }, mono);
+    expect(pagesTitled(l, 'Продолжение')).toEqual([]);
+    expect(l.pages).toBe(layoutTz(doc, mono).pages);
+    const cells = l.boxes.filter((b) => b.lines?.[0]?.startsWith('Глубокий'));
+    expect(cells.length).toBeGreaterThanOrEqual(2);
+    for (const c of cells) {
+      expect(c.lines!.join(' ')).toBe(color);
+      expect(c.lines!.length * (c.pt! * 25.4 / 72) * 1.2).toBeLessThanOrEqual(c.h);
+    }
+  });
+
   it('5 заметок — две страницы заметок', () => {
     const { order } = loadFixture('63886');
     const notes = Array.from({ length: 5 }, (_, i) => newSalesNoteCard({ caption: `Заметка ${i + 1}` }));

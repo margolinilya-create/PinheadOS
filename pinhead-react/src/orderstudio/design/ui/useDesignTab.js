@@ -86,10 +86,10 @@ export function useDesignTab({ order, item, readOnly }) {
   const extrasCatalog = useMemo(() => cat.extrasCatalog ?? [], [cat.extrasCatalog]);
   const itemFlat = useItemFlat({ item, current: pick.flat, sku, catalog: flats.catalog, zonesCatalog, extrasCatalog });
   const { flat, views } = itemFlat;
-  useFlatSeams(flat);
+  const seamsRev = useFlatSeams(flat);
   const rules = useMemo(() => (sku ? getEffectiveRules(sku, cat.categoryRules ?? []) : null), [sku, cat.categoryRules]);
   const category = sku?.category ?? '';
-  const ctx = useMemo(() => (flat ? { flat, zonesCatalog, category, areaAllowed: itemFlat.areaAllowed } : null), [flat, zonesCatalog, category, itemFlat.areaAllowed]);
+  const ctx = useMemo(() => (flat ? { flat, zonesCatalog, category, areaAllowed: itemFlat.areaAllowed, seamsRev } : null), [flat, zonesCatalog, category, itemFlat.areaAllowed, seamsRev]);
   // «Показать на цвете» (веха 5в, Э2) — только показ; без флага — первая строка сетки
   const shownColor = studio ? ds.fabricColor : null;
   const colorHex = useMemo(() => garmentHexOf(item, cat.suppliers ?? [], null, shownColor), [item, cat.suppliers, shownColor]);

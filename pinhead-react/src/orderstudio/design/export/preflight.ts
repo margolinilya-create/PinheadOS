@@ -4,17 +4,18 @@
  * Ничего не блокирует (проверка скиллами, ответ владельца 17.10) — три уровня:
  * - `serious` — серьёзное предупреждение (DPI ниже нижнего порога, нет зоны);
  * - `warn` — предупреждение (DPI между порогами, выход за зону или ближе safe-отступа к краю, размер вне
- *   границ зоны, техника не для зоны, оценочный размер, флэт обновлён);
+ *   границ зоны, техника не для зоны, оценочный размер, флэт обновлён, макет на молнии);
  * - `info` — подсказка (вышивка: мелкие детали не прошьются).
  *
  * Техника — наша (`SalesPrintMethod`); профиль и допустимость в зоне приходят
  * аргументами из `model/printMethods` (задача 1): `printMethodProfile` и
  * `allowedMethods(area, rules)` с правилами категории (`allowedZoneTechs`).
  */
-import type { GarmentFlat, Placement, PrintArea, ProfileOf } from '../types';
+import type { FlatView, GarmentFlat, Placement, PrintArea, ProfileOf } from '../types';
 import type { SalesPrintMethod } from '../../model/types';
 import { placementInfo } from '../geometry/view';
-import { rotatedAabb } from '../geometry/coords';
+import { rotatedAabb, type Bbox } from '../geometry/coords';
+import { seamsOf } from '../geometry/seams';
 import { printQuality } from '../catalog/dpi';
 import { methodSizeIssue } from '../../model/printMethods';
 import { pluralize } from '../../../utils/i18n';
@@ -89,7 +90,15 @@ function checkPlacement(p: Placement, input: PreflightInput): PreflightIssue[] {
   else if (Math.min(info.dimensions.left, info.dimensions.right, info.dimensions.bottom) < info.safeInsetMm) {
     add('warn', `до края зоны меньше ${Math.round(info.safeInsetMm)} мм — при печати рисунок может съехать за край.`);
   }
+  if (onZipper(occ, view, input.flat)) add('warn', 'макет ложится на молнию — согласуйте с производством или сдвиньте его.');
   return out;
+}
+
+/** Макет заходит на молнию переда (швы уже измерены). Застёжка поло и кнопки бомбера — не молния */
+function onZipper(box: Bbox, view: FlatView, flat: GarmentFlat): boolean {
+  const seams = view.kind === 'front' ? seamsOf(view) : null;
+  const zip = seams && (seams.zip || flat.garment_type === 'half_zip') ? seams.placket : null;
+  return !!zip && box.x < zip.x + zip.w && zip.x < box.x + box.w && box.y < zip.y + zip.h && zip.y < box.y + box.h;
 }
 
 /**
