@@ -1,11 +1,12 @@
 /**
  * Где на рисунке переда и спины стоят «+» свободных мест и рукава (`GarmentSpots`). Чистая геометрия, мм.
- * Рукав на переде лежит под углом (`geometry/sleeveOnFront`); нет его там — место остается только в ряду.
+ * Рукав на переде лежит под углом: где он кончается и как наклонен, записано в `catalog/sleeveSpots.json`
+ * (снято с чертежей, `scripts/flats-sleeves.mjs`). Силуэта там нет — рукав остается в ряду мест.
  */
 import type { DesignView, FlatView, GarmentFlat } from '../../types';
 import type { Bbox } from '../../geometry/coords';
 import { rotatedAabb } from '../../geometry/coords';
-import { sleeveOnFront, toFront } from '../../geometry/sleeveOnFront';
+import SLEEVES from '../../catalog/sleeveSpots.json';
 import { STUB_RATIO } from '../panel/placeStub';
 import { PRESET_WIDTH_MM, studioPresets, withStudioPreset } from '../panel/presetOps';
 import type { Place } from './places';
@@ -13,13 +14,21 @@ import type { Place } from './places';
 /** Рамка на рисунке: центр, размер, поворот по часовой стрелке */
 export interface Spot { cx: number; cy: number; w: number; h: number; deg: number }
 
-/** Из мм вида рукава — на рисунок переда; рукава на переде нет — `null` */
+/** Из координат вида рукава — на рисунок переда; переда или рукава в таблице нет — `null` */
 export function sleeveToFront(flat: GarmentFlat, kind: DesignView): ((box: Spot) => Spot) | null {
-  const at = sleeveOnFront(flat, kind);
-  return at && ((b) => {
-    const c = toFront(at, { x: b.cx, y: b.cy });
-    return { ...b, cx: c.x, cy: c.y, deg: b.deg + at.deg };
-  });
+  const at = (SLEEVES as Record<string, { dx: number; y: number; deg: number } | undefined>)[flat.id];
+  const axis = flat.views.find((v) => v.kind === 'front')?.anchors.center_axis_x;
+  const sleeve = flat.views.find((v) => v.kind === kind)?.anchors;
+  if (!at || axis === undefined || sleeve?.sleeve_center_x === undefined || sleeve.sleeve_bottom_y === undefined) return null;
+  // Левый рукав на рисунке справа, правый — зеркально; сам макет не отражается
+  const side = kind === 'sleeve_left' ? 1 : -1;
+  const deg = at.deg * side;
+  const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+  const [x0, y0] = [sleeve.sleeve_center_x, sleeve.sleeve_bottom_y];
+  return (b) => {
+    const [x, y] = [b.cx - x0, b.cy - y0];
+    return { ...b, cx: axis + side * at.dx + x * cos - y * sin, cy: at.y + x * sin + y * cos, deg: b.deg + deg };
+  };
 }
 
 /** Рамка, которую займет новое нанесение места: стандарт места, у служебной зоны — вся зона */

@@ -19,10 +19,10 @@ import { presetPosition, viewZone, type PositionPreset } from '../../geometry/vi
 import { rotatedAabb } from '../../geometry/coords';
 import { seamOffsets } from '../../model/offset';
 import { applyCanvasChange } from '../canvas/canvasChange';
-import { patchPrint, shownPlacements, viewPlacements } from './printList';
+import { patchPrint, viewPlacements } from './printList';
 
 // Лёгкие правки списка — в `printList` (их читает чанк холста); здесь — реэкспорт
-export { patchPrint, shownPlacements, viewPlacements };
+export { patchPrint, viewPlacements };
 import type { Geometry } from '../canvas/canvasMath';
 
 /** Шаг дубля: копия сдвигается вниз-вправо, чтобы не лечь ровно на исходное */
@@ -215,13 +215,13 @@ export function setMethod(prints: SalesPrint[], key: string, method: SalesPrintM
 }
 
 /**
- * Слой выше (`+1`) или ниже (`-1`) среди нанесений, видимых на `view` (по умолчанию — свой вид): меняются
+ * Слой выше (`+1`) или ниже (`-1`) среди нанесений своего вида: меняются
  * местами два нанесения в общем списке позиции (и номера в ТЗ)
  */
-export function moveLayer(prints: SalesPrint[], key: string, dir: 1 | -1, ctx: Pick<PlaceCtx, 'flat'>, view?: DesignView): SalesPrint[] | null {
+export function moveLayer(prints: SalesPrint[], key: string, dir: 1 | -1, ctx: Pick<PlaceCtx, 'flat'>): SalesPrint[] | null {
   const pl = prints.map((p) => placementOf(p, ctx.flat)).find((x) => x?.print_key === key);
   if (!pl) return null;
-  const same = shownPlacements(prints, ctx, view ?? pl.view);
+  const same = viewPlacements(prints, ctx, pl.view);
   const at = same.findIndex((x) => x.print.key === key);
   const other = same[at + dir];
   if (!other) return null;

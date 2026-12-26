@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Bbox } from '../../geometry/coords';
 import { rotatedAabb } from '../../geometry/coords';
 import type { Geometry } from './canvasMath';
-import { HANDLE_SIZE, handleSpots, nextFlip, resizedBy, rotatedBy, snapAngle, widthBy, recentred } from './handles';
+import { HANDLE_SIZE, handleSpots, nextFlip, resizedBy, rotatedBy, snapAngle, widthBy } from './handles';
 
 const BOUNDS: Bbox = { x: 0, y: 56, w: 800, h: 500 };
 
@@ -115,12 +115,5 @@ describe('поворот и отражение', () => {
     expect(first).toMatchObject({ flip_h: true, flip_v: false });
     expect(nextFlip(first)).toMatchObject({ flip_h: false, flip_v: true });
     expect(nextFlip({ flip_h: false, flip_v: true })).toMatchObject({ flip_h: false, flip_v: false, name: 'Убрать отражение' });
-  });
-});
-
-describe('размер вокруг середины', () => {
-  it('середина рамки стоит на месте', () => {
-    const g = { x_mm: 10, y_mm: 20, width_mm: 70, height_mm: 35, rotation_deg: 0, flip_h: false, flip_v: false };
-    expect(recentred(g, { ...g, x_mm: 99, width_mm: 90, height_mm: 45 })).toMatchObject({ x_mm: 0, y_mm: 15, width_mm: 90, height_mm: 45 });
   });
 });

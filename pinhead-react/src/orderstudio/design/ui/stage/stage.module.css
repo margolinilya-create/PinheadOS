@@ -200,8 +200,10 @@
   transform: translate(-50%, -50%);
 }
 
+.spot img { display: block; width: 100%; height: 100%; }
 .spotFree { border: var(--border-ctl) dashed var(--accent); }
 .spotFree:hover { background: var(--accent-soft); }
+.spotStub { border: var(--border-ctl) dashed var(--warn); }
 .spot:focus-visible { outline: var(--bar-xs) solid var(--focus); outline-offset: var(--hair); }
 
 /* Подпись стоит ровно и на повернутом рукаве; имя — под «+», на своей подложке */
